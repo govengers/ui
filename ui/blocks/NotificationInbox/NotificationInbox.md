@@ -4,7 +4,7 @@ tier: block
 group: Messages
 line: A bell that counts what waits for you, and a panel with the news of the last days behind it
 intent: [unread, mark as read, mentions, notifications, notification bell, inbox, unread count, mark all read, alerts menu, approvals waiting]
-uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, steady, submit, Toast, failure]
+uses: [Avatar, Banner, Button, EmptyState, Icon, Popover, Sheet, Skeleton, dates, due, focus, format, now, rows, steady, submit, Toast, failure]
 livewire: true
 status: ready
 laws: [selective-attention, zeigarnik-effect, fittss-law]
@@ -100,7 +100,7 @@ Undo stands there for the rest.
 
 ## Motion
 
-The panel grows out of the bell. Rows slide only when the person lets new ones in or something is settled; what new ones push off the end of the page stays as long, too. The number
+The panel grows out of the bell. Rows slide only when the person lets new ones in or something is settled, and then it goes from those that wait to its day ([rows](../../rows.md)); what new ones push off the end of the page stays as long, too. The number
 changes without a pulse.
 
 ## Agent

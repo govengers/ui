@@ -7,6 +7,7 @@ import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { controlsIn, hold } from '../../focus'
+import { useRows } from '../../rows'
 import type { InboxSection, NotificationLike } from './inbox'
 import InboxRow from './InboxRow.vue'
 
@@ -33,7 +34,9 @@ const signed = computed(() => props.sections.some(({ entries }) => entries.some(
 /** Where one begins: the first row with something to press. */
 const begin = computed(() => props.sections.flatMap(({ entries }) => entries).find(({ item, unread }) => item.route || unread || props.actions.unread)?.item.id)
 
-const rowsIn = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-row]:not([inert])') ?? []]
+const rowsIn = (): HTMLElement[] => [...root.value?.querySelectorAll<HTMLElement>('[data-row]:not([data-row-head])') ?? []]
+// One list for the eye: a row that is settled goes from those that wait to its day, over the headings between them.
+useRows(root, { ids: () => props.sections.flatMap(({ key, entries }) => [`head:${key}`, ...entries.map(({ item }) => item.id)]) })
 /** On which of the two one goes from row to row: the way there, or the mark. */
 let onMarks = false
 /**
@@ -82,12 +85,12 @@ defineExpose({ focusRow })
   <div ref="root" class="ui-inbox-list" @keydown="onKeydown">
     <template v-if="sections.length > 0">
       <section v-for="section in sections" :key="section.key" :data-waits="section.waits || undefined">
-        <h3 :id="`${id}-${section.key}`" class="ui-inbox-list__heading">{{ section.label }}<span v-if="section.waits" class="ui-inbox-list__count">{{ ' ' }}{{ section.entries.length }}</span></h3>
-        <TransitionGroup tag="ul" name="ui-list" class="ui-inbox-list__rows" :aria-labelledby="`${id}-${section.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
+        <h3 :id="`${id}-${section.key}`" class="ui-inbox-list__heading" :data-row="`head:${section.key}`" data-row-head>{{ section.label }}<span v-if="section.waits" class="ui-inbox-list__count">{{ ' ' }}{{ section.entries.length }}</span></h3>
+        <ul class="ui-inbox-list__rows" :aria-labelledby="`${id}-${section.key}`">
           <li v-for="entry in section.entries" :key="entry.item.id" class="ui-inbox-list__row" :data-row="entry.item.id" :data-state="entry.unread ? 'unread' : 'read'" :data-link="entry.item.route ? '' : undefined" :data-signed="signed || undefined">
             <InboxRow :entry="entry" :waits="section.waits" :signed="signed" :first="entry.item.id === begin" :actions="actions" @follow="emit('follow', entry.item, $event)" @mark="emit('mark', entry.item, $event)" />
           </li>
-        </TransitionGroup>
+        </ul>
       </section>
       <Button v-if="more || growing" variant="ghost" size="sm" class="ui-inbox-list__older" :loading="growing" @click="emit('older')">{{ t('ui.inboxOlder') }}</Button>
     </template>
@@ -98,12 +101,12 @@ defineExpose({ focusRow })
 </template>
 
 <style scoped>
-.ui-inbox-list { display: flex; flex-direction: column; gap: var(--ui-space-4); container: ui-inbox / inline-size; }
+.ui-inbox-list { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-4); container: ui-inbox / inline-size; }
 .ui-inbox-list__heading { padding-inline: var(--ui-space-2); margin-block-end: var(--ui-space-1); color: var(--ui-muted); font-family: inherit; font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); letter-spacing: normal; }
 [data-waits] > .ui-inbox-list__heading { color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 /* The number on the bell: it says what is counted there. */
 .ui-inbox-list__count { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-.ui-inbox-list__rows { position: relative; display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ui-inbox-list__rows { margin: 0; padding: 0; list-style: none; }
 .ui-inbox-list__row {
   position: relative;
   display: grid;
@@ -113,6 +116,8 @@ defineExpose({ focusRow })
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-control);
 }
+/* On its way to its day it goes over the others. */
+.ui-inbox-list__row[data-travels] { z-index: 1; background: var(--ui-raised); }
 .ui-inbox-list__row[data-signed] { grid-template-columns: auto minmax(0, 1fr) auto; }
 .ui-inbox-list__row[data-state="unread"] :deep(.ui-inbox-row__title) { font-weight: var(--ui-weight-medium); }
 .ui-inbox-list__row[data-state="read"] :deep(.ui-inbox-row__title) { color: var(--ui-ink-2); }

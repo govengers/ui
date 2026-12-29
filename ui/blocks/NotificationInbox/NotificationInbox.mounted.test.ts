@@ -21,7 +21,7 @@ async function press(element: Element | null | undefined): Promise<void> {
 }
 const bell = ({ root }: Mounted): HTMLElement => root.querySelector('button')!
 const panel = ({ root }: Mounted): HTMLElement => root.querySelector('[popover]')!
-const titles = (view: Mounted): string[] => [...panel(view).querySelectorAll('[data-row]:not([inert]) .ui-inbox-row__title')].map((title) => title.textContent ?? '')
+const titles = (view: Mounted): string[] => [...panel(view).querySelectorAll('li[data-row] .ui-inbox-row__title')].map((title) => title.textContent ?? '')
 const action = (view: Mounted, name: string): HTMLElement[] => [...panel(view).querySelectorAll<HTMLElement>(`[data-action="${name}"]`)]
 const notice = (id: string): Notification => ({ id, title: `Order ${id} was paid`, body: null, route: '/orders/1', kind: 'payment', by: null, open: false, due: null, createdAt: new Date().toISOString(), readAt: null })
 async function open(props: () => Record<string, unknown> = wide): Promise<Mounted> {
@@ -71,7 +71,7 @@ describe('NotificationInbox', () => {
     view.engine.store.update('notifications', second.id, { route: null })
     await settle(6)
     await press(bell(view))
-    const rows = [...panel(view).querySelectorAll<HTMLElement>('[data-row]')]
+    const rows = [...panel(view).querySelectorAll<HTMLElement>('li[data-row]')]
     const at = (): string => `${rows.findIndex((row) => row.contains(document.activeElement))} ${document.activeElement?.localName}`
     const go = (name: string): string => { key(document.activeElement!, name); return at() }
     expect([at(), go('ArrowDown'), go('ArrowDown'), go('ArrowUp'), go('ArrowUp')]).toEqual(['0 a', '1 button', '2 a', '1 button', '0 a'])
@@ -81,7 +81,7 @@ describe('NotificationInbox', () => {
 
   test('where nothing can be marked as unread the mark goes, and the focus stays in its row', async () => {
     const view = await open(() => ({ ...wide(), markUnread: undefined }))
-    const row = panel(view).querySelector('[data-row]')!
+    const row = panel(view).querySelector('li[data-row]')!
     await press(row.querySelector('button'))
     expect(row.querySelector('button')).toBeNull()
     expect(document.activeElement).toBe(row.querySelector('a')!)
@@ -151,7 +151,7 @@ describe('NotificationInbox', () => {
     await settle(6)
     await press(bell(view))
     await settle(20)
-    expect(panel(view).querySelectorAll('[data-waits] [data-row]')).toHaveLength(2)
+    expect(panel(view).querySelectorAll('[data-waits] li[data-row]')).toHaveLength(2)
   })
 
   test('only news: no older page is loaded for what waits, for nobody has said what that is', async () => {
@@ -174,7 +174,7 @@ describe('NotificationInbox', () => {
     expect([document.activeElement?.localName, document.activeElement?.textContent?.includes(first)]).toEqual(['a', true])
     view.engine.store.remove('notifications', id)
     await settle(4)
-    expect(document.activeElement?.closest('[data-row]')).not.toBeNull()
+    expect(document.activeElement?.closest('li[data-row]')).not.toBeNull()
   })
 
   test('the heading of what waits says the number of the bell', async () => {
@@ -190,7 +190,7 @@ describe('NotificationInbox', () => {
     await press(more())
     await settle(6)
     expect(titles(view).length).toBeGreaterThan(before)
-    expect(document.activeElement?.closest('[data-row]')).toBe(panel(view).querySelectorAll('[data-row]')[before]!)
+    expect(document.activeElement?.closest('li[data-row]')).toBe(panel(view).querySelectorAll('li[data-row]')[before]!)
     expect(more()).toBeUndefined()
     expect(titles(view)).toHaveLength(6)
   })
@@ -211,7 +211,7 @@ describe('NotificationInbox', () => {
     const view = await open()
     view.engine.show('refuse')
     const [title] = titles(view)
-    await press(panel(view).querySelector('[data-row] a'))
+    await press(panel(view).querySelector('li[data-row] a'))
     await settle(4)
     expect(isShown(panel(view))).toBe(false)
     expect(toasts.map(({ message, detail }) => [message, detail])).toEqual([[`“${title}” is still unread`, expect.stringContaining('Something went wrong on the server')]])
@@ -223,7 +223,7 @@ describe('NotificationInbox', () => {
     for (const { id } of view.engine.store.tables.notifications) view.engine.store.update('notifications', id, { route: null })
     await settle(6)
     await press(bell(view))
-    expect(document.activeElement?.closest('[data-row]')).toBe(panel(view).querySelector('[data-row]'))
+    expect(document.activeElement?.closest('li[data-row]')).toBe(panel(view).querySelector('li[data-row]'))
   })
 
   test('the way to all of them stays in sight, whatever is loaded', async () => {
