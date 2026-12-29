@@ -13,17 +13,18 @@ sample applications people can click through, and make the site easy to choose f
 The decisions are D129 to D204 in `docs/design.md`.
 
 ## What there is now
-Counted in the code, on 28.12.2026 before the first change and today.
+Counted in the code: `main` at `6693050`, and today. The work began on an unmerged branch that already had eight pieces, one module, three
+recipes, three guides and five looks more than `main`; they are part of today's numbers.
 
 | | before | now |
 |---|---|---|
-| Pieces with a card (`ui/`, `ui/blocks/`) | 64 | 114 |
-| Modules that pieces share (`ui/<name>.ts`, and the card of the tokens) | 5 | 32 |
-| Page recipes | 9 | 10 |
-| Guides in `patterns/` | 10 | 13 |
-| Looks | 8, with the typefaces of the computer | 8, each with typefaces, state colours, chart colours and an amount of movement of its own |
-| Sample applications | one small one, shown in each look | that one, and six whole ones with 53 views |
-| Tests | 915 in 82 files | about 7,300 in 410 files |
+| Pieces with a card (`ui/`, `ui/blocks/`) | 56 | 114 |
+| Modules that pieces share (`ui/<name>.ts`, and the card of the tokens) | 4 | 32 |
+| Page recipes | 6 | 10 |
+| Guides in `patterns/` | 7 | 13 |
+| Looks | 3, with the typefaces of the computer | 8, each with typefaces, state colours, chart colours and an amount of movement of its own |
+| Sample applications | none | a small one that shows each look, and six whole ones with 53 views |
+| Tests | 675 in 68 files | about 7,300 in 410 files |
 
 The six are accounting, ERP, projects, documents, team chat and a fleet of agents. Each has a guided tour, a clock of its own and data that adds up.
 `just ci` runs seven checks: types, the index against the cards, contrast (4,244 pairs of colours), lint (`UL-001` to `UL-024`), a project started from
