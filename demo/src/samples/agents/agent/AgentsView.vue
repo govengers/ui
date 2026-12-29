@@ -51,7 +51,7 @@ const side = computed(() => (typeof route.query['tab'] === 'string' ? { tab: rou
 const toAgent = (to: Id): RouteLocationRaw => ({ name: 'agents.detail', params: { id: to }, query: side.value, replace: wide.value })
 const results = computed(() => new Map(costsOf(state.value, now(), late.value).agents.map((each) => [each.agent.id, each.results])))
 /** Said once over the list: all of it is of this month. */
-const month = computed(() => t('agents.agent.work', { month: formatDateTime(today.value, locale.value, { month: 'long' }) }))
+const month = computed(() => t('agents.agent.tool.month', { month: formatDateTime(today.value, locale.value, { month: 'long' }) }))
 const items = computed<ListItem[]>(() => agents.value.map((agent) => {
   const made = results.value.get(agent.id) ?? 0
   return {

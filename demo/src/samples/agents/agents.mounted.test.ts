@@ -44,7 +44,7 @@ describe('the agents', () => {
     expect(all(root, '[data-pane="list"] a[href^="/agents/"]')).toHaveLength(8)
     expect(text(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]')?.parentElement)).toContain('62 refunds')
     // The month is said once over the list, and what is in the list not again beside the name.
-    expect(all(root, '[data-pane="list"] .ui-pane-head__subtitle').map(text)).toEqual(['Their work in November'])
+    expect(all(root, '[data-pane="list"] .ui-pane-head__subtitle').map(text)).toEqual(['In November'])
     await press(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]'))
     expect(text(root.querySelector('.job'))).toBe('Pay back guests of cancelled sailings. €6.88 this month')
     // What it asks people for is what one comes to change, so it stands first; the switch does not move the row.
