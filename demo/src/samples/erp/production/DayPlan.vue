@@ -78,7 +78,8 @@ const capacityOf = (op: string): number | undefined => centres.find((centre) => 
 </template>
 
 <style scoped>
-.plan { display: grid; gap: var(--ui-space-4); min-width: 0; }
-.hours { inline-size: 11rem; }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); min-width: 0; }
+/* On the narrowest phone the name of the work centre keeps its room. */
+.hours { inline-size: min(11rem, 100vw - 13rem); }
 [data-late] { color: var(--ui-danger); }
 </style>
