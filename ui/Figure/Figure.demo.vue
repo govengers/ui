@@ -46,7 +46,7 @@ const stock = ref(28)
     <div class="pay">
       <Figure
         :key="sent" size="lg" :label="ticked.length === 0 ? 'Left after wages and rent' : `Left after ${payments(ticked.length)}, wages and rent`" :value="balance - paying - fixed" :format="euro"
-        :note="`${euro(balance - paying)} on the account, ${euro(fixed)} leave on 4\u00a0January`"
+        :note="`${euro(balance)} on the account, ${euro(fixed)} leave on 4\u00a0January`"
       />
       <ul v-if="bills.length > 0">
         <li v-for="bill in bills" :key="bill.id">

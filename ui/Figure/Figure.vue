@@ -116,7 +116,8 @@ const judged = computed(() => (!props.better || !difference.value ? undefined : 
 /* Always one line high, so that a difference that comes and goes moves nothing. */
 .ui-figure__foot { display: grid; justify-items: inherit; min-height: 1lh; font-size: var(--ui-text-sm); color: var(--ui-muted); }
 .ui-figure__foot > * { grid-area: 1 / 1; }
-.ui-figure__rest { transition: opacity var(--ui-duration-fast) var(--ui-ease-out), visibility var(--ui-duration-fast); }
+/* On two lines both have some of the words: "ago" does not stand alone. */
+.ui-figure__rest { text-wrap: balance; transition: opacity var(--ui-duration-fast) var(--ui-ease-out), visibility var(--ui-duration-fast); }
 .ui-figure__rest[data-away] { opacity: 0; visibility: hidden; }
 .ui-figure__rest[data-tone="danger"] { color: var(--ui-danger); }
 .ui-figure__change { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); white-space: nowrap; }
