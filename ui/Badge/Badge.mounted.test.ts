@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
+import { distance, toHex } from '../../scripts/brand/oklch'
 import { contrast, readTokens, resolve, type Scheme } from '../../scripts/contrast-core'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
 import Badge from './Badge.vue'
@@ -95,6 +96,21 @@ test('every ground has a shape on the page and holds its words at 4.5:1, also on
     }
   }
   expect(low).toEqual([])
+})
+
+test('what is good and what is new or chosen are told apart in every look, also where the accent is a green', () => {
+  const root = join(import.meta.dir, '..')
+  const base = readFileSync(join(root, 'tokens.css'), 'utf8')
+  const near = readdirSync(join(root, 'presets')).filter(file => file.endsWith('.css')).flatMap(preset => {
+    const tokens = readTokens(`${base}\n${readFileSync(join(root, 'presets', preset), 'utf8')}`)
+    tokens.set('--good', `color-mix(in srgb, var(--ui-success) ${tokens.get('--ui-badge-tint')}, transparent)`)
+    return (['light', 'dark'] as Scheme[]).flatMap(scheme => {
+      const page = resolve(tokens, '--ui-bg', scheme)
+      const apart = distance(toHex(resolve(tokens, '--good', scheme, page)), toHex(resolve(tokens, '--ui-badge-accent', scheme, page)))
+      return apart < 0.035 ? [`${preset} ${scheme}: ${apart.toFixed(3)}`] : []
+    })
+  })
+  expect(near).toEqual([])
 })
 
 test('told not to be plain it stands among plain ones and hangs out; without a word about it, it does not', () => {

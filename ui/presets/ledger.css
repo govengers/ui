@@ -81,6 +81,9 @@
   /* A person is two letters on a scrap of the paper: a colour from the name would be one more ink. */
   --ui-avatar-ground: light-dark(#c9d7ba, #47705a);
   --ui-avatar-tint: 0%;
+  /* The accent is a green, as what is good is: what is new or chosen is the one filled Badge. */
+  --ui-badge-accent: var(--ui-accent);
+  --ui-on-badge-accent: var(--ui-on-accent);
 
   /* Neighbours in the order, and all of 1 to 3 and of 4 to 6, stay apart for colour-blind eyes. */
   --ui-chart: light-dark(#1b6140, #aed39a);

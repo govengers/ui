@@ -479,7 +479,7 @@
   --ui-badge-warning: color-mix(in srgb, var(--ui-warning) var(--ui-badge-tint), transparent);
   --ui-on-badge-warning: var(--ui-on-warning-soft);
   --ui-badge-danger: color-mix(in srgb, var(--ui-danger) var(--ui-badge-tint), transparent);
-  /* The one of `accent`, what is chosen or new: filled in a look whose accent is its ink, where the soft one is a grey like `neutral`. */
+  /* The one of `accent`, what is chosen or new: filled in a look whose accent is its ink, where the soft one is a grey like `neutral`, or a green like that of `success`. */
   --ui-badge-accent: var(--ui-accent-soft);
   --ui-on-badge-accent: var(--ui-on-accent-soft);
   /* The words of every state on a full ground (tint 100%), which holds none of --ui-on-<state>-soft. No value: they stay. */
