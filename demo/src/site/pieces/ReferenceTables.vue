@@ -30,7 +30,7 @@ const parts = (type: string): string[] => (/[({<]/.test(type) ? [type] : type.sp
         <table class="site-words">
           <thead><tr><th scope="col">Prop</th><th scope="col">Type</th><th scope="col">Default</th><th scope="col">What it does</th></tr></thead>
           <tbody>
-            <tr v-for="prop in rows" :id="`prop-${prop.name}`" :key="prop.name">
+            <tr v-for="prop in rows" :id="`prop-${of && of !== piece.name ? `${of}-` : ''}${prop.name}`" :key="prop.name">
               <th scope="row"><code>{{ prop.name }}</code></th>
               <td class="type"><template v-for="(part, index) in parts(prop.type)" :key="part"><span v-if="index > 0" class="or" aria-hidden="true">|</span><code>{{ part }}</code></template></td>
               <td class="usual" :data-none="prop.default === '-' || undefined"><span v-if="prop.required" class="needed">required</span><code v-else-if="prop.default">{{ prop.default }}</code></td>

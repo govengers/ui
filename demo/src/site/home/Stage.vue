@@ -76,4 +76,5 @@ const address = computed(() => appAddress(app.value.id, told.value?.app === app.
   .about { grid-area: about; justify-self: stretch; justify-content: space-between; }
   .try { font-size: var(--ui-text-sm); }
 }
+@media (pointer: coarse) { .about a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
 </style>

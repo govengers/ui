@@ -125,5 +125,5 @@ section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-sp
   details[open] > summary svg { scale: 1 -1; }
   aside ul { padding-block-end: var(--ui-space-3); }
 }
-@media (pointer: coarse) { aside a { padding-block: var(--ui-space-3); } }
+@media (pointer: coarse) { aside a { padding-block: var(--ui-space-3); } .take a { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
 </style>

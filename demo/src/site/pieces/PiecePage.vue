@@ -200,7 +200,7 @@ h2 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-xl); scroll-m
 .contents li[data-of] a { display: -webkit-box; margin-inline-start: var(--ui-space-3); overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .contents a[aria-current] { color: var(--ui-accent); }
 .turn { display: flex; justify-content: space-between; gap: var(--ui-space-4); padding-block-start: var(--ui-space-5); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.turn a { display: inline-flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); text-decoration: none; }
+.turn a { min-width: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); text-decoration: none; }
 .turn .next { margin-inline-start: auto; }
 @media (hover: hover) { :is(.contents, .turn) a:hover { color: var(--ui-ink); text-decoration: underline; } }
 @media (max-width: 72rem) { .body { grid-template-columns: minmax(0, 1fr); } .contents { display: none; } .jump { display: block; } .text :deep(:is(h2, h3)) { scroll-margin-block-start: calc(var(--ui-control-h) + var(--ui-space-6)); } }
