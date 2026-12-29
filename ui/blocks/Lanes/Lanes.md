@@ -148,7 +148,8 @@ make a day of the day before out of it.
   time that is shown; the dialog reaches further.
 - `move` answers with a promise: the bars stand at their new places until the answer, and then until `rows` have it,
   two seconds at most. A no puts back what was not moved again since, with its reason at the bar or in its row of the table.
-- What a move would overload out of sight stands on its card: "Press, Mar 9: 12 of 8 h".
+- What a move would overload out of sight stands on its card: "Press, Mar 9: 12 of 8 h". Under the dates that are put
+  in the dialog stands every day it would, of what gives way as well: the sums of the board lie behind it.
 - With Ctrl or Cmd held it moves alone and nothing gives way.
 - What waits, directly or through others, for something `fixed`, done or running has room to spare: a dotted
   line from its end to the last day it may have, and "5 working days to spare before Inspection" on its card. It

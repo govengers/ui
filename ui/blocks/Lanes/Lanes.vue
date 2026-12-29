@@ -456,21 +456,23 @@ const named = computed(() => {
   for (const { item } of items.value.values()) found.set(item.label, (found.get(item.label) ?? 0) + 1)
   return found
 })
-/** What a move would overload where nobody sees it, beyond the time that is shown: "Test and pack, Jan 11: 10 of 8 h". */
-const strained = computed(() => {
-  const now = draft.value
-  if (!now) return []
-  const texts = [now, ...now.pushed].flatMap(({ row: id, start, end }) => {
+/** What these moves would overload from that moment on, more than it is: "Test and pack, Jan 11: 10 of 8 h". */
+function strains(shifts: readonly Shift[], from = -Infinity): string[] {
+  const after = new Map(items.value)
+  for (const { id, ...spot } of shifts) if (after.has(id)) after.set(id, { ...after.get(id)!, ...spot })
+  const texts = shifts.flatMap(({ row: id, start, end }) => {
     const row = rowOf.value.get(id)
-    if (row?.capacity === undefined || end <= axis.value.to) return []
-    const there = axisOf({ scale: props.scale, from: Math.max(start, axis.value.to), to: end, calendar: calendar.value, compact: props.workedOnly })
+    if (row?.capacity === undefined || end <= from) return []
+    const there = axisOf({ scale: props.scale, from: Math.max(start, from), to: end, calendar: calendar.value, compact: props.workedOnly })
     const loads = (all: ReadonlyMap<string, Shown>) => loadsIn([...all.values()].filter((item) => item.row === id), (each) => items.value.get(each)?.item.load ?? 0, there, calendar.value)
     const before = new Map(loads(items.value).map(({ unit, load }) => [unit, load]))
-    return loads(shownNow.value).filter(({ unit, load }) => load > row.capacity! && load > (before.get(unit) ?? 0))
+    return loads(after).filter(({ unit, load }) => load > row.capacity! && load > (before.get(unit) ?? 0))
       .map(({ unit, load }) => `${row.label}, ${words.short(there.timeAt(unit), props.scale !== 'hours')}: ${loadText(load, row.capacity)}`)
   })
   return [...new Set(texts)].slice(0, 3)
-})
+}
+/** Within the time that is shown the sums say it themselves. */
+const strained = computed(() => (draft.value ? strains([draft.value, ...draft.value.pushed], axis.value.to) : []))
 /** The bar of that row whose menu is within reach. */
 const menuAt = (line: Line): string | undefined => (!draft.value && !ties.now.value && near.value !== undefined && lineOf.value.get(near.value) === line.row.id && menuOf(items.value.get(near.value)!).length > 0 ? near.value : undefined)
 /** The sum somebody pressed; what it is made of is counted while the card is open. */
@@ -616,7 +618,7 @@ defineExpose({
         <slot name="load" :row="loaded.row" :at="loaded.at" :load="loaded.load" :capacity="loaded.capacity" :items="loaded.items" :close="close" />
       </template>
     </LanesLoad>
-    <LanesDates :item="dated" :rows="targets" :heading="heading" :items="items" :refuse="moving.refusedAt" :save="saveDates" @close="closeDates" />
+    <LanesDates :item="dated" :rows="targets" :heading="heading" :items="items" :refuse="moving.refusedAt" :strains="strains" :save="saveDates" @close="closeDates" />
     <moving.Words /><moving.EndWords /><ties.Words />
   </section>
 </template>

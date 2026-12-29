@@ -13,10 +13,10 @@ import TokenField from '../../TokenField/TokenField.vue'
 import { errorText } from '../../submit'
 import { lanesKey } from './context'
 import type { Shown } from './lanes'
-import { conflictOf, startingAt } from './rules'
+import { conflictOf, startingAt, type Shift } from './rules'
 import { clockText, dayText, momentOf } from './time'
 
-const props = defineProps<{ item: Shown | undefined; rows: readonly { value: string; label: string }[]; /** What a row is called: "Door". */ heading?: string | undefined; items: ReadonlyMap<string, Shown>; refuse?: ((id: string, spot: { row: string; start: number; end: number }) => string | undefined) | undefined; /** Undefined when it went, else why not. */ save: (id: string, spot: { row: string; start: number; end: number }) => Promise<string | undefined> }>()
+const props = defineProps<{ item: Shown | undefined; rows: readonly { value: string; label: string }[]; /** What a row is called: "Door". */ heading?: string | undefined; items: ReadonlyMap<string, Shown>; refuse?: ((id: string, spot: { row: string; start: number; end: number }) => string | undefined) | undefined; /** What such moves make too full, in words. */ strains: (shifts: readonly Shift[]) => readonly string[]; /** Undefined when it went, else why not. */ save: (id: string, spot: { row: string; start: number; end: number }) => Promise<string | undefined> }>()
 const emit = defineEmits<{ close: [] }>()
 const lanes = inject(lanesKey)!
 const { calendar, moving, ties, words } = lanes
@@ -111,6 +111,8 @@ const conflicts = computed(() => {
   const tied = links.value.filter((each) => !each.cut).map((each) => conflictOf({ ...props.item!, ...spot.value }, props.items.get(each.after)!, calendar.value)).filter((each) => each !== undefined)
   return [...(follows.value ? moving.added(follows.value.conflicts) : []).filter((each) => each.id !== props.item!.id || !cut.has(each.after)), ...tied]
 })
+/** The board with its sums lies behind this. */
+const strained = computed(() => (props.item && spot.value && moves.value && follows.value ? props.strains([{ id: props.item.id, ...spot.value }, ...follows.value.pushed]) : []))
 const spare = computed(() => (props.item && spot.value?.start === props.item.start && spot.value.end === props.item.end ? lanes.spareText(props.item.id) : ''))
 const moves = computed(() => props.item && spot.value && (spot.value.row !== props.item.row || spot.value.start !== props.item.start || spot.value.end !== props.item.end))
 const saving = ref(false)
@@ -161,6 +163,7 @@ async function tieAll(id: string): Promise<string | undefined> {
           <p v-if="length && !stays">{{ later && `${later}, ` }}{{ length }}</p>
           <p v-if="follows.pushed.length > 0">{{ words.follows(follows.pushed, lanes, item.id) }}</p>
           <p v-for="conflict in conflicts" :key="conflict.id + conflict.after" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ words.conflict(conflict, lanes) }}</p>
+          <p v-for="text in strained" :key="text" data-problem><Icon name="triangle-exclamation-point" size="sm" />{{ text }}</p>
           <p v-if="spare && conflicts.length === 0">{{ spare }}</p>
         </template>
       </div>

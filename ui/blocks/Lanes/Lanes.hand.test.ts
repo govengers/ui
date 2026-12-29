@@ -206,6 +206,27 @@ describe('two things at once', () => {
     await settle(1)
     expect(card()).toContain('Press, Mar 9: 12 of 8')
   })
+  test('the dates say it before they are saved, of what gives way as well: the sums of the board lie behind them', async () => {
+    const day = (id: string, start: string, load: number, after: string[] = []) => ({ id, label: id, start, end: start, load, after })
+    const { bar, root } = show({ rows: [
+      { id: 'press', label: 'Press', capacity: 8, bars: [day('a', '2027-03-01', 6), day('c', '2027-03-04', 6)] },
+      { id: 'paint', label: 'Paint', capacity: 8, bars: [day('b', '2027-03-02', 5, ['a']), day('d', '2027-03-05', 5), day('e', '2027-03-09', 12)] },
+    ], move: () => undefined })
+    bar('a').focus()
+    key(bar('a'), 'd')
+    await settle(1)
+    const follows = (): string => root.querySelector('.ui-lanes-dates__follows')!.textContent!
+    expect(follows()).not.toContain('of 8')
+    const start = root.querySelector<HTMLInputElement>('input[name="start"]')!
+    start.value = '2027-03-04'
+    start.dispatchEvent(new Event('input', { bubbles: true }))
+    key(start, 'Enter')
+    await settle(1)
+    expect(follows()).toContain('Press, Mar 4: 12 of 8')
+    expect(follows()).toContain('Paint, Mar 5: 10 of 8')
+    // Too full already, and no fuller by this.
+    expect(follows()).not.toContain('Mar 9')
+  })
   test('while the dates are open the bar goes away, and the dialog with it', async () => {
     const { bar, root, props } = show({ move: () => undefined })
     bar('slab').focus()
