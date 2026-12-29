@@ -17,8 +17,8 @@ export const story: Story = {
   steps: [
     { target: { selector: 'nav a[href*="/orders"]' }, say: told('open'), path: '/' },
     { target: { selector: '[data-page="orders.list"] nav a[href*="tab=open"]' }, say: told('tab'), path: '/orders' },
-    // The way to the order, not the box that ticks its row.
-    { target: { selector: '[data-page="orders.list"] tbody a[href*="/orders/"]' }, say: told('late') },
+    // The way to the order, not the box that ticks its row; one that is late, also when somebody has sorted them.
+    { target: { selector: '[data-page="orders.list"] tbody tr:has(.late) a[href*="/orders/"]' }, say: told('late') },
     { target: { selector: '[data-page="orders.detail"] [data-action="payOrders"]' }, say: told('pay') },
     // There only once the money is in: nobody reads that it worked while it did not.
     { target: { selector: paid }, say: told('paid'), look: true },

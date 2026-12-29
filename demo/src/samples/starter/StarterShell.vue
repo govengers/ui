@@ -39,8 +39,8 @@ const counts = computed(() => ({ 'orders.list': waiting.data.value?.orders }))
 
 const searching = ref(false)
 const groups = computed(() => [
-  searchGroup({ key: 'customers', label: t('starter.nav.customers'), target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact, customer.email] }), all: (q) => ({ name: 'customers.list', query: { q } }) }),
-  searchGroup({ key: 'orders', label: t('starter.nav.orders'), target: live.orders, result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: formatCurrency(order.total, locale.value, order.currency) }), all: (q) => ({ name: 'orders.list', query: { q } }) }),
+  searchGroup({ key: 'customers', label: t('starter.nav.customers'), target: live.customers, result: (customer) => ({ id: customer.id, label: customer.name, hint: customer.city, also: [customer.contact, customer.email] }), all: (q) => ({ name: 'customers.list', query: { search: q } }) }),
+  searchGroup({ key: 'orders', label: t('starter.nav.orders'), target: live.orders, result: (order) => ({ id: order.id, label: order.number, hint: order.customerName, detail: `${formatCurrency(order.total, locale.value, order.currency)} ${t('starter.orders.net')}` }), all: (q) => ({ name: 'orders.list', query: { search: q } }) }),
 ])
 const go = ({ group, id }: { group: string; id: string }): void => void router.push({ name: `${group}.detail`, params: { id } })
 
