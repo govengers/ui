@@ -24,8 +24,8 @@ export function wholeOf(example: Pick<PageExample, 'template' | 'script' | 'styl
   return [example.script, `${tag('&lt;', 'template', '&gt;')}\n${inside}\n${tag('&lt;/', 'template', '&gt;')}`, example.style].filter(Boolean).join('\n\n')
 }
 
-/** The command for an example that is built with more pieces than its own: `node copy.mjs Button Card submit`. */
-export const commandFor = (name: string, { also }: Pick<PageExample, 'also'>): string | undefined => (also.length > 0 ? `node copy.mjs ${[name, ...also].join(' ')}` : undefined)
+/** The command for an example that is built with more pieces than its own: `bun copy.ts Button Card submit`. */
+export const commandFor = (name: string, { also }: Pick<PageExample, 'also'>): string | undefined => (also.length > 0 ? `bun copy.ts ${[name, ...also].join(' ')}` : undefined)
 
 /** What an example expects of the application around it, as this site has it: a toast shows only where its host stands. */
 export function aroundOf({ script }: Pick<PageExample, 'script'>): string | undefined {

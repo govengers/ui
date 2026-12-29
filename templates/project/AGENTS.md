@@ -9,12 +9,13 @@ in, nothing else.
 | a new page, "build the customers list" (`ui-page`) | `docs/ui/workbooks/build-page/CONTEXT.md` |
 | a piece, "I need a file upload", a newer version of one (`ui-copy`) | `docs/ui/workbooks/copy-piece/CONTEXT.md` |
 | judging pages, the interface part of a pull request (`ui-review`) | `docs/ui/workbooks/review-ui/CONTEXT.md` |
+| what somebody spoke into the application or wrote in it, "work through my feedback" (`ui-feedback`) | `docs/ui/workbooks/work-through-feedback/CONTEXT.md` |
 | another look | `docs/ui/workbooks/design-direction/CONTEXT.md` |
 | a website or a brand guide to follow | `workbooks/derive-brand/` in a checkout of https://github.com/govengers/ui, its scripts do the measuring |
 | a small change to a page | `DESIGN.md`, the page, and for the piece you touch https://govengers.github.io/ui/ui/<Name>.md, for a block `ui/blocks/<Name>.md` |
 
 1. A new page follows a recipe of `DESIGN.md`, or gets a line under "Exceptions" there first.
-2. A piece is copied (`node copy.mjs <Name>`, fetched from https://govengers.github.io/ui/copy.mjs) before one is written. One that has to be written stands in
+2. A piece is copied (`bun copy.ts <Name>`, fetched with `curl -fsSO https://govengers.github.io/ui/copy.ts`) before one is written. One that has to be written stands in
    `src/ui/<Name>/`, in the same manner, with a line in `src/ui/INDEX.md`.
 3. Colours, distances, sizes, times: `var(--ui-*)`. `bun run lint` names what is not.
 4. Data comes through `@/api/api`: a piece gets its reads and calls as props, what a page needs beside them it reads with `useLive`, `useLiveList` and

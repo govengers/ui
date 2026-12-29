@@ -31,7 +31,7 @@ test('the prompt starts the project in the look that is shown, also after anothe
   worn.value = 'signal'
   await nextTick()
   copy.click()
-  expect(copied.map((text) => /copy\.mjs start (\w+)/.exec(text)?.[1])).toEqual(['orchard', 'signal'])
+  expect(copied.map((text) => /copy\.ts start (\w+)/.exec(text)?.[1])).toEqual(['orchard', 'signal'])
 })
 
 test('the pieces that are not named first are one press away', async () => {

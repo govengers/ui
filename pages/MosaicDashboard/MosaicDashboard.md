@@ -109,7 +109,7 @@ the registered action takes several ids at once.
 
 ## When copying
 
-1. `node copy.mjs MosaicDashboard` writes it to `src/pages/MosaicDashboard/`; it takes the place of `src/pages/Home/`, which can go.
+1. `bun copy.ts MosaicDashboard` writes it to `src/pages/MosaicDashboard/`; it takes the place of `src/pages/Home/`, which can go.
 2. Write the sentences for the product, whole ones with the number in them, and put the work of its day into the lead.
 3. The application's root calls `provideUndo()` once ([undo](../../ui/undo.md)). `calls.undo` is the demo's: name the call that
    takes a shipment back, or leave `undo` out and use [submit](../../ui/submit.md).

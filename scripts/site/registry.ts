@@ -1,11 +1,12 @@
 // The files of a piece as JSON, in shadcn's registry-item schema (ui.shadcn.com/schema), so that
 // any tool which reads that can read this. What it has no field for stands in `meta`: the whole
-// copy order, the tokens the files read, the texts they say. copy.mjs works from these.
+// copy order, the tokens the files read, the texts they say. copy.ts works from these (scripts/copy/item.ts).
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { addressOf, home, repository } from '../../demo/src/site/files/prompts'
 import { clientImports } from '../client'
+import type { Item } from '../copy/item'
 import { foundation, type Contract, type Message } from '../contract'
 import { fontFiles } from '../fonts'
 import { startPage, type Look } from '../../demo/src/looks'
@@ -13,42 +14,6 @@ import { stillMissing } from '../not-here'
 import { lookData } from './looks'
 import { withoutNumbers, withoutNumbersInComments } from '../numbers'
 import { isPiece, read, type Collection, type Files } from './collection'
-
-export interface ItemFile { path: string; type: 'registry:file'; target: string; content: string }
-/** A file that is no text: fetched from its address. */
-export interface Asset { path: string; target: string; address: string }
-
-export interface Item {
-  $schema: string
-  name: string
-  type: 'registry:item'
-  title: string
-  description: string
-  categories: string[]
-  dependencies: string[]
-  devDependencies?: string[]
-  registryDependencies: string[]
-  files: ItemFile[]
-  docs: string
-  meta: {
-    commit: string
-    /** Its Markdown page, below the site's root. */
-    page: string
-    tier?: string
-    intent: string[]
-    /** It reads live data through descriptors from `@/api/api`. */
-    livewire: boolean
-    /** Every item to have before, dependencies first, itself last. */
-    order: string[]
-    tokens: string[]
-    messages: Record<string, { en: string; de: string }>
-    assets?: Asset[]
-    /** Values for the %PLACEHOLDERS% of the project's files, from the look. */
-    fill?: Record<string, string>
-    /** Files a project has anyway: these are sections for their end. */
-    append?: string[]
-  }
-}
 
 const schema = 'https://ui.shadcn.com/schema/registry-item.json'
 export const foundationName = 'foundation'

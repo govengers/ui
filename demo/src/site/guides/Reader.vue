@@ -29,11 +29,13 @@ const name = computed(() => shown.value?.file ?? props.file)
 const text = computed(() => shown.value?.text)
 const busy = computed(() => shown.value?.file !== props.file)
 const address = (file: string): string => `${import.meta.env.BASE_URL}${file}`
+/** GitHub Pages sends `.ts` as a video, which a browser would try to play. */
+const script = computed(() => name.value.endsWith('.ts'))
 </script>
 
 <template>
   <figure class="reader" :aria-busy="busy || undefined">
-    <figcaption><code>{{ name }}</code><a :href="address(name)" target="_blank">Open the file</a></figcaption>
+    <figcaption><code>{{ name }}</code><a :href="address(name)" v-bind="script ? { download: '' } : { target: '_blank' }">{{ script ? 'Download' : 'Open' }} the file</a></figcaption>
     <Banner v-if="shown && text === undefined" variant="warning">This file is written when the site is built, or it could not be read.<template #action><Button size="sm" @click="load">Try again</Button></template></Banner>
     <Skeleton v-else-if="!shown" class="waits" :lines="8" />
     <pre v-else ref="box" tabindex="0" :aria-label="`Text of ${name}`">{{ text?.slice(0, most) }}{{ (text?.length ?? 0) > most ? '\n\nThe file goes on. Open it to read the rest.' : '' }}</pre>

@@ -47,7 +47,7 @@ function copy(collection: Collection, card: Contract): string {
   const packages = [...new Set(['vue-i18n', ...[card, ...collection.cards.filter(({ name }) => before.includes(name))].flatMap(each => each.packages)])].filter(name => name !== 'vue').sort()
   return [
     '## Copy',
-    `\`node copy.mjs ${card.name}\` ([copy.mjs](${home}copy.mjs)) in the folder with \`package.json\` writes the files, adds missing tokens and texts, and prints what is left to do.`,
+    `\`bun copy.ts ${card.name}\` ([copy.ts](${home}copy.ts)) in the folder with \`package.json\` writes the files, adds missing tokens and texts, and prints what is left to do.`,
     [
       `- Files: ${filesOf(card)}. By hand: [${card.name}.json](${home}r/${card.name}.json).`,
       before.length > 12 ? `- Copied first: ${before.length} others it stands on, \`meta.order\` of that file names them.` : `- Copied first, in this order: ${before.join(', ')}.`,
@@ -69,7 +69,7 @@ function dataOf(collection: Collection, card: Contract): string[] {
   // Signing in is what the server in the browser cannot do.
   const without = card.order.includes('session') ? 'It needs a server with govengers/auth' : `Without a server: [Working without a backend](${home}patterns/working-without-a-backend.md)`
   if (card.livewire) return [`- Data: live, over the client in \`src/api/\`. ${card.sections['With livewire'] ? '"With livewire" below says what to hand over' : card.tier === 'page' ? 'The command names the reads and calls it makes' : card.props.length > 0 ? 'What to hand over stands with its props' : 'How stands below'}. Not begun with \`start\`: first [the plugin](${home}patterns/adding-to-an-app-that-exists.md). ${without}.`]
-  if (needsClient(collection, card)) return [`- Data: its own props, but its code imports from \`src/api/\`, which has to be there: from the generator of govengers/livewire${card.order.includes('session') ? '' : ', or \`node copy.mjs mock-server\`'}. ${without}.`]
+  if (needsClient(collection, card)) return [`- Data: its own props, but its code imports from \`src/api/\`, which has to be there: from the generator of govengers/livewire${card.order.includes('session') ? '' : ', or \`bun copy.ts mock-server\`'}. ${without}.`]
   return card.props.length > 0 ? ['- Data: plain props.'] : []
 }
 
@@ -110,7 +110,7 @@ const listed = (names: readonly string[]): string => names.map(name => `\`${name
 /** The command for code that is made with more pieces than the copy brings; one that a card names itself is not said twice. */
 function alsoFor(collection: Collection, card: Contract, code: string): string {
   const also = [...new Set([...besides(card, code, collection.cards), ...namesOf(code).flatMap(name => moduleOf(collection, name)?.name ?? []).filter(name => !card.order.includes(name))])]
-  return also.length === 0 ? '' : `It takes more pieces: \`node copy.mjs ${[card.name, ...also].join(' ')}\`.\n\n`
+  return also.length === 0 ? '' : `It takes more pieces: \`bun copy.ts ${[card.name, ...also].join(' ')}\`.\n\n`
 }
 
 /**

@@ -131,7 +131,7 @@ The component exposes `add(files, unread?)`: it checks and sends, as a drop does
 ## Without livewire
 
 `upload` as a function sends one file and answers what the server said, with its `id`. The block still imports `@/api/runtime` and `@/api/vue`: an app
-without them takes `node copy.mjs mock-server` along.
+without them takes `bun copy.ts mock-server` along.
 
 ```ts
 import type { SendFile } from '@/ui/blocks/FileUpload/useUploads'

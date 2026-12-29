@@ -46,7 +46,7 @@ describe('the code beside the stage', () => {
   test('what goes on the clipboard says what it needs, and is still a component', () => {
     const [table] = all.piece('ui/Table').examples
     const text = textOf(pastedOf('Table', table!))
-    expect(text).toMatch(/^<!-- Its imports come with: node copy\.mjs Table EmptyState Input undo\n +Toasts need <Toast \/> once/)
+    expect(text).toMatch(/^<!-- Its imports come with: bun copy\.ts Table EmptyState Input undo\n +Toasts need <Toast \/> once/)
     expect(parse(text).errors).toEqual([])
     expect(textOf(pastedOf('Button', button.examples[0]!))).toStartWith('<script')
   })

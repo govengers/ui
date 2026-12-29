@@ -160,7 +160,7 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
     ] : [`${entry.name} ${kept}.`]),
     '## Source',
     ...(told.length > 1 ? [`\`\`\`text\n${told.join('\n')}\n\`\`\``] : []),
-    `[${folder}](${sourceOf(collection, folder)})${existsSync(join(collection.root, folder, 'README.md')) ? `, put together as its [README](${sourceOf(collection, `${folder}/README.md`)}) says` : ''}. Copy the pieces and recipes with \`copy.mjs\`; take from the views what your page needs and write your own texts and data.`,
+    `[${folder}](${sourceOf(collection, folder)})${existsSync(join(collection.root, folder, 'README.md')) ? `, put together as its [README](${sourceOf(collection, `${folder}/README.md`)}) says` : ''}. Copy the pieces and recipes with \`copy.ts\`; take from the views what your page needs and write your own texts and data.`,
     '## Prompt',
     `\`\`\`\n${applicationPrompt(entry)}\n\`\`\``,
   ].join('\n\n')}\n`

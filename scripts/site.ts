@@ -41,7 +41,7 @@ export async function siteFiles(collection: Collection, { shell, base, url = hom
     ['apps.md', applicationsMarkdown(collection)],
     ['agents.md', agentsMarkdown(collection)],
     ['checklist.md', published(collection, read(collection, 'workbooks/review-ui/checklist.md'), 'workbooks/review-ui/checklist.md', 'checklist.md')],
-    ['copy.mjs', copyCommand(collection)],
+    ['copy.ts', copyCommand(collection)],
     ...collection.cards.map(card => [`${addressOf(card)}.md`, pieceMarkdown(collection, card)] as const),
     ...collection.looks.flatMap(look => [[`looks/${look.preset}.md`, lookMarkdown(collection, look)], [`looks/${look.preset}.json`, `${JSON.stringify(lookData(collection, look))}\n`]] as const),
     ...applications.map(application => [`apps/${application.entry.id}.md`, applicationMarkdown(collection, application)] as const),
@@ -107,5 +107,5 @@ if (import.meta.main) {
     writeFileSync(join(dist, address), content)
   }
   const size = (address: string): string => `${address} ${(Buffer.byteLength(files.get(address)!) / 1024).toFixed(1)} KB`
-  console.log(`site: ${files.size} files from ${collection.commit}, ${size('llms.txt')}, ${size('r/registry.json')}, ${size('.well-known/agent-skills/govengers-ui/SKILL.md')}, ${size('copy.mjs')}`)
+  console.log(`site: ${files.size} files from ${collection.commit}, ${size('llms.txt')}, ${size('r/registry.json')}, ${size('.well-known/agent-skills/govengers-ui/SKILL.md')}, ${size('copy.ts')}`)
 }

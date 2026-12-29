@@ -48,7 +48,7 @@ Do not load:
 | other pieces | one piece per need |
 
 It needs a server with govengers/auth: the requests go to `/auth/` directly, not through `@/api/api`, and the server that runs in the browser does not
-answer them. `node copy.mjs start <look> --livewire` writes `src/session.ts` and the routes with it.
+answer them. `bun copy.ts start <look> --livewire` writes `src/session.ts` and the routes with it.
 
 In such a project keep that file and change its `providers` and addresses: `src/router.ts` imports both from it. For an application with a router
 of its own:

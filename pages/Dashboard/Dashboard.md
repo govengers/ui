@@ -99,7 +99,7 @@ agent follows by name.
 
 ## When copying
 
-1. `node copy.mjs Dashboard` writes it to `src/pages/Dashboard/`; it takes the place of `src/pages/Home/`, which can go.
+1. `bun copy.ts Dashboard` writes it to `src/pages/Dashboard/`; it takes the place of `src/pages/Home/`, which can go.
 2. Swap the reads. The server adds up (`demo/src/fake/sales.ts` shows what a week is); keep a count as the `total` of a
    page of one row.
 3. Say for every line of `waiting` what somebody does with it. What nobody can work off is a figure and stands in the list.

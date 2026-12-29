@@ -93,7 +93,7 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
 
 ## When copying
 
-1. `node copy.mjs SettingsPage` writes it to `src/pages/SettingsPage/`.
+1. `bun copy.ts SettingsPage` writes it to `src/pages/SettingsPage/`.
 2. A part you do not have: delete its file, its line in `parts` and its tag in `SettingsPage.vue`.
 3. Resolve every `// REPLACE:`: the scopes of a key, the events somebody gets an email for, who may delete the
    workspace, what it holds (the sentence that says what is deleted counts it), the words of the previewed email

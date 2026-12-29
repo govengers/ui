@@ -56,7 +56,7 @@ export const findPieces = <P extends Pick<Piece, 'name' | 'intent' | 'line' | 'g
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
 
-/** For words that fit no piece together ("invoice list"): what fits most of them, one by one, as `copy.mjs list` answers. */
+/** For words that fit no piece together ("invoice list"): what fits most of them, one by one, as `copy.ts list` answers. */
 export function findPartly<P extends Pick<Piece, 'name' | 'intent' | 'line' | 'group'>>(pieces: readonly P[], wish: string, limit: number): P[] {
   const words = plain(wish).split(' ').filter((word) => word.length > 2)
   if (words.length < 2) return []

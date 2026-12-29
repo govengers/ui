@@ -64,7 +64,8 @@ function text(page: Page, base: string): string {
     .replace(/<(script|style)\b/g, '&lt;$1')
     .replace(/href="([^"]+)"/g, (_, href: string) => {
       const own = href.startsWith(home) ? href.slice(home.length) : /^[a-z]+:/.test(href) ? undefined : new URL(href, here).pathname.slice(1) + new URL(href, here).hash
-      return own === undefined ? `href="${href}"` : `href="${base}${pageOf(own)}"`
+      // GitHub Pages sends copy.ts as a video, which a browser would try to play.
+      return own === undefined ? `href="${href}"` : `href="${base}${pageOf(own)}"${own.endsWith('.ts') ? ' download' : ''}`
     })
 }
 

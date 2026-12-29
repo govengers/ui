@@ -11,7 +11,7 @@ import { kilobytes, many } from './sizes'
 import type { Piece } from './types'
 
 const props = defineProps<{ piece: Omit<Piece, 'examples'>; /** The text for an agent, the same as at the head of the page. */ prompt: string }>()
-const command = computed(() => `curl -O ${home}copy.mjs && node copy.mjs ${props.piece.name}`)
+const command = computed(() => `curl -fsSO ${home}copy.ts && bun copy.ts ${props.piece.name}`)
 const own = computed(() => props.piece.copy.at(-1)!)
 const others = computed(() => props.piece.copy.slice(0, -1))
 const files = computed(() => props.piece.copy.flatMap(step => step.files))
@@ -35,7 +35,7 @@ const packages = computed(() => props.piece.packages.filter(name => name !== 'vu
       <div>
         <h3>With a command</h3>
         <div class="box"><pre class="command" tabindex="0" aria-label="Command"><code>{{ command }}</code></pre><CopyButton class="copy" :value="command" label="Copy the command" icon-only /></div>
-        <p class="note">Run it in the folder with <code>package.json</code>. It writes to <code>src/</code> and says what is left to do. Files of yours stay as they are; tokens and texts that are missing are added to those you have. <code>--dry</code> only shows what would happen.</p>
+        <p class="note">It needs <a href="https://bun.sh">Bun</a>. Run it in the folder with <code>package.json</code>. It writes to <code>src/</code> and says what is left to do. Files of yours stay as they are; tokens and texts that are missing are added to those you have. <code>--dry</code> only shows what would happen.</p>
       </div>
     </div>
 

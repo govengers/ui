@@ -322,7 +322,7 @@ describe('copy', () => {
   test('.gitignore gets the lines it lacks, whatever stands in it', async () => {
     const { copy, read } = project({ '.gitignore': 'node_modules/\ncoverage\n' })
     await copy('start', 'slate')
-    expect(read('.gitignore')).toBe('node_modules/\ncoverage\ndist\n.DS_Store\n*.local\ncopy.mjs\n')
+    expect(read('.gitignore')).toBe('node_modules/\ncoverage\ndist\n.DS_Store\n*.local\ncopy.ts\n')
     expect((await copy('start', 'slate')).said).not.toContain('.gitignore')
   })
 
