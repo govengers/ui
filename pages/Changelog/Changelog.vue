@@ -179,7 +179,7 @@ onBeforeUnmount(() => sight?.disconnect())
 .changelog__count:empty { position: absolute; }
 .changelog__notes :deep(mark) { border-radius: 2px; background: var(--ui-selected); color: inherit; }
 
-.changelog__line { padding-block-start: var(--ui-space-8); scroll-margin-top: var(--ui-sticky-top); }
+.changelog__line { padding-block-start: var(--ui-space-8); }
 .changelog__title { font-size: var(--ui-text-xl); line-height: var(--ui-leading-tight); text-wrap: balance; }
 .changelog__number { color: var(--ui-muted); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 /* The ground says where one was led to, also at the end of the page, where it cannot come to the top; a ring is for what can be pressed. */

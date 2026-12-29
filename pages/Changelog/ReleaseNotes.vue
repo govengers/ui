@@ -67,7 +67,7 @@ const address = (id: string): string => new URL(router.resolve({ hash: `#${id}` 
 .change__lead { position: relative; font-weight: var(--ui-weight-medium); white-space: nowrap; }
 
 /* What the address names: out of the way of the bar above, on a ground that stays as long as the address does. */
-.release, .change { scroll-margin-top: calc(var(--ui-sticky-top) + var(--ui-space-4)); }
+.release, .change { scroll-margin-top: var(--ui-space-1); }
 .change[data-target], .release[data-target] .release__version { border-radius: var(--ui-radius-sm); background: var(--ui-selected); }
 .release[data-target] .release__version { box-shadow: 0 0 0 var(--ui-space-1) var(--ui-selected); }
 /* The ground says where one is; a ring is for what can be pressed. */
