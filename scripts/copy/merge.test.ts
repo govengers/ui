@@ -48,7 +48,7 @@ describe('texts', () => {
   test('in the hand of the project: no comma behind the last one, tabs, quoted names, the lines of Windows', () => {
     const texts = { 'ui.close': { en: 'Close', de: 'Zu' }, 'ui.ok': { en: 'x', de: 'x' } }
     const read = (ts: string): unknown => new Function(`return ${new Bun.Transpiler({ loader: 'ts' }).transformSync(ts.replace('export const messages = ', 'globalThis.read = '))}; return globalThis.read`)
-    for (const last of ['ok: "OK"', "ok: 'OK' // as on the button", "'ok': 'a // b'", 'ok: `OK`,']) for (const [unit, line] of [['  ', '\n'], ['\t', '\n'], ['    ', '\r\n']] as const) {
+    for (const last of ['ok: "OK"', "ok: 'OK' // as on the button", "ok: 'OK' // it's ok", "ok: 'OK' /* it's `ok`, */", "ok: 'It\\'s, // ok'", "'ok': 'a // b'", 'ok: `OK`,']) for (const [unit, line] of [['  ', '\n'], ['\t', '\n'], ['    ', '\r\n']] as const) {
       const project = ['export const messages = {', `${unit}en: {`, `${unit}${unit}ui: {`, `${unit.repeat(3)}${last}`, `${unit}${unit}}`, `${unit}}`, '}', ''].join(line)
       const { ts, added, unplaced } = withTexts(project, texts)
       expect([added, unplaced]).toEqual([['ui.close'], false])

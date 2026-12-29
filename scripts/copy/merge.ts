@@ -55,13 +55,13 @@ export function withTexts(project: string, texts: Texts): { ts: string; added: s
   return { ts, added: [...added].sort(), unplaced: blocks === 0 && Object.keys(texts).length > 0 }
 }
 
-/** The entries with a comma behind the last one: not every project writes it. */
+/** The entries with a comma behind the last one: not every project writes it. What stands in a comment is none, and what looks like one in a text is text. */
 function closed(body: string): string {
-  const lines = body.split('\n')
-  let last = lines.length - 1
-  while (last >= 0 && /^\s*(?:$|\/\/|\/?\*)/.test(lines[last]!)) last -= 1
-  if (last >= 0) lines[last] = lines[last]!.replace(/^(.*?[^\s,])(\s*(?:\/\/[^'"`]*)?)$/, '$1,$2')
-  return lines.join('\n')
+  const words = [...body.matchAll(/\/\/.*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\[\s\S]|[^`\\])*`|\S/g)].filter(([word]) => !/^\/[/*]/.test(word))
+  const last = words.at(-1)
+  if (!last || last[0] === ',') return body
+  const end = last.index + last[0].length
+  return `${body.slice(0, end)},${body.slice(end)}`
 }
 
 const quoted = (text: string): string => `'${text.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`
