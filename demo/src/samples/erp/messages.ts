@@ -27,7 +27,7 @@ export const messages = {
 
       order: {
         title: 'Sales orders',
-        worth: 'Open orders worth {total}.', lateOfIt: '{total} of that will ship late.', onTime: 'All of them ship as promised.', noneOpen: 'No order is open.',
+        worth: 'Open orders worth {total}.', lateOfIt: '{total} of that will ship late.', onTime: 'All of them ship as promised.',
         tab: { open: 'Open', late: 'Late', ready: 'Ready to ship', drafts: 'Drafts', shipped: 'Shipped', cancelled: 'Cancelled' },
         search: 'Order, customer or item', reference: 'Their order no.', noReference: 'None given', keySearch: 'Search in the list', export: 'Export as CSV', exportFailed: 'The file could not be written. Try again in a moment.', file: 'sales-orders',
         number: 'Order', customer: 'Customer', item: 'Item', contents: 'Contents', promised: 'Promised', wanted: 'Wanted by', ships: 'Ships', total: 'Total',
@@ -226,7 +226,7 @@ export const messages = {
 
       order: {
         title: 'Kundenaufträge',
-        worth: 'Offene Aufträge über {total}.', lateOfIt: 'Davon gehen {total} zu spät raus.', onTime: 'Alle gehen wie zugesagt raus.', noneOpen: 'Kein Auftrag ist offen.',
+        worth: 'Offene Aufträge über {total}.', lateOfIt: 'Davon gehen {total} zu spät raus.', onTime: 'Alle gehen wie zugesagt raus.',
         tab: { open: 'Offen', late: 'Verspätet', ready: 'Versandbereit', drafts: 'Entwürfe', shipped: 'Versendet', cancelled: 'Storniert' },
         search: 'Auftrag, Kunde oder Artikel', reference: 'Nummer beim Kunden', noReference: 'Keine genannt', keySearch: 'In der Liste suchen', export: 'Als CSV exportieren', exportFailed: 'Die Datei ließ sich nicht schreiben. Versuch es gleich noch einmal.', file: 'kundenauftraege',
         number: 'Auftrag', customer: 'Kunde', item: 'Artikel', contents: 'Inhalt', promised: 'Zugesagt', wanted: 'Gewünscht bis', ships: 'Versand', total: 'Summe',

@@ -64,8 +64,8 @@ const overview = useLive(live.overview)
 const line = computed(() => {
   if (overview.data.value === undefined) return undefined
   const { open, late } = overview.data.value
-  // How many there are stands on the tabs.
-  return open.orders === 0 ? t('erp.order.noneOpen') : [words.value.say('erp.order.worth', { total: open.total }), late.orders === 0 ? t('erp.order.onTime') : words.value.say('erp.order.lateOfIt', { total: late.total })].join(' ')
+  // How many there are stands on the tabs, and that there is none under them.
+  return open.orders === 0 ? '' : [words.value.say('erp.order.worth', { total: open.total }), late.orders === 0 ? t('erp.order.onTime') : words.value.say('erp.order.lateOfIt', { total: late.total })].join(' ')
 })
 
 /** Where it does stand, when what was searched for is not here: a customer asks for what left yesterday, and that is no spelling mistake. */
@@ -123,7 +123,7 @@ useShortcuts(() => t('erp.order.title'), () => [
     <PageHeader :title="t('erp.order.title')" :actions="[{ label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
       <!-- With an order open its own next step is the main one. -->
       <template #actions><Button :variant="open === null ? 'primary' : 'secondary'" :to="fresh"><template #icon><Icon name="plus" /></template>{{ t('erp.draft.title') }}</Button></template>
-      <template v-if="line || !overview.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+      <template v-if="line === undefined ? !overview.error.value : line !== ''" #subtitle>{{ line }}<Skeleton v-if="line === undefined" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.order.title')" /></template>
     </PageHeader>
 
