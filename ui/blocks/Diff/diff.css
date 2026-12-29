@@ -104,5 +104,6 @@
   .ui-diff__body[data-listed] { display: flex; flex-direction: column-reverse; align-items: stretch; }
   .ui-diff__list { position: static; max-block-size: none; }
   .ui-diff-line { break-inside: avoid; }
+  .ui-diff-line:has([data-heading]) { break-after: avoid; }
   .ui-diff__rows { print-color-adjust: exact; }
 }
