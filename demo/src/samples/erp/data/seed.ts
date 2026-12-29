@@ -49,7 +49,7 @@ export function seedTables(now: number): Tables {
   for (const bin of state.bins) entry(bin.since, '10:40', 'karim', bin.state === 'inspection' ? 'toInspection' : 'stocked', [bin.id, bin.item], { item: bin.item, bin: bin.id, lot: bin.lot })
   for (const lot of state.inspections) history.push({ id: `h-${String(history.length + 1).padStart(3, '0')}`, at: lot.measuredAt, by: 'karim', kind: 'measured', records: [lot.bin, 'TU-6060'], data: { lot: lot.id, measured: lot.measured } })
   for (const order of state.production) if (order.running) history.push({ id: `h-${String(history.length + 1).padStart(3, '0')}`, at: order.running.since, by: order.running.op === 'assemble' ? 'doerte' : 'emil', kind: 'started', records: [order.id], data: { op: order.running.op } })
-  for (const { order, ship, late } of plan(state).sales) if (late > 0) entry(0, '05:30', 'plan', 'dateMoved', [order.id], { day: ship ?? 0 })
+  for (const { order, ship, late } of plan(state).sales) if (late > 0) entry(0, '05:30', 'plan', 'dateMoved', [order.id], { from: order.promised ?? 0, day: ship ?? 0 })
 
   const notices: Notice[] = [
     { id: 'n-1', what: 'supplierMoved', about: { supplier: 'vestrup', order: 'PO-3307', day: 10, item: 'AC-650', quantity: 40, days: 8 }, kind: 'delivery', by: null, order: null, route: '/?part=AC-650', createdAt: moment(-1, '16:12'), readAt: null },

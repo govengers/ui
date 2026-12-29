@@ -28,7 +28,9 @@ const start = computed(() => rows.value.flatMap((row) => row.bars).map((bar) => 
 /** Room behind the truck for how late it is. */
 const end = computed(() => (props.order.ships === null ? undefined : plus(dayOf(new Date(props.order.ships)), { days: 5 })))
 /** All of it is in sight at once; who wants it wider can have it. */
-const zoom = ref(0.5)
+const zoom = ref(0.4)
+/** Beside the facts of a delivery it has less room than a page, and is still the picture; as a table on request. */
+const view = ref<'lanes' | 'table' | undefined>('lanes')
 /** What a row is about, if it has a page: the production order of a bench, a part. */
 const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.test(id) ? /^MO-\d+$/.exec(note ?? '')?.[0] : /^line-\d+ (\S+)$/.exec(id)?.[1])
 /** The purchase order that a mark is a delivery of. */
@@ -37,7 +39,7 @@ const deliveryIn = ({ label }: LaneItem): string | undefined => /^PO-\d+/.exec(l
 
 <template>
   <ChainList v-if="narrow" v-model:folded="folded" :order="order" :lines="lines" :error="error" @retry="$emit('retry')" />
-  <Lanes v-else v-model:zoom="zoom" v-model:folded="folded" class="why" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
+  <Lanes v-else v-model:zoom="zoom" v-model:view="view" v-model:folded="folded" class="why" :label="t('erp.why.label', { id: order.id })" :heading="t('erp.why.work')" :rows="rows" :working="{ days: [1, 2, 3, 4, 5] }" worked-only links="all" :from="start" :to="end" :loading="lines === undefined && !error"
     :error="error ? t('erp.why.chainFailed') : undefined" @retry="$emit('retry')">
     <template #label="{ row }">
       <span class="name" :title="row.label"><RecordLink v-if="recordOf(row)" :id="recordOf(row)!" :missing="row.parent !== undefined">{{ row.label }}</RecordLink><template v-else>{{ row.label }}</template></span>
