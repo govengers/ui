@@ -100,7 +100,7 @@ useShortcuts(() => t('erp.shortages.title'), () => [
 
 <template>
   <PaneHead :title="detail.name" :subtitle="detail.item">
-    <template #actions><Button variant="ghost" :to="{ name: 'stock', query: { item: detail.item } }"><template #icon><Icon name="warehouse" /></template>{{ t('erp.shortages.toStock') }}</Button></template>
+    <template #actions><Button variant="ghost" :to="{ name: 'stock', query: { item: detail.item } }"><template #icon><Icon name="warehouse" /></template><span class="to-stock">{{ t('erp.shortages.toStock') }}</span></Button></template>
   </PaneHead>
   <article ref="root" class="detail" tabindex="-1" :aria-label="detail.name">
     <header>
@@ -151,6 +151,8 @@ dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabu
 @container ui-pane (min-width: 40rem) { .lead { flex: 1 1 16rem; } .go { flex: none; } }
 /* Who waits stands beside the days, so that a tick shows both at once; where only one has room, who waits comes first and the days last. */
 @container ui-pane (max-width: 43.99rem) { .days { order: 1; } }
+/* On a phone the name of the part has the room; the sign stays, and so does its name for who cannot see it. */
+@media (max-width: 30rem) { .to-stock { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 @container ui-pane (min-width: 44rem) {
   .detail { grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); column-gap: var(--ui-space-6); }
   .detail > :not(.who, .who + .days) { grid-column: 1 / -1; }
