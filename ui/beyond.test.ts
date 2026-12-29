@@ -153,3 +153,9 @@ test('what lies under a bar is not in sight, and an answer about another element
   see([entry(true, 700)])
   expect(inSight.value).toBe(true)
 })
+
+test('on the page it is measured against the screen of its own document: in a frame that of the window has other coordinates', async () => {
+  view = mount(defineComponent({ setup() { const element = ref<HTMLElement | null>(null); useBeyond(element, 'bottom', () => 1, true); useSight(element); return () => h('p', { ref: element }) } }))
+  await settle(1)
+  expect(options.map(({ root }) => root === document)).toEqual([true, true])
+})

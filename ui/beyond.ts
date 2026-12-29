@@ -82,7 +82,7 @@ export function useSight(element: Readonly<Ref<HTMLElement | null>>, what: () =>
     const [top, bottom] = covered()
     const mine = sight = new IntersectionObserver((entries) => {
       if (sight === mine) found.value = { in: now, what: of, there: entries.at(-1)?.isIntersecting ?? false }
-    }, { rootMargin: `${-top}px 0px ${-bottom}px` })
+    }, { root: document, rootMargin: `${-top}px 0px ${-bottom}px` })
     sight.observe(now)
   }, { flush: 'post', immediate: true })
   onBeforeUnmount(() => sight?.disconnect())
