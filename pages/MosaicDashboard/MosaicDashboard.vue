@@ -87,12 +87,11 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
     <div v-if="!nothing" class="mosaic" data-panes>
       <div class="mosaic__grid" data-panes :data-arrange="arrange">
         <component :is="Lead" class="mosaic__lead" :orders="paid" :blank="blank" v-on="arrange === 'next' ? { holds: (is: boolean) => { holds = is } } : {}" />
+        <!-- In the order in which they matter: so they stand on a phone. -->
+        <Waiting v-if="!blank" class="mosaic__wide" :orders="open" :sums="unsummed ? undefined : sums.data.value" :unread="unsummed !== undefined" />
         <MonthSoFar v-if="!blank" :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
         <Arrivals v-if="!blank || arrivals.total.value" :customers="arrivals" :pictures="pictures" />
-        <template v-if="!blank">
-          <Waiting class="mosaic__wide" :orders="open" :sums="unsummed ? undefined : sums.data.value" :unread="unsummed !== undefined" />
-          <Largest class="mosaic__wide" :customers="largest" :ranked="!pictures" />
-        </template>
+        <Largest v-if="!blank" class="mosaic__wide" :customers="largest" :ranked="!pictures" />
       </div>
     </div>
   </Page>
@@ -101,7 +100,8 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
 <style scoped>
 /* The page's own width decides, not the screen's: the same beside a sidebar, a dock or in a frame. */
 .mosaic { container: mosaic / inline-size; }
-.mosaic__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-grid-gap); background: var(--ui-grid-line); }
+/* Dense: the small tiles go beside the lead, into the place the wide one before them left. */
+.mosaic__grid { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ui-grid-gap); background: var(--ui-grid-line); }
 .mosaic__grid > * { grid-column: 1 / -1; }
 @container (min-width: 40rem) { .mosaic__grid > :not(.mosaic__lead, .mosaic__wide) { grid-column: span 1; } }
 @container (min-width: 56rem) {

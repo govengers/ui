@@ -5,9 +5,9 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonth, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonth, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
+export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
@@ -197,7 +197,7 @@ export const reads = {
   orders: runtime.liveRead<OrdersListQuery, runtime.ListResponse<Order>>({ target: 'orders', path: '/orders', pathParameters: [], list: true }),
   'orders.item': runtime.liveRead<ItemParameters, Order>({ target: 'orders.item', path: '/orders/{id}', pathParameters: ['id'], list: false }),
   'orders.distinct': runtime.liveRead<OrdersDistinctQuery, runtime.DistinctValue[]>({ target: 'orders.distinct', path: '/orders/distinct', pathParameters: [], list: false }),
-  ordersPerMonth: runtime.liveRead<runtime.NoParameters, OrdersMonth[]>({ target: 'ordersPerMonth', path: '/orders/per-month', pathParameters: [], list: false }),
+  ordersPerMonth: runtime.liveRead<runtime.NoParameters, OrdersMonthSoFar[]>({ target: 'ordersPerMonth', path: '/orders/per-month', pathParameters: [], list: false }),
   ordersWaiting: runtime.liveRead<runtime.NoParameters, OrdersWaiting>({ target: 'ordersWaiting', path: '/orders/waiting', pathParameters: [], list: false }),
   customersSum: runtime.liveRead<CustomersSumQuery, CustomersSum>({ target: 'customersSum', path: '/customers/sum', pathParameters: [], list: false }),
   ordersSum: runtime.liveRead<OrdersSumQuery, OrdersSum>({ target: 'ordersSum', path: '/orders/sum', pathParameters: [], list: false }),
@@ -421,7 +421,7 @@ export function getOrders(client: runtime.Client, parameters: OrdersListQuery = 
 }
 
 /** GET /api/v1/orders/per-month (socket target 'ordersPerMonth'). */
-export function getOrdersPerMonth(client: runtime.Client, options?: runtime.RequestOptions): Promise<OrdersMonth[]> {
+export function getOrdersPerMonth(client: runtime.Client, options?: runtime.RequestOptions): Promise<OrdersMonthSoFar[]> {
   return client.read(reads.ordersPerMonth, {}, options)
 }
 

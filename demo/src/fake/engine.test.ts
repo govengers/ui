@@ -7,7 +7,7 @@ import { effectScope } from 'vue'
 import { ApiError, createLivePair, type ListResponse, type LiveState, type PresenceItem } from '../api/runtime'
 import { useLiveList } from '../api/vue'
 import { calls, cancelJob, createCustomer, getBilling, getCustomerFacets, getCustomers, getJobs, getJobsItem, getOrders, getOrdersPerMonth, getTasks, live, moveTask, retryJob, saveFilter, uploadFile, type CustomersFilter } from './api'
-import type { Customer, CustomerFacets, FileItem, OrderRow, OrdersMonth } from './data'
+import type { Customer, CustomerFacets, FileItem, OrderRow, OrdersMonthSoFar } from './data'
 import { createFakeEngine } from './engine'
 import { starter } from './starter'
 
@@ -212,7 +212,7 @@ describe('fake engine', () => {
     expect(months.at(-1)).toMatchObject({ orders: 122, revenue: 12 })
     expect(months.reduce((sum, entry) => sum + entry.orders, 0)).toBe(122)
 
-    const watched = collector<OrdersMonth[]>()
+    const watched = collector<OrdersMonthSoFar[]>()
     pair.connection.subscribe(live.ordersPerMonth, {}, watched.listener)
     await eventually('the months arrived', () => watched.states.length === 1)
     engine.store.update('orders', 'open', { status: 'shipped', lines: [{ article: 'A-1', name: 'Something', quantity: 4, price: 10, vat: 7 }] })

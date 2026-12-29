@@ -33,7 +33,8 @@ test('the sentences count what the lists behind them hold', async () => {
     store.update('orders', store.tables.orders.find(order => order.status === 'shipped')!.id, { createdAt })
     store.update('customers', store.tables.customers[0]!.id, { createdAt })
   })
-  const [ship, month, fresh, waiting, largest] = [...view.root.querySelectorAll('.says')]
+  // In the order in which they matter, which is that of a phone.
+  const [ship, waiting, month, fresh, largest] = [...view.root.querySelectorAll('.says')]
   expect(ship!.localName).toBe('h1')
   expect(text(ship)).toStartWith(`${orders(view, 'paid').length} order`)
   expect(ship!.querySelector('a')!.getAttribute('href')).toBe('/orders?tab=paid')
@@ -150,15 +151,15 @@ test('what fails beside others is told in a Banner with one Retry and in its til
   expect(root.querySelectorAll('.ui-banner')).toHaveLength(1)
   expect(retries(root)).toHaveLength(1)
   expect(says(root)[0]).toContain('to ship.')
-  expect(says(root)[1]).toBe('Orders this month')
-  expect(root.querySelector('.tile')!.textContent).toContain('This could not be loaded')
+  expect(says(root)[2]).toBe('Orders this month')
+  expect([...root.querySelectorAll('.tile')].find(tile => says(tile as HTMLElement)[0] === 'Orders this month')!.textContent).toContain('This could not be loaded')
   // Its orders are there, what they come to is not: the sentence is no sum, and says why.
   expect(says(root).find(said => said?.includes('What they come to could not be loaded.'))).toBeDefined()
   refuse = false
   root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
   await settle(8)
   expect(root.querySelector('.ui-banner')).toBeNull()
-  expect(says(root)[1]).toMatch(/orders so far in/)
+  expect(says(root)[2]).toMatch(/orders so far in/)
   expect(root.textContent).not.toContain('could not be loaded')
 })
 
@@ -445,7 +446,7 @@ test('with the first of a month the new customers are those of that month', asyn
   try {
     setClock(() => next.getTime())
     await settle(8)
-    expect(says(view.root)[2]).toBe(`No new customer in ${month} so far.`)
+    expect(says(view.root)[3]).toBe(`No new customer in ${month} so far.`)
   } finally { setClock() }
 })
 

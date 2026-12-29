@@ -2,14 +2,14 @@
 // How the month is going: the orders so far, and the twelve months before as a course.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-// In a project: import type { OrdersMonth } from '@/api/api'
-import type { OrdersMonth } from '@/fake/api'
+// In a project: import type { OrdersMonthSoFar } from '@/api/api'
+import type { OrdersMonthSoFar } from '@/fake/api'
 import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import { formatDateTime, formatNumber } from '../../ui/format'
 import type { Sentence } from './Says.vue'
 import Tile from './Tile.vue'
 
-const props = defineProps<{ /** Whole months and then the running one, oldest first. */ months: readonly OrdersMonth[] | undefined; loading: boolean; failed: boolean }>()
+const props = defineProps<{ /** Whole months and then the running one, oldest first. */ months: readonly OrdersMonthSoFar[] | undefined; loading: boolean; failed: boolean }>()
 const { t, locale } = useI18n()
 
 const nameOf = (month: string, style: Intl.DateTimeFormatOptions = { month: 'long' }): string => formatDateTime(`${month}-01T00:00`, locale.value, style)
@@ -24,7 +24,7 @@ const sentence = computed<Sentence>(() => {
   return {
     says: t('home.mosaic.month.says', { count: count(now.value.orders) }, now.value.orders), joins: true,
     ...(now.value.orders > 0 ? { to } : {}),
-    rest: before?.orders ? t('home.mosaic.month.rest', { month, before: nameOf(before.month), count: count(before.orders) }) : t('home.mosaic.month.restAlone', { month }),
+    rest: before?.soFar ? t('home.mosaic.month.rest', { month, before: nameOf(before.month), count: count(before.soFar) }) : t('home.mosaic.month.restAlone', { month }),
   }
 })
 /** Twelve months without an order have no course to show. */

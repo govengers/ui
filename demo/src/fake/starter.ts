@@ -8,7 +8,7 @@ import { fold } from '../../../ui/listbox'
 import { uuidv7 } from '../api/runtime'
 import { storedWrites } from './agent'
 import { reads as apiReads, calls as apiCalls, downloads as apiDownloads, uploads as apiUploads } from './api'
-import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersMonth, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task, User } from './data'
+import type { ApiKey, Customer, CustomerNoteRow, CustomerRow, FileItem, Job, Message, Order, OrderRow, OrdersMonthSoFar, OrderStatus, OrdersWaiting, PriceListItem, Settings, Shown, Tables, Task, User } from './data'
 import { changesOf, daysPast, figuresOf, historyOf } from './customers'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
@@ -451,10 +451,12 @@ export const starter = define({
       needsYou: context.rows('notifications').filter((notification) => notification.open).length,
     })),
     /** The twelve whole months before this one, then this one so far, oldest first. */
-    ordersPerMonth: read((context): OrdersMonth[] => {
-      const month = startOfMonth(context.clock.now())
+    ordersPerMonth: read((context): OrdersMonthSoFar[] => {
+      const now = context.clock.now()
+      const month = startOfMonth(now)
       const keyOf = (moment: Date): string => format(moment, 'yyyy-MM')
-      return tally(context.tables.orders, Array.from({ length: 13 }, (_, index) => keyOf(subMonths(month, 12 - index))), keyOf).map(({ key, ...sums }) => ({ month: key, ...sums }))
+      return tally(context.tables.orders, Array.from({ length: 13 }, (_, index) => keyOf(subMonths(month, 12 - index))), keyOf)
+        .map(({ key, ...sums }, index) => ({ month: key, ...sums, soFar: context.tables.orders.filter(({ createdAt }) => keyOf(new Date(createdAt)) === key && new Date(createdAt) <= subMonths(now, 12 - index)).length }))
     }),
     customerFigures: read((context, { id }: { id: string }) => figuresOf(context, id)),
     customerHistory: read((context, { id, limit }: { id: string; limit?: string }) => historyOf(context, id, Number(limit) || 50)),

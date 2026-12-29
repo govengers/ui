@@ -59,7 +59,7 @@ Do not load:
 |------|-------|------|----------|
 | `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", up to five rows, the longest waiting first, each with "Mark as shipped" | the paid orders, without those of a customer on hold |
 | `ToShipNext`, with `arrange="next"` | the whole width, the `h1` of the page | "3 orders to ship", then one order: its customer and the address, since when it is paid, what it holds, "Mark as shipped", and "Then" with the next ones, each with its number | that order, the paid orders. The one that was taken first stands in the address (`?job=<id>`), so it still lies there after a look at its page |
-| `MonthSoFar` | small | "25 orders so far in January. December had 46.", the twelve months before as bars | the orders of this month |
+| `MonthSoFar` | small | "25 orders so far in January. December had 20 by this day.", the twelve months before as bars | the orders of this month |
 | `Arrivals` | small | "5 new customers in January.", their faces; with `pictures` the newest three by name, with their places | the customers of this month |
 | `Waiting` | wide | "€7,091.05 net to come in. €3,644.55 of it is late.", up to five rows, seven with `arrange="next"`, the longest late first | the open orders, and what is late to these alone (`dueAt=..<at>`, due when they were counted) |
 | `Largest` | wide | "The 7 largest customers paid €163,113 net so far.", a `BarList` | each customer; "All customers by revenue" under them, where the list is a table |

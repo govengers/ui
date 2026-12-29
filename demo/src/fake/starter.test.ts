@@ -2,7 +2,7 @@
 // side, over the very reads the pages use, on a working morning, on a Sunday and on the first of a month.
 
 import { describe, expect, test } from 'bun:test'
-import { addDays, differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, parseISO, startOfMonth, subMonths } from 'date-fns'
 import { createLivePair, type ListResponse } from '../api/runtime'
 import { calls, cancelJob, deleteCustomer, getCustomerFacets, getCustomers, getCustomersItem, getCustomersSum, getMe, getOrders, getOrdersItem, getOrdersPerMonth, getOrdersSum, getOrdersWaiting, getRevenueByCustomer, getRevenueYear, getSales, getSettings, live, updateCustomer, type Customer, type Order, type OrdersCondition } from './api'
 import { createClock } from './clock'
@@ -116,6 +116,10 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     expect([sum(year.months, (month) => month.revenue), sum(year.months, (month) => month.orders)]).toEqual([year.total, year.orders])
     expect([...year.months, year.running].map((month) => [month.from.slice(0, 7), month.revenue])).toEqual(months.map((month) => [month.month, month.revenue]))
     for (const month of [...year.months, year.running]) expect(await behind(month.from, month.to)).toMatchObject({ orders: month.orders, total: month.revenue })
+    // A month that is not over is held against as many days of another one.
+    expect(months.at(-1)!.soFar).toBe(months.at(-1)!.orders)
+    const then = subMonths(now, 1)
+    expect(months.at(-2)!.soFar).toBe((await getOrdersSum(client, { filter: { where: { and: [{ field: 'createdAt', op: 'gte', value: startOfMonth(then).toISOString() }, { field: 'createdAt', op: 'lte', value: then.toISOString() }] } } })).orders)
     expect(year.before).not.toBeNull()
     expect(year.before).toBe(sum(year.months, (month) => month.before!))
     expect(year.running.before).toBe(year.months[0]!.revenue)

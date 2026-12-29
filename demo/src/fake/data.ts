@@ -311,12 +311,17 @@ export interface CustomerFacets {
   tags: DistinctValue[]
 }
 
-/** One calendar month of orders (`ordersPerMonth`): how many were placed, and what the paid and shipped ones among them add up to. */
+/** One calendar month of orders: how many were placed, and what the paid and shipped ones among them add up to. */
 export interface OrdersMonth {
   /** "yyyy-MM" in the server's time zone. */
   month: string
   orders: number
   revenue: number
+}
+
+/** The months one sees run (`ordersPerMonth`), each with how far it was by the day and hour that the running one has reached: a month that is not over is held against as much of another. */
+export interface OrdersMonthSoFar extends OrdersMonth {
+  soFar: number
 }
 
 /** Seven days in a row (`sales`), "yyyy-MM-dd" in the server's time zone, both of them in it. */

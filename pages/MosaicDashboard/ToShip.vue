@@ -39,7 +39,7 @@ const steady = useSteady(() => items.value.map(({ id }) => id).join() || undefin
 /* The work is read from further away than what the other tiles say about it. */
 .to-ship__rows :deep(:is(.ui-item__title, .ui-item__end)) { font-size: var(--ui-text-md); }
 /* A phone has room for who gets it and for the act. What they paid stands in the order. */
-@container mosaic (max-width: 25rem) { .to-ship__rows :deep(.ui-item__end) { display: none; } }
+@container mosaic (max-width: 25rem) { .to-ship__rows { & :deep(.ui-item__end) { display: none; } & :deep(.ui-item__text) { white-space: normal; text-wrap: balance; } } }
 /* What went wrong stands as near to its heading as in the other tiles. */
 .to-ship__rows:has(> .ui-item-list__none) { padding-block-start: 0; }
 .to-ship__more { align-self: start; font-size: var(--ui-text-sm); }
