@@ -1811,7 +1811,7 @@ export const messages = {
       noOptionYet: 'Noch nichts da. Tippe einen Namen, um den ersten Eintrag hinzuzufügen.',
       notSet: 'Nicht gesetzt',
       changeGroup: 'Ändern',
-      listFailed: 'Die Liste wurde nicht geladen.',
+      listFailed: 'Liste nicht geladen.',
       chosenOf: 'Gewählt: {name}',
       partlyOf: 'Nur bei einigen: {name}',
       tokenAdded: '{name} hinzugefügt',

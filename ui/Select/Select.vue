@@ -6,7 +6,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } fro
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import { useControl, useReset } from '../Field/field'
-import { useCut } from '../fit'
+import { useCut, widthOf } from '../fit'
 import Icon from '../Icon/Icon.vue'
 import { grouped, type ListOption } from '../listbox'
 import Tooltip from '../Tooltip/Tooltip.vue'
@@ -103,6 +103,18 @@ function hold(event: MouseEvent | KeyboardEvent): void {
   event.preventDefault()
   select.value?.focus()
 }
+/** The button lies in the field, and its word is longer in one language than in the other: so much room do the words leave it. */
+const again = ref<InstanceType<typeof Button> | null>(null)
+const retryRoom = ref<string>()
+let sizes: ResizeObserver | undefined
+watch(again, (button) => {
+  sizes?.disconnect()
+  if (!button || typeof ResizeObserver === 'undefined') return
+  const element = button.$el as HTMLElement
+  sizes = new ResizeObserver(() => (retryRoom.value = `${Math.ceil(widthOf(element))}px`))
+  sizes.observe(element)
+}, { flush: 'post' })
+onBeforeUnmount(() => sizes?.disconnect())
 /** The button goes with what failed. */
 function retry(): void {
   select.value?.focus()
@@ -113,7 +125,7 @@ defineExpose({ focus: () => select.value?.focus() })
 </script>
 
 <template>
-  <div class="ui-select" v-bind="box" :data-size="size" :title="drawn ? undefined : chosen?.label">
+  <div class="ui-select" v-bind="box" :style="{ '--ui-select-retry': retryRoom }" :data-size="size" :title="drawn ? undefined : chosen?.label">
     <Icon v-if="chosen?.icon" :name="chosen.icon" class="ui-select__icon" :data-tone="chosen.tone" />
     <select
       ref="select"
@@ -147,12 +159,12 @@ defineExpose({ focus: () => select.value?.focus() })
       </template>
       <option v-if="options.length === 0 && !readonly" class="ui-select__nothing" disabled>{{ failed || loading ? words : t('ui.noOptions') }}</option>
     </select>
-    <Button v-if="failed && !readonly && !disabled" size="sm" class="ui-select__retry" @click="retry">{{ t('ui.retry') }}</Button>
+    <Button v-if="failed && !readonly && !disabled" ref="again" size="sm" class="ui-select__retry" @click="retry">{{ t('ui.retry') }}</Button>
     <span v-else-if="!readonly" class="ui-select__chevron" :data-busy="loading || undefined">
       <Icon name="chevron-down" />
       <span v-if="loading" class="ui-select__wait"><Icon name="loader-circle" busy /></span>
     </span>
-    <Tooltip v-if="cut && chosen && !opened" :text="chosen.label" kind="label" />
+    <Tooltip v-if="cut && !opened" :text="chosen?.label ?? words" kind="label" />
     <span v-if="failed" :id="`${id}-failed`" class="ui-visually-hidden">{{ t('ui.listFailed') }}</span>
   </div>
 </template>
@@ -195,7 +207,7 @@ defineExpose({ focus: () => select.value?.focus() })
 @keyframes ui-select-wait { from { visibility: hidden; } }
 /* A part of the field, as high as it is with its line, not a box in the box. Its ground ends inside that line, also under the pointer. */
 .ui-select > .ui-button.ui-select__retry { position: absolute; inset-block: 0; inset-inline-end: 0; height: auto; min-height: 0; background: none; background-clip: padding-box !important; border-color: transparent; border-inline-start-color: var(--ui-divider); border-start-start-radius: 0; border-end-start-radius: 0; }
-.ui-select__control:has(~ .ui-select__retry) { padding-inline-end: 5rem; }
+.ui-select__control:has(~ .ui-select__retry) { padding-inline-end: calc(var(--ui-select-retry, 5rem) + var(--ui-space-2)); }
 
 /* ---- The drawn list: a mouse, and a browser that lets it be drawn. ---- */
 @media (hover: hover) and (pointer: fine) {
