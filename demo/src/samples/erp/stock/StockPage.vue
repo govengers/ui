@@ -36,7 +36,7 @@ const tabs = computed(() => [{ value: 'items', label: t('erp.stock.tab.items'), 
       <template v-if="line || !figures.error.value" #subtitle>{{ line }} <span v-if="waiting.length > 0">{{ t('erp.stock.waits', waiting.length) }} <RecordLink v-for="place in waiting" :id="place" :key="place" /></span><Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="tabs" :model-value="view" :label="t('erp.stock.title')" /></template>
     </PageHeader>
-    <StockPlaces v-if="view === 'places'" />
+    <StockPlaces v-if="view === 'places'" :coming="figures.data.value?.coming ?? []" />
     <StockItems v-else />
   </Page>
 </template>

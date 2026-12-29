@@ -8,6 +8,8 @@ const views: readonly [prefix: string, route: string][] = [['SO-', 'sales.detail
 /** A number in a sentence. Items are not among them: they are called by their name. */
 export const recordNumber = /\b((?:SO|MO|PO)-\d+|[A-E]-\d\d-\d)\b/
 
+/** A transfer has no page of its own: it is seen where it goes and where it came from. */
+export const hasPage = (id: string): boolean => !id.startsWith('TR-')
 export function recordRoute(id: string): RouteLocationRaw {
   const view = views.find(([prefix]) => id.startsWith(prefix))
   if (view !== undefined) return { name: view[1], params: { id } }

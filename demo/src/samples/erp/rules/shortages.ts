@@ -4,6 +4,7 @@ import type { State } from '../data/model'
 import { proposalFor } from './buying'
 import { lateFor } from './fixes'
 import { round, sum, type Coverage, type Plan } from './plan'
+import { measuredIn } from './stock'
 
 /** By consequence: a customer waits, the hall waits, or an order has to go out in time. */
 export type Group = 'late' | 'waits' | 'soon'
@@ -57,7 +58,7 @@ export function causeOf(state: State, cover: Coverage): Cause {
   const lines = state.purchases.flatMap((order) => order.lines.filter((line) => line.item === item).map((line) => ({ order, line })))
   const arrived = lines.find(({ order }) => order.status === 'arrived')
   if (arrived) return { kind: 'arrived', order: arrived.order.id, quantity: round(arrived.line.quantity - (arrived.line.received ?? 0)), dock: arrived.order.dock ?? 1, since: arrived.order.arrivedAt ?? '' }
-  const lot = state.inspections.flatMap((each) => state.bins.filter((bin) => bin.id === each.bin && bin.item === item && bin.state === 'inspection').map((bin) => ({ ...each, lot: each.id, quantity: bin.quantity })))[0]
+  const lot = state.bins.filter((bin) => bin.item === item && bin.state === 'inspection').flatMap((bin) => { const each = measuredIn(state.inspections, bin); return each === undefined ? [] : [{ ...each, lot: each.id, bin: bin.id, quantity: bin.quantity }] })[0]
   if (lot) return { kind: 'inspection', lot: lot.lot, bin: lot.bin, quantity: lot.quantity, measured: lot.measured, lower: lot.lower, upper: lot.upper }
   const moved = lines.find(({ order, line }) => order.status === 'ordered' && line.was !== undefined && line.due > line.was)
   if (moved) return { kind: 'moved', order: moved.order.id, supplier: moved.order.supplier, quantity: moved.line.quantity, from: moved.line.was!, day: moved.line.due }

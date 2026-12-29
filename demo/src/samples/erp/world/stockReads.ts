@@ -2,6 +2,7 @@
 // everything that comes and goes with what is left after it.
 import { itemOf } from '../data/catalogue'
 import type { Tables } from '../data/model'
+import { warehouseOf } from '../data/places'
 import { proposalFor, supplierOf } from '../rules/buying'
 import { coverage, days, round, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
@@ -9,9 +10,13 @@ import { visitCalendar } from './rows'
 
 interface Context { tables: Tables }
 
-export interface StockFigures { all: number; /** Of them in stock. */ items: number; bins: number; value: number; /** The places of the lots that wait for their release. */ waiting: string[] }
-export function stock({ tables: { bins, items } }: Context): StockFigures {
-  return { all: items.length, items: new Set(bins.map((bin) => bin.item)).size, bins: bins.length, value: round(sum(bins, (bin) => round(bin.quantity * itemOf(bin.item).cost))), waiting: bins.filter((bin) => bin.state === 'inspection').map((bin) => bin.id).sort() }
+export interface StockFigures { all: number; /** Of them in stock. */ items: number; bins: number; value: number; /** The places of the lots that wait for their release. */ waiting: string[]; /** What the truck brings to a place tomorrow. */ coming: Arrival[] }
+export interface Arrival { id: string; item: string; name: string; unit: string; quantity: number; from: string; to: string; done: boolean; day: string }
+export function stock({ tables: { bins, items, transfers } }: Context): StockFigures {
+  const { dateOf } = visitCalendar()
+  return {
+    coming: transfers.filter(({ done, to }) => !done && warehouseOf(to) !== undefined).map((each) => ({ ...each, name: itemOf(each.item).name, unit: itemOf(each.item).unit, day: dateOf(each.due) })),
+    all: items.length, items: new Set(bins.map((bin) => bin.item)).size, bins: bins.length, value: round(sum(bins, (bin) => round(bin.quantity * itemOf(bin.item).cost))), waiting: bins.filter((bin) => bin.state === 'inspection').map((bin) => bin.id).sort() }
 }
 
 export interface Movement {
@@ -38,6 +43,9 @@ export function stockCard({ tables }: Context, { item: id }: { item: string }): 
   const who = (order: string): string => {
     const made = tables.production.find((each) => each.id === order)
     if (made !== undefined) return `${made.quantity} ${itemOf(made.item).name}`
+    // From the place it left; the number of a transfer has no page.
+    const moved = tables.transfers.find((each) => each.id === order)
+    if (moved !== undefined) return moved.from
     const bought = tables.purchases.find((each) => each.id === order)
     return bought === undefined ? customerOf(order) ?? '' : supplierOf(bought.supplier).name
   }

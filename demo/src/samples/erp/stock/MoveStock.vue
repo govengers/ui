@@ -9,9 +9,8 @@ import Dialog from '../../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import NumberField from '../../../../../ui/NumberField/NumberField.vue'
 import { useSubmit } from '../../../../../ui/submit'
-import { roomFor } from '../rules/stock'
 import { useWords } from '../words'
-import type { Held } from './racks'
+import { roomIn, type Held } from './racks'
 
 const open = defineModel<boolean>({ required: true })
 const props = defineProps<{
@@ -30,7 +29,7 @@ const quantity = ref<number | null>(null)
 const bins = computed(() => props.places.flatMap(({ bin }) => bin ?? []))
 const bin = computed(() => bins.value.find((each) => each.id === source.value))
 const amount = (value: number): string => words.value.quantity(value, bin.value?.unit ?? 'pcs')
-const room = (place: string): number => (bin.value === undefined || place === bin.value.id ? 0 : roomFor(bins.value, place, bin.value.item, bin.value.state))
+const room = (place: string): number => roomIn(props.places, source.value, place)
 const most = computed(() => (bin.value === undefined ? undefined : Math.min(bin.value.quantity, target.value === null ? Infinity : room(target.value))))
 watch(open, (is) => {
   if (!is) return
@@ -44,7 +43,7 @@ watch([source, most], ([from, now], [before, last]) => {
   if (from !== before || quantity.value === (last ?? null) || (quantity.value ?? 0) > (now ?? 0)) quantity.value = now ?? null
 })
 
-const sources = computed(() => bins.value.filter((each) => props.to === undefined || (each.id !== props.to && roomFor(bins.value, props.to, each.item, each.state) > 0)).map((each) => ({ value: each.id, label: each.name, hint: `${each.id}, ${words.value.quantity(each.quantity, each.unit)}` })))
+const sources = computed(() => bins.value.filter((each) => props.to === undefined || roomIn(props.places, each.id, props.to) > 0).map((each) => ({ value: each.id, label: each.name, hint: `${each.id}, ${words.value.quantity(each.quantity, each.unit)}` })))
 const targets = computed(() => props.places.filter((place) => room(place.id) > 0).sort((left, right) => Number(right.bin !== undefined) - Number(left.bin !== undefined))
   .map((place) => ({ value: place.id, label: place.id, hint: t('erp.stock.roomFor', { quantity: amount(room(place.id)) }), group: t(place.bin ? 'erp.stock.sameItem' : 'erp.stock.emptyPlaces') })))
 const warehouse = (id: string | null): string | undefined => props.places.find((place) => place.id === id)?.warehouse

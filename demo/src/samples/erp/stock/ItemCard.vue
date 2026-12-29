@@ -33,6 +33,13 @@ const lead = computed(() => {
   return { text: outlook[0] === 'low' ? t('erp.stock.sayLowNow') : words.value.say('erp.stock.sayLow', { day: lowFrom }), short: false }
 })
 const amount = (value: number): string => words.value.quantity(value, props.item.unit)
+/** Of what is in stock, what nobody can take today: it lies in the other building, or waits for its release. */
+const away = computed(() => {
+  const own = bins.data.value?.items ?? []
+  const of = (which: (bin: (typeof own)[number]) => boolean): number => Math.round(own.filter(which).reduce((sum, bin) => sum + bin.quantity, 0) * 100) / 100
+  const [inspection, dockside] = [of((bin) => bin.state === 'inspection'), of((bin) => bin.state !== 'inspection' && bin.warehouse === 'dockside')]
+  return [...(dockside > 0 ? [t('erp.stock.ofItDockside', { quantity: amount(dockside) })] : []), ...(inspection > 0 ? [t('erp.stock.ofItInspection', { quantity: amount(inspection) })] : [])]
+})
 const columns = computed((): TableColumn[] => [
   { key: 'day', label: t('erp.stock.day') }, { key: 'who', label: t('erp.stock.what'), phone: 'title' },
   { key: 'quantity', label: t('erp.stock.change'), align: 'end', phone: 'figure' }, { key: 'left', label: t('erp.stock.left'), align: 'end', phone: 'detail' },
@@ -52,7 +59,7 @@ const facts = computed((): Description[] => {
 <template>
   <div class="card">
     <section class="lead">
-      <p><strong :data-short="lead.short || undefined">{{ lead.text }}</strong> {{ t('erp.stock.reservedOf', { stock: amount(item.inStock), reserved: amount(item.reserved), order: amount(item.onOrder) }) }}</p>
+      <p><strong :data-short="lead.short || undefined">{{ lead.text }}</strong> {{ t('erp.stock.reservedOf', { stock: amount(item.inStock), reserved: amount(item.reserved), order: amount(item.onOrder) }) }}{{ away.length > 0 ? ` ${t('erp.stock.ofIt', { parts: words.list(away) })}` : '' }}</p>
       <Button v-if="lead.short && !item.made" size="sm" :to="shortageRoute(item.id)">{{ t('erp.why.help') }}</Button>
       <Button v-else-if="shown?.proposed" size="sm" to="/purchasing">{{ t('erp.act.openProposal') }}</Button>
     </section>

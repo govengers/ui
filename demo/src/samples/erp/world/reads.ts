@@ -9,7 +9,7 @@ import { offersFor } from '../rules/promise'
 import { causeOf, shortageOf, shortages, whereabouts, type Cause, type Shortage } from '../rules/shortages'
 import { notFound } from '../../../fake/query'
 import { linesFrom } from './orderReads'
-import { spoken, trucksOf, visitCalendar, type Truck } from './rows'
+import { oneOf, spoken, trucksOf, visitCalendar, type Truck } from './rows'
 
 interface Context { tables: Tables }
 type Dated<Row, Keys extends keyof Row> = Omit<Row, Keys> & { [Key in Keys]: string }
@@ -69,10 +69,13 @@ export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item
   const after = picks.length === 0 ? undefined : plan(withFixes(tables, picks).state)
   const held = lateFor(now, item).sort((left, right) => (left.order.promised ?? 0) - (right.order.promised ?? 0))
   const then = (each: OrderForecast): { ships: string; late: number } => {
+    // The same delivery as before the fix: of an order with two trucks the other one has its own days.
+    const { promised, ships } = oneOf(each)
     const forecast = after?.sales.find(({ order }) => order.id === each.order.id) ?? each
-    return { ships: dateOf(forecast.ship!), late: span(forecast.wish, forecast.wish + forecast.late) }
+    const ship = forecast.trucks.find(({ wish }) => wish === promised)?.ship ?? ships!
+    return { ships: dateOf(ship), late: Math.max(0, span(promised ?? 0, ship)) }
   }
-  const orders = held.map((each): HeldUp => ({ id: each.order.id, customer: tables.customers.find(({ id }) => id === each.order.customer)?.name ?? '', total: each.total, promised: dateOf(each.order.promised ?? 0), ships: dateOf(each.ship!), late: span(each.wish, each.wish + each.late), trucks: trucksOf(each, visitCalendar()), then: then(each) }))
+  const orders = held.map((each): HeldUp => ({ id: each.order.id, customer: tables.customers.find(({ id }) => id === each.order.customer)?.name ?? '', total: each.total, promised: dateOf(oneOf(each).promised ?? 0), ships: dateOf(oneOf(each).ships!), late: span(each.wish, each.wish + each.late), trucks: trucksOf(each, visitCalendar()), then: then(each) }))
   const shortage = shortageOf(tables, now, item)
   const cause = shortage === undefined ? undefined : causeOf(tables, cover)
   const full = (load: typeof now.load): typeof now.load => load.filter((cell) => cell.hours > cell.capacity)

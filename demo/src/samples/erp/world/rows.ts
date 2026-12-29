@@ -6,6 +6,7 @@ import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
 import { claimsOn } from '../rules/allot'
+import { measuredIn } from '../rules/stock'
 import { offersFor, ordered } from '../rules/promise'
 import { counts, coverage, currentOp, isDone, isFinished, plan, round, sum, type OrderForecast, type SalesState } from '../rules/plan'
 import { momentOf, useSample } from '../../sample'
@@ -31,11 +32,14 @@ interface Context { tables: Tables }
 
 /** What leaves together: the day that was promised, the day it will be. */
 export interface Truck { promised: string; ships: string; /** Days after the promise. */ late: number }
+/** The one delivery an order is asked about: the one that is late the most, else the last. Its two days belong together. */
+export const oneOf = ({ late, wish, ship, order }: Pick<OrderForecast, 'late' | 'wish' | 'ship' | 'order'>): { promised: number | null | undefined; ships: number | null } =>
+  (late > 0 ? { promised: wish, ships: wish + late } : { promised: order.promised, ships: ship })
 export const trucksOf = ({ trucks }: Pick<OrderForecast, 'trucks'>, { dateOf, span }: Calendar): Truck[] => trucks.map(({ wish, ship }) => ({ promised: dateOf(wish), ships: dateOf(ship), late: span(wish, ship) }))
 
 export interface ShownLine { item: string; name: string; quantity: number; price: number; sum: number; /** The production orders it comes from; none for goods from stock. */ made: string[]; promised: string | null }
 export interface SalesRow {
-  id: string; customer: string; customerName: string; /** Their number for it. */ reference: string | null; contents: string; /** The names of what is in it, as somebody types them. */ goods: string; items: string[]; state: SalesState; status: SalesOrder['status']
+  id: string; customer: string; customerName: string; /** Their number for it. */ reference: string | null; contents: string; /** The names of what is in it and its numbers, as somebody types them. */ goods: string; items: string[]; state: SalesState; status: SalesOrder['status']
   promised: string | null; wanted: string | null; ships: string | null
   /** A draft's: the day all of it could ship if it were confirmed now, and how many days after the wish that is. */
   earliest: string | null; daysAfter: number
@@ -49,6 +53,8 @@ export interface SalesRow {
   because: { item: string; name: string }[]
   total: number; by: string; lines: ShownLine[]
 }
+/** "SO-4121" is also said, and typed, as "SO 4121" and "SO4121". */
+const typed = (number: string): string[] => (/[-/ ]/.test(number) ? [number.replaceAll(/[-/]/g, ' '), number.replaceAll(/[-/ ]/g, '')] : [])
 export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow {
   const calendar = visitCalendar()
   const { dateOf, dayOf, span } = calendar
@@ -56,13 +62,15 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
   const date = (day: number | null | undefined): string | null => (day === null || day === undefined ? null : dateOf(day))
   const closed = new Map(tables.history.filter(({ kind }) => kind === 'shipped' || kind === 'cancelled').flatMap(({ at, records }) => records.map((id) => [id, at])))
   return (order) => {
-    const { state, ship, late, wish, trucks, because, total } = forecasts.get(order.id)!
+    const forecast = forecasts.get(order.id)!
+    const { state, late, wish, trucks, because, total } = forecast
+    const one = oneOf(forecast)
     const closedAt = (order.status === 'shipped' || order.status === 'cancelled') && closed.get(order.id) || null
     const earliest = order.status === 'draft' && order.lines.length > 0 ? offersFor(tables, order.lines, null).ship : null
     return {
       id: order.id, customer: order.customer, customerName: tables.customers.find((each) => each.id === order.customer)?.name ?? '', reference: order.reference ?? null,
-      contents: contentsOf(order.lines), goods: order.lines.map(({ item }) => itemOf(item).name.replace('×', 'x')).join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
-      promised: date(order.promised), wanted: date(order.wanted), ships: date(ship), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? span(order.promised ?? 0, dayOf(closedAt)) : span(wish, wish + late), earliest: date(earliest), daysAfter: earliest === null || order.wanted === null ? 0 : span(order.wanted, earliest),
+      contents: contentsOf(order.lines), goods: [...order.lines.map(({ item }) => itemOf(item).name.replace('×', 'x')), ...typed(order.id), ...typed(order.reference ?? '')].join(', '), items: order.lines.map((line) => line.item), state, status: order.status,
+      promised: date(one.promised), wanted: date(order.wanted), ships: date(one.ships), closedAt, daysLate: order.status === 'shipped' && closedAt !== null ? span(order.promised ?? 0, dayOf(closedAt)) : span(wish, wish + late), earliest: date(earliest), daysAfter: earliest === null || order.wanted === null ? 0 : span(order.wanted, earliest),
       trucks: trucksOf({ trucks }, calendar), because: because.map((item) => ({ item, name: itemOf(item).name })), total, by: nameOf(order.by),
       lines: ordered(order.lines).map((same) => {
         const [{ item, price, promised }] = same
@@ -215,7 +223,7 @@ export function showBin({ tables }: Context): (bin: Bin) => BinRow {
   return (bin) => {
     const place = places.find((each) => each.id === bin.id)!
     const item = itemOf(bin.item)
-    const lot = bin.state === 'inspection' ? tables.inspections.find((each) => each.bin === bin.id) : undefined
+    const lot = bin.state === 'inspection' ? measuredIn(tables.inspections, bin) : undefined
     return {
       ...bin, since: dateOf(bin.since), name: item.name, unit: item.unit, aisle: place.aisle, bay: place.bay, level: place.level, value: round(bin.quantity * item.cost),
       claims: claimsOn(tables, bin).sort((left, right) => left.day - right.day).map((claim) => ({ ...claim, day: dateOf(claim.day) })), measured: lot === undefined ? null : { value: lot.measured, lower: lot.lower, upper: lot.upper, at: lot.measuredAt },

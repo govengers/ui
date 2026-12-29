@@ -155,6 +155,46 @@ describe('places', () => {
     expect(engine.store.tables.bins.find((bin) => bin.id === 'C-03-1')!.state).toBe('free')
     expect(panel().querySelector('[data-action="releaseInspection"]')).toBeNull()
   })
+  test('what lies in a place the books call empty is booked in there', async () => {
+    const { engine } = await open('/stock?view=places&item=A-05-3')
+    await press(button('Something lies here', panel()))
+    const what = document.querySelector<HTMLInputElement>('#count-stock [role="combobox"]')!
+    what.focus()
+    what.value = 'CS-125'
+    what.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    key(what, 'Enter')
+    await settle(4)
+    expect(what.value).toBe('Castor 125 mm, with brake')
+    fill('quantity', '12')
+    await settle(2)
+    await send('#count-stock')
+    expect(engine.store.tables.bins.find((bin) => bin.id === 'A-05-3')).toMatchObject({ item: 'CS-125', quantity: 12, state: 'free' })
+    expect(read(panel())).toContain('Castor 125 mm, with brake')
+  })
+  test('what the truck brings tomorrow stands at its place, and nothing else is offered for it', async () => {
+    const { root, engine } = await open('/stock?view=places&item=E-01-1')
+    await press(button('Move', panel()))
+    const to = document.querySelector<HTMLInputElement>('#move-stock [role="combobox"]')!
+    to.focus()
+    to.value = 'A-05-3'
+    to.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    key(to, 'Enter')
+    await settle(4)
+    await send('#move-stock')
+    expect(engine.store.tables.transfers.at(-1)).toMatchObject({ to: 'A-05-3', done: false })
+    expect(read(cell(root, 'A-05-3'))).toBe('+10AC-650')
+    await press(cell(root, 'A-05-3'))
+    expect(read(panel())).toContain('The truck brings 10 pcs Lifting column, 650 mm from E-01-1 on 13 Jan.')
+    expect(button('Put something here', panel())).toBeUndefined()
+  })
+  test('a search and a state go together, in the words below and in the address', async () => {
+    const { root, router } = await open('/stock?view=places&search=AC-650&state=inspection')
+    expect(read(root.querySelector('.nothing'))).toContain('Nothing that matches "AC-650" is under "In inspection"')
+    await press(button('Show every state', root))
+    expect(router.currentRoute.value.query).toEqual({ view: 'places', search: 'AC-650' })
+  })
   test('nothing matches: it says so and clears', async () => {
     const { root, router } = await open('/stock?view=places&search=forklift')
     expect(read(root.querySelector('.nothing'))).toContain('No item, place or lot matches "forklift"')

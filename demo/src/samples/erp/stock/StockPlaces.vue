@@ -15,15 +15,16 @@ import { useDrag, type StepKey } from '../../../../../ui/drag'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
 import { places } from '../data/places'
-import { roomFor } from '../rules/stock'
 import { useWords } from '../words'
 import { live } from '../world'
+import type { Arrival } from '../world/stockReads'
 import CountStock from './CountStock.vue'
 import MoveStock from './MoveStock.vue'
 import PlaceCard from './PlaceCard.vue'
-import { findIn, rackGroups, type Held } from './racks'
+import { findIn, rackGroups, roomIn, type Held } from './racks'
 import { travel } from './travel'
 
+const props = defineProps<{ /** What the truck brings to a place tomorrow: its room is taken. */ coming: readonly Arrival[] }>()
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -31,19 +32,28 @@ const words = useWords()
 const send = useCommands()
 
 const bins = useLive(live.bins, () => ({ limit: 100 }))
-const all = computed((): Held[] => places.map((place) => ({ ...place, bin: bins.data.value?.items.find((bin) => bin.id === place.id) })))
+const all = computed((): Held[] => places.map((place) => ({ ...place, bin: bins.data.value?.items.find((bin) => bin.id === place.id), coming: props.coming.filter(({ to }) => to === place.id) })))
 const placeOf = (id: string | number | null | undefined): Held | undefined => all.value.find((place) => place.id === id)
 const known = computed(() => bins.data.value !== undefined)
 /** The racks stand there at once, what lies in them comes. */
 const groups = computed(() => (bins.error.value && !known.value ? [] : rackGroups(all.value, known.value, { t, amount: words.value.quantity })))
-const states = computed((): CellState[] => [{ key: 'free', label: t('erp.stock.state.free') }, { key: 'inspection', label: t('erp.stock.state.inspection'), icon: 'clock', tone: 'warning' }, { key: 'empty', label: t('erp.stock.state.empty') }])
+const states = computed((): CellState[] => [{ key: 'free', label: t('erp.stock.state.free') }, { key: 'inspection', label: t('erp.stock.state.inspection'), icon: 'clock', tone: 'warning' }, ...(all.value.some(({ bin, coming }) => bin === undefined && coming.length > 0) ? [{ key: 'coming', label: t('erp.stock.state.coming'), icon: 'truck' as const, tone: 'info' as const }] : []), { key: 'empty', label: t('erp.stock.state.empty') }])
 
 const search = computed({
   get: () => (typeof route.query['search'] === 'string' ? route.query['search'] : ''),
   set: (text) => void router.replace({ query: { ...route.query, search: text || undefined } }),
 })
-const hits = computed(() => findIn(all.value, search.value))
-const state = ref<string | null>(null)
+const state = computed({
+  get: () => (states.value.some(({ key }) => key === route.query['state']) ? String(route.query['state']) : null),
+  set: (key) => void router.replace({ query: { ...route.query, state: key ?? undefined } }),
+})
+/** What the search and the state leave together. The racks fade by state on their own. */
+const found = computed(() => findIn(all.value, search.value))
+const hits = computed(() => {
+  if (state.value === null) return found.value
+  const cells = groups.value.flatMap((group) => group.cells.flatMap((cell) => (cell?.state === state.value ? cell.key : [])))
+  return found.value?.filter((id) => cells.includes(id)) ?? cells
+})
 
 const open = ref<string | number | null>(null)
 const grid = useTemplateRef<{ focus: (key: string) => void }>('grid')
@@ -58,10 +68,7 @@ watch(open, async (now, before) => {
 const also = (place: Held): string[] => all.value.filter(({ id, bin }) => id !== place.id && bin !== undefined && bin.item === place.bin?.item).map(({ id }) => id)
 
 // ---- moving ----
-const accepts = (from: string, to: string): boolean => {
-  const bin = placeOf(from)?.bin
-  return bin !== undefined && from !== to && roomFor(all.value.flatMap((place) => place.bin ?? []), to, bin.item, bin.state) > 0
-}
+const accepts = (from: string, to: string): boolean => roomIn(all.value, from, to) > 0
 const byTruck = (from: string, to: string): boolean => placeOf(from)?.warehouse !== placeOf(to)?.warehouse
 const move = (from: string, to: string, quantity: number, onFailure?: 'throw'): Promise<boolean> => send('moveStock', { body: { from, to, quantity }, ...(byTruck(from, to) ? { says: 'sendStock' } : {}), ...(onFailure ? { onFailure } : {}) })
 const moving = ref(false)
@@ -89,7 +96,7 @@ const drag = useDrag<string>({
   drop: ({ ids: [from], spot: to }) => {
     const bin = placeOf(from)!.bin!
     // Not all of it fits: how much goes is asked, and the place is there already.
-    if (roomFor(all.value.flatMap((place) => place.bin ?? []), to, bin.item, bin.state) >= bin.quantity) return move(from, to, bin.quantity)
+    if (roomIn(all.value, from, to) >= bin.quantity) return move(from, to, bin.quantity)
     ask({ from, to })
     return false
   },
@@ -127,13 +134,16 @@ useShortcuts(() => t('erp.stock.title'), () => [
         <Skeleton v-if="!known && !bins.error.value" width="min(100%, 26rem)" height="var(--ui-control-h-sm)" />
         <CellGrid ref="grid" v-model:state="state" :model-value="open === null ? null : String(open)" :label="t('erp.stock.rack')" :groups="groups" :states="known ? states : []" size="lg" :found="shown" :cell-attrs="attrsOf" :target="target" :names="open === null"
           :loading="bins.loading.value" :error="bins.error.value && t('erp.stock.failed')" @update:model-value="open = $event" @retry="bins.retry" />
-        <p v-if="hits?.length === 0" class="nothing">{{ t('erp.stock.nothing', { search }) }} <Button size="sm" @click="search = ''">{{ t('erp.stock.clear') }}</Button></p>
+        <p v-if="known && hits?.length === 0" class="nothing">{{ found?.length === 0 ? t('erp.stock.nothing', { search }) : t('erp.stock.nothingSo', { search, state: states.find(({ key }) => key === state)?.label }) }} <Button size="sm" @click="found?.length === 0 ? search = '' : state = null">{{ t(found?.length === 0 ? 'erp.stock.clear' : 'erp.stock.allStates') }}</Button></p>
         <drag.Words />
       </div>
     </template>
     <template #default="{ item }"><PlaceCard :key="item.id" :place="item" :known="known" :error="bins.error.value !== undefined" :also="also(item)" @retry="bins.retry" /></template>
     <template v-if="known" #actions="{ item }">
-      <Button v-if="!item.bin" variant="primary" @click="ask({ to: item.id })">{{ t('erp.stock.putHere') }}</Button>
+      <template v-if="!item.bin">
+        <Button v-if="item.coming.length === 0" @click="counting = true">{{ t('erp.stock.foundHere') }}</Button>
+        <Button v-if="item.coming.length === 0" variant="primary" @click="ask({ to: item.id })">{{ t('erp.stock.putHere') }}</Button>
+      </template>
       <template v-else>
         <Button @click="counting = true">{{ t('erp.stock.count') }}</Button>
         <Button @click="ask({ from: item.id })">{{ t('erp.stock.move') }}</Button>
@@ -142,7 +152,7 @@ useShortcuts(() => t('erp.stock.title'), () => [
     </template>
   </DetailDrawer>
   <MoveStock v-model="moving" :places="all" :from="plan.from" :to="plan.to" :move="moveAsked" />
-  <CountStock v-if="placeOf(open)?.bin" v-model="counting" :bin="placeOf(open)!.bin!" />
+  <CountStock v-if="placeOf(open)" v-model="counting" :place="placeOf(open)!" />
 </template>
 
 <style scoped>

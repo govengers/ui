@@ -1,8 +1,10 @@
 <script setup lang="ts">
-// What really lies there, and why the books said something else. Everything planned with it is planned again.
+// What really lies there, and why the books said something else: another quantity, or anything at all in
+// a place they call empty. Everything planned with it is planned again.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
+import Combobox from '../../../../../ui/Combobox/Combobox.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Input from '../../../../../ui/Input/Input.vue'
@@ -10,44 +12,58 @@ import NumberField from '../../../../../ui/NumberField/NumberField.vue'
 import RadioGroup from '../../../../../ui/RadioGroup/RadioGroup.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
+import { itemOf, items } from '../data/catalogue'
 import { useWords } from '../words'
-import type { BinRow } from '../world/rows'
+import type { Held } from './racks'
 
 const open = defineModel<boolean>({ required: true })
-const props = defineProps<{ bin: BinRow }>()
+const props = defineProps<{ place: Held }>()
 const { t } = useI18n()
 const words = useWords()
 const send = useCommands()
 
-const reasons = ['counted', 'damaged', 'unbooked', 'other'] as const
+/** Nothing was in the books when it was opened. It stays the same question while others book there. */
+const found = ref(false)
+const books = computed(() => props.place.bin?.quantity ?? 0)
+const reasons = computed(() => (found.value ? ['found', 'put', 'other'] : ['counted', 'damaged', 'unbooked', 'other']))
+const item = ref<string | null>(null)
 const counted = ref<number | null>(null)
-const reason = ref<string>('counted')
+const reason = ref('')
 const other = ref('')
 /** What the books said when the counting began. Somebody else may take from the place in the meantime. */
 let before = 0
-watch(open, (is) => { if (is) [counted.value, before, reason.value, other.value] = [props.bin.quantity, props.bin.quantity, 'counted', ''] }, { immediate: true })
-const amount = computed(() => words.value.quantity(counted.value ?? 0, props.bin.unit))
+watch(open, (is) => {
+  if (!is) return
+  const { bin } = props.place
+  found.value = bin === undefined
+  ;[item.value, counted.value, before, reason.value, other.value] = [bin?.item ?? null, bin?.quantity ?? null, books.value, reasons.value[0]!, '']
+}, { immediate: true })
+const unit = computed(() => (item.value === null ? 'pcs' : itemOf(item.value).unit))
+const amount = computed(() => words.value.quantity(counted.value ?? 0, unit.value))
+const most = computed(() => props.place.bin?.capacity ?? (item.value === null ? undefined : itemOf(item.value).perBin))
+const least = computed(() => (!found.value ? 0 : unit.value === 'pcs' ? 1 : 0.1))
 
 const { form, busy, error, errors } = useSubmit(async () => {
   const said = before
   // Refused, the number of now is in the sentence: whoever sends it again has read it.
-  before = props.bin.quantity
-  await send('correctStock', { body: { bin: props.bin.id, quantity: counted.value ?? 0, before: said, reason: reason.value === 'other' ? other.value : t(`erp.stock.reasons.${reason.value}`) }, onFailure: 'throw' })
+  before = books.value
+  await send('correctStock', { body: { bin: props.place.id, ...(found.value ? { item: item.value! } : {}), quantity: counted.value ?? 0, before: said, reason: reason.value === 'other' ? other.value : t(`erp.stock.reasons.${reason.value}`) }, onFailure: 'throw' })
   open.value = false
 })
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('erp.stock.countTitle', { place: bin.id })" :description="t('erp.stock.booksSay', { quantity: words.quantity(bin.quantity, bin.unit) })" :busy="busy">
+  <Dialog v-model="open" :title="t(found ? 'erp.stock.foundTitle' : 'erp.stock.countTitle', { place: place.id })" :description="found && books === 0 ? t('erp.stock.booksEmpty') : t('erp.stock.booksSay', { quantity: words.quantity(books, unit) })" :busy="busy">
     <form id="count-stock" class="fields" v-bind="form">
-      <Field :label="t('erp.stock.counted')" :error="errors['quantity']" required><NumberField v-model="counted" name="quantity" :min="0" :max="bin.capacity" :max-digits="bin.unit === 'pcs' ? 0 : 1" :unit="words.unit(bin.unit)" /></Field>
+      <Field v-if="found" :label="t('erp.stock.foundItem')" :error="errors['item']" required><Combobox v-model="item" name="item" :options="items.map(({ id, name }) => ({ value: id, label: name, hint: id }))" :placeholder="t('erp.stock.foundItemHint')" /></Field>
+      <Field :label="t('erp.stock.counted')" :hint="found && most ? t('erp.stock.most', { quantity: words.quantity(most, unit) }) : undefined" :error="errors['quantity']" required><NumberField v-model="counted" name="quantity" :min="least" :max="most" :max-digits="unit === 'pcs' ? 0 : 1" :unit="words.unit(unit)" /></Field>
       <Field group :label="t('erp.stock.reason')"><RadioGroup v-model="reason" name="reason" :options="reasons.map((value) => ({ value, label: t(`erp.stock.reasons.${value}`) }))" /></Field>
       <Field v-if="reason === 'other'" :label="t('erp.stock.reasonText')" required><Input v-model="other" name="other" /></Field>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
     </form>
     <template #actions>
       <Button :disabled="busy" @click="open = false">{{ t('ui.cancel') }}</Button>
-      <Button type="submit" form="count-stock" variant="primary" data-action="correctStock" :loading="busy" :disabled="counted === bin.quantity">{{ t('erp.stock.sendCount', { quantity: amount }) }}</Button>
+      <Button type="submit" form="count-stock" variant="primary" data-action="correctStock" :loading="busy" :disabled="!found && counted === books">{{ t(!found ? 'erp.stock.sendCount' : counted === null ? 'erp.stock.sendPlain' : 'erp.stock.sendFound', { quantity: amount }) }}</Button>
     </template>
   </Dialog>
 </template>

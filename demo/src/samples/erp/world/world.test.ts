@@ -8,6 +8,7 @@ import { momentOf, provideSample, type SampleContext } from '../../sample'
 import { erp } from '.'
 import type { Done, Shown } from './calls'
 import type { Delivery } from './incoming'
+import type { StockFigures } from './stockReads'
 import type { Overview, ShortageDetail, ShortageRow, ShownOffers, ToOrder } from './reads'
 
 const now = '2027-01-12T08:10'
@@ -55,6 +56,7 @@ const commands: [name: string, body: object | undefined, id: string | undefined,
   ['moveStock', { from: 'A-03-2', to: 'A-03-1', quantity: 5 }, undefined, ['movedStock']],
   ['correctStock', { bin: 'A-04-2', quantity: 30, reason: 'Counted twice' }, undefined, ['corrected']],
   ['correctStock', { bin: 'A-04-2', quantity: 0, reason: 'Not there' }, undefined, ['corrected']],
+  ['correctStock', { bin: 'A-05-3', item: 'CS-125', quantity: 12, before: 0, reason: 'Found while counting' }, undefined, ['corrected']],
   ['saveSalesOrder', { customer: 'pellwitz', wanted: day('02-05'), lines: [{ item: 'PT-1800', quantity: 3 }] }, undefined, ['drafted']],
   ['saveSalesOrder', { id: 'SO-4139', customer: 'kettwich', wanted: null, lines: [{ item: 'WB-1500', quantity: 10 }] }, undefined, ['changed']],
   ['confirmSalesOrder', { choice: 'split' }, 'SO-4140', ['confirmed', 'planned', 'planned']],
@@ -100,6 +102,9 @@ test.each([
   ['placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 23 }] }, undefined, { reason: 'pack', quantity: '10', least: '20' }],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 95, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'noRoom', bin: 'A-05-1', quantity: '90' }],
   ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
+  ['moveStock', { from: 'C-03-1', to: 'E-04-1', quantity: 5 }, undefined, { reason: 'notReleased', bin: 'C-03-1' }],
+  ['correctStock', { bin: 'A-04-2', item: 'CS-125', quantity: 5, before: 0, reason: 'Found' }, undefined, { reason: 'otherItem' }],
+  ['correctStock', { bin: 'A-05-3', quantity: 5, reason: 'Found' }, undefined, { reason: 'gone' }],
   ['registerArrival', { dock: 2 }, 'PO-3309', { reason: 'dockTaken', order: 'PO-3318' }],
   ['registerArrival', { dock: 3 }, 'PO-3318', { reason: 'notOnTheWay' }],
   // A date is confirmed as somebody saw it: a plan that has moved since is no yes.
@@ -145,6 +150,41 @@ describe('what a change does to the others', () => {
     expect(trucks()).toMatchObject([{ promised: day('02-01') }, { promised: day('02-08') }])
     await call('promiseNewDates', { orders: [{ id: 'SO-4140', was: day('02-01'), promised: day('02-08') }] })
     expect(trucks()).toMatchObject([{ promised: day('02-08') }])
+  })
+
+  test('two trucks of one order that get new dates in one go keep them apart', async () => {
+    await call('confirmSalesOrder', { choice: 'split' }, 'SO-4140')
+    const trucks = () => engine.context.shown('sales', 'SO-4140').trucks
+    // The first one moves to the day the second one had.
+    await call('promiseNewDates', { orders: [{ id: 'SO-4140', was: day('02-01'), promised: day('02-04') }, { id: 'SO-4140', was: day('02-04'), promised: day('02-08') }] })
+    expect(trucks()).toMatchObject([{ promised: day('02-04') }, { promised: day('02-08') }])
+    const { status, body } = await call('promiseNewDates', { orders: [{ id: 'SO-4140', was: day('02-01'), promised: day('02-10') }] })
+    expect([status, body.fields?.['reason']]).toEqual([409, 'offerGone'])
+  })
+
+  test('two lines of one thing from stock are not promised the same pieces', async () => {
+    const ship = async (lines: string): Promise<string> => (await read<ShownOffers>('offers', { lines, wanted: '' })).ship
+    expect(await ship('DR-4:8,DR-4:8')).toBe(await ship('DR-4:16'))
+    expect(await ship('DR-4:8')).not.toBe(await ship('DR-4:16'))
+  })
+
+  test('what the truck brings to a place has its room there before it is there', async () => {
+    await call('moveStock', { from: 'E-01-1', to: 'A-05-3', quantity: 10 })
+    expect((await read<StockFigures>('stock')).coming).toMatchObject([{ item: 'AC-650', quantity: 10, from: 'E-01-1', to: 'A-05-3', day: day('01-13') }])
+    expect((await call('moveStock', { from: 'A-04-2', to: 'A-05-3', quantity: 1 })).body.fields).toMatchObject({ reason: 'noRoom', quantity: '0' })
+    expect((await call('moveStock', { from: 'A-03-2', to: 'A-05-3', quantity: 11 })).body.fields).toMatchObject({ reason: 'noRoom', quantity: '10' })
+    expect((await call('moveStock', { from: 'A-03-2', to: 'A-05-3', quantity: 10 })).status).toBe(200)
+  })
+
+  test('what was measured goes with the lot when it is put somewhere else', async () => {
+    const [lot] = engine.store.tables.inspections
+    await call('moveStock', { from: 'C-03-1', to: 'C-04-1', quantity: 90 })
+    expect(engine.context.shown('bins', 'C-04-1').measured).toMatchObject({ value: lot!.measured })
+    // In two places it is still one release that helps.
+    expect((await read<ShortageDetail>('shortage', { item: 'TU-6060' })).fixes.filter(({ key }) => key === 'release')).toMatchObject([{ data: { quantity: 96 } }])
+    engine.context.update('inspections', lot!.id, { measured: lot!.upper + 1 })
+    expect((await call('releaseInspection', { bin: 'C-04-1' })).body.fields).toMatchObject({ reason: 'outOfLimits' })
+    expect((await read<ShortageDetail>('shortage', { item: 'TU-6060' })).fixes.some(({ key }) => key === 'release')).toBe(false)
   })
 
   test('castors booked in free the test tables, and the last late order is on time', async () => {

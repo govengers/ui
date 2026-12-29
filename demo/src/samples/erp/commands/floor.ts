@@ -79,7 +79,7 @@ function store(draft: Draft, order: ProductionOrder): void {
   for (let left = order.quantity; left > 0;) {
     const own = draft.state.bins.find((bin) => bin.item === order.item && bin.warehouse === 'dockside' && bin.quantity < bin.capacity)
     const quantity = Math.min(left, own === undefined ? perBin : own.capacity - own.quantity)
-    const place = own?.id ?? placeFor(draft.state.bins, order.item, quantity, 'dockside')
+    const place = own?.id ?? placeFor(draft.state.bins, order.item, quantity, 'dockside', draft.state.transfers)
     if (place === undefined) throw new Refused('noRoom', { bin: 'Dockside', quantity: 0, unit: 'pcs' })
     put(draft, place, order.item, quantity, { lot: order.id })
     left -= quantity

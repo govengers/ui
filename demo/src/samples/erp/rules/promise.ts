@@ -47,9 +47,13 @@ const byDay = (line: Wish): Wish[] => {
 export function book(draft: Draft, order: string, lines: readonly Wish[]): { lines: SalesLine[]; ship: number; waitsFor: Needed[] } {
   let ship = 0
   let waitsFor: Needed[] = []
+  // Two lines of one item are not both served from the same pieces.
+  const sold = new Map<string, number>()
   const booked = lines.flatMap(byDay).map((line): SalesLine => {
     if (!isMade(line.item)) {
-      const { day, open } = freeFrom(draft.state, line.item, line.quantity)
+      const need = (sold.get(line.item) ?? 0) + line.quantity
+      sold.set(line.item, need)
+      const { day, open } = freeFrom(draft.state, line.item, need)
       if (day >= ship) [ship, waitsFor] = [day, day > 0 ? [{ part: line.item, day, open }] : waitsFor]
       return { item: line.item, quantity: line.quantity, price: line.price }
     }

@@ -26,18 +26,24 @@ export function applyFixes(state: State, { item, fixes }: { item: string; fixes:
 export function promiseNewDates(state: State, { orders }: { orders: readonly { id: string; day: number; was?: number | undefined }[] }): Draft {
   const forecast = plan(state)
   const draft = new Draft(state)
-  for (const { id, day, was } of orders) {
+  for (const id of new Set(orders.map((order) => order.id))) {
     const each = forecast.sales.find(({ order }) => order.id === id)
     if (each === undefined || each.order.status !== 'confirmed') throw new Refused('notOpen', { order: id })
-    const truck = was === undefined || each.trucks.length < 2 ? undefined : each.trucks.find(({ wish }) => wish === was)
-    const ship = truck?.ship ?? each.ship ?? 0
-    if (day < ship) throw new Refused('tooEarly', { order: id, day: ship })
-    // The one before may have moved the other delivery of the same order.
-    const order = draft.state.sales.find((other) => other.id === id)!
-    const wishes = order.lines.map((line) => { const wish = line.promised ?? order.promised ?? day; return truck === undefined || wish === truck.wish ? day : wish })
+    const { order, trucks } = each
+    const asked = orders.filter((one) => one.id === id)
+    // Each date is given to the delivery it was asked for, by the day it has now: two that are moved in one go never meet on the way.
+    const given = new Map(trucks.length < 2
+      ? [[order.promised ?? 0, asked.at(-1)!.day]]
+      : asked.flatMap(({ was, day }) => (was === undefined ? trucks.map(({ wish }) => [wish, day] as const) : [[was, day] as const])))
+    for (const [wish, day] of given) {
+      const truck = trucks.length < 2 ? { ship: each.ship ?? 0 } : trucks.find((one) => one.wish === wish)
+      if (truck === undefined) throw new Refused('offerGone', { order: id })
+      if (day < truck.ship) throw new Refused('tooEarly', { order: id, day: truck.ship })
+      draft.note('promised', [id], { from: wish, day })
+    }
+    const wishes = order.lines.map((line) => { const wish = trucks.length < 2 ? order.promised ?? 0 : line.promised ?? order.promised ?? 0; return given.get(wish) ?? wish })
     const alone = new Set(wishes).size === 1
     draft.add({ table: 'sales', id, set: { promised: Math.max(...wishes), lines: order.lines.map(({ promised: _, ...line }, index) => (alone ? line : { ...line, promised: wishes[index]! })) } })
-    draft.note('promised', [id], { from: truck?.wish ?? order.promised ?? day, day })
   }
   return draft
 }

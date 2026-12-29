@@ -6,6 +6,7 @@ import { ops, type Op, type ProductionOrder, type State } from '../data/model'
 import { Draft, nextId, type Change } from './changes'
 import { proposalFor } from './buying'
 import { coverage, plan, round, sum, type Coverage, type Plan } from './plan'
+import { isWithin, measuredIn } from './stock'
 
 export type FixKind = 'release' | 'transfer' | 'express' | 'second' | 'later' | 'order'
 export interface Fix {
@@ -54,9 +55,9 @@ export function fixesFor(state: State, item: string): Fix[] {
   const { second, unit } = itemOf(item)
   const fixes: Fix[] = []
 
-  for (const lot of state.inspections) {
-    const bin = state.bins.find((each) => each.id === lot.bin && each.item === item && each.state === 'inspection')
-    if (bin && lot.measured >= lot.lower && lot.measured <= lot.upper) fixes.push({ key: 'release', day: 0, cost: 0, data: { quantity: bin.quantity, unit, bin: bin.id, lot: lot.id }, changes: () => [{ table: 'bins', id: bin.id, set: { state: 'free' } }] })
+  const good = state.bins.filter((bin) => { const lot = measuredIn(state.inspections, bin); return bin.item === item && bin.state === 'inspection' && lot !== undefined && isWithin(lot) })
+  if (good.length > 0) {
+    fixes.push({ key: 'release', day: 0, cost: 0, data: { quantity: sum(good, (bin) => bin.quantity), unit, bin: good.map((bin) => bin.id).join(', '), lot: good[0]!.lot }, changes: () => good.map((bin) => ({ table: 'bins', id: bin.id, set: { state: 'free' } })) })
   }
   for (const bin of state.bins.filter((each) => each.item === item && each.warehouse === 'dockside' && each.state === 'free' && each.quantity > 0)) {
     fixes.push({ key: 'transfer', day: 1, cost: 0, data: { quantity: bin.quantity, unit, bin: bin.id }, changes: (now) => [
@@ -77,7 +78,7 @@ export function fixesFor(state: State, item: string): Fix[] {
     ] })
   }
   if (second !== undefined && !state.purchases.some((order) => order.supplier === second.supplier && order.status !== 'received')) {
-    fixes.push({ key: 'second', day: second.lead, cost: round((second.price - itemOf(item).cost) * second.quantity), data: { quantity: second.quantity, unit, supplier: second.supplier, price: second.price, more: round(second.price - itemOf(item).cost) }, changes: (now) => [
+    fixes.push({ key: 'second', day: second.lead, cost: round((second.price - itemOf(item).cost) * second.quantity), data: { quantity: second.quantity, unit, supplier: second.supplier, price: second.price, more: round(second.price - itemOf(item).cost), amount: round(second.price * second.quantity) }, changes: (now) => [
       { table: 'purchases', insert: { id: nextId('PO', now.purchases), supplier: second.supplier, status: 'ordered', by: 'marit', charges: [], lines: [{ item, quantity: second.quantity, price: second.price, due: second.lead }] } },
     ] })
   }

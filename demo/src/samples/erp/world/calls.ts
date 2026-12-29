@@ -107,7 +107,7 @@ export const calls = {
   }),
   releaseInspection: call({ body: { bin: nonEmpty }, run: (context, _, { bin }) => carryOut(context, () => store.releaseInspection(context.tables, { bin })) }),
   moveStock: call({ body: { from: nonEmpty, to: nonEmpty, quantity: amount }, run: (context, _, body) => carryOut(context, () => store.moveStock(context.tables, body)) }),
-  correctStock: call({ body: { bin: nonEmpty, quantity: amount, before: optional(amount), reason: text }, run: (context, _, body) => carryOut(context, () => store.correctStock(context.tables, body)) }),
+  correctStock: call({ body: { bin: nonEmpty, item: optional(nonEmpty), quantity: amount, before: optional(amount), reason: text }, run: (context, _, body) => carryOut(context, () => store.correctStock(context.tables, body)) }),
 
   /** A new draft without an `id`; its number is in `done`. */
   saveSalesOrder: call({

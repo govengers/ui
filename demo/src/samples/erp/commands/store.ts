@@ -5,7 +5,7 @@ import { inHall, warehouseOf } from '../data/places'
 import { Draft, nextId } from '../rules/changes'
 import { round, sum } from '../rules/plan'
 import { Refused } from '../rules/refused'
-import { put, takeFrom } from '../rules/stock'
+import { isWithin, measuredIn, put, roomFor, takeFrom } from '../rules/stock'
 
 /** The truck is here, earlier or later than announced: somebody at the gate says at which dock it stands. */
 export function registerArrival(state: State, { id, dock }: { id: string; dock: number }, at: string): Draft {
@@ -44,8 +44,8 @@ export function bookReceipt(state: State, { id, counted, rest }: { id: string; c
 export function releaseInspection(state: State, { bin: place }: { bin: string }): Draft {
   const bin = state.bins.find((each) => each.id === place)
   if (bin?.state !== 'inspection') throw new Refused('notInspected', { bin: place })
-  const measured = state.inspections.find((each) => each.bin === place)
-  if (measured && (measured.measured < measured.lower || measured.measured > measured.upper)) throw new Refused('outOfLimits', { bin: place, lot: measured.id })
+  const measured = measuredIn(state.inspections, bin)
+  if (measured && !isWithin(measured)) throw new Refused('outOfLimits', { bin: place, lot: measured.id })
   const data = { quantity: bin.quantity, unit: itemOf(bin.item).unit, bin: place, lot: bin.lot }
   return new Draft(state).add({ table: 'bins', id: place, set: { state: 'free' } }).note('fix.release', [place, bin.item], data)
 }
@@ -59,6 +59,10 @@ export function moveStock(state: State, { from, to, quantity }: { from: string; 
   const data = { quantity, unit: itemOf(bin.item).unit, item: bin.item, from, bin: to }
   if (warehouseOf(from) !== warehouseOf(to)) {
     if (warehouseOf(to) === undefined) throw new Refused('noPlace', { bin: to })
+    // Nobody can use it over there, and what is measured stays with who measures it.
+    if (bin.state === 'inspection') throw new Refused('notReleased', { bin: from, lot: bin.lot })
+    const room = roomFor(state.bins, to, bin.item, 'free', state.transfers)
+    if (quantity > room) throw new Refused('noRoom', { bin: to, quantity: room, unit: itemOf(bin.item).unit })
     const id = nextId('TR', state.transfers)
     draft.add({ table: 'transfers', insert: { id, item: bin.item, quantity, due: 1, from, to, done: false } })
     return draft.note(inHall(to) ? 'fix.transfer' : 'sentAway', [from, to, bin.item, id], { ...data, order: id, bin: from, day: 1 })
@@ -68,9 +72,17 @@ export function moveStock(state: State, { from, to, quantity }: { from: string; 
 }
 
 /** `before` is what the books said to the one who counted: when they have moved on since, his number says something else. */
-export function correctStock(state: State, { bin: place, quantity, before, reason }: { bin: string; quantity: number; before?: number | undefined; reason: string }): Draft {
+export function correctStock(state: State, { bin: place, item, quantity, before, reason }: { bin: string; /** What was found where the books have nothing. */ item?: string | undefined; quantity: number; before?: number | undefined; reason: string }): Draft {
   const bin = state.bins.find((each) => each.id === place)
-  if (bin === undefined) throw new Refused('gone', { order: place })
+  if (bin === undefined) {
+    if (item === undefined) throw new Refused('gone', { order: place })
+    if (reason.trim() === '') throw new Refused('reasonMissing')
+    if (quantity <= 0) throw new Refused('nothingCounted')
+    const draft = new Draft(state)
+    put(draft, place, item, quantity, { lot: '' })
+    return draft.note('corrected', [place, item], { item, bin: place, before: 0, quantity, unit: itemOf(item).unit, reason: reason.trim() })
+  }
+  if (item !== undefined && item !== bin.item) throw new Refused('otherItem', { bin: place, item: bin.item })
   if (before !== undefined && before !== bin.quantity) throw new Refused('booksMoved', { bin: place, quantity: bin.quantity, unit: itemOf(bin.item).unit })
   if (reason.trim() === '') throw new Refused('reasonMissing')
   if (quantity > bin.capacity) throw new Refused('noRoom', { bin: place, quantity: round(bin.capacity - bin.quantity), unit: itemOf(bin.item).unit })
