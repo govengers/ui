@@ -27,6 +27,8 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), [
   { keys: 'mod+k', label: 'Search', run: does('Search'), inFields: true },
   { keys: ['mod+shift+z', 'ctrl+y'], label: 'Redo', run: does('Redo') },
 ])
+// The list stands here already: its keys, which would open it, say only what they are. Closed, it takes them itself.
+useShortcuts(() => t('ui.shortcutsEverywhere'), [{ keys: ['?', 'mod+/'], label: t('ui.shortcutsShow'), run: does(t('ui.shortcutsShow')) }], { listed: false })
 const open = ref(false)
 </script>
 
