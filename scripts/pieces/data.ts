@@ -164,12 +164,16 @@ const opens = ({ name, uses, group }: Contract): boolean => group === 'Overlays'
 /**
  * Props without a control beside the stage, because the first example cannot answer them: a selection
  * of 100 where there are eight rows, a Cancel nobody listens to, a second name for a Button with words.
+ * Nor what would take away what is on it: a link leaves the stage, another draft key puts another draft in
+ * the field with every letter typed.
  */
-const still: Readonly<Record<string, readonly string[]>> = { Button: ['label', 'type', 'ariaDescribedby'], Composer: ['editing', 'hold', 'answering', 'stopAction', 'autofocus'], Table: ['matching', 'allMatching', 'capped', 'loadingRows'] }
+const still: Readonly<Record<string, readonly string[]>> = { Button: ['label', 'type', 'ariaDescribedby', 'href'], Composer: ['draftKey', 'editing', 'hold', 'answering', 'stopAction', 'autofocus'], Table: ['matching', 'allMatching', 'capped', 'loadingRows'] }
 
 /** Menus and dialogs are what comes out of their button; a picture of the button alone says nothing. */
 function behind({ name, group, examples }: Contract): Pick<Entry, 'behind'> {
   if (['Tooltip', 'HoverCard'].includes(name)) return { behind: 'hover' }
+  // Its calendars are what tells it from the other fields for a date.
+  if (name === 'RangePicker') return { behind: 'press' }
   // A dialog that stands `inline` in its example is there without a press.
   const pressed = (group === 'Overlays' && !new RegExp(`<${name} inline\\b`).test(examples[0]?.template ?? '')) || ['Menu', 'CommandPalette', 'FeedbackCapture'].includes(name)
   return pressed && /<(Button|button|Menu)\b/.test(examples[0]?.template ?? '') ? { behind: 'press' } : {}

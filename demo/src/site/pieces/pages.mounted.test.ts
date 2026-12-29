@@ -1,7 +1,7 @@
 // The gallery and the stage as somebody uses them: typing, choosing, setting a prop.
 import { join } from 'node:path'
 import { beforeAll, describe, expect, mock, test } from 'bun:test'
-import { nextTick, type Component } from 'vue'
+import { nextTick, shallowRef, type Component } from 'vue'
 import { collect } from '../../../../scripts/pieces/data'
 import { groups as every } from '../../../../scripts/cards'
 import { mount, type Mounted } from '../../../../scripts/test/mount'
@@ -42,14 +42,20 @@ describe('the gallery', () => {
     const view = mount(Gallery)
     await type(view, 'side panel')
     expect(names(view)[0]).toBe('Sheet')
+    // The word itself is what was typed: only another one says something.
+    expect(view.root.querySelector('.tile')!.textContent).not.toContain('side panel')
+    await type(view, 'side pan')
     expect(view.root.querySelector('.tile')!.textContent).toContain('side panel')
-    expect(view.root.querySelectorAll('h2')).toHaveLength(0)
+    // The groups are gone; what was found has a heading of its own, so nothing hangs under the title of the page.
+    expect([...view.root.querySelectorAll('h2')].map(({ textContent }) => /pieces? for “side pan”/.test(textContent))).toEqual([true])
   })
   test('shows what to take instead of something that is not here', async () => {
     const view = mount(Gallery)
     await type(view, 'carousel')
     expect(view.root.querySelector('[role="status"]')!.textContent).toContain('No carousel here.')
     expect(names(view)).toContain('Pagination')
+    await type(view, 'pricing table')
+    expect(view.root.querySelector('[role="status"]')!.textContent).toContain('No pricing table here. The collection has no marketing pages.')
   })
   test('a piece of exactly that name is the answer: nothing says that it is not here', async () => {
     const view = mount(Gallery)
@@ -71,15 +77,16 @@ describe('the gallery', () => {
     expect(count).toBeGreaterThan(24)
     expect(names(view)).toHaveLength(count)
   })
-  test('a group chosen while something is typed is where the page goes, and "Show all" leaves the person in the field', async () => {
+  test('a link to a group ends the search, no group stands between the field and what was found, and "Show all" leaves the person in the field', async () => {
     const view = mount(Gallery)
     await type(view, 'date')
     await new Promise(done => setTimeout(done, 20))
-    view.root.querySelector<HTMLAnchorElement>('.groups a[href*="#"]')!.click()
+    expect(view.root.querySelector('.groups')).toBeNull()
+    await view.router.push({ path: '/components', hash: '#lists' })
     await new Promise(done => setTimeout(done, 20))
     expect(view.root.querySelector<HTMLInputElement>('input[name="find"]')!.value).toBe('')
     expect(view.root.querySelectorAll('h2').length).toBeGreaterThan(5)
-    expect(view.router.currentRoute.value.hash).not.toBe('')
+    expect(view.root.querySelectorAll('.groups a').length).toBeGreaterThan(5)
     await type(view, 'date')
     ;[...view.root.querySelectorAll('button')].find(button => button.textContent.includes('Show all'))!.click()
     await nextTick()
@@ -137,9 +144,13 @@ describe('the controls beside the stage', () => {
     expect(names('ui/Table')).not.toContain('matching')
     expect(names('ui/Button')).not.toContain('label')
     expect(names('ui/blocks/Composer')).not.toContain('editing')
+    // A link would take the stage away, a draft key puts another draft into the field with every letter.
+    expect(names('ui/Button')).not.toContain('href')
+    expect(names('ui/blocks/Composer')).not.toContain('draftKey')
   })
   test('what is set stands in the address, and Reset takes it out of the example, the code and the address', async () => {
     const view = open('ui/Button')
+    await view.router.push('/ui/Button')
     const plain = shown(view)
     ;[...view.root.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(each => each.textContent.trim() === 'block')!.click()
     const press = (text: string): void => [...view.root.querySelectorAll('button')].find(each => each.textContent.trim() === text)!.click()
@@ -150,9 +161,34 @@ describe('the controls beside the stage', () => {
     await settle()
     expect(shown(view)).toBe(plain)
     expect(view.router.currentRoute.value.query).toEqual({})
+    // The button is gone: whoever pressed it with the keyboard stands on the next one.
+    expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toMatch(/again$/)
+  })
+  test('the way back from another piece finds what was set, and nothing of one gets into the address of the other', async () => {
+    const pageOf = (path: string) => { const { examples, ...piece } = all.piece(path); return { piece, examples } }
+    // As PiecePage has it: the address changes first, the page follows when it is loaded.
+    const page = shallowRef(pageOf('ui/Button'))
+    const view = mount(PlayGround, () => ({ page: page.value }))
+    await view.router.push('/ui/Button')
+    ;[...view.root.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find(each => each.textContent.trim() === 'block')!.click()
+    await settle()
+    const before = view.router.currentRoute.value.fullPath
+    expect(before).toContain('block')
+    await view.router.push('/ui/Table')
+    await settle()
+    page.value = pageOf('ui/Table')
+    await settle()
+    expect(view.router.currentRoute.value.fullPath).toBe('/ui/Table')
+    await view.router.push(before)
+    await settle()
+    page.value = pageOf('ui/Button')
+    await settle()
+    expect(view.router.currentRoute.value.fullPath).toBe(before)
+    expect(shown(view)).toMatch(/\sblock[\s>]/)
   })
   test('the way back to the same piece puts on the stage what its address says', async () => {
     const view = open('ui/blocks/Composer')
+    await view.router.push('/ui/blocks/Composer')
     await write(view, 'label', 'Saves the order')
     await settle()
     const before = view.router.currentRoute.value.fullPath

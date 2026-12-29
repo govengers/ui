@@ -1,6 +1,6 @@
 // Which part of a long page somebody is reading: the last heading that has passed the upper third of
 // the screen; at the end of the page the last one, which may never get that far.
-import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 
 export function useSpy(ids: () => readonly string[]): Ref<string | undefined> {
   const current = ref<string>()
@@ -13,6 +13,8 @@ export function useSpy(ids: () => readonly string[]): Ref<string | undefined> {
     current.value = (end ? found.at(-1) : found.filter(({ top }) => top <= line).at(-1) ?? found[0])?.id
   }
   const ask = (): void => { asked ||= requestAnimationFrame(look) }
+  // Other parts under a page that stands still: a search that was cleared at its top.
+  watch(ids, ask, { flush: 'post' })
   onMounted(() => {
     ask()
     window.addEventListener('scroll', ask, { passive: true })

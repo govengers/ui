@@ -38,6 +38,8 @@ const found = computed(() => {
   const named = pieces.filter(({ name }) => instead.value.some(({ thing }) => thing.pieces.includes(name)))
   return [...named.map(thing => ({ thing, by: undefined })), ...hits.value.filter(({ thing }) => !named.includes(thing))]
 })
+/** "none, the collection has no marketing pages" is a reason, not a thing to take. */
+const adviceOf = (use: string): string => (use.startsWith('none, ') ? `${use[6]!.toUpperCase()}${use.slice(7)}.` : `Take this: ${use}.`)
 const searching = computed(() => text.value.trim() !== '')
 
 const grid = ref<HTMLElement>()
@@ -88,20 +90,21 @@ function all(): void {
         <Input ref="field" v-model="text" type="search" name="find" aria-label="Find a piece" :placeholder="phone ? 'Find' : 'Find a piece'"><template #prefix><Icon name="search" /></template></Input>
         <Select v-if="phone && !searching" v-model="jump" name="group" aria-label="Group" placeholder="All groups" :options="entries.map(({ id, label }) => ({ value: id, label: `${label} (${count.get(id)})` }))" />
       </div>
-      <NavList v-if="!phone" class="groups" :entries="entries" label="Groups of pieces" size="sm" :current="current">
+      <!-- Beside what was found the groups are in the way: fifteen links before the first result. -->
+      <NavList v-if="!phone && !searching" class="groups" :entries="entries" label="Groups of pieces" size="sm" :current="current">
         <template #trail="{ item }"><span class="count">{{ count.get(item.id) }}</span></template>
       </NavList>
     </aside>
 
     <div ref="grid" class="grid" :style="{ '--columns': columns }">
       <div v-if="searching" class="found" role="status">
-        <p v-for="{ thing, by } in instead" :key="by"><strong>No {{ by }} here.</strong> Take this: {{ thing.use }}.</p>
-        <p v-if="instead.length === 0 && hits.length > 0">{{ hits.length }} {{ hits.length === 1 ? 'piece' : 'pieces' }} for “{{ text.trim() }}”</p>
+        <p v-for="{ thing, by } in instead" :key="by"><strong>No {{ by }} here.</strong> {{ adviceOf(thing.use) }}</p>
+        <h2 v-if="instead.length === 0 && hits.length > 0">{{ hits.length }} {{ hits.length === 1 ? 'piece' : 'pieces' }} for “{{ text.trim() }}”</h2>
         <p v-else-if="instead.length === 0">Nothing here is called “{{ text.trim() }}”. Try what it does: “choose a date”, “side panel”, “upload”.</p>
       </div>
       <template v-for="(row, index) in rows" :key="row.key">
         <h2 v-if="row.group" :id="anchorOf(row.group)" tabindex="-1">{{ groupTitle(row.group) }}</h2>
-        <PieceTile v-else-if="row.entry" :entry="row.entry" :by="row.by" :style="{ gridColumn: place(row, index) }" />
+        <PieceTile v-else-if="row.entry" :entry="row.entry" :by="isCalled(row.by ?? '', text) ? undefined : row.by" :style="{ gridColumn: place(row, index) }" />
       </template>
       <Button v-if="searching" class="back" @click="all">Show all {{ pieces.length }} pieces</Button>
     </div>
@@ -119,8 +122,8 @@ h1 { font-size: var(--ui-text-2xl); }
 .count { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .grid { grid-column: 2; display: grid; grid-template-columns: repeat(calc(var(--columns) * 2), minmax(0, 1fr)); gap: var(--ui-space-8) var(--ui-space-6); }
 .grid > :is(h2, .found) { grid-column: 1 / -1; }
-h2 { margin-block: var(--ui-space-6) calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
-h2:focus { outline: none; }
+.found h2 { color: var(--ui-ink-2); font-family: inherit; font-size: inherit; font-weight: inherit; letter-spacing: inherit; }
+.grid > h2 { margin-block: var(--ui-space-6) calc(-1 * var(--ui-space-3)); font-size: var(--ui-text-xl); scroll-margin-block-start: var(--ui-space-4); }
 .found { display: grid; gap: var(--ui-space-2); margin-block-start: var(--ui-space-3); color: var(--ui-ink-2); }
 .found strong { color: var(--ui-ink); }
 .back { grid-column: 1 / -1; justify-self: start; }
