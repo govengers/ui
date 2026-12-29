@@ -77,6 +77,8 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
     const at = entries.indexOf(entry)
     if (at < 0) return
     entries.splice(at, 1)
+    // A page that is kept and comes back begins anew.
+    if (begun?.by.includes(entry)) begin()
     if (entries.length === 0) window.removeEventListener('keydown', onKeydown)
   }
   add()
@@ -88,10 +90,11 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
 }
 
 const closed = 'dialog:not([open]), dialog[data-closing]'
-/** It stands in a dialog that is closed or on its way out, or not at all. The keys that open a dialog are the dialog's own. */
+/** It stands in a dialog that is closed or on its way out, or its part of the page is not there. The keys that open a dialog are the dialog's own. */
 function shut(entry: Entry): boolean {
   const root = entry.root()
-  return root === undefined || root?.parentElement?.closest(closed) != null || toValue(entry.scope)?.closest(closed) != null
+  const scope = toValue(entry.scope)
+  return root === undefined || root?.parentElement?.closest(closed) != null || (entry.scope !== undefined && (!scope || scope.closest(closed) !== null))
 }
 
 /** Everything that can be pressed on this page, in the order it was registered: the overview. */
@@ -214,6 +217,8 @@ function* inReach(target: Element): Generator<Found> {
 /** The first half of `'g t'`, whose it can be, and until when the second one counts. */
 let begun: { name: string; by: Entry[]; timer: ReturnType<typeof setTimeout> } | undefined
 const pause = 1000
+/** The key that has ended a pair, until another press: held on it is still that one, and not what the letter means alone. */
+let ended: string | undefined
 
 function begin(name?: string, by: Entry[] = []): void {
   clearTimeout(begun?.timer)
@@ -254,6 +259,8 @@ function onKeydown(event: KeyboardEvent): void {
   // Somebody had a use for it. While an input method composes, keys choose characters; 229 is how Safari
   // reports the last one. Either way the pair that was begun is over.
   if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return begin()
+  if (event.repeat && ended === event.code) return event.preventDefault()
+  ended = undefined
   const target = event.composedPath()[0]
   if (!(target instanceof Element)) return
   // Escape closes an open panel; the next one is for us.
@@ -264,6 +271,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (!found) return
   // Also when a held key does nothing more: the browser would do its own ("save page") instead.
   event.preventDefault()
+  if (found.presses.length === 2) ended = event.code
   if (!event.repeat || found.shortcut.repeat) found.shortcut.run?.(event)
 }
 

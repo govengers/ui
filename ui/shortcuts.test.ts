@@ -197,6 +197,34 @@ describe('two keys after each other', () => {
     press('g')
     expect(ran).toEqual(['g g'])
   })
+  test('the second key held on is still the pair, and not what it means alone', () => {
+    page(does('g j', { keys: 'j', repeat: true }))
+    press('g')
+    press('j')
+    expect([press('j', { repeat: true }), press('j', { repeat: true }), ran]).toEqual([true, true, ['g j']])
+    press('j')
+    press('j', { repeat: true })
+    expect(ran).toEqual(['g j', 'j', 'j'])
+  })
+  test('begun on a page that is kept and left, they do not end when it comes back', async () => {
+    ran = []
+    const here = ref(true)
+    const View = defineComponent(() => {
+      useShortcuts('Orders', does('g i'))
+      return () => h('p', 'Orders')
+    })
+    view = mount(defineComponent(() => () => h(KeepAlive, () => (here.value ? h(View) : h('p')))))
+    press('g')
+    here.value = false
+    await nextTick()
+    here.value = true
+    await nextTick()
+    press('i')
+    expect(ran).toEqual([])
+    press('g')
+    press('i')
+    expect(ran).toEqual(['g i'])
+  })
   test('begun in one part of the page they do not end in another, that came meanwhile', async () => {
     ran = []
     const at = ref('one')
@@ -281,6 +309,21 @@ test('keys of a dialog that is not drawn (`within`) do nothing on the page, and 
   await nextTick()
   press('Enter', { ctrlKey: true })
   expect([ran, shortcuts.value.length]).toEqual([['mod+enter'], 0])
+})
+
+test('keys of a part of the page that is not there (`scope`) are not read of either', async () => {
+  ran = []
+  const open = ref(true)
+  view = mount(defineComponent(() => {
+    const editor = ref<HTMLElement | null>(null)
+    useShortcuts('Editor', does('mod+enter'), { scope: editor })
+    return () => h('main', open.value ? [h('div', { ref: editor, tabindex: -1 })] : [])
+  }))
+  await nextTick()
+  expect(shortcuts.value.map(({ group }) => group)).toEqual(['Editor'])
+  open.value = false
+  await nextTick()
+  expect(shortcuts.value).toEqual([])
 })
 
 test('an entry without `run` stands in the overview and leaves the key to the piece that has the focus', () => {
