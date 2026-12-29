@@ -262,8 +262,10 @@ useShortcuts(() => props.label, () => [
   ] satisfies Shortcut[] : []),
 ], { scope: root })
 
-// In Panes J and K go on while one reads what is open, like in every mailbox: the focus stays there.
+// In Panes J and K go on while one reads what is open, like in every mailbox: the focus stays there. They are there
+// from the first moment, before anything has the focus, where no other list on the page could be meant.
 const reader = ref<HTMLElement | null>(null)
+const reach = (): HTMLElement | null => (reader.value && document.querySelectorAll('.ui-panes').length === 1 ? document.documentElement : reader.value)
 onMounted(() => { reader.value = root.value?.closest('[data-pane="list"]')?.closest<HTMLElement>('.ui-panes') ?? null })
 function turn(event: KeyboardEvent, by: 1 | -1): void {
   const to = open.value[open.value.findIndex(({ id }) => id === marked.value) + by]
@@ -274,7 +276,7 @@ function turn(event: KeyboardEvent, by: 1 | -1): void {
 useShortcuts(() => props.label, () => [
   { keys: 'j', label: t('ui.itemNext'), repeat: true, when: props.follow && marked.value != null, run: (event) => turn(event, 1) },
   { keys: 'k', label: t('ui.itemPrevious'), repeat: true, when: props.follow && marked.value != null, run: (event) => turn(event, -1) },
-], { scope: reader, listed: false })
+], { scope: reach, listed: false })
 
 /** A held Enter, and the second half of a double click after the rows closed up, are meant for a row that is gone. */
 let changed = 0

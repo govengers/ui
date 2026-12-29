@@ -122,7 +122,7 @@ const approve = (id: string) => { list.value?.next(); own(() => send(id)) }
 |-----|------|
 | Tab | into the list, to the current row, then to its box, its action, and out |
 | Up, Down, K, J | the previous and the next row, on the same control: from action to action |
-| K, J in the other [Panes](../Panes/Panes.md) | the same, and the focus stays in what one reads |
+| K, J elsewhere, when it is the list of the page's only [Panes](../Panes/Panes.md) | the same, and the focus stays where it is; right on arrival, too. With several Panes on the page only in its own |
 | Home, End | the first, the last |
 | Enter | opens |
 | X | ticks |

@@ -249,6 +249,24 @@ test('in Panes J and K go on while one reads what is open; the focus stays there
   expect(words.filter((word) => word === 'Next row')).toHaveLength(1)
 })
 
+test('in the only Panes of a page J and K are there on arrival, before anything has the focus', async () => {
+  const now = reactive({ current: 'a' as string | null, more: false })
+  const panes = (inner: unknown) => h('div', { class: 'ui-panes' }, [h('section', { 'data-pane': 'list' }, [inner as never])])
+  mount(defineComponent(() => () => h('div', [
+    panes(h(ItemList as Component, { 'label': 'Work', 'items': ['a', 'b', 'c'].map((id) => item(id)), 'modelValue': now.current, 'onUpdate:modelValue': (id: string | null) => { now.current = id } })),
+    now.more ? panes(null) : null,
+  ])))
+  await settle()
+  expect(document.activeElement).toBe(document.body)
+  key(document.body, 'j', { code: 'KeyJ' }); await settle()
+  expect([now.current, document.activeElement]).toEqual(['b', document.body])
+  // Two of them, and nobody can say which is meant.
+  now.more = true
+  await settle()
+  key(document.body, 'j', { code: 'KeyJ' }); await settle()
+  expect(now.current).toBe('b')
+})
+
 test('the second half of a double click is not for the row that came up, and takes the focus nowhere', async () => {
   const { now, press } = list()
   await settle()
