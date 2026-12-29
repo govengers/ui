@@ -19,7 +19,7 @@ import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHe
 import LineItems from '../../../../../ui/blocks/LineItems/LineItems.vue'
 import { useLeaveGuard } from '../../../../../ui/blocks/LiveForm/leaveGuard'
 import { today, weekdayOf, type Day } from '../../../../../ui/dates'
-import { ariaKeys, useShortcuts } from '../../../../../ui/shortcuts'
+import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
 import { backTo } from '../../../../../ui/way'
 import { refusal, useCommands } from '../commands'
@@ -213,7 +213,7 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
       <ActionBar>
         <template #lead><span v-if="problem" class="problem" role="alert">{{ problem }}</span><template v-else>{{ t(order ? (dirty ? 'erp.draft.changed' : 'erp.draft.saved') : 'erp.draft.unsaved') }}<span v-if="toOrder > 0" class="holds">{{ words.say('erp.draft.holds', {}, toOrder) }}</span></template></template>
         <Button data-action="saveSalesOrder" :loading="saving.busy.value" :disabled="confirming.busy.value || (order !== undefined && !dirty)" keys="mod+s" @click="save">{{ t('erp.draft.save') }}</Button>
-        <Button type="submit" variant="primary" data-action="confirmSalesOrder" :loading="confirming.busy.value" :disabled="saving.busy.value" :aria-keyshortcuts="ariaKeys('mod+enter')">{{ confirmLabel }}</Button>
+        <Button type="submit" variant="primary" data-action="confirmSalesOrder" :loading="confirming.busy.value" :disabled="saving.busy.value" keys="mod+enter">{{ confirmLabel }}</Button>
       </ActionBar>
     </form>
     <LeaveDraft ref="leave" :what="title" :save="save" />

@@ -92,7 +92,7 @@ describe('a draft', () => {
       field.dispatchEvent(new Event('change', { bubbles: true }))
       await settle(4)
       expect(read(root.querySelector('.when[data-behind]'))).toBe('Thu 4 FebWith the number of pieces the earliest date stands here.')
-      expect([root.querySelector('.why')!.hasAttribute('inert'), read(act(root, 'confirmSalesOrder'))]).toEqual([true, 'Confirm order'])
+      expect([root.querySelector('.why')!.hasAttribute('inert'), read(act(root, 'confirmSalesOrder').querySelector('.ui-button__label')!)]).toEqual([true, 'Confirm order'])
       await send(root)
       expect(engine.context.shown('sales', 'SO-4140').status).toBe('draft')
       expect(texts(root, '.ui-lines .ui-field__error')).toEqual([said])
