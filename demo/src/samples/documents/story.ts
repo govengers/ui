@@ -46,9 +46,9 @@ function read(place: Room): StoryStep[] {
     ...(place === 'medium' ? [step(desk('.ui-pane-head__actions [aria-haspopup]'), 'pile', { path: '/desk' }), step(desk('[data-row="DOC-1192"] .ui-item__press'), 'receiver')] : [step(desk('[data-row="DOC-1192"] .ui-item__press'), 'marta', { path: '/desk' })]),
     ...(phone ? [step(desk('.documents-bar [data-action="fileDocument"]'), 'scan')] : []),
     step('[data-action="fileDocument"]', 'file'),
-    // Not the link in the message: that is gone after ten seconds.
-    step('nav a[href*="/library"]', 'filed'),
-    step('[data-page="library"] [data-key="DOC-1192"]', 'row', { path: receiver, look: true }),
+    // Nobody has to press the link in the message: it is gone after ten seconds. On a phone the next form lies over the areas.
+    ...(phone ? [step('.ui-toast__message a', 'filing', { wait: true })] : [step('nav a[href*="/library"]', 'filed')]),
+    step('[data-page="library"] [data-key="DOC-1192"]', phone ? 'rowPhone' : 'row', { path: receiver, look: true }),
     ...(phone ? [withDue(step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' }), 'destroyPhone')] : [withDue(step('nav a[href*="/retention"]', 'retention'), 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
     { ...withDue(step('dialog [name="confirm"]', 'number'), 'number'), get value() { return due() } },
     step('dialog [data-action="destroyDocuments"]', 'sure'),
