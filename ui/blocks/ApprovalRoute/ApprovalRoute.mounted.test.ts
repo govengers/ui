@@ -11,8 +11,10 @@ const day = (n: number): string => {
   date.setDate(date.getDate() + n)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+/** Yesterday at every time of the day: 30 hours ago is the day before in the small hours. */
+const yesterday = hours(24.01)
 const before: RouteStep[] = [
-  { people: [{ name: 'Lena Ostrowski', answer: 'approved', at: hours(30), comment: 'It is in the budget.' }] },
+  { people: [{ name: 'Lena Ostrowski', answer: 'approved', at: yesterday, comment: 'It is in the budget.' }] },
   { people: [{ name: 'Tomasz Wrona', answer: 'approved', at: hours(5) }, { name: 'Mira Hoffmann', handedFrom: { name: 'Henrik Falk', reason: 'on holiday' } }] },
   { people: [{ name: 'Ruth Zellmer' }] },
 ]
