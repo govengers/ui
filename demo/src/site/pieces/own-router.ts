@@ -17,6 +17,13 @@ export function demoRouter(history: RouterHistory = createMemoryHistory()): Rout
   return router
 }
 
+/** A history that begins at the address, as that of a document does: an application that gets a router goes where the history stands, whatever the router was told before. */
+export function historyAt(path: string): RouterHistory {
+  const history = createMemoryHistory()
+  history.replace(path)
+  return history
+}
+
 /** For a demo whose address is that of the window: what leads away from its `path` is not followed, for a reload would find no page there. Answers with where the last link led to. */
 export function stayAt(router: Router, path: string): Ref<string | undefined> {
   const led = ref<string>()
