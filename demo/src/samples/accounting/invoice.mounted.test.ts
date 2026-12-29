@@ -158,6 +158,19 @@ describe('issuing', () => {
     expect(document.activeElement).toBe(field(root, 'customer'))
   })
 
+  test('both that a blank one lacks are said at once, and each goes with what is written', async () => {
+    const { root } = await open('/invoices/new')
+    const said = (): string[] => all(root, '.draft [role="alert"]').map(words)
+    await issue(root)
+    expect(said()).toEqual(['Choose a customer.', 'Add at least one line.'])
+    await choose(root, 'kran')
+    expect(said()).toEqual(['Add at least one line.'])
+    await addLine(root, 'Posters', '100', '1.70')
+    expect(said()).toEqual([])
+    // The next one is not begun with what this one was told.
+    await saved()
+  })
+
   test('a date in a month that is filed is refused with the first one that goes', async () => {
     const { root } = await open('/invoices/draft-1')
     write((to) => to.patch('periods', '2026-11', { state: 'filed' }))

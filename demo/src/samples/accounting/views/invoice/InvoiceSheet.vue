@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The paper beside the fields: always seen whole, and what somebody is writing is marked on it.
+// The paper beside the fields: as large as its place is wide, or its small print could not be read, and
+// what somebody is writing is marked on it.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../../ui/Button/Button.vue'
@@ -15,8 +16,8 @@ const props = defineProps<{ invoice: Invoice; link: MarkLink; loading: boolean }
 const emit = defineEmits<{ mark: [id: string]; print: [] }>()
 const { t } = useI18n()
 const { pages } = useInvoicePages(() => props.invoice)
-/** Whole from the start: a page that grew towards every field would never stand still. */
-const zoom = ref<Scale>('whole')
+/** The width, and it stays: a page that grew towards every field would never stand still. */
+const zoom = ref<Scale>('width')
 const marks = computed((): PageMark[] => (props.invoice.no !== '' ? [] : [
   ...(['customer', 'date', 'delivered', 'due', 'note'] as const).map((id) => ({ id, label: t(`accounting.invoice.field.${id}`), quiet: true })),
   ...props.invoice.lines.map((line, index) => ({ id: `line-${index}`, label: line.text, quiet: true })),

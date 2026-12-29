@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What goes on an invoice: for whom, when, what. It checks nothing before somebody wants to issue; then
 // what is missing stands at its field and the first of them has the focus.
-import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Combobox from '../../../../../../ui/Combobox/Combobox.vue'
 import DateField from '../../../../../../ui/DateField/DateField.vue'
@@ -57,11 +57,18 @@ const choices = computed(() => [...new Set([customer.value?.days ?? 14, 14, 30])
 const dueHint = computed(() => (props.invoice.dueByHand ? t('accounting.invoice.dueByHand', { n: customer.value?.days ?? 14 }) : undefined))
 
 // ---- Before it is issued ----
-const { form, submit, error, errors } = useSubmit(async () => {
-  const problems = draftProblems(props.invoice)
-  if (problems.length === 0) return
-  const fields = Object.fromEntries(problems.map(({ field, reason, named }) => [field, refusal(new Refused(reason, named))]))
-  throw Object.assign(new Error(Object.values(fields)[0]), { status: 422, fields })
+const reasons = (): Record<string, string> => Object.fromEntries(draftProblems(props.invoice).map(({ field, reason, named }) => [field, refusal(new Refused(reason, named))]))
+const { form, submit, errors } = useSubmit(async () => {
+  const fields = reasons()
+  if (Object.keys(fields).length > 0) throw Object.assign(new Error(Object.values(fields)[0]), { status: 422, fields })
+})
+/** Somebody wanted to issue this one. */
+const asked = ref(false)
+watch(() => props.paper, () => { asked.value = false })
+/** Both that a blank one lacks are said at once and in our words, and each goes with what is written: the browser stops at the empty field, and knows of no lines. */
+const wrong = computed((): Record<string, string | undefined> => {
+  const { customer, lines } = asked.value ? reasons() : {}
+  return { ...errors, customer: customer ?? errors['customer'], lines }
 })
 const root = useTemplateRef<HTMLFormElement>('root')
 let checked: Promise<boolean> | undefined
@@ -76,8 +83,9 @@ async function check(): Promise<boolean> {
   return checked ?? submit()
 }
 function onSubmit(event: Event): void {
+  asked.value = true
   form.onSubmit(event)
-  checked = submit().finally(() => { checked = undefined; if (errors['lines']) focus('blank') })
+  checked = submit().finally(() => { checked = undefined; if (wrong.value['lines'] && !wrong.value['customer']) focus('blank') })
 }
 
 // ---- The place on the paper ----
@@ -119,12 +127,12 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 <template>
   <form ref="root" class="draft" v-bind="{ ...form, onSubmit }" :aria-label="t('accounting.invoice.title')">
     <div class="top" @keydown.enter="onEnter">
-      <Field class="customer" :label="t('accounting.invoice.field.customer')" :hint="loading ? undefined : terms" :warning="loading ? undefined : owes" :error="errors['customer']" required v-bind="link.of('customer')">
+      <Field class="customer" :label="t('accounting.invoice.field.customer')" :hint="loading ? undefined : terms" :warning="loading ? undefined : owes" :error="wrong['customer']" required v-bind="link.of('customer')">
         <template v-if="customer && !loading" #aside><button type="button" class="edit" @click="edit(customer)">{{ t('accounting.customer.change') }}</button></template>
         <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
         <Combobox v-else name="customer" :create="create" :model-value="invoice.customer || null" :options="customers" :placeholder="t('accounting.invoice.chooseCustomer')" @update:model-value="emit('change', { customer: String($event ?? '') })" />
       </Field>
-      <Field :label="t('accounting.invoice.field.date')" :error="errors['date']" required v-bind="link.of('date')">
+      <Field :label="t('accounting.invoice.field.date')" :error="wrong['date']" required v-bind="link.of('date')">
         <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
         <DateField v-else name="date" region="de" :model-value="invoice.date" :blocked="blocked" @update:model-value="$event && emit('change', { date: $event })" />
       </Field>
@@ -132,7 +140,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
         <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
         <DateField v-else name="delivered" region="de" :model-value="invoice.delivered ?? invoice.date" @update:model-value="emit('change', { delivered: $event ?? undefined })" />
       </Field>
-      <Field :label="t('accounting.invoice.field.due')" :hint="loading ? undefined : dueHint" :error="errors['due']" required v-bind="link.of('due')">
+      <Field :label="t('accounting.invoice.field.due')" :hint="loading ? undefined : dueHint" :error="wrong['due']" required v-bind="link.of('due')">
         <Skeleton v-if="loading" shape="rect" height="var(--ui-control-h)" />
         <DateField v-else name="due" region="de" :model-value="invoice.due" :min="invoice.date" :choices="choices" @update:model-value="$event && emit('change', { due: $event })" />
       </Field>
@@ -140,7 +148,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
 
     <div class="lines" @focusin="lit($event, true)" @input="onType" @focusout="link.lit.value = undefined" @pointerover="lit($event, false)" @pointerleave="link.lit.value = focused()">
       <LineItems v-model="lines" :of="paper" :units="units" :taxes="taxes" :items="items" :defaults="defaults" :errors="errors" :label="t('accounting.invoice.lines')" :loading="loading" />
-      <p v-if="errors['lines'] || error" class="error" role="alert">{{ errors['lines'] ?? error }}</p>
+      <p v-if="wrong['lines']" class="error" role="alert">{{ wrong['lines'] }}</p>
     </div>
 
     <Field class="note" :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')">
