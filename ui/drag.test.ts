@@ -115,7 +115,7 @@ describe('by pointer', () => {
     pointer(window, 'pointermove', 100)
     pointer(window, 'pointermove', 600)
     await nextTick()
-    expect([order(), ghosts()[0]!.style.opacity]).toEqual(['a(b)cd', '0.6'])
+    expect([order(), ghosts()[0]!.style.opacity]).toEqual(['a(b)cd', '0.8'])
     pointer(window, 'pointerup', 600)
     await settle(1)
     expect([order(), dropped, said()]).toEqual(['abcd', [], 'Move of b cancelled'])

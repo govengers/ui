@@ -697,7 +697,7 @@ function createGhost() {
     if (box === flying) remove()
   }
 
-  return { show, move, renew, rename, land, remove, nowhere: (yes: boolean): void => void (box && (box.style.opacity = yes ? '0.6' : '')) }
+  return { show, move, renew, rename, land, remove, nowhere: (yes: boolean): void => void (box && (box.style.opacity = yes ? '0.8' : '')) }
 }
 
 /** A name hangs at the end of the pointer, below it, or above a finger, which would cover it; where the window ends, on the other side. */

@@ -42,7 +42,7 @@
 /* "2 h" stays "2 h" on a page that reads from right to left. It ends where the words of the cards end. */
 .ui-board__sum { unicode-bidi: plaintext; }
 .ui-board__says:last-child > .ui-board__sum { padding-inline-end: calc(var(--ui-space-3) + var(--ui-border-width)); }
-/* The arrow takes the place of the count while the pointer or the focus is there: the name keeps its room. A count that warns stays, the arrow stands beside it. */
+/* The arrow takes the place of the count while the pointer or the focus is there: the name keeps its room. A count at its limit or above it stays, the arrow stands beside it. */
 .ui-board__swap { min-width: var(--ui-icon-sm); display: grid; flex: none; align-items: baseline; justify-items: start; }
 .ui-board__swap > * { grid-area: 1 / 1; }
 .ui-board__swap > .ui-badge + .ui-board__fold { grid-column: 2; }

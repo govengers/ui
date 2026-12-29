@@ -56,7 +56,7 @@ Do not load:
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the read for the whole board, e.g. `live.repairs`; `Item` needs an `id` |
 | `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards. A filter without a match is an empty board, too: the page says which of the two it is in the slot `none` |
 | `limit` | `number` | `100` | so many cards are loaded. When there are more, the board says "Showing 100 of 240 cards" and brings as many again with a press. Counts, sums and limits are of the loaded ones: a count says "4+" then, and the menu has no "Move to the bottom", for nobody knows where that is. A card put behind the last loaded one stands right after it, before all that are not loaded |
-| `columns` | `BoardColumn[]` | required | `{ key, label, limit?, hidden?, cap?, create? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `hidden`: with a `filter`, so many cards of the column it leaves out; they count against the limit, so that a full column looks full, and `sum` can say how many are shown. `cap`: so many cards are drawn, the rest stand behind "Show 16 more". `create: false`: no plus, where nothing begins |
+| `columns` | `BoardColumn[]` | required | `{ key, label, limit?, hidden?, cap?, create? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `hidden`: with a `filter`, so many cards of the column it leaves out; they count against the limit, so that a full column looks full (at its limit the count has a ground, above it that of a warning), and `sum` can say how many are shown. `cap`: so many cards are drawn, the rest stand behind "Show 16 more". `create: false`: no plus, where nothing begins |
 | `columnField` | `keyof Item & string` | required | e.g. `stage` |
 | `rankField` | `keyof Item & string` | - | a number, e.g. `rank`; ties go by id. Leave it out where the order is not for people to change (by day, by priority): the cards stand in the order of `sort`, and only their column can be changed |
 | `itemLabel` | `(item) => string` | required | the title of a card. In menus and in what is said its `id` from `cardFacts` stands behind it, so that two of one name are told apart |
@@ -143,6 +143,7 @@ More than 50 cards that would slide at once, or a new set of cards after a filte
 
 ## Agent
 
+The link of a card is described by what else stands on the card: its note, its number, its facts and who has it.
 The board is a `region` with its name, every column a heading and a list, every card a list item with
 `data-board-card="<id>"` in `data-board-column="<key>"`. The items of a card's menu carry `data-action`, the name of the
 move call, and are the way to move one without dragging; they are made when the pointer or the focus comes

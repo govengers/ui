@@ -32,6 +32,10 @@ const urgent = computed(() => short.value.filter((fact) => fact.tone))
 const plain = computed(() => short.value.filter((fact) => !fact.tone))
 const person = computed(() => (typeof facts.value?.person === 'string' ? { name: facts.value.person } : facts.value?.person))
 
+/** Its name is that of the link; what it waits for, its number and who has it are said after that. */
+const id = (part: string): string => `${props.board.uid}-${props.item.id}-${part}`
+const described = computed(() => [...(note.value ? [id('note')] : []), ...(facts.value?.id || short.value.length > 0 || person.value ? [id('facts')] : [])].join(' ') || undefined)
+
 /** Hundreds of menus nobody opens are not made: only when the pointer, a finger or the focus comes to the card. */
 const near = ref(false)
 const items = computed(() => (near.value ? props.board.menuOf(props.item) : []))
@@ -58,11 +62,11 @@ const fingerLifts = (event: PointerEvent): void => void (event.pointerType === '
     </template>
     <template v-else>
       <p class="ui-board__name">
-        <RouterLink v-if="link" :to="link" class="ui-board__open" :aria-label="called" :aria-current="board.current.value === item.id || undefined" :tabindex="stop ? undefined : -1" data-board-open>{{ name }}</RouterLink>
+        <RouterLink v-if="link" :to="link" class="ui-board__open" :aria-label="called" :aria-describedby="described" :aria-current="board.current.value === item.id || undefined" :tabindex="stop ? undefined : -1" data-board-open>{{ name }}</RouterLink>
         <template v-else>{{ name }}</template>
       </p>
-      <p v-if="note" class="ui-board__note" :data-tone="note.tone"><Icon v-if="note.icon" :name="note.icon" size="sm" /><span><template v-for="(part, at) in noted" :key="at"><span v-if="at % 2 === 1" class="ui-board__code">{{ part }}</span><template v-else>{{ part }}</template></template></span></p>
-      <div v-if="facts?.id || short.length > 0 || person" class="ui-board__foot">
+      <p v-if="note" :id="id('note')" class="ui-board__note" :data-tone="note.tone"><Icon v-if="note.icon" :name="note.icon" size="sm" /><span><template v-for="(part, at) in noted" :key="at"><span v-if="at % 2 === 1" class="ui-board__code">{{ part }}</span><template v-else>{{ part }}</template></template></span></p>
+      <div v-if="facts?.id || short.length > 0 || person" :id="id('facts')" class="ui-board__foot">
         <p class="ui-board__facts">
           <span v-for="fact in urgent" :key="fact.text" class="ui-board__fact ui-board__urgent" :data-tone="fact.tone"><Icon v-if="fact.icon" :name="fact.icon" size="sm" />{{ fact.text }}</span>
           <span v-if="facts?.id" translate="no">{{ facts.id }}</span>

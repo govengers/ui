@@ -38,7 +38,11 @@ export interface CardFacts {
 
 /** With a limit all that stand in the column count, also those a filter hides: whoever looks at the cards of one person sees that it is full. */
 const countedIn = (count: number, { limit, hidden = 0 }: BoardColumn): number => (limit === undefined ? count : count + hidden)
-export const isOver = (count: number, column: BoardColumn): boolean => column.limit !== undefined && countedIn(count, column) > column.limit
+/** Where a column stands to its limit: at it nothing more should come, above it something should go. */
+export function fill(count: number, column: BoardColumn): 'over' | 'full' | undefined {
+  const free = column.limit === undefined ? 1 : column.limit - countedIn(count, column)
+  return free < 0 ? 'over' : free === 0 ? 'full' : undefined
+}
 
 /** The count of a column as it is shown: "4", "4/3", and "4+" while not all cards of the board are loaded. */
 export const tally = (count: number, column: BoardColumn, partial: boolean): string => `${countedIn(count, column)}${partial ? '+' : ''}${column.limit === undefined ? '' : `/${column.limit}`}`
@@ -49,7 +53,7 @@ export function counted(t: (key: string, named: object, n: number) => string, sh
   const count = t(partial ? 'ui.cardCountLeast' : 'ui.cardCount', { n }, n)
   if (limit === undefined) return count
   if (partial) return `${count}, ${t('ui.cardLimit', { limit }, limit)}`
-  return t(n > limit ? 'ui.cardCountOver' : 'ui.cardCountLimit', { n, limit }, n)
+  return t(n > limit ? 'ui.cardCountOver' : n === limit ? 'ui.cardCountFull' : 'ui.cardCountLimit', { n, limit }, n)
 }
 
 /** A text in parts, every second one the number of a card, such as FW-214: they are not torn apart at their hyphen. A long one is, or it would leave the card. */

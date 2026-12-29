@@ -9,7 +9,7 @@ import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import BoardCard from './BoardCard.vue'
 import BoardNew from './BoardNew.vue'
-import { counted, isOver, numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
+import { counted, fill, numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
 import type { BoardContext } from './context'
 import type { NewCard } from './newcards'
 import { useChanged } from '../../changed'
@@ -51,7 +51,7 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const id = computed(() => `${props.board.uid}-${props.column.key}`)
-const over = computed(() => isOver(props.count, props.column))
+const filled = computed(() => fill(props.count, props.column))
 const figure = computed(() => tally(props.count, props.column, props.partial))
 const said = computed(() => counted(t, props.count, props.column, props.partial))
 const sum = computed(() => (props.loading || props.count === 0 ? undefined : props.board.sumOf(props.cards, props.column)))
@@ -115,7 +115,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
   <div ref="root" class="ui-board__column" :data-board-column="column.key" :data-folded="folded || undefined" :data-aimed="aimed || undefined" :data-barred="barred !== undefined || undefined" :data-single="single || undefined">
     <button v-if="folded" type="button" class="ui-board__strip" aria-expanded="false" data-board-fold @click="fold">
       <Icon :name="barred === undefined ? 'chevrons-right' : 'ban'" size="sm" class="ui-board__fold" />
-      <span v-if="!loading" class="ui-board__count" :class="{ 'ui-changed': changed }"><Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge><span v-else aria-hidden="true">{{ figure }}</span></span>
+      <span v-if="!loading" class="ui-board__count" :class="{ 'ui-changed': changed }"><Badge v-if="filled" size="sm" :variant="filled === 'over' ? 'warning' : 'neutral'" aria-hidden="true">{{ figure }}</Badge><span v-else aria-hidden="true">{{ figure }}</span></span>
       <span class="ui-board__label">{{ column.label }}</span>
       <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
     </button>
@@ -129,7 +129,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
                 <span :id="id" ref="label" class="ui-board__label">{{ column.label }}</span>
                 <span class="ui-board__swap">
                   <template v-if="!loading">
-                    <Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge>
+                    <Badge v-if="filled" size="sm" :variant="filled === 'over' ? 'warning' : 'neutral'" aria-hidden="true">{{ figure }}</Badge>
                     <span v-else class="ui-board__count" aria-hidden="true">{{ figure }}</span>
                   </template>
                   <Icon name="chevrons-left" size="sm" class="ui-board__fold" />

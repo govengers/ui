@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { aim, entries, group, neighbour, numbersApart, place, rankBetween, rankStep, resolve, sameSpot, settle, standing, step, type Lift, counted, isOver, tally } from './board'
+import { aim, entries, group, neighbour, numbersApart, place, rankBetween, rankStep, resolve, sameSpot, settle, standing, step, type Lift, counted, fill, tally } from './board'
 
 interface Task { id: string; status: string; rank: number }
 const task = (id: string, status: string, rank: number): Task => ({ id, status, rank })
@@ -16,14 +16,14 @@ describe('numbersApart', () => {
 
 describe('the count of a column', () => {
   const say = (key: string, named: object): string => `${key} ${JSON.stringify(named)}`
-  test('with a limit says all that stand there, also what a filter hides', () => {
+  test('with a limit says all that stand there, also what a filter hides, and at the limit that it is full', () => {
     const column = { key: 'review', label: 'In review', limit: 3, hidden: 2 }
-    expect([tally(2, column, false), isOver(2, column), isOver(1, column)]).toEqual(['4/3', true, false])
-    expect(counted(say, 2, column, false)).toBe('ui.cardCountOver {"n":4,"limit":3}')
+    expect([tally(2, column, false), fill(2, column), fill(1, column), fill(0, column)]).toEqual(['4/3', 'over', 'full', undefined])
+    expect([2, 1, 0].map((count) => counted(say, count, column, false))).toEqual(['ui.cardCountOver {"n":4,"limit":3}', 'ui.cardCountFull {"n":3,"limit":3}', 'ui.cardCountLimit {"n":2,"limit":3}'])
   })
   test('without one it says what is seen', () => {
     const column = { key: 'todo', label: 'To do', hidden: 2 }
-    expect([tally(2, column, false), isOver(2, column)]).toEqual(['2', false])
+    expect([tally(2, column, false), fill(2, column)]).toEqual(['2', undefined])
   })
 })
 

@@ -75,6 +75,16 @@ test('the number of another card in a note stays in one piece, everything else m
   expect([...note!.querySelectorAll('.ui-board__code')].map((code) => code.textContent)).toEqual(['FW-214', 'HW-91'])
 })
 
+test('the link of a card is described by its note, its number and who has it', async () => {
+  await open({ cardFacts: () => ({ id: 'R-7', note: 'Waits for parts', person: 'Mira Holm' }) })
+  const link = view.root.querySelector<HTMLElement>('[data-board-open]')!
+  const parts = link.getAttribute('aria-describedby')!.split(' ').map((id) => document.getElementById(id)!)
+  expect(parts.map((part) => part.closest('[data-board-card]') === link.closest('[data-board-card]'))).toEqual([true, true])
+  expect(parts[0]!.textContent).toBe('Waits for parts')
+  expect(parts[1]!.textContent).toContain('R-7')
+  expect(parts[1]!.innerHTML).toContain('Mira Holm')
+})
+
 test('nothing new is written before the first cards are there: its rank would be that of an empty column', async () => {
   await open({}, {}, (shop) => shop.show('loading'))
   expect(lane('in').querySelector<HTMLButtonElement>('[data-board-new]')!.disabled).toBe(true)
@@ -84,6 +94,9 @@ describe('what a column says', () => {
   test('its cards, its limit and the sum, and while a card is carried what they would be', async () => {
     await open()
     expect(heading('stand').textContent).toContain('3/3')
+    // Full is no normal case: it stands on a ground, before it is too much.
+    expect(heading('stand').querySelector('.ui-badge')?.getAttribute('data-variant')).toBe('neutral')
+    expect(heading('stand').textContent).toContain('3 cards: full, no more than 3 should stand here')
     expect(lane('stand').textContent).toContain('4.75 h')
     grip('r-1186').focus()
     key(grip('r-1186'), ' ')

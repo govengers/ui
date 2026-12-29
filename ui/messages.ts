@@ -1285,6 +1285,7 @@ export const messages = {
       notOnBoard: 'It is not on this board now, and may have been moved since.',
       cardLimit: 'at most {limit} should stand here',
       movedAway: '“{card}” is in “{where}” now: it was moved meanwhile.',
+      cardCountFull: '{n} cards: full, no more than {limit} should stand here',
     },
   },
   de: {
@@ -2570,6 +2571,7 @@ export const messages = {
       notOnBoard: 'Sie ist gerade nicht auf diesem Board und kann inzwischen verschoben worden sein.',
       cardLimit: 'höchstens {limit} sollten hier stehen',
       movedAway: '„{card}“ steht jetzt in „{where}“: Die Karte wurde inzwischen verschoben.',
+      cardCountFull: '{n} Karten: voll, mehr als {limit} sollten hier nicht stehen',
     },
   },
 } as const
