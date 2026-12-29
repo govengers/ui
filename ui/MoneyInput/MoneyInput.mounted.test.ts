@@ -249,3 +249,19 @@ test('a page that does not follow at once takes no text away from somebody who t
   await settle(3)
   expect(input.value).toBe('1.00')
 })
+
+test('from right to left an amount and a sum are read as they were typed, and keep their side', async () => {
+  const { root } = mount(defineComponent(() => () => h(MoneyInput as Component, { name: 'paid', modelValue: null })))
+  const input = root.querySelector('input')!
+  input.focus()
+  await settle(1)
+  input.value = '-2380-2%'
+  input.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle(3)
+  expect(root.querySelector('.ui-money-input__result bdi')!.textContent).toBe('-2,332.40')
+  for (const file of ['MoneyInput.vue', '../NumberField/NumberField.vue']) {
+    const rules = (await Bun.file(new URL(file, import.meta.url)).text()).split('\n').filter((line) => line.startsWith('[dir="rtl"]')).join('\n')
+    expect(rules).toContain('unicode-bidi: plaintext;')
+    expect(rules).toMatch(/"end"\].*text-align: left;/)
+  }
+})

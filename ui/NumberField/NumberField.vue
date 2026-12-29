@@ -214,6 +214,11 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-number[data-plain="start"] .ui-control__native:has(+ .ui-number__unit) { flex-grow: 0; }
 .ui-number[data-plain="start"] .ui-number__unit { flex-grow: 1; }
 
+/* A number reads from left to right on every page: else a minus stands behind it and "3+1.5*2" is drawn from its end. It keeps its side. */
+[dir="rtl"] .ui-number .ui-control__native { unicode-bidi: plaintext; }
+[dir="rtl"] .ui-number .ui-control__native:has(+ .ui-number__unit), [dir="rtl"] .ui-number[data-plain="end"] .ui-control__native { text-align: left; }
+[dir="rtl"] .ui-number[data-plain="start"] .ui-control__native { text-align: right; }
+
 /* A square as high as the box with its border: 44px for a finger, 64 for a glove. */
 .ui-number__button {
   --_h: var(--ui-control-h);

@@ -116,7 +116,7 @@ defineExpose({ focus: () => control.value?.focus() })
     </template>
     <template v-if="!hideCurrency || result !== undefined" #suffix>
       <!-- Read on from what is typed: 45+44.25 = 89.25 EUR. -->
-      <span v-if="result !== undefined" class="ui-money-input__result" role="status">= {{ written(result) }}</span>
+      <span v-if="result !== undefined" class="ui-money-input__result" role="status">= <bdi>{{ written(result) }}</bdi></span>
       <template v-if="!hideCurrency">{{ currency }}</template>
     </template>
   </Input>
@@ -126,6 +126,9 @@ defineExpose({ focus: () => control.value?.focus() })
 .ui-money-input { font-variant-numeric: tabular-nums lining-nums; }
 .ui-money-input__result { color: var(--ui-ink); animation: ui-money-input-in var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-money-input :deep(.ui-input__affix) { column-gap: var(--ui-space-2); }
+/* An amount reads from left to right on every page: else "1.2*1.5+3" is drawn as "1.5+3*1.2" and a minus stands behind. It keeps its side. */
+[dir="rtl"] .ui-money-input :deep(.ui-control__native) { unicode-bidi: plaintext; text-align: right; }
+[dir="rtl"] .ui-money-input[data-align="end"] :deep(.ui-control__native) { text-align: left; }
 @keyframes ui-money-input-in { from { opacity: 0; } }
 /* Among words the currency follows the amount, not the end of the box. */
 @supports (field-sizing: content) {
