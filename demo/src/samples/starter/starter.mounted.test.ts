@@ -48,10 +48,10 @@ describe('the orders list', () => {
     expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
     await go('/orders?tab=open')
     expect(head()).toBe(`${late.length} orders are late.`)
-    expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
-    // Beside the net amounts what a transfer has: the VAT comes on top.
+    // Beside the net amounts what a transfer has: the VAT comes on top, and what is late of it counts the same way.
     const shown = engine.context.rows('orders').filter(({ status }) => status === 'open')
-    expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)) + euro(shown.reduce((cents, { total, vat }) => cents + Math.round((total + vat) * 100), 0) / 100))
+    const toPay = (rows: typeof shown): string => euro(rows.reduce((cents, { total, vat }) => cents + Math.round((total + vat) * 100), 0) / 100)
+    expect(text(root, 'tfoot')).toEndWith(`${euro(sum(waiting))}${toPay(shown)}${toPay(shown.filter((order) => order.late))} of it late`)
   })
 
   test('the head speaks of the rows below it: a filter counts there, too', async () => {

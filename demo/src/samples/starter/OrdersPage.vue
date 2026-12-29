@@ -104,8 +104,8 @@ const sentence = computed(() => {
   if (tab.value === 'open') return t('starter.orders.late', past.orders)
   return t(past.orders > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(past.total) })
 })
-/** Of what waits: so much is late. On a phone, where only what is to be paid stands, with the VAT. */
-const overdue = computed(() => (tab.value === 'open' && late.exact.value?.orders ? { net: money(late.exact.value.total), gross: money(grossOf([late.exact.value])) } : undefined))
+/** Of what is to be paid: so much is late, with the VAT as the sum it stands under. */
+const overdue = computed(() => (tab.value === 'open' && late.exact.value?.orders ? t('starter.orders.ofItLate', { total: money(grossOf([late.exact.value])) }) : undefined))
 const toOpen = computed(() => tabs.value.find(({ value }) => value === 'open')!.to)
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
 
@@ -192,9 +192,9 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template #cell-gross="{ row }">{{ formatCurrency(grossOf([row]), locale, row.currency) }}</template>
-          <template v-if="overdue" #total-dueAt><span class="overdue"><span class="wide">{{ t('starter.orders.ofItLate', { total: overdue?.net }) }}</span><span class="narrow">{{ t('starter.orders.ofItLate', { total: overdue?.gross }) }}</span></span></template>
+          <template v-if="overdue" #total-dueAt><span class="overdue narrow">{{ overdue }}</span></template>
           <template v-if="summed" #total-total>{{ sum.exact.value && money(sum.exact.value.total) }}</template>
-          <template v-if="tab === 'open'" #total-gross>{{ sum.exact.value && money(grossOf([sum.exact.value])) }}</template>
+          <template v-if="tab === 'open'" #total-gross>{{ sum.exact.value && money(grossOf([sum.exact.value])) }}<span v-if="overdue" class="overdue wide under">{{ overdue }}</span></template>
           <template #selection="{ words, rows: picked }">{{ pickedText(words, picked) }}</template>
           <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" :disabled="staying.length === selected.length" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
         </SearchTable>
@@ -216,6 +216,10 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 .late, .held { margin-inline-start: var(--ui-space-2); }
 .held { font-family: var(--ui-font-sans); color: var(--ui-warning-ink); white-space: nowrap; }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
+/* It ends with its sum and may begin before the column: the figures above keep their width. */
+/* The sums stay in one line above it. */
+:deep(.ui-table__foot :is(th, td)) { vertical-align: baseline; }
+.under { display: flex; justify-content: flex-end; width: 0; margin-inline-start: auto; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 @container (max-width: 34rem) {
   .narrow { display: inline; }
   .wide.wide { display: none; }
