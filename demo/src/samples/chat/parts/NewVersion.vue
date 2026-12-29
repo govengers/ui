@@ -50,12 +50,15 @@ const take = async (taken: File): Promise<{ id: string }> => {
   return { id: 'picked' }
 }
 
+/** What it will be called: another name than the picked file has. */
+const named = computed(() => (item.value === undefined ? '' : nextName(item.value, picked.value?.name)))
+
 const { form, busy, error, clear } = useSubmit(async () => {
   missing.value = picked.value === undefined
   if (missing.value) return
   const old = item.value!, version = picked.value!
   let id: Id | undefined
-  await act(t('chat.version.done', { name: nextName(old) }), async () => {
+  await act(t('chat.version.done', { name: named.value }), async () => {
     const { id: conversation, back } = conversationWith(to.value!)
     const added = await ask(() => addVersion({ file: old.id, place: { conversation }, picked: version.name, bytes: version.size, text: text.value }))
     keepFile(added.id, version)
@@ -70,9 +73,9 @@ const list = (names: string[]): string => new Intl.ListFormat(locale.value).form
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('chat.version.title', { revision: item ? revisionOf({ ...item, name: nextName(item) }) ?? '' : '' })" :form="form" :busy="busy" :error="error" :description="item && t('chat.version.text', { revision: revisionOf(item) ?? '', places: list(places.map((id) => words.where(id))) })">
+  <Dialog v-model="open" :title="t('chat.version.title', { revision: revisionOf({ name: named }) ?? '' })" :form="form" :busy="busy" :error="error" :description="item && t('chat.version.text', { revision: revisionOf(item) ?? '', places: list(places.map((id) => words.where(id))) })">
     <div v-if="item" class="version">
-      <Field :label="t('chat.version.file')" :error="missing ? t('chat.version.missing') : undefined" required>
+      <Field :label="t('chat.version.file')" :error="missing ? t('chat.version.missing') : undefined" :hint="picked && picked.name !== named ? t('chat.version.named', { name: named }) : undefined" required>
         <FileUpload :key="`${shown} ${open}`" name="version" :upload="take" :accept="[typeOf(item.name)]" :max-files="1" :max-size="largest * 1024 * 1024" />
       </Field>
       <Field :label="t('chat.share.where')" required><Combobox v-model="to" name="recipient" :options="recipients" required /></Field>

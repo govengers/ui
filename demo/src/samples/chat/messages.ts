@@ -62,7 +62,7 @@ const en = {
   },
   file: {
     all: 'Files in {name}', from: 'From', at: 'Sent', size: 'Size', pages: 'Pages', replaced: 'Replaced by rev {revision}', rows: 'The first {shown} of {all} rows', open: 'Show {name} large', showValid: 'Show rev {revision}',
-    posted: 'Posted in', versions: 'Versions', revision: 'Rev {revision}', more: 'More for {name}', goTo: 'Go to message', remove: 'Remove', removed: '{name} removed',
+    posted: 'Posted in', unsent: 'Not sent', unsentYet: 'Not sent yet', versions: 'Versions', revision: 'Rev {revision}', more: 'More for {name}', goTo: 'Go to message', remove: 'Remove', removed: '{name} removed',
   },
   files: {
     kinds: { all: 'All', image: 'Images', drawing: 'Drawings', document: 'Documents' }, show: 'Kinds of files', search: 'Search files', name: 'Name', where: 'Posted in', whereMore: '{place} and {n} more', direct: 'Direct message', details: 'Details', look: 'Show it large',
@@ -75,7 +75,7 @@ const en = {
     old: 'Newer version from {name}, {when}.', useValid: 'Share rev {revision}', leaves: 'So far only the {n} people of {place} have it.',
   },
   upload: { open: 'Upload', title: 'Upload files', files: 'Files', missing: 'Choose at least one file.', act: 'Post | Post {n} file | Post {n} files', done: '{n} file posted to {name} | {n} files posted to {name}', waits: '{n} file goes to {name} when the connection is back | {n} files go to {name} when the connection is back' },
-  version: { menu: 'New version', title: 'New version, rev {revision}', text: 'Rev {revision} will be marked as replaced in {places}.', file: 'File', missing: 'Choose the file.', changed: 'What changed', act: 'Post new version', done: '{name} is the valid one now' },
+  version: { menu: 'New version', title: 'New version, rev {revision}', text: 'Rev {revision} will be marked as replaced in {places}.', file: 'File', named: 'It is posted as {name}.', missing: 'Choose the file.', changed: 'What changed', act: 'Post new version', done: '{name} is the valid one now' },
   channels: channels.en,
   closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
   notifications: notifications.en,
@@ -107,6 +107,7 @@ const en = {
     nobody: 'Choose at least one person.',
     tooLarge: 'Larger than {n} MB.',
     otherType: 'The version before is a {type} file. The new one has to be one, too.',
+    outdated: 'The file you chose is rev {picked}. The valid one is rev {revision}, and the new one has to come after it.',
     replaced: 'There is a newer version already.',
     hours: 'The end has to be after the beginning.',
     days: 'At least one day is needed.',
@@ -171,7 +172,7 @@ const de: typeof en = {
   },
   file: {
     all: 'Dateien in {name}', from: 'Von', at: 'Gesendet', size: 'Größe', pages: 'Seiten', replaced: 'Ersetzt durch Rev {revision}', rows: 'Die ersten {shown} von {all} Zeilen', open: '{name} groß zeigen', showValid: 'Rev {revision} zeigen',
-    posted: 'Steht in', versions: 'Versionen', revision: 'Rev {revision}', more: 'Mehr zu {name}', goTo: 'Zur Nachricht', remove: 'Entfernen', removed: '{name} entfernt',
+    posted: 'Steht in', unsent: 'Nicht gesendet', unsentYet: 'Noch nicht gesendet', versions: 'Versionen', revision: 'Rev {revision}', more: 'Mehr zu {name}', goTo: 'Zur Nachricht', remove: 'Entfernen', removed: '{name} entfernt',
   },
   files: {
     kinds: { all: 'Alle', image: 'Bilder', drawing: 'Zeichnungen', document: 'Dokumente' }, show: 'Arten von Dateien', search: 'Dateien suchen', name: 'Name', where: 'Steht in', whereMore: '{place} und {n} weitere', direct: 'Direktnachricht', details: 'Details', look: 'Groß zeigen',
@@ -184,7 +185,7 @@ const de: typeof en = {
     old: 'Neuere Version von {name}, {when}.', useValid: 'Rev {revision} teilen', leaves: 'Bisher haben es nur die {n} Personen in {place}.',
   },
   upload: { open: 'Hochladen', title: 'Dateien hochladen', files: 'Dateien', missing: 'Wähle mindestens eine Datei.', act: 'Posten | {n} Datei posten | {n} Dateien posten', done: '{n} Datei an {name} gepostet | {n} Dateien an {name} gepostet', waits: '{n} Datei geht an {name}, sobald die Verbindung wieder da ist | {n} Dateien gehen an {name}, sobald die Verbindung wieder da ist' },
-  version: { menu: 'Neue Version', title: 'Neue Version, Rev {revision}', text: 'Rev {revision} wird in {places} als ersetzt markiert.', file: 'Datei', missing: 'Wähle die Datei.', changed: 'Was sich geändert hat', act: 'Neue Version posten', done: '{name} gilt ab jetzt' },
+  version: { menu: 'Neue Version', title: 'Neue Version, Rev {revision}', text: 'Rev {revision} wird in {places} als ersetzt markiert.', file: 'Datei', named: 'Sie wird als {name} gepostet.', missing: 'Wähle die Datei.', changed: 'Was sich geändert hat', act: 'Neue Version posten', done: '{name} gilt ab jetzt' },
   channels: channels.de,
   closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
   notifications: notifications.de,
@@ -216,6 +217,7 @@ const de: typeof en = {
     nobody: 'Wähle mindestens eine Person.',
     tooLarge: 'Größer als {n} MB.',
     otherType: 'Die Version davor ist eine {type}-Datei. Die neue muss auch eine sein.',
+    outdated: 'Die gewählte Datei ist Rev {picked}. Gültig ist Rev {revision}, und die neue muss danach kommen.',
     replaced: 'Es gibt schon eine neuere Version.',
     hours: 'Das Ende muss nach dem Anfang liegen.',
     days: 'Mindestens ein Tag muss bleiben.',

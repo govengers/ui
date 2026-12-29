@@ -71,7 +71,7 @@ const facts = computed((): Description[] => {
       <h3>{{ t('chat.file.posted') }}</h3>
       <ul>
         <li v-for="message in posted" :key="message.id">
-          <RouterLink :to="addressOf(placeOf(message), message.id)"><PlaceSign :place="placeOf(message)" /><span class="name">{{ message.thread === undefined ? words.named(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at">{{ words.when(message.at) }}</time></RouterLink>
+          <RouterLink :to="addressOf(placeOf(message), message.id)"><PlaceSign :place="placeOf(message)" /><span class="name">{{ message.thread === undefined ? words.named(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at" :data-state="message.state">{{ message.state === 'failed' ? t('chat.file.unsent') : message.state === undefined ? words.when(message.at) : t('chat.file.unsentYet') }}</time></RouterLink>
         </li>
       </ul>
     </section>
@@ -93,6 +93,7 @@ li :deep(.ui-icon) { flex: none; color: var(--ui-muted); }
 .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 li [aria-current] .name { font-weight: var(--ui-weight-semibold); }
 time { flex: none; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+time[data-state="failed"] { color: var(--ui-danger); }
 @media (hover: hover) { li > *:hover { background: var(--ui-surface-2); } }
 @media (pointer: coarse) { li > * { min-height: 2.75rem; } }
 </style>

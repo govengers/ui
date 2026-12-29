@@ -62,7 +62,7 @@ watch(file, clear)
 <template>
   <Dialog v-model="open" :title="t('chat.share.title')" :form="form" :busy="busy" :error="error">
     <div v-if="item" class="share">
-      <FileTile :name="item.name" :detail="[words.fromWhen(item), old ? undefined : words.standing(item)].filter(Boolean).join(', ')"><template #picture><FilePicture :file="item" fills /></template></FileTile>
+      <FileTile bare :name="item.name" :detail="[words.fromWhen(item), old ? undefined : words.standing(item)].filter(Boolean).join(', ')"><template #picture><FilePicture :file="item" fills /></template></FileTile>
       <Banner v-if="old" variant="warning" :title="t('chat.file.replaced', { revision: revisionOf(valid!) ?? '' })">
         {{ t('chat.share.old', { name: words.who(valid!.from), when: words.at(valid!.at) }) }}
         <template #action><Button size="sm" @click="file = valid!.id">{{ t('chat.share.useValid', { revision: revisionOf(valid!) ?? '' }) }}</Button></template>

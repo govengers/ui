@@ -33,10 +33,19 @@ export function shareFile({ files, place, text = '' }: { files: readonly Id[]; p
   return sendMessage({ place, text, files, keepsDraft: true })
 }
 
-/** "HM-204_floor-plan_rev-E.pdf" after rev D; a name without a revision stays as it is. */
-export function nextName(old: FileItem): string {
+/** "HM-204_floor-plan_rev-E.pdf" after rev D, or the revision the picked file says it is; a name without a revision stays as it is. */
+export function nextName(old: FileItem, picked?: string): string {
   const revision = revisionOf(old)
-  return revision === undefined ? old.name : old.name.replace(`_rev-${revision}.`, `_rev-${/^\d+$/.test(revision) ? Number(revision) + 1 : String.fromCharCode(revision.charCodeAt(0) + 1)}.`)
+  if (revision === undefined) return old.name
+  const next = (picked === undefined ? undefined : revisionOf({ name: picked })?.toUpperCase()) ?? (/^\d+$/.test(revision) ? Number(revision) + 1 : String.fromCharCode(revision.charCodeAt(0) + 1))
+  return old.name.replace(`_rev-${revision}.`, `_rev-${next}.`)
+}
+/** 4 for rev D and for rev 4: what comes after what. */
+const orderOf = (revision: string): number => (/^\d+$/.test(revision) ? Number(revision) : revision.toUpperCase().charCodeAt(0) - 64)
+/** The revision the picked file says it is, when that one is not after the one it would take the place of: somebody took the old plan again. */
+export function outdated(old: FileItem, picked: string): string | undefined {
+  const [before, now] = [revisionOf(old), revisionOf({ name: picked })]
+  return before !== undefined && now !== undefined && orderOf(now) <= orderOf(before) ? now.toUpperCase() : undefined
 }
 
 /** ".pdf": a new version is a file of the same type, or nobody could read it as the one that takes its place. */
@@ -48,11 +57,13 @@ export async function addVersion({ file, place, picked, bytes, text = '' }: { fi
   if (old === undefined) throw new Refused('gone')
   if (replacedBy(state, file) !== undefined) throw new Refused('replaced')
   if (picked !== undefined && typeOf(picked) !== typeOf(old.name)) throw new Refused('otherType', { type: typeOf(old.name).slice(1).toUpperCase() })
+  const wrong = picked === undefined ? undefined : outdated(old, picked)
+  if (wrong !== undefined) throw new Refused('outdated', { picked: wrong, revision: revisionOf(old)! })
   const tenths = bytes === undefined ? old.tenths : sizeOf(bytes)
   await answered()
   const id = newId()
   const { shows: _, pages: __, ...same } = old
-  const back = change((rows) => rows.put('files', { ...same, id, name: nextName(old), from: state.me, at: now(), replaces: old.id, tenths }))
+  const back = change((rows) => rows.put('files', { ...same, id, name: nextName(old, picked), from: state.me, at: now(), replaces: old.id, tenths }))
   return Object.assign(all(back, sendMessage({ place, text, files: [id], keepsDraft: true })), { id })
 }
 

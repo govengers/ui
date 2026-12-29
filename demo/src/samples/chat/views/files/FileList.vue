@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The files where a table has no room, on a phone: picture, name, and from whom and when, a press shows one large. Every version
-// has its own row and says which one counts.
+// The files where a table has no room, on a phone: picture, name, and from whom and when, a press shows one large. A replaced
+// version stands in the details of the one that counts.
 import FileTile from '../../../../../../ui/FileTile/FileTile.vue'
 import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
 import FilePicture from '../../parts/FilePicture.vue'

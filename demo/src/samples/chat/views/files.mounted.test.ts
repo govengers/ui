@@ -1,8 +1,11 @@
 // Files: the marked one beside the list, an old version that says so, and that sharing, uploading and
 // removing change the conversations and can be taken back.
 import { describe, expect, test } from 'bun:test'
+import type { Ref } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
+import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
+import { sendMessage } from '../commands/write'
 import { filesOf, postedIn } from '../derive/files'
 import { latency } from '../server'
 import { state } from '../state'
@@ -32,6 +35,36 @@ describe('files', () => {
     expect(said(root.querySelector('.file'))).toContain('Replaced by rev D')
     await press(button(root.querySelector('.file')!, 'Show rev D'))
     expect(said(root.querySelector('tr[aria-current="true"]'))).toContain('rev-D')
+  })
+
+  test('counts what stands there: a replaced plan is inside the one that counts', async () => {
+    const { root } = await open()
+    expect([...root.querySelectorAll('[role=tab]')].map(said)).toEqual(['All 13', 'Images 4', 'Drawings 2', 'Documents 7'])
+  })
+
+  test('large, an old plan stands in the place of the valid one, and the row follows from one to the next', async () => {
+    const { root } = await open('?file=f2')
+    await press(root.querySelector<HTMLElement>('.file .look')!)
+    const title = (): string => said(document.querySelector('.ui-lightbox__title'))
+    const place = title()
+    expect(place).toContain('rev-C')
+    expect(place).toEndWith('of 13')
+    // The details beside it say that it was replaced; over the page it is said once.
+    await press([...document.querySelectorAll<HTMLElement>('.ui-lightbox button')].find((each) => said(each) === 'Show rev D')!)
+    expect(title()).toBe(place.replaceAll('rev-C', 'rev-D'))
+    document.querySelector('.ui-lightbox__stage')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', code: 'ArrowRight', bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(title()).not.toContain('floor-plan')
+    expect(title()).toContain(said(root.querySelector('tr[aria-current="true"] .words')))
+  })
+
+  test('where it was not taken it is not said to be posted', async () => {
+    const { root, context } = await open('?file=f1')
+    ;(context.show as Ref<Showing>).value = 'refuse'
+    const { sending } = sendMessage({ files: ['f1'], place: { conversation: 'wiebke' }, text: '' })
+    await sending
+    await settle(12)
+    expect([...root.querySelectorAll('.file time[data-state]')].map(said)).toEqual(['Not sent'])
   })
 
   test('sharing asks for a place, posts there, and Undo takes it back', async () => {

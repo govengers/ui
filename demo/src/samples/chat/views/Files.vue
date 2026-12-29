@@ -62,7 +62,9 @@ const nothing = computed(() => !waits.value && files.value.length === 0)
 /** Nobody has shared anything yet: there is nothing to look through. */
 const fresh = computed(() => loading.state.value === 'ready' && everything.value.length === 0)
 const versions = computed(() => byVersion(state, files.value))
-const tabs = computed(() => kinds.map((value) => ({ value, label: t(`chat.files.kinds.${value}`), ...(loading.state.value === 'ready' ? { count: ofKind(found.value, value).length } : {}) })))
+/** One of each: an older version stands inside the one that took its place. */
+const counting = computed(() => versions.value.map(({ file }) => file))
+const tabs = computed(() => kinds.map((value) => ({ value, label: t(`chat.files.kinds.${value}`), ...(loading.state.value === 'ready' ? { count: byVersion(state, ofKind(found.value, value)).length } : {}) })))
 
 /** The one beside the list: the address says which, else it is the newest. */
 const current = computed({
@@ -83,9 +85,12 @@ const large = ref<Id>()
 /** From one to the next in the order of the screen. */
 const walk = ref<readonly Id[]>([])
 function enlarge(id: Id | undefined): void {
-  walk.value = table.value?.ids() ?? files.value.map((each) => each.id)
+  const all = counting.value.map((each) => each.id)
+  walk.value = table.value?.ids().filter((each) => all.includes(each)) ?? all
   large.value = id
 }
+/** One comes back to the one that was seen last. */
+watch(large, (id) => { if (id !== undefined && table.value !== null && files.value.some((each) => each.id === id)) current.value = id })
 function show(id: Id): void {
   if (!files.value.some((each) => each.id === id)) clear()
   current.value = id
@@ -117,12 +122,12 @@ useShortcuts(() => t('chat.nav.files'), () => [
     </PageHeader>
     <Panes ref="panes" remember="chat.files" :main="{ label: t('chat.nav.files'), min: 27 }" :side="{ label: t('chat.files.details'), size: 24, min: 18, max: 40, folds: true, of: current }">
       <template #main>
-        <FilterBar v-if="!fresh" v-model:search="text" class="bar" searchable :search-label="t('chat.files.search')" :total="files.length" @clear="clear"><FacetFilter v-model="clauses" :facets="facets" sync-query /></FilterBar>
+        <FilterBar v-if="!fresh" v-model:search="text" class="bar" searchable :search-label="t('chat.files.search')" :total="versions.length" @clear="clear"><FacetFilter v-model="clauses" :facets="facets" sync-query /></FilterBar>
         <EmptyState v-if="loading.state.value === 'failed'" kind="failed" :title="t('chat.files.failed')"><template #action><Button @click="loading.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
         <EmptyState v-else-if="fresh" kind="first-use" :title="t('chat.files.none')" :description="t('chat.files.noneText')"><template #action><Button variant="primary" @click="upload()">{{ t('chat.upload.open') }}</Button></template></EmptyState>
         <EmptyState v-else-if="nothing" :query="text || undefined" :filters="narrowed"><template #action><Button @click="clear">{{ t('chat.files.clear') }}</Button></template></EmptyState>
         <FileTiles v-else-if="kind === 'image'" :files="files" :label="t('chat.files.kinds.image')" :loading="waits" @large="enlarge" />
-        <FileList v-else-if="alone" :files="files" :label="t('chat.nav.files')" :loading="waits" @large="enlarge" />
+        <FileList v-else-if="alone" :files="counting" :label="t('chat.nav.files')" :loading="waits" @large="enlarge" />
         <FileTable v-else ref="table" v-model="current" :versions="versions" :loading="waits" @large="enlarge" />
         <FilesLarge v-model="large" :files="walk" :label="t('chat.nav.files')" />
         <FileDialogs :work="work" @added="show" />
