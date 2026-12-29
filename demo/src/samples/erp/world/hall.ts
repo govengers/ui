@@ -68,7 +68,7 @@ export function moves({ tables }: Context, { id = '', op = '' }: { id?: string |
 }
 
 /** A part an operation takes, and the places to fetch it from, the oldest lot first. */
-export interface Need { item: string; name: string; unit: string; per: number; quantity: number
+export interface Need { item: string; name: string; unit: string; per: number; /** For what is still to make; for all of it once it is built in. */ quantity: number
   /** Still in the racks, at the work centre since this morning, or built in. */
   at: 'racks' | 'centre' | 'used'
   places: { id: string; quantity: number }[]
@@ -120,7 +120,7 @@ export function making(context: Context, { id = '' }: { id?: string | undefined 
 function needsOf(state: State, order: ProductionOrder, op: Op, dateOf: (day: number) => string): Need[] {
   return bomOf(order.item).filter((line) => line.op === op).map((line) => {
     const { name, unit } = itemOf(line.part)
-    const quantity = round(line.per * order.quantity)
+    const quantity = round(line.per * (isDone(order, op) ? order.quantity : order.quantity - order.made[op]))
     const cover = coverage(state, line.part)
     const own = cover.demands.find((demand) => demand.order === order.id && demand.op === op)
     const about = { item: line.part, name, unit, per: line.per, quantity }

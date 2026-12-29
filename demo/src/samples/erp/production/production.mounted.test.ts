@@ -2,7 +2,7 @@
 // wait, and at the machine nothing that was counted is lost.
 import { afterEach, describe, expect, test } from 'bun:test'
 import { key, settle } from '../../../../../scripts/test/mount'
-import { button, line, type Open, opens, plain, press, read } from '../testing'
+import { button, line, type Open, opens, plain, press, read, redo, undo } from '../testing'
 
 const open = opens('/production')
 const nameOf = (element: Element): string => plain(element.getAttribute('aria-label'))
@@ -207,8 +207,8 @@ describe('at the machine', () => {
     const { root } = await open('/production/MO-2207')
     await press(root.querySelector<HTMLElement>('[data-action="pauseOperation"]'))
     expect(step(root)).toContain('Paused since 08:10.')
-    await press(root.querySelector<HTMLInputElement>('input[name="pause"][value="Tool"]'))
-    expect(root.querySelector<HTMLInputElement>('input[name="pause"][value="Tool"]')!.checked).toBe(true)
+    await press(root.querySelector<HTMLInputElement>('input[name="pause"][value="tool"]'))
+    expect(root.querySelector<HTMLInputElement>('input[name="pause"][value="tool"]')!.checked).toBe(true)
     key(document.body, 'p')
     await settle(10)
     expect(step(root)).toContain('Since 06:45.')
@@ -233,10 +233,52 @@ describe('at the machine', () => {
     await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
     await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
     expect(made(engine, 'saw')).toBe(6)
+    // The parts are those of the two that are left, not of all eight.
+    expect(read(root.querySelector('.parts'))).toContain('Steel tube 60 × 60 × 312.4 m')
     await new Promise((resolve) => setTimeout(resolve, 1_600))
     await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
     expect(made(engine, 'saw')).toBe(8)
   })
+
+  test('a slow line reports them once, also for whoever looked at another step meanwhile', async () => {
+    const { root, engine, go } = await open('/production/MO-2207')
+    const reported = (): number => engine.context.tables.history.filter((entry) => entry.kind === 'reported' && entry.records.includes('MO-2207')).length
+    const [before, report] = [reported(), (): HTMLElement => root.querySelector<HTMLElement>('[data-action="reportPieces"]')!]
+    await fill(root, 'good', '1')
+    engine.show('slow')
+    report().click()
+    await settle(4)
+    await go('/production/MO-2207?step=assemble')
+    await go('/production/MO-2207')
+    expect(report().getAttribute('aria-busy')).toBe('true')
+    report().click()
+    await new Promise((resolve) => setTimeout(resolve, 5_500))
+    expect([reported() - before, made(engine, 'saw')]).toEqual([1, 6])
+  })
+
+  test('taken back and done again, they are reported again', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    await fill(root, 'good', '2')
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(made(engine, 'saw')).toBe(7)
+    await undo()
+    expect(made(engine, 'saw')).toBe(5)
+    await redo()
+    expect(made(engine, 'saw')).toBe(7)
+    await undo()
+    expect(made(engine, 'saw')).toBe(5)
+  })
+
+  test('why it stands still is written down beside the clock: whoever goes on at once goes on', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    await press(root.querySelector<HTMLElement>('[data-action="pauseOperation"]'))
+    engine.show('slow')
+    root.querySelector<HTMLInputElement>('input[name="pause"][value="material"]')!.click()
+    root.querySelector<HTMLElement>('[data-action="startOperation"]')!.click()
+    await new Promise((resolve) => setTimeout(resolve, 9_000))
+    const { running } = engine.context.tables.production.find(({ id }) => id === 'MO-2207')!
+    expect([running?.op, running?.paused]).toEqual(['saw', undefined])
+  }, 20_000)
 
   test('without a connection every part of the page counts what is kept, and a wrong number is taken back', async () => {
     const { root, engine } = await open('/production/MO-2207')

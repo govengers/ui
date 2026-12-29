@@ -8,7 +8,7 @@ import { formatNumber } from '../../../../../ui/format'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import RecordLink from '../RecordLink.vue'
 import RecordText from '../RecordText.vue'
-import { sum } from '../rules/plan'
+import { round, sum } from '../rules/plan'
 import { useWords } from '../words'
 import type { Making, MakingStep } from '../world/hall'
 
@@ -27,7 +27,7 @@ const cutColumns = computed<TableColumn[]>(() => [
   { key: 'pieces', label: t('erp.production.at.cutPieces'), align: 'end' },
   { key: 'length', label: t('erp.production.at.cutLength'), align: 'end', phone: 'figure' },
 ])
-/** The frames that are not cut yet; of a step that is done, what all of them took. */
+/** The pieces that are still to make; of a step that is done, what all of them took. */
 const frames = computed(() => (props.step.state === 'done' ? props.step.made : props.making.row.quantity - props.step.made))
 const cuts = computed(() => props.making.frame.cuts.map((cut) => ({ ...cut, pieces: cut.pieces * frames.value })))
 const metres = computed(() => sum(cuts.value, (cut) => cut.pieces * cut.length) / 1000)
@@ -41,7 +41,7 @@ const before = computed(() => props.making.steps[props.making.steps.findIndex((s
     <Card :title="title" flush>
       <Table v-if="step.needs.length > 0" :columns="columns" :rows="step.needs" row-key="item" :caption="title">
         <template #cell-name="{ row }"><RecordLink :id="row.item">{{ row.name }}</RecordLink></template>
-        <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, row.unit) }}</template>
+        <template #cell-quantity="{ row }">{{ words.quantity(row.at === 'used' ? row.quantity : round(row.per * frames), row.unit) }}</template>
         <template #cell-place="{ row }">
           <template v-if="row.at !== 'racks'">{{ t(`erp.production.at.needsAt.${row.at}`) }}</template>
           <span v-else class="places">

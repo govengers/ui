@@ -24,7 +24,7 @@ const said = computed(() => {
 
 <template>
   <Banner v-if="worst" variant="warning" live="off">
-    {{ said }} {{ step.enough > step.made ? t('erp.production.at.enough', { n: formatNumber(step.enough, locale) }, step.enough) : t('erp.production.at.enoughNone') }}
+    {{ said }} {{ step.enough > step.made ? t(step.made > 0 ? 'erp.production.at.enoughMore' : 'erp.production.at.enough', { n: formatNumber(step.enough - step.made, locale) }, step.enough - step.made) : t('erp.production.at.enoughNone') }}
     <template #action><Button size="sm" :to="shortageRoute(worst.item)">{{ t('erp.production.at.see') }}</Button></template>
   </Banner>
 </template>

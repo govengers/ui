@@ -62,24 +62,32 @@ const label = computed(() => {
   if (count.value === 0) return t('erp.production.at.nothing')
   return (scrap.value ?? 0) > 0 ? t('erp.production.at.reportScrap', { good: n(good.value ?? 0), scrap: n(scrap.value ?? 0) }) : t('erp.production.at.report', { n: n(count.value) }, count.value)
 })
-const { form, busy, done, error, errors } = useSubmit(async () => {
+const { form, busy: sends, done, error, errors } = useSubmit(async () => {
   const clear = sent()
-  await outbox.send('reportPieces', id.value, { op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: reason.value === null || (scrap.value ?? 0) === 0 ? '' : t(`erp.production.at.reasons.${reason.value}`) }, scrap.value ?? 0)
+  await outbox.send('reportPieces', id.value, { op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: (scrap.value ?? 0) === 0 ? '' : reason.value ?? '' }, scrap.value ?? 0)
   clear()
 })
+/** Also when they were sent from here, and somebody has looked at another step since. */
+const busy = computed(() => sends.value || outbox.isOut('reportPieces', id.value))
 /** The button offers the next ones at once: a glove that taps twice does not report them, too. */
-const report = { ...form, onSubmit: (event: Event): void => { if (done.value) event.preventDefault(); else form.onSubmit(event) } }
+const report = { ...form, onSubmit: (event: Event): void => { if (done.value || busy.value) event.preventDefault(); else form.onSubmit(event) } }
 
 // ---- the clock ----
 const switching = ref(false)
 async function turn(name: 'startOperation' | 'pauseOperation', body?: { reason: string }): Promise<void> {
   if (switching.value) return
   switching.value = true
+  await saying
   await send(name, { id: id.value, ...(body === undefined ? {} : { body }) })
   switching.value = false
 }
-const pauses = computed(() => (['break', 'tool', 'material', 'fault'] as const).map((value) => ({ value: t(`erp.production.at.pauses.${value}`), label: t(`erp.production.at.pauses.${value}`) })))
-const said = computed({ get: () => props.making.running?.paused?.reason || null, set: (value) => { if (value !== null) void turn('pauseOperation', { reason: value }) } })
+const pauses = computed(() => (['break', 'tool', 'material', 'fault'] as const).map((value) => ({ value, label: t(`erp.production.at.pauses.${value}`) })))
+/** Why it stands still is written down beside the clock: whoever goes on meanwhile goes on, right after it. */
+let saying: Promise<unknown> = Promise.resolve()
+const said = computed({
+  get: () => props.making.running?.paused?.reason || null,
+  set: (value) => { if (value !== null) saying = saying.then(() => send('pauseOperation', { id: id.value, body: { reason: value } })) },
+})
 
 const lead = computed(() => {
   const { running } = props.making
