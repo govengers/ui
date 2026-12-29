@@ -38,6 +38,13 @@ test('at the top: gone upwards, not still below', async () => {
   expect(beyond.value).toBe(false)
 })
 
+test('of several reports at once the last one counts', async () => {
+  const beyond = show('top', () => 56)
+  await settle(1)
+  see([entry(false, 10), entry(true, 60)])
+  expect(beyond.value).toBe(false)
+})
+
 test('at the bottom: still below, not gone upwards', async () => {
   const beyond = show('bottom', () => 54)
   await settle(1)
