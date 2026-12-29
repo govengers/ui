@@ -17,7 +17,7 @@ import { addressOf } from '../../places'
 import { state } from '../../state'
 import { useWaiting } from '../../store'
 import PlaceSign from '../../parts/PlaceSign.vue'
-import type { Id, Person } from '../../types'
+import type { Id, Moment, Person } from '../../types'
 import { useWords } from '../../words'
 import { useRules } from './rules'
 
@@ -27,7 +27,7 @@ const waiting = useWaiting()
 const { rules, shown, told, letThrough, setLevel } = useRules()
 const { changed } = useChanged(told)
 
-type Row = ListItem & { person?: Person; /** The channel it stands in. */ place?: string; /** Held: the one who could be let through. */ late?: Id; /** Quiet: the conversation that could be louder. */ quiet?: Id }
+type Row = ListItem & { person?: Person; /** The channel it stands in. */ place?: string; at?: Moment; /** Held: the one who could be let through. */ late?: Id; /** Quiet: the conversation that could be louder. */ quiet?: Id }
 const direct = (id: Id): boolean => state.conversations[id]?.kind === 'direct'
 
 /** Why it tells you, in two words; a question of theirs says more than the name in it. */
@@ -35,13 +35,13 @@ const reason = ({ message, why, word }: Told): string => t(`chat.notifications.w
 function rowOf(told: Told): Row {
   const { message, until, why, word } = told
   const person = personOf(state, message.from)
+  // Only what is meant for you is let through, whoever writes.
+  const late = until !== undefined && addresses(state, message)
   return {
     id: message.id, person, title: person.name, ...(direct(message.in) ? {} : { place: words.where(message.in) }),
-    end: words.clock(message.at), text: passageOf(state, message, word ?? ''), to: addressOf(placeOf(message), message.id),
-    // Where every message tells you there is no reason to look for.
-    ...(why === 'every' && rules.value.about === 'all' ? {} : { note: reason(told) }),
-    // Only what is meant for you is let through, whoever writes.
-    ...(until !== undefined && addresses(state, message) ? { late: message.from } : {}),
+    at: message.at, text: passageOf(state, message, word ?? ''), to: addressOf(placeOf(message), message.id),
+    // At its end stands why it tells you, or what can be done about it. Where every message does there is no reason to look for.
+    ...(late ? { late: message.from } : why === 'every' && rules.value.about === 'all' ? {} : { note: reason(told) }),
   }
 }
 const groups = computed<ItemGroup<Row>[]>(() => {
@@ -74,7 +74,7 @@ const louder = (id: Id): void => {
       <p v-else class="sum" role="status">{{ t('chat.notifications.none', shown.all) }}<RouterLink :to="{ name: 'catchUp' }">{{ t('chat.notifications.noneText', waiting.here.value) }}</RouterLink></p>
       <ItemList v-model:folded="folded" :label="t('chat.notifications.quiet')" :groups="groups" :follow="false">
         <template #lead="{ item }"><Avatar v-if="item.person" :name="item.person.name" size="sm" /><PlaceSign v-else-if="item.quiet" :place="{ conversation: item.quiet }" size="md" /></template>
-        <template #title="{ item }"><span class="who">{{ item.title }}<span v-if="item.place" class="place">{{ item.place }}</span></span></template>
+        <template #title="{ item }"><span class="who"><span class="name">{{ item.title }}<span v-if="item.place" class="place">{{ item.place }}</span></span><time v-if="item.at" :datetime="item.at">{{ words.clock(item.at) }}</time></span></template>
         <template #action="{ item }">
           <Button v-if="item.late" size="sm" variant="ghost" data-action="setNotificationRule" :aria-label="t('chat.notifications.letIt', { name: item.person!.name })" @click="letThrough(item.late)">{{ t('chat.notifications.let') }}</Button>
           <Button v-else-if="item.quiet" size="sm" variant="ghost" data-action="setChannelLevel" :aria-label="t('chat.notifications.tellIt', { name: item.title })" @click="louder(item.quiet)">{{ t('chat.notifications.tell') }}</Button>
@@ -88,7 +88,10 @@ const louder = (id: Id): void => {
 /* The rows reach the edges of what it stands in; their words stand on its margin. */
 .would { --ui-list-p: var(--would-p, var(--ui-page-p)); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
 .would :deep(.ui-item-list) { margin-inline: calc(-1 * var(--ui-list-p)); }
-.who { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* When, right behind who, as in a conversation: so the end of a row is free for the reason. */
+.who { display: flex; align-items: baseline; gap: var(--ui-space-2); }
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who time { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
 .place { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .sum { margin: 0; }
 .sum strong { font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--ui-leading-tight); }

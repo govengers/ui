@@ -1,7 +1,7 @@
 // The words of the notifications: the settings, what they would have done, and a notice on the screen.
 const en = {
   title: 'Notifications', open: 'Notifications', failed: 'Your settings could not be loaded.', sample: 'Sample: nothing leaves this page.',
-  paused: 'Paused until {time}. Until then nothing tells you anything, and everything waits in Catch up.', resume: 'On again', pause: 'Pause',
+  paused: 'Paused until {time}. Until then nothing tells you anything, and everything waits in Catch up.', resume: 'Resume', pause: 'Pause',
   // The settings read out loud.
   aloud: {
     all: 'You are told about every message', addressed: 'You are told about mentions, decisions and direct messages', none: 'You are told nothing',
@@ -24,13 +24,13 @@ const en = {
   now: 'At once', held: 'Held until {time}', quiet: 'Would not have told you',
   none: 'None of {n} message | None of {n} messages', noneText: 'You would find {n} conversation in Catch up. | You would find {n} conversations in Catch up.', nothing: 'Nothing was written', nothingText: 'As soon as there are messages, you see here what your choices do with them.',
   messages: '{n} message | {n} messages',
-  why: { every: 'every message', addressed: 'mentions you', asks: 'asks you', direct: 'direct', word: '“{word}”', person: 'let through' },
+  why: { every: 'every message', addressed: 'mentions you', asks: 'asks you', direct: 'direct', word: '“{word}”', person: 'always' },
   let: 'Let through', letIt: 'Always let {name} through', tell: 'Tell me', tellIt: 'Tell me every message in {name}',
   notice: { said: '{name} in {place}', answered: '{name} answered in {place}', show: 'Open' },
 }
 const de: typeof en = {
   title: 'Benachrichtigungen', open: 'Benachrichtigungen', failed: 'Deine Einstellungen ließen sich nicht laden.', sample: 'Beispiel: Nichts verlässt diese Seite.',
-  paused: 'Pause bis {time}. Bis dahin meldet sich nichts, und alles wartet im Aufholen.', resume: 'Wieder an', pause: 'Pause',
+  paused: 'Pause bis {time}. Bis dahin meldet sich nichts, und alles wartet im Aufholen.', resume: 'Pause beenden', pause: 'Pause',
   aloud: {
     all: 'Dir wird jede Nachricht gemeldet', addressed: 'Dir werden Erwähnungen, Entscheidungen und Direktnachrichten gemeldet', none: 'Dir wird nichts gemeldet',
     when: '{days} von {from} bis {to}', everyDay: 'jeden Tag', run: '{first} bis {last}',
@@ -51,7 +51,7 @@ const de: typeof en = {
   now: 'Sofort', held: 'Zurückgehalten bis {time}', quiet: 'Wäre nicht gemeldet worden',
   none: 'Keine von {n} Nachricht | Keine von {n} Nachrichten', noneText: 'Im Aufholen fändest du {n} Unterhaltung. | Im Aufholen fändest du {n} Unterhaltungen.', nothing: 'Es wurde nichts geschrieben', nothingText: 'Sobald es Nachrichten gibt, siehst du hier, was deine Wahl mit ihnen macht.',
   messages: '{n} Nachricht | {n} Nachrichten',
-  why: { every: 'jede Nachricht', addressed: 'erwähnt dich', asks: 'fragt dich', direct: 'direkt', word: '„{word}“', person: 'durchgelassen' },
+  why: { every: 'jede Nachricht', addressed: 'erwähnt dich', asks: 'fragt dich', direct: 'direkt', word: '„{word}“', person: 'immer' },
   let: 'Durchlassen', letIt: '{name} immer durchlassen', tell: 'Melden', tellIt: 'Jede Nachricht in {name} melden',
   notice: { said: '{name} in {place}', answered: '{name} hat in {place} geantwortet', show: 'Öffnen' },
 }

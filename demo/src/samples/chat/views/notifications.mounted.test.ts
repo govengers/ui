@@ -33,7 +33,10 @@ describe('the settings', () => {
     expect(aloud(root)).toBe('You are told about mentions, decisions and direct messages, Mon to Fri from 07:30 to 17:30. #lunch-friday tells you nothing. What Seun sends you comes at once, at any hour.')
     expect(sum(root)).toBe('5 of 32 messages would have told you')
     expect(groups(root)).toEqual(['At once3', 'Held until 07:302', 'Would not have told you27'])
-    expect([...root.querySelectorAll('.would .ui-item__note')].map(said)).toEqual(['let through', 'let through', 'asks you', 'direct', 'mentions you'])
+    expect([...root.querySelectorAll('.would .ui-item__note')].map(said)).toEqual(['always', 'always', 'asks you'])
+    // Who is held can be let through; the time stands behind the name, so that every row ends on one edge.
+    expect([...root.querySelectorAll('.would .ui-item__action')].map(said).filter(Boolean)).toEqual(['Let through', 'Let through', ...Array.from(root.querySelectorAll('.would [data-row^="quiet"]'), () => 'Tell me')])
+    expect([...root.querySelectorAll('.would time')].map(said)).toEqual(['08:22', '08:23', '08:41', '18:12', '18:36'])
     expect([...root.querySelectorAll('input[name="about"]')].map((radio) => said(radio.closest('label')))).toEqual(['Every message27 of 32', 'Mentions, decisions and direct messages5 of 32', 'Nothing2 of 32'])
   })
 
@@ -50,7 +53,7 @@ describe('the settings', () => {
   test('nothing: 2, both from Seun; without him none, and what waits is in Catch up', async () => {
     const { root } = await open()
     await press(choice(root, 'none'))
-    expect(rows(root)).toEqual(['Seun Adeyi', 'Seun Adeyi'])
+    expect(rows(root)).toEqual(['Seun Adeyi08:22', 'Seun Adeyi08:23'])
     expect(aloud(root)).toBe('You are told nothing. What Seun sends you comes at once, at any hour.')
     await press(root.querySelector<HTMLElement>('.ui-token-field button'))
     expect(rulesOf().through).toEqual([])
@@ -107,15 +110,15 @@ describe('the settings', () => {
 
   test('a pause says until when, and ends by one press: half an hour, an hour, or until the hours begin again', async () => {
     const { root } = await open()
-    const pauses = (): string[] => [...root.querySelectorAll('main [role="menuitem"]')].map(said).filter((text) => text.startsWith('Pause'))
-    expect(pauses()).toEqual(['Pause until 09:22', 'Pause until 09:52', 'Pause until tomorrow at 07:30'])
+    const pauses = (): string[] => [...root.querySelectorAll('main [role="menuitem"]')].map(said).filter((text) => text.startsWith('Until'))
+    expect(pauses()).toEqual(['Until 09:22', 'Until 09:52', 'Until tomorrow at 07:30'])
     // Who works on Fridays only is left alone until Friday.
     for (const nth of [1, 2, 3, 4]) await press(day(root, nth))
-    expect(pauses().at(-1)).toBe('Pause until Fri 22 Jan 07:30')
+    expect(pauses().at(-1)).toBe('Until Fri 22 Jan 07:30')
     for (const nth of [1, 2, 3, 4]) await press(day(root, nth))
-    await press([...root.querySelectorAll<HTMLElement>('main [role="menuitem"]')].find((item) => said(item) === 'Pause until tomorrow at 07:30'))
+    await press([...root.querySelectorAll<HTMLElement>('main [role="menuitem"]')].find((item) => said(item) === 'Until tomorrow at 07:30'))
     expect(said(root.querySelector('main .ui-banner'))).toContain('Paused until tomorrow at 07:30.')
-    await press(labelled(root.querySelector('main')!, 'On again'))
+    await press(labelled(root.querySelector('main')!, 'Resume'))
     expect(rulesOf().pausedUntil).toBeUndefined()
     expect(root.querySelector('main .ui-banner')).toBeNull()
   })
