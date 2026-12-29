@@ -56,6 +56,8 @@ const reach = computed(() => Math.min(1.5, Math.max(1.1, ...rows.value.map((row)
 const typed = ref<Record<Id, Cents | null>>({})
 const errors = ref<Record<Id, string>>({})
 const limitOf = (row: CostRow): Cents | null => typed.value[row.id] ?? row.budget
+/** Nothing that can be read stands there now: the field keeps the words and says so, and does not fall back to the old amount. */
+const shownIn = (row: CostRow): Cents | null => (row.id in typed.value ? typed.value[row.id]! : row.budget)
 /** With a budget a line comes or goes above the table. The rows somebody types in stay where they are. */
 const table = useTemplateRef<{ $el: HTMLElement }>('table')
 watch(props.shown.out, async () => {
@@ -92,7 +94,7 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
     <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
     <template #cell-meter="{ row }"><Meter class="used" show="bar" size="sm" :label="t('agents.costs.usedBy', { agent: row.agent.name })" :value="row.spent" :limit="limitOf(row)" :format="euro" :reach="reach" :warn-at="1" v-bind="row.pace === null ? {} : { mark: { value: row.pace, label: t('agents.costs.paceMark', { cost: euro(row.pace) }) } }" /><span v-if="mode === 'month'" class="small">{{ t('agents.costs.small', { of: euro(row.budget ?? 0), cost: euro(row.pace ?? 0), day: date(lastDay) }) }}</span></template>
     <template #cell-budget="{ row }">
-      <Field v-if="mode === 'month'" class="budget" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id] && t('agents.costs.notSaved')"><MoneyInput :model-value="limitOf(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
+      <Field v-if="mode === 'month'" class="budget" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id] && t('agents.costs.notSaved')"><MoneyInput :model-value="shownIn(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
       <Button v-if="mode === 'month' && errors[row.id]" size="sm" variant="ghost" @click="settle(row, limitOf(row))">{{ t('ui.retry') }}</Button>
       <template v-if="mode === 'past'">{{ against(row.spent, row.budget!) }}</template>
     </template>

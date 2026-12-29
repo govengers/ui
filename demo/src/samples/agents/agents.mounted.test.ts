@@ -429,6 +429,22 @@ describe('the costs', () => {
     expect(field().value).toBe('70.00')
   })
 
+  test('a budget that is no amount stays as it was typed and says so, also when it began as one', async () => {
+    const { root } = await open('/costs')
+    const field = () => root.querySelector<HTMLInputElement>('[name="budget.site"]')!
+    // As it is typed: 2, 25, and then no number any more.
+    for (const typed of ['2', '25', '25o']) await fill(field(), typed)
+    field().dispatchEvent(new Event('change', { bubbles: true }))
+    field().dispatchEvent(new FocusEvent('blur'))
+    await settle(8)
+    expect([field().value, text(field().closest('.ui-field')!.querySelector('.ui-field__error'))]).toEqual(['25o', 'Write an amount, like 1,234.50 EUR.'])
+    expect(undo()).toBeUndefined()
+    await fill(field(), '250')
+    field().dispatchEvent(new FocusEvent('blur'))
+    await settle(8)
+    expect([field().value, text(root.querySelector('tfoot'))]).toEqual(['250.00', expect.stringContaining('€590.00')])
+  })
+
   test('a day that is none in the address is the whole month', async () => {
     for (const day of ['2026-11-1', '2026-11-31', '2026-11-20']) expect(text((await open(`/costs?day=${day}`)).root.querySelector('.ui-table h2'))).toBe('By agent')
   })
