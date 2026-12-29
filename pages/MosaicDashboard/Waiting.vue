@@ -19,6 +19,8 @@ const props = defineProps<{
   orders: LiveList<OrdersListQuery, Order>
   /** What the server adds up over all of them. */
   sums: OrdersWaiting | undefined
+  /** It could not be read. */
+  unread?: boolean | undefined
 }>()
 const { t, locale } = useI18n()
 const minute = useNow()
@@ -27,9 +29,9 @@ const to = { path: '/orders', query: { tab: 'open' } }
 const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR')
 const sentence = computed<Sentence>(() => {
   const { sums } = props
-  if (!sums) return { says: t('home.mosaic.waiting.list'), to }
+  if (!sums) return { says: t('home.mosaic.waiting.list'), to, ...(props.unread && props.orders.items.value.length > 0 && { rest: t('home.mosaic.waiting.noSum') }) }
   if (sums.orders === 0) return { says: t('home.mosaic.waiting.none'), rest: t('home.mosaic.waiting.noneRest') }
-  return { says: t('home.mosaic.waiting.says', { sum: euro(sums.total) }), to, ...(sums.late > 0 ? { rest: t('home.mosaic.waiting.late', { sum: euro(sums.lateTotal) }), restTo: { path: '/orders', query: { tab: 'open', dueAt: `..${minute.value.toISOString()}` } } } : { rest: t('home.mosaic.waiting.onTime') }) }
+  return { says: t('home.mosaic.waiting.says', { sum: euro(sums.total) }), to, ...(sums.late > 0 ? { rest: t('home.mosaic.waiting.late', { sum: euro(sums.lateTotal) }), restTo: { path: '/orders', query: { tab: 'open', dueAt: `..${sums.at}` } } } : { rest: t('home.mosaic.waiting.onTime') }) }
 })
 const items = computed(() => props.orders.items.value.map((order) => {
   const day = dayOf(new Date(order.dueAt ?? order.createdAt))

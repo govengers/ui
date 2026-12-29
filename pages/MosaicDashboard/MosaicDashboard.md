@@ -61,7 +61,7 @@ Do not load:
 | `ToShipNext`, with `arrange="next"` | the whole width, the `h1` of the page | "3 orders to ship", then one order: its customer and the town, since when it is paid, what it holds, "Mark as shipped", and "Then" with the next ones, each with its number | that order, the paid orders. The one that was taken first stands in the address (`?job=<id>`), so it still lies there after a look at its page |
 | `MonthSoFar` | small | "25 orders so far in January. December had 46.", the twelve months before as bars | the orders of this month |
 | `Arrivals` | small | "5 new customers in January.", their faces; with `pictures` the newest three by name, with their places | the customers of this month |
-| `Waiting` | wide | "€7,091.05 net to come in. €3,644.55 of it is late.", up to five rows, seven with `arrange="next"`, the longest late first | the open orders, and what is late to these alone (`dueAt=..<now>`) |
+| `Waiting` | wide | "€7,091.05 net to come in. €3,644.55 of it is late.", up to five rows, seven with `arrange="next"`, the longest late first | the open orders, and what is late to these alone (`dueAt=..<at>`, due when they were counted) |
 | `Largest` | wide | "The 7 largest customers paid €163,113 net so far.", a `BarList` | each customer; "All customers by revenue" under them, where the list is a table |
 
 A tile of your own: the read in `MosaicDashboard.vue`, a component that turns it into a `Sentence` and puts it into
@@ -72,7 +72,7 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 
 - Loading: two lines for each sentence and the shape of what comes under it.
 - Failed: one Banner with one Retry for all reads. A tile then names what it is about, "Orders waiting for payment", and says
-  "This could not be loaded", never "Nothing to come in". Rows that were there stay. When nothing came at all the page says it once, without tiles.
+  "This could not be loaded", never "Nothing to come in". Rows that were there stay, and when only their sum is missing the sentence says that. When nothing came at all the page says it once, without tiles.
 - Nothing to ship: the large tile says so beside the drawing of the look, the reward for the last parcel.
 - Empty: a sentence of its own each. Before the first order of all there is only the lead, "No orders yet", with the way to
   the customers, and beside it who is new, if anybody is: five tiles would say the same absence five times.
@@ -81,8 +81,9 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
   the drawing of the look takes the place.
 - With `arrange="next"`: the packing list has its height before it is there, and it is there in full, however long: what one does not
   see is not packed. An order is marked shipped only where one could read it: while the list comes the Button waits, when it did not come
-  the Button says "Retry". When a colleague ships the order one has in front, it stays there and says so, and "Next order" leads on: no
-  other name takes its place while the parcel is in one's hands.
+  the Button says "Retry". The order one has in front stays there until it is shipped here or another one is taken: neither one that
+  comes back to the front of the list takes its place, nor the next one when a colleague has shipped it. Then it says so, and "Next order" leads on
+  ("Put it aside" when there is none).
 - Stale: a Badge above the tiles.
 
 ## Layout
@@ -124,6 +125,6 @@ the registered action takes several ids at once.
   adds up what it shows and says so: "the 7 largest".
 - `ToShipNext` reads the order itself (`useLive(live['orders.item'], ...)`), for the list has no lines, and the customer, for
   the town. A product without such a list writes there what has to be known to do the job.
-- Orders are added up net, and the sentence says so: what a customer pays is another amount.
+- Orders are added up net, and the sentence says so. What stands at an order to ship is what the customer paid, with VAT, as on its papers.
 - `Arrivals` reads up to 50 customers for its faces; past that the panel is called "The newest 50".
 - The rounded amounts in `Largest` are rounded before they are added, or the sum would be a euro off what one can add up.

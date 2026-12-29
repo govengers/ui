@@ -39,5 +39,9 @@ withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /*
 .says__rest { color: var(--ui-muted); }
 .says__rest > a { color: inherit; text-decoration-color: var(--ui-border-strong); text-decoration-thickness: max(1px, 0.04em); text-underline-offset: 0.18em; }
 @media (hover: hover) { .says__so:hover, .says__rest > a:hover { text-decoration-color: currentColor; } }
-@media (pointer: coarse) { .says__so, .says__rest > a { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }
+@media (pointer: coarse) {
+  .says__so, .says__rest > a { padding-block: calc((var(--ui-touch-min) - 1em) / 2); }
+  /* Two links in one sentence may stand one under the other: then each has its height for itself. */
+  .says:has(.says__rest > a) :is(.says__so, .says__rest > a) { display: inline-block; padding-block: calc((var(--ui-touch-min) - 1lh) / 2); }
+}
 </style>

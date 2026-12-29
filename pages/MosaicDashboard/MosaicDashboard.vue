@@ -2,7 +2,7 @@
 // MosaicDashboard recipe (D126): unlike tiles on one grid, each with one sentence and what it speaks of.
 // One is large, in the chrome colours, and holds the work of the day. The page reads, the tiles show: to
 // make it yours, put another tile in the place of one.
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
 // In a project: import { calls, live, type CustomersFilter } from '@/api/api'
@@ -54,11 +54,15 @@ const all = useLive(live.ordersSum)
 /** Nobody ever ordered: one tile says so and what to do, instead of each its own nothing. */
 const blank = computed(() => all.data.value?.orders === 0)
 
+/** A parcel is still in hand at the bench. */
+const holds = ref(false)
 /** With nothing to ship there is none to show: the block with the drawing of the look says so. */
-const Lead = computed(() => (paid.total.value === 0 ? ToShip : pictures ? ToShipPlaces : arrange === 'next' ? ToShipNext : ToShip))
+const Lead = computed(() => (paid.total.value === 0 && !(arrange === 'next' && holds.value) ? ToShip : pictures ? ToShipPlaces : arrange === 'next' ? ToShipNext : ToShip))
 
 const reads = [paid, open, sums, all, months, arrivals, largest]
 const { failure, trying } = useFailure(...reads)
+/** A sum from before a failure is none: the rows have gone on without it. */
+const { failure: unsummed } = useFailure(sums)
 const none = computed(() => [sums, all, months].every(({ data }) => data.value === undefined) && [paid, open, arrivals, largest].every(({ total }) => total.value === undefined))
 /** Nothing came at all: one notice and one Retry, not one in each tile, and it stays while Retry is on its way. */
 const nothing = computed<boolean>((before) => none.value && failure.value !== undefined && (before === true || reads.every(({ error }) => error.value !== undefined)))
@@ -82,11 +86,11 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
     <!-- No PageHeader: the sentence of the large tile is the h1. -->
     <div v-if="!nothing" class="mosaic" data-panes>
       <div class="mosaic__grid" data-panes :data-arrange="arrange">
-        <component :is="Lead" class="mosaic__lead" :orders="paid" :blank="blank" />
+        <component :is="Lead" class="mosaic__lead" :orders="paid" :blank="blank" v-on="arrange === 'next' ? { holds: (is: boolean) => { holds = is } } : {}" />
         <MonthSoFar v-if="!blank" :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
         <Arrivals v-if="!blank || arrivals.total.value" :customers="arrivals" :pictures="pictures" />
         <template v-if="!blank">
-          <Waiting class="mosaic__wide" :orders="open" :sums="sums.data.value" />
+          <Waiting class="mosaic__wide" :orders="open" :sums="unsummed ? undefined : sums.data.value" :unread="unsummed !== undefined" />
           <Largest class="mosaic__wide" :customers="largest" :ranked="!pictures" />
         </template>
       </div>

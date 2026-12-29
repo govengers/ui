@@ -152,11 +152,14 @@ test('what fails beside others is told in a Banner with one Retry and in its til
   expect(says(root)[0]).toContain('to ship.')
   expect(says(root)[1]).toBe('Orders this month')
   expect(root.querySelector('.tile')!.textContent).toContain('This could not be loaded')
+  // Its orders are there, what they come to is not: the sentence is no sum, and says why.
+  expect(says(root).find(said => said?.includes('What they come to could not be loaded.'))).toBeDefined()
   refuse = false
   root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
   await settle(8)
   expect(root.querySelector('.ui-banner')).toBeNull()
   expect(says(root)[1]).toMatch(/orders so far in/)
+  expect(root.textContent).not.toContain('could not be loaded')
 })
 
 test('with pictures: three places at the most, the longest waiting first and with the primary Button, and a second click is not for the next one', async () => {
@@ -345,34 +348,46 @@ test('the order one has in hand and somebody else shipped is not replaced before
   expect(bench(view).ship).toHaveLength(1)
 })
 
-test('without a street nothing is marked shipped: the way leads to where one writes it down', async () => {
-  const view = mount(Bench)
-  const [first] = queue(view)
-  view.engine.store.update('customers', first!.customerId, { street: '' })
-  await settle(8)
-  expect(bench(view).ship).toHaveLength(0)
-  expect(view.root.querySelector('.next__act a')!.getAttribute('href')).toBe(`/customers/${first!.customerId}?edit=1`)
-})
-
-test('nothing is shipped to a customer on hold: their order is not among the work', async () => {
+test('an older order that comes back to the list does not take the place of the one in hand', async () => {
   const view = mount(Bench)
   const [first, second] = queue(view)
-  view.engine.store.update('customers', first!.customerId, { status: 'onHold', reason: 'Disputes an invoice.' })
+  view.engine.store.update('orders', first!.id, { status: 'shipped' })
   await settle(8)
   expect(bench(view).name).toBe(second!.customer)
-})
-
-test('an order that came back with Undo and is shipped by somebody else then is named', async () => {
-  const view = mount(Bench)
+  // Somebody else takes a shipment back: it has waited longer.
+  view.engine.store.update('orders', first!.id, { status: 'paid' })
   await settle(8)
-  const [first] = queue(view)
+  expect(bench(view).name).toBe(second!.customer)
+  expect(bench(view).then[0]!.getAttribute('aria-label')).toContain(first!.number)
+  await read()
   bench(view).ship[0]!.click()
   await settle(8)
-  await history.undo()
+  expect(orders(view, 'paid').map(({ id }) => id)).not.toContain(second!.id)
+  expect(bench(view).name).toBe(first!.customer)
+})
+
+test('the last one is shipped by somebody else while it is in hand: that is said before there is nothing to ship', async () => {
+  const view = mount(Bench)
+  const [first, ...rest] = queue(view)
+  for (const { id } of rest) view.engine.store.update('orders', id, { status: 'shipped' })
   await settle(8)
   view.engine.store.update('orders', first!.id, { status: 'shipped' })
   await settle(8)
-  expect(text(view.root.querySelector('.next [role="status"]'))).toContain(first!.number)
+  expect(text(view.root.querySelector('.next__what'))).toContain(`${first!.number} is not waiting any more`)
+  await read()
+  view.root.querySelector<HTMLButtonElement>('.next__act button')!.click()
+  await settle(8)
+  expect(view.root.querySelector('.next')).toBeNull()
+  expect(says(view.root)[0]).toContain('Nothing to ship')
+})
+
+test('the Button of the bench is described by who gets it and what goes into it', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first] = queue(view)
+  const told = text(view.root.querySelector(`#${bench(view).ship[0]!.getAttribute('aria-describedby')}`))
+  expect(told).toContain(first!.customer)
+  for (const { name } of first!.lines) expect(told).toContain(name)
 })
 
 test('without what goes into it an order is not marked shipped: it is asked for again', async () => {

@@ -2,7 +2,7 @@
 // The work of the day one job at a time, for people who stand at a bench: who gets the parcel and where, what goes into
 // it, and one large Button. It is read from a step away and pressed with a glove on. Once shipped, the next one stands there;
 // one of the others is taken first with a press on its name.
-import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -21,33 +21,58 @@ import { useToShip, type Shipment, type ToShipProps } from './shipments'
 
 const props = defineProps<ToShipProps>()
 const { t, locale } = useI18n()
-const { to, total, items, sentence, shipping, mine, ship } = useToShip(props)
+/** One is in hand: the tile stays, also when the list has become empty meanwhile. */
+const emit = defineEmits<{ holds: [holds: boolean] }>()
+const { to, total, items, sentence, shipping, mine, returned, ship } = useToShip(props)
 
-/** The one somebody took first; without one, or when it has gone, the one that has waited longest. In the address, so that it
-    is still the one after a look at its page. */
+/** The one somebody took first stands in the address, so that it is still the one after a look at its page. */
 const { query, write } = useAddress()
 const taken = computed(() => textIn(query.value, 'job'))
-const job = computed<Shipment | undefined>(() => items.value.find(({ id }) => id === taken.value) ?? items.value[0])
-/** The job one had in front, shipped by somebody else. The parcel in one's hands is still that one: no other name takes its place
-    until one has asked for it. */
-const gone = shallowRef<Shipment>()
-const lost = computed(() => (items.value.some(({ id }) => id === gone.value?.id) ? undefined : gone.value))
-const others = computed(() => items.value.filter((item) => lost.value !== undefined || item !== job.value))
+const waits = (id: string | undefined): Shipment | undefined => items.value.find((item) => item.id === id)
+/** The parcel in one's hands. It stays the one until it is shipped here or another one is asked for: neither one that comes back to the front
+    of the list takes its place, nor the next one when a colleague has shipped it. */
+const inHand = shallowRef<Shipment>()
+function settle(): void {
+  const held = inHand.value
+  if (held && mine.has(held.id) && !waits(held.id)) {
+    mine.delete(held.id)
+    inHand.value = undefined
+  }
+  const back = waits(returned.value)
+  if (back) returned.value = undefined
+  inHand.value = back ?? (taken.value === held?.id ? undefined : waits(taken.value)) ?? inHand.value ?? items.value[0]
+}
+watch([items, taken, returned], settle, { flush: 'sync', immediate: true })
+watch(() => inHand.value !== undefined, (holds) => emit('holds', holds), { flush: 'sync', immediate: true })
+const job = computed<Shipment | undefined>(() => waits(inHand.value?.id) ?? inHand.value)
+
+// The list leaves the lines of an order out: they come with the order itself. It says also whether one that is no longer among the first still waits.
+const order = useLive(live['orders.item'], () => ({ id: job.value?.id ?? '' }))
+const itself = computed(() => (order.data.value?.id === job.value?.id ? order.data.value : undefined))
+const lines = computed(() => itself.value?.lines)
+/** It did not come, also while it is asked for again. */
+const { failure, trying } = useFailure(order)
+const unread = computed(() => failure.value !== undefined && lines.value === undefined)
+/** Somebody else has shipped or changed it. */
+const lost = computed(() => {
+  const held = job.value
+  return held && !waits(held.id) && !mine.has(held.id) && (failure.value !== undefined || itself.value?.status !== 'paid') ? held : undefined
+})
+
+const others = computed(() => items.value.filter(({ id }) => id !== job.value?.id))
 const act = useTemplateRef<HTMLElement>('act')
 const root = useTemplateRef<HTMLElement>('root')
 /** Its name in the row goes with the press, and the focus is where one goes on: at the large Button. */
-async function take(id = job.value?.id): Promise<void> {
-  gone.value = undefined
-  write({ job: id === items.value[0]?.id ? undefined : id })
+async function take(item = items.value[0]): Promise<void> {
+  inHand.value = item
+  write({ job: item?.id === items.value[0]?.id ? undefined : item?.id })
   await nextTick()
-  controlsIn(act.value!)[0]?.focus({ preventScroll: true })
+  if (act.value) controlsIn(act.value)[0]?.focus({ preventScroll: true })
 }
 // Each job has a Button of its own: a press that began on one never ends as that of the next. The focus goes on to it, and
 // with the last one to what stands there then.
-watch(job, (now, before) => {
-  if (before === undefined || now?.id === before.id) return
-  if (before.id === taken.value) write({ job: undefined })
-  if (!items.value.some(({ id }) => id === before.id) && !mine.delete(before.id)) gone.value ??= before
+watch([() => job.value?.id, () => lost.value?.id], ([now], [before]) => {
+  if (before !== undefined && now !== before && before === taken.value) write({ job: undefined })
   if ((now ? act : root).value?.contains(document.activeElement)) void nextTick(rememberFocus())
 })
 // Nor does the second half of a double click, a held key, or one that was on its way when a colleague shipped the order.
@@ -55,16 +80,10 @@ const steady = useSteady(() => (lost.value ? `gone ${lost.value.id}` : job.value
 /** From the second one on it comes from its side; the first is simply there. */
 const turned = ref(false)
 watch(() => job.value?.id, (_, before) => { turned.value = before !== undefined })
+const what = useId()
 
 /** Since when it waits stands at the job. */
 const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } : sentence.value))
-
-// The list leaves the lines of an order out: they come with the order itself.
-const order = useLive(live['orders.item'], () => ({ id: job.value?.id ?? '' }))
-const lines = computed(() => (order.data.value?.id === job.value?.id ? order.data.value?.lines : undefined))
-/** It did not come, also while it is asked for again. */
-const { failure, trying } = useFailure(order)
-const unread = computed(() => failure.value !== undefined && lines.value === undefined)
 </script>
 
 <template>
@@ -79,7 +98,7 @@ const unread = computed(() => failure.value !== undefined && lines.value === und
             <h2 class="next__name ui-display" :data-long="lost.title.length > 24 || undefined">{{ lost.title }}</h2>
             <p class="next__text">{{ t('home.mosaic.toShip.gone', { number: lost.number }) }}</p>
           </div>
-          <div v-else :key="job.id" class="next__what" :class="{ 'ui-turn': turned }" :data-turn="turned ? 'next' : undefined">
+          <div v-else :id="what" :key="job.id" class="next__what" :class="{ 'ui-turn': turned }" :data-turn="turned ? 'next' : undefined">
             <h2 class="next__name ui-display" :data-long="job.title.length > 24 || undefined"><RouterLink :to="job.to">{{ job.title }}</RouterLink></h2>
             <p class="next__place"><template v-if="job.street">{{ job.street }}<br></template>{{ job.place }}</p>
             <p class="next__text">{{ job.text }}</p>
@@ -91,16 +110,16 @@ const unread = computed(() => failure.value !== undefined && lines.value === und
             <Skeleton v-else class="next__lines" :lines="2" />
           </div>
           <div ref="act" class="next__act" v-bind="steady">
-            <Button v-if="lost" block size="lg" @click="take()">{{ t('home.mosaic.toShip.next') }}</Button>
+            <Button v-if="lost" block size="lg" @click="take()">{{ t(items.length > 0 ? 'home.mosaic.toShip.next' : 'home.mosaic.toShip.aside') }}</Button>
             <!-- What one could not read is not packed: until the list is there nothing is marked shipped. -->
             <Button v-else-if="unread" block size="lg" data-action="retry" :loading="trying" @click="order.retry()">{{ t('ui.retry') }}</Button>
-            <Button v-else :key="job.id" variant="primary" block size="lg" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: job.number })" :loading="!lines || shipping.includes(job.id)" @click="ship(job)">{{ t('home.mosaic.toShip.ship') }}</Button>
+            <Button v-else :key="job.id" variant="primary" block size="lg" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: job.number })" :aria-describedby="what" :loading="!lines || shipping.includes(job.id)" @click="ship(job)">{{ t('home.mosaic.toShip.ship') }}</Button>
           </div>
         </div>
         <div v-if="others.length > 0" class="next__then">
           <h3>{{ t('home.mosaic.toShip.then') }}</h3>
           <ul>
-            <li v-for="item in others" :key="item.id"><Button :aria-label="t('home.mosaic.toShip.first', { name: item.title, number: item.number })" @click="take(item.id)">{{ item.title }}<span class="next__number">{{ item.number }}</span></Button></li>
+            <li v-for="item in others" :key="item.id"><Button :aria-label="t('home.mosaic.toShip.first', { name: item.title, number: item.number })" @click="take(item)"><span class="next__other">{{ item.title }}</span><span class="next__number">{{ item.number }}</span></Button></li>
             <li v-if="total! > items.length"><RouterLink class="next__more" :to="to">{{ t('home.mosaic.all', { n: formatNumber(total!, locale) }) }}</RouterLink></li>
           </ul>
         </div>
@@ -128,7 +147,9 @@ const unread = computed(() => failure.value !== undefined && lines.value === und
 /* A list one goes down with a finger; a long one in two columns, or the Button would leave the screen. */
 @container next (min-width: 56rem) { .next__lines:has(> :nth-child(4)) { grid-template-columns: repeat(2, auto minmax(0, 1fr)); & > :nth-child(even) > b { padding-inline-start: var(--ui-space-5); } } }
 /* Two orders of one customer are told apart by it. */
-.next__number { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); }
+.next__then :deep(.ui-button__label) { display: flex; align-items: baseline; }
+.next__other { min-width: 0; overflow: clip; text-overflow: ellipsis; }
+.next__number { flex: none; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); }
 /* More than a large Button: the one thing to hit. */
 .next__act { display: grid; gap: var(--ui-space-3); min-width: 15rem; max-width: 24rem; & > :deep(.ui-button.ui-button) { --_h: 5rem; font-size: var(--ui-text-xl); } }
 .next__then { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-3) var(--ui-space-5); margin-block-start: var(--ui-space-6); padding-block-start: var(--ui-space-5); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
