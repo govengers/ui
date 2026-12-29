@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import DateField from './DateField.vue'
@@ -22,6 +22,8 @@ const open = startOf(now, 'month')
 const closed = (day: Day): string | undefined => (day < open ? `${formatDay(day, locale.value, { month: 'long', year: 'numeric' })} is filed with the tax office. The first open day is ${formatDay(open, locale.value)}.` : undefined)
 const entry = ref<Day | null>(null)
 const booked = ref('')
+// What was posted is said until another date stands there, or none that can be taken.
+watch(entry, () => (booked.value = ''))
 const { form, busy, errors } = useSubmit(async () => {
   await new Promise((resolve) => setTimeout(resolve, 600))
   booked.value = `Posted on ${formatDay(entry.value!, locale.value)}.`
