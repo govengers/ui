@@ -62,7 +62,7 @@ Do not load:
 | `reason` | `'none' \| 'optional' \| 'required'` | `'optional'` | whether Decline asks why |
 | `reasonLabel` | `string` | "Why not?" | the question it asks then |
 | `v-model:why` | `string` | - | what is written under `reasonLabel` so far. Bind it where the card can go away meanwhile, a side pane or a list that loads anew: the page keeps it by the question. Empty again once it was sent |
-| `reasons` | `readonly string[]` | - | answers to it that are often given; a press writes one into the field |
+| `reasons` | `readonly string[]` | - | answers to it that are often given; a press writes one into the field, on a line of its own under what stands there, and a second press takes that line out again |
 | `decide` | `(decision: Decision) => Promise<unknown>` | - | sends `{ approved, reason?, choice? }`; rejects when it was not taken. Without it the reader cannot decide |
 | `action` | `string` | - | `data-action` of the Buttons that send: the name of the call |
 | `declineAction` | `string` | `action` | the same of the Button that refuses, where that is another call |

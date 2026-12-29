@@ -103,6 +103,12 @@ const sure = ref<string>()
 const why = defineModel<string>('why', { default: '' })
 let typed = ''
 function write(text: string): void { typed = text; why.value = text }
+const linesOf = (text: string): string[] => text.split('\n').map((line) => line.trim())
+/** One that is often given is a line of its own under what was written; pressed again, that line goes and nothing else. */
+function toggle(often: string): void {
+  if (linesOf(why.value).includes(often)) write(why.value.split('\n').filter((line) => line.trim() !== often).join('\n').trimEnd())
+  else write([why.value.trimEnd(), often].filter(Boolean).join('\n'))
+}
 const chosen = ref<string | null>(null)
 /** Which answer was pressed. */
 const sends = ref<'approve' | 'decline'>()
@@ -276,7 +282,7 @@ const options = computed(() => props.choices?.map(({ key, label, description }) 
       <form v-else-if="refusing && decide" key="reason" class="ui-decision-card__reason" v-bind="form" @submit.stop>
         <Field :label="reasonLabel ?? t('ui.whyNot')" :required="reason === 'required'" :error="errors['reason']"><Textarea :model-value="why" name="reason" :rows="2" @update:model-value="write" /></Field>
         <div v-if="reasons?.length" class="ui-decision-card__often" role="group" :aria-label="reasonLabel ?? t('ui.whyNot')">
-          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="why === each" @click="write(why === each ? '' : each)">{{ each }}</Button>
+          <Button v-for="each in reasons" :key="each" size="sm" :aria-pressed="linesOf(why).includes(each)" @click="toggle(each)">{{ each }}</Button>
         </div>
         <p v-if="failure" class="ui-decision-card__error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ failure }}</p>
         <p v-if="ifDeclined" class="ui-decision-card__then">{{ ifDeclined }}</p>

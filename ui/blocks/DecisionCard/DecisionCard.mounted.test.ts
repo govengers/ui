@@ -60,6 +60,21 @@ test('a page has keys for it: they do what the Buttons do, and nothing once it i
   expect(sent).toEqual([{ approved: true }])
 })
 
+test('a reason that is often given stands under what was written, and goes alone when it is pressed again', async () => {
+  const { root } = await setup({ reasons: ['Too expensive', 'Too late'] })
+  button(root, 'Decline').click()
+  await read()
+  const field = root.querySelector('textarea')!
+  field.value = 'The boards are 2 cm too short.\nAsk them again. '
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  for (const often of ['Too expensive', 'Too late']) { button(root, often).click(); await nextTick() }
+  expect(field.value).toBe('The boards are 2 cm too short.\nAsk them again.\nToo expensive\nToo late')
+  expect([...root.querySelectorAll('[aria-pressed="true"]')].map(text)).toEqual(['Too expensive', 'Too late'])
+  button(root, 'Too expensive').click()
+  await nextTick()
+  expect(field.value).toBe('The boards are 2 cm too short.\nAsk them again.\nToo late')
+})
+
 test('declining asks why; a reason that is often given fills the field, Back returns to where one was', async () => {
   const { root, sent } = await setup({ reasons: ['Too expensive'], declineLabel: 'Not by express' })
   button(root, 'Not by express').focus()
