@@ -31,6 +31,13 @@ test('run by the Tour block, its last step ends the story as done; closed before
   tour('done')
   await nextTick()
   expect([run.running.value, run.done.value, toasts.length - before]).toEqual([false, true, 1])
+
+  // The application still says something of its own, with its way back: that stands alone.
+  await run.start()
+  await nextTick()
+  tour('done')
+  await nextTick()
+  expect([run.done.value, toasts.length - before]).toEqual([true, 1])
 })
 
 test('the Tour of the page itself leads through it: every step is said, a press on its target goes on, the last one ends the story', async () => {

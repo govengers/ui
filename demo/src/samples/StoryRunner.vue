@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, watch, type Component } from 'vue
 import { useI18n } from 'vue-i18n'
 import { resolveTarget } from '../../../ui/agent/types'
 import Spotlight from '../../../ui/Spotlight/Spotlight.vue'
-import { toast } from '../../../ui/Toast/toast'
+import { toast, toasts } from '../../../ui/Toast/toast'
 import type { Story } from './sample'
 import { planOf, type StoryRun } from './story'
 
@@ -35,7 +35,8 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', heard, true)
   document.removeEventListener('change', heard, true)
 })
-watch(() => props.run.done.value, (done) => { if (done) toast({ message: t('sample.storyDone') }) })
+/** What the application says of the last press, with its way back, is worth more than the end of the round. */
+watch(() => props.run.done.value, (done) => { if (done && toasts.length === 0) toast({ message: t('sample.storyDone') }) })
 </script>
 
 <template>
