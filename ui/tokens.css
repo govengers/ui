@@ -626,5 +626,5 @@
 
 /* Touch screens: every control size in every density reaches the 44px target (D9, D49, D84). */
 @media (pointer: coarse) {
-  :root { --ui-touch-floor: var(--ui-touch-min); --ui-field-text-min: 1rem; }
+  :root { --ui-touch-floor: var(--ui-touch-min); --ui-field-text-min: max(1rem, 16px); }
 }

@@ -1,5 +1,6 @@
 // The touch floor of D84 and the amplitude of motion, checked on the text of ui/tokens.css: the cascade
-// for a fine and a coarse pointer in both densities, with max() evaluated at 1rem = 16px. No browser needed.
+// for a fine and a coarse pointer in both densities, with max() evaluated at 1rem = 16px and, for the
+// floors, where a person has set another size. No browser needed.
 import { describe, expect, test } from 'bun:test'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -47,17 +48,17 @@ function cascade(pointer: Pointer, density: Density): Map<string, string> {
 }
 
 /** A length in px: px, rem, var() and max() of those. */
-function px(value: string, tokens: Map<string, string>): number {
+function px(value: string, tokens: Map<string, string>, rem = 16): number {
   const reference = /^var\((--[\w-]+)\)$/.exec(value)
   if (reference) {
     const resolved = tokens.get(reference[1]!)
     if (resolved === undefined) throw new Error(`${reference[1]}: not declared`)
-    return px(resolved, tokens)
+    return px(resolved, tokens, rem)
   }
   const max = /^max\((.+)\)$/.exec(value)
-  if (max) return Math.max(...max[1]!.split(/,(?![^(]*\))/).map(argument => px(argument.trim(), tokens)))
+  if (max) return Math.max(...max[1]!.split(/,(?![^(]*\))/).map(argument => px(argument.trim(), tokens, rem)))
   const length = /^(-?\d*\.?\d+)(px|rem)$/.exec(value)
-  if (length) return Number(length[1]) * (length[2] === 'rem' ? 16 : 1)
+  if (length) return Number(length[1]) * (length[2] === 'rem' ? rem : 1)
   throw new Error(`cannot evaluate "${value}"`)
 }
 
@@ -78,6 +79,11 @@ function amount(value: string, tokens: Map<string, string>): number {
   throw new Error(`cannot evaluate "${value}"`)
 }
 
+/** Every look: its rules, and what its one plain `:root` block says. */
+const looks = readdirSync(join(root, 'ui', 'presets')).map(name => {
+  const own = rules(readFileSync(join(root, 'ui', 'presets', name), 'utf8'))
+  return { name, rules: own, root: new Map(own.filter(rule => rule.selector === ':root' && rule.media === null).flatMap(rule => rule.declarations)) }
+})
 const heights = ['--ui-control-h', '--ui-control-h-sm', '--ui-control-h-lg']
 const fineHeights: Record<Density, number[]> = { comfortable: [40, 32, 48], compact: [32, 28, 40] }
 
@@ -89,10 +95,17 @@ describe('tokens.css touch floor (D84)', () => {
       expect(px(tokens.get('--ui-field-text-min')!, tokens)).toBe(0)
     })
 
-    test(`${density}, coarse pointer: every height reaches 44px and field text 16px`, () => {
-      const tokens = cascade('coarse', density)
-      for (const name of heights) expect(px(tokens.get(name)!, tokens)).toBeGreaterThanOrEqual(44)
-      expect(px(tokens.get('--ui-field-text-min')!, tokens)).toBeGreaterThanOrEqual(16)
+    test(`${density}, coarse pointer: every height reaches 44px and field text 16px, in every look and at every size of the text`, () => {
+      for (const own of [new Map<string, string>(), ...looks.map(({ root: tokens }) => tokens)]) {
+        // What the compact density says beats a look, whose block is a plain `:root`.
+        const plain = cascade('coarse', 'comfortable')
+        const said = [...cascade('coarse', density)].filter(([name, value]) => plain.get(name) !== value)
+        const tokens = new Map([...plain, ...own, ...said])
+        for (const rem of [12, 14, 16, 20]) {
+          for (const name of heights) expect(px(tokens.get(name)!, tokens, rem), `${name} at ${rem}px`).toBeGreaterThanOrEqual(44)
+          expect(px(tokens.get('--ui-field-text-min')!, tokens, rem), `at ${rem}px`).toBeGreaterThanOrEqual(16)
+        }
+      }
     })
 
     test(`${density}, coarse pointer: each max() starts with the fine value of the density`, () => {
@@ -106,14 +119,8 @@ describe('tokens.css touch floor (D84)', () => {
     })
   }
 
-  test('no look goes under it: a height of its own is a max() with the floor, or high enough for a finger', () => {
-    const own = new Map([['--ui-touch-min', '44px'], ['--ui-touch-floor', 'var(--ui-touch-min)']])
-    for (const name of readdirSync(join(root, 'ui', 'presets'))) {
-      for (const [token, value] of rules(readFileSync(join(root, 'ui', 'presets', name), 'utf8')).flatMap(rule => rule.declarations)) {
-        expect(token, name).not.toMatch(/^--ui-touch-/)
-        if (heights.includes(token)) expect(px(value, own), `${name} ${token}`).toBeGreaterThanOrEqual(44)
-      }
-    }
+  test('no look sets the floors themselves', () => {
+    for (const { name, rules: own } of looks) for (const [token] of own.flatMap(rule => rule.declarations)) expect(token, name).not.toMatch(/^--ui-(touch-|field-text-min$)/)
   })
 
   test('compact density makes no row of a look higher than it is at rest', () => {
@@ -171,6 +178,14 @@ describe('the amplitude of motion', () => {
     const own = rules(base).filter(rule => rule.declarations.some(([name, value]) => name === '--ui-motion' && value === '0'))
     expect(own.map(rule => [rule.media, rule.selector])).toEqual([[null, ':root[data-motion="reduced"]'], ['(prefers-reduced-motion: reduce)', ':root:not([data-motion="full"])']])
     expect(base).not.toMatch(/(transition|animation)-duration/)
+    // A look is loaded after it. Its plain `:root` is weaker than both rules; one with an attribute, in a condition or
+    // marked important would win, and so would a way of its own that does not ask for the amplitude.
+    for (const { name, rules: ways, root: look } of looks) {
+      expect(ways.filter(rule => (rule.selector !== ':root' || rule.media !== null) && rule.declarations.some(([token]) => token === '--ui-motion')).map(rule => rule.selector), name).toEqual([])
+      expect(ways.flatMap(rule => rule.declarations).filter(([, value]) => value.includes('!important')), name).toEqual([])
+      const still = new Map([...cascade('fine', 'comfortable'), ...look, ['--ui-motion', '0']])
+      expect(['--ui-travel-sm', '--ui-travel', '--ui-travel-lg', '--ui-stagger', '--ui-moves', '--ui-scale-in', '--ui-duration-move'].map(token => amount(still.get(token)!, still)), name).toEqual([0, 0, 0, 0, 0, 1, 0.01])
+    }
   })
 
   test('nothing is above 400ms, the fade of a changed value aside', () => {
