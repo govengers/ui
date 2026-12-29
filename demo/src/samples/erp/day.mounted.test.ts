@@ -13,7 +13,7 @@ async function agree({ root, go, engine }: Open): Promise<Record<string, number>
   const { context } = engine
   await go('/')
   const groups = Object.fromEntries(texts(root, '.ui-item-list h2').map((head) => [head.replace(/\d+$/, ''), Number(/\d+$/.exec(head)?.[0])]))
-  const urgent = (groups['Customer orders late'] ?? 0) + (groups['Production waits'] ?? 0)
+  const urgent = (groups['Customers wait'] ?? 0) + (groups['Production waits'] ?? 0)
   expect(waits(root, 'Shortages')).toBe(urgent)
   const late = line(root).startsWith('Every') ? 0 : numbers(line(root))[0]!
   const lost = money(line(root))[0]

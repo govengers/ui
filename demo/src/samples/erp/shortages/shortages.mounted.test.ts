@@ -13,7 +13,7 @@ describe('the morning', () => {
     expect(document.title).toBe('Shortages - Stillage')
     expect(line(root)).toBe('5 customer orders will ship late, €46,333.00. Planned today at 05:30.')
     expect(count(root)).toBe('4')
-    expect(texts(root, '.ui-item-list h2')).toEqual(['Customer orders late2', 'Production waits2', 'Order soon3'])
+    expect(texts(root, '.ui-item-list h2')).toEqual(['Customers wait2', 'Production waits2', 'Order soon3'])
     expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mmUp to 50 pcs short from 15 Jan4 orders late')
     expect(text(root, '.why')).toBe('Up to 50 pcs short from 15 Jan. Vestrup Motion moved PO-3307 (40 pcs) from 14 Jan to 26 Jan.')
     expect(text(root, '.sum')).toBe('No fix picked. 4 orders stay late, €40,353.00.')
