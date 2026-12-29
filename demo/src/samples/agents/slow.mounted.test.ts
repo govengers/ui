@@ -2,7 +2,7 @@
 // pressed is lost, and nothing is said to have happened that has not.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Ref } from 'vue'
-import { settle } from '../../../../scripts/test/mount'
+import { settle, until } from '../../../../scripts/test/mount'
 import type { Showing } from '../sample'
 import { openSample } from '../testing'
 import type { State } from './model'
@@ -186,9 +186,8 @@ describe('instructions', () => {
     await type(root, '\n- Say good bye.')
     await later(1200)
     expect(field(root).value).toEndWith('- Say thank you.\n- Say good bye.')
-    await later(1600)
+    await until(() => instructions().endsWith('- Say thank you.\n- Say good bye.'))
     expect(field(root).value).toEndWith('- Say thank you.\n- Say good bye.')
-    expect(instructions()).toEndWith('- Say thank you.\n- Say good bye.')
   }, 15_000)
 
   test('that could not be saved go into the draft before it is tested or goes live', async () => {

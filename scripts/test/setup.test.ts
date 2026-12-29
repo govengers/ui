@@ -66,7 +66,7 @@ test('a failed comparison says which element it was, in a few lines and not with
   const alone = said(() => expect(button).toBe(null as never))
   expect(alone).toContain('<button aria-label="Close">')
   const lists = said(() => expect(['a', button, view.root]).toEqual(['a', null, null] as never))
-  expect(lists).toContain('HTMLButtonElement')
+  expect(lists).toMatch(/HTMLButtonElement|<button/)
   expect([alone.length < 200, lists.length < 400]).toEqual([true, true])
 })
 

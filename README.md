@@ -57,7 +57,7 @@ More, and the skill to install: [for agents](https://govengers.github.io/ui/agen
 | [CLAUDE.md](CLAUDE.md) | the rules for working on it |
 
 ```sh
-bun install     # Bun 1.4.4, as in the pipeline: 1.5.0 fails some tests
+bun install     # Bun 1.4.4 or later; the pipeline runs 1.5.0
 just demo       # the site while you work, http://localhost:5173
 just test       # one to three minutes; bun test ui/Table while you work
 just site       # as it is published, with the files for agents, http://127.0.0.1:4173/ui/

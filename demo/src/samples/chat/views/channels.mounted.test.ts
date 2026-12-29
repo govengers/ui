@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { toasts } from '../../../../../ui/Toast/toast'
 import { joinChannel } from '../commands/channels'
 import { sendMessage } from '../commands/write'
+import { until } from '../../../../../scripts/test/mount'
 import { sectionsOf } from '../derive/list'
 import { state } from '../state'
 import { answered, key, labelled, open as openAt, press, said, type, withoutWaiting } from './hands'
@@ -222,8 +223,7 @@ describe('a new channel', () => {
     await submit()
     expect(labelled(document, 'Undo')).toBeTruthy()
     sendMessage({ place: { conversation: 'night-shift' }, text: 'Who has the keys?' })
-    await answered()
-    expect(labelled(document, 'Undo')).toBeUndefined()
+    await until(() => labelled(document, 'Undo') === undefined)
     expect(state.conversations['night-shift']).toBeTruthy()
   })
 
@@ -281,7 +281,7 @@ describe('the menu of a channel', () => {
     await choose(root, 'kelder-library', 'Archive')
     expect(rows(root)).not.toContain('kelder-library')
     expect(tabs(root)).toEqual(['All 10', 'Archived 2'])
-    expect(said(root.querySelector('.ui-app-shell__list'))).not.toContain('kelder-library')
+    await until(() => !said(root.querySelector('.ui-app-shell__list')).includes('kelder-library'))
     await press([...root.querySelectorAll<HTMLElement>('main .ui-tabs a, main .ui-tabs button')].at(-1))
     await choose(root, 'kelder-library', 'Open it again')
     expect(state.conversations['kelder-library']).not.toHaveProperty('archivedAt', expect.any(String))

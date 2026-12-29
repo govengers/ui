@@ -1,9 +1,9 @@
 // ConnectionBanner mounted: a short drop is not worth a word; then the true cause and what still
 // works, once in full, then as a sign, and a word when it is over.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
+import { defineComponent, h, reactive, type Component } from 'vue'
 import type { LiveConnection, LiveStatus } from '@/api/runtime'
-import { key, mount, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, pass, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import { setClock } from '../../now'
 import ConnectionBanner from './ConnectionBanner.vue'
@@ -25,9 +25,7 @@ afterEach(() => {
 })
 
 /** The clock stands still here, so the frames a transition waits for (16 ms in setup.ts) are moved on by hand. */
-async function drawn(): Promise<void> {
-  for (let round = 0; round < 4; round++) { jest.advanceTimersByTime(16); await nextTick() }
-}
+const drawn = (): Promise<void> => pass(64)
 /** One thing has gone and the next has come. */
 async function swapped(): Promise<void> { for (let round = 0; round < 4; round++) await drawn() }
 async function show(props: Record<string, unknown> = {}) {
@@ -41,7 +39,7 @@ async function become(status: LiveStatus): Promise<void> {
   for (const listener of listeners) listener(status)
   await drawn()
 }
-async function after(ms: number): Promise<void> { jest.advanceTimersByTime(ms); await drawn() }
+const after = (ms: number): Promise<void> => pass(ms + 64)
 // The time is held together by spaces that do not break.
 const plain = (text: string | null | undefined): string | undefined => text?.replaceAll('\u00a0', ' ')
 const said = () => plain(view!.root.querySelector('[role="status"], [role="alert"]')!.textContent)
@@ -223,7 +221,7 @@ test('a try that fails is said in place of the title, beside the words of the ap
   await show({ force: 'offline', still: 'Counting goes on.', reconnect: async () => { throw new Error('no answer') } })
   expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('Counting goes on.')
   button()!.click()
-  await drawn()
+  await swapped()
   expect([...notice()!.querySelectorAll('.ui-connection__text > span')].map(part => part.textContent)).toEqual(['Counting goes on.'])
   expect(plain(notice()!.querySelector('strong')?.textContent)).toBe('Still offline since 2:32 PM')
   expect([...view!.root.querySelectorAll('[role="status"]')].map(part => plain(part.textContent))).toEqual(['Offline since 2:32 PM. Counting goes on.', 'Still offline since 2:32 PM.'])

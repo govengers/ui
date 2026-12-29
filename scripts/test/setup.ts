@@ -146,7 +146,8 @@ plugin({
       const { descriptor, errors } = parse(await Bun.file(path).text(), { filename: path })
       if (errors.length > 0) throw errors[0]
       const script = compileScript(descriptor, { id: `t${next++}`, inlineTemplate: true })
-      return { contents: script.content, loader: descriptor.scriptSetup?.lang === 'ts' || descriptor.script?.lang === 'ts' ? 'ts' : 'js' }
+      // For Bun up to 1.4 the two are one; later ones fix DEV to true, and no test could see what a finished build does.
+      return { contents: script.content.replaceAll('import.meta.env', 'process.env'), loader: descriptor.scriptSetup?.lang === 'ts' || descriptor.script?.lang === 'ts' ? 'ts' : 'js' }
     })
   },
 })

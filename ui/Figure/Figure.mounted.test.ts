@@ -1,7 +1,7 @@
 // Figure mounted: by how much the person changed it shows for a moment and is said once.
 import { expect, jest, test } from 'bun:test'
 import { h, nextTick, reactive, type Component } from 'vue'
-import { mount } from '../../scripts/test/mount'
+import { mount, pass } from '../../scripts/test/mount'
 import { disown, own } from '../changed'
 import Figure from './Figure.vue'
 
@@ -20,8 +20,7 @@ test('the own change: the number at once, the difference for a moment, said once
     await nextTick()
     await nextTick()
     expect([text('value'), text('change'), said()]).toEqual(['340.5', '+240.5', 'Ledger: 340.5 (+240.5)'])
-    jest.advanceTimersByTime(1600)
-    await nextTick()
+    await pass(1600)
     await nextTick()
     expect([text('change'), said()]).toEqual([undefined, 'Ledger: 340.5 (+240.5)'])
     own(() => { props['value'] = 40.5 })
@@ -29,7 +28,7 @@ test('the own change: the number at once, the difference for a moment, said once
     await nextTick()
     expect(text('change')).toBe('-300')
     // Somebody else changes it later: what was said is about a number that is gone.
-    jest.advanceTimersByTime(1600)
+    await pass(1600)
     // Of a test that ran before in this process a call may still be open: with it nothing is somebody else's.
     disown()
     props['value'] = 12

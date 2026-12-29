@@ -1,6 +1,7 @@
 // Mounts a piece in the jsdom of setup.ts with what the demo gives it: vue-i18n with the ui.*
 // messages, a memory router that renders nothing (for links) and a livewire pair on a fresh fake
 // engine without latency (D69): the starter world, or an engine of another world given in `engine`.
+import { jest } from 'bun:test'
 import { createApp, h, nextTick, shallowRef, type Component, type ShallowRef } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
@@ -114,6 +115,14 @@ export async function pressAway(target: Element, during: () => void): Promise<vo
  */
 export async function wait(ms: number): Promise<void> {
   for (let left = ms; left > 0; left -= 20) await new Promise((resolve) => setTimeout(resolve, Math.min(20, left)))
+}
+
+/** The same on a clock that a test moves by hand (`jest.useFakeTimers()`): what a timer sets off has its turn before the next one is due. */
+export async function pass(ms: number): Promise<void> {
+  for (let left = ms; left > 0; left -= 16) {
+    jest.advanceTimersByTime(Math.min(16, left))
+    await nextTick()
+  }
 }
 
 /** Waits until it is so, five seconds at most, and fails when it never is: for what comes in its own time, soon here and late on a small runner. */
