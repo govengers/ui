@@ -377,6 +377,43 @@ test('where the bar has no gap to read it in it begins as the sign, and is all t
   }
 })
 
+test('without a bar, and with no room between the title and the buttons, it begins as the sign, and hangs under them when the person opens it', async () => {
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection }), h('main', [h('header', [h('h1', 'Refund clerk'), h('button', 'Pause')])])])))
+  const [banner, title, pause] = ['.ui-connection', 'h1', 'button'].map((what) => view!.root.querySelector<HTMLElement>(what)!)
+  title!.getClientRects = () => [{}] as unknown as DOMRectList
+  const words = Range.prototype.getBoundingClientRect
+  const { getBoundingClientRect } = Element.prototype
+  const at = (left: number, right: number) => ({ left, right, width: right - left, top: 16, bottom: 48, height: 32 }) as DOMRect
+  let begins = 600
+  Range.prototype.getBoundingClientRect = () => at(16, 400)
+  Element.prototype.getBoundingClientRect = function (this: Element) { return this === banner ? { ...at(0, 800), top: 0 } : this === pause ? at(begins, 780) : at(16, 780) }
+  /** The page says something new, and the notice, with the size of its sentence, has another look at it. */
+  const look = async (): Promise<void> => {
+    for (const [side, value] of [['offsetWidth', 540], ['offsetHeight', 50]] as const) Object.defineProperty(notice()!, side, { configurable: true, value })
+    view!.root.querySelector('main')!.append('.')
+    await swapped()
+  }
+  const spot = () => view!.root.querySelector<HTMLElement>('.ui-connection__place')!.dataset['spot']
+  try {
+    begins = 700
+    await become('reconnecting')
+    await after(1600)
+    await look()
+    // 268 px between them are enough for two lines.
+    expect([spot(), notice()?.querySelector('strong') === null]).toEqual(['gap', false])
+    begins = 600
+    await look()
+    expect([said(), notice()?.textContent?.trim()]).toEqual(['No answer since 2:32 PM. Saving has to wait.', 'Reconnecting'])
+    notice()!.click()
+    await swapped()
+    await look()
+    expect([spot(), plain(notice()?.querySelector('strong')?.textContent)]).toEqual(['below', 'No answer since 2:32 PM'])
+  } finally {
+    Range.prototype.getBoundingClientRect = words
+    Element.prototype.getBoundingClientRect = getBoundingClientRect
+  }
+})
+
 test('the head of a pane, with its name and the way back, is never covered', async () => {
   const [css, panes] = await Promise.all([Bun.file(new URL('ConnectionBanner.vue', import.meta.url)).text(), Bun.file(new URL('../../Panes/Panes.css', import.meta.url)).text()])
   expect(css).toContain(':global(.ui-app-shell:has(.ui-panes) .ui-connection__place) { --_past: 0px; }')

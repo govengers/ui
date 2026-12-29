@@ -31,12 +31,14 @@ export function gapOf(place: HTMLElement, notice: HTMLElement, bar: ParentNode, 
   return taken.length === 0 ? undefined : gapIn({ line: line.width, width: notice.offsetWidth, taken, gap, least })
 }
 
-/** In the middle of the line, or as near to it as the title and the first button let it. All in px from the beginning of the line. */
-export function spotIn({ line, width, title, button, under, gap }: { line: number; width: number; title: number; button: number; under: number; gap: number }): Spot {
+/** In the middle of the line, or as near to it as the title and the first button let it. All in px from the beginning of the line. With `least` it takes a second line rather than hang under them, as long as so much is free. */
+export function spotIn({ line, width, title, button, under, gap, least }: { line: number; width: number; title: number; button: number; under: number; gap: number; least?: number | undefined }): Spot {
+  const free = least === undefined ? null : gapIn({ line, width, taken: [[0, title], [button, line]], gap, least })
+  if (free) return free
   const middle = (line - width) / 2
-  const [least, most] = [title + gap, button - gap - width]
-  if (least > most) return { start: Math.max(0, line - gap - width), down: under }
-  return { start: Math.min(Math.max(middle, least), most) }
+  const [first, last] = [title + gap, button - gap - width]
+  if (first > last) return { start: Math.max(0, line - gap - width), down: under }
+  return { start: Math.min(Math.max(middle, first), last) }
 }
 
 /** Between all that stands on the line: the start in the room nearest to the middle that is wide enough. */
@@ -63,16 +65,19 @@ function wordsOf(element: Element): Box {
 }
 
 type Way = (box: Box) => number
-interface Line { box: DOMRect; /** Px from its beginning, whatever the direction. */ from: Way; to: Way; /** Of the notice. */ width: number; height: number; gap: number; reach: number }
+interface Line { box: DOMRect; /** Px from its beginning, whatever the direction. */ from: Way; to: Way; /** Of the notice. */ width: number; height: number; gap: number; reach: number; least: number | undefined }
 
 /** Panes have several heads on the line, each with a name and buttons: clear of all of them. */
-function clearOfHeads(panes: Element, { box: line, from, to, width, height, gap, reach }: Line): Spot | undefined {
+function clearOfHeads(panes: Element, { box: line, from, to, width, height, gap, reach, least }: Line): Spot | undefined {
   const heads = [...panes.querySelectorAll('.ui-pane-head')].filter((head) => !head.closest('[inert]'))
   const inHeads = (what: string): Element[] => heads.flatMap((head) => [...head.querySelectorAll(what)])
   const taken = [...inHeads('.ui-pane-head__title, .ui-pane-head__subtitle').map(wordsOf), ...inHeads('.ui-pane-head__lead, a, button').map((each) => each.getBoundingClientRect())]
     .filter((box) => box.width > 0 && box.top - line.top < reach)
   if (taken.length === 0) return undefined
-  const start = roomIn({ line: line.width, width, taken: taken.map((box) => [from(box), to(box)] as const), gap })
+  const spots = taken.map((box) => [from(box), to(box)] as const)
+  const free = least === undefined ? null : gapIn({ line: line.width, width, taken: spots, gap, least })
+  if (free) return free
+  const start = roomIn({ line: line.width, width, taken: spots, gap })
   if (start !== undefined) return { start }
   // Under the heads, at the beginning of the pane where it lies on the fewest things to press.
   const down = Math.max(...heads.map((head) => head.getBoundingClientRect().bottom)) - line.top + gap / 4
@@ -85,9 +90,9 @@ function clearOfHeads(panes: Element, { box: line, from, to, width, height, gap,
 
 /**
  * The same, measured on the page in `main`: `place` is the line, which stays where it is, `notice` what stands on it, `reach` how far that
- * hangs under the line.
+ * hangs under the line, `least` how narrow it may become to stand on it.
  */
-export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNode, gap: number, reach = gap / 4 + notice.offsetHeight): Spot | undefined {
+export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNode, gap: number, { reach = gap / 4 + notice.offsetHeight, least }: { reach?: number; least?: number | undefined } = {}): Spot | undefined {
   const title = [...main.querySelectorAll('h1')].find((each) => each.getClientRects().length > 0)
   if (!title) return undefined
   const line = place.getBoundingClientRect()
@@ -96,12 +101,12 @@ export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNod
   const to: Way = (box) => (back ? line.right - box.left : box.right - line.left)
   const width = notice.offsetWidth
   const panes = title.closest('.ui-pane-head')?.closest('.ui-panes')
-  if (panes) return clearOfHeads(panes, { box: line, from, to, width, height: notice.offsetHeight, gap, reach })
+  if (panes) return clearOfHeads(panes, { box: line, from, to, width, height: notice.offsetHeight, gap, reach, least })
   const said = wordsOf(title)
   // It begins lower than the notice ends at the edge of the page: in a card, or under a line of its own.
   if (said.top - line.top >= reach) return undefined
   const buttons = [...(title.closest('header') ?? title.parentElement!).querySelectorAll('a, button')]
     .filter((each) => !title.contains(each)).map((each) => each.getBoundingClientRect())
     .filter((box) => box.width > 0 && box.top < said.bottom && box.bottom > said.top && from(box) >= to(said)).map(from)
-  return spotIn({ line: line.width, width, title: to(said), button: Math.min(line.width, ...buttons), under: Math.max(0, said.bottom - line.top) + gap / 2, gap })
+  return spotIn({ line: line.width, width, title: to(said), button: Math.min(line.width, ...buttons), under: Math.max(0, said.bottom - line.top) + gap / 2, gap, least })
 }

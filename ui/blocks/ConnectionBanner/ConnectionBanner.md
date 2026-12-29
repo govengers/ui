@@ -114,10 +114,12 @@ once per cause; a try that failed is said in one of its own. The Button carries 
 - Over [Panes](../../Panes/Panes.md) it keeps to the bar, and under the head of the pane that covers a phone: its name and its way back stay in reach.
   The sign is lower there, 1.25rem: what is free between the second line of that head and the first of the page.
   Side by side their heads have several names and buttons on one line: it stands between them, as near to the middle as they let it, also the sign that lies
-  across the edge of a bar. The sentence, where no room is wide enough for it, hangs under the heads, over the pane where it covers the fewest things to press.
+  across the edge of a bar. The sentence takes a second line for that. Where no room is 15rem wide, and over a pane that covers a phone, it begins as the sign:
+  under the heads it would lie on what is read. Opened by a press it hangs there, over the pane where it covers the fewest things to press.
 - Where no bar stands over the page (AppShell with a sidebar on a wide screen) it hangs beside the title and before the
-  buttons on its line, as near to the middle as they let it, the sign as well; with no room between them under both, at the end of the
-  line. So it does under a banner that stays; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`.
+  buttons on its line, as near to the middle as they let it, the sign as well, and in two lines where that has to be; with less than 15rem between
+  them it begins as the sign, and opened by a press, or where the person has to act, it hangs under both, at the end of the
+  line. So it does under a banner that stays, whatever the cause; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`.
 - In a top bar it stands in the widest gap between the areas, the search and the account, as near to the middle as that lets it, so
   that none of them is covered; the name of the application may be. Where no gap is 13rem wide it begins as the sign, and a press on
   that opens the sentence.

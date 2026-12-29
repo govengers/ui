@@ -116,6 +116,9 @@ async function run(): Promise<void> {
 const under = ref(false)
 /** Beside what can be pressed in the bar. Where no bar stands over the page, or under a banner that stays, what is said there would lie on its title. */
 const spot = shallowRef<Spot>()
+const rem = (): number => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+/** Less room than a phone gives it: 26rem, as below. */
+const tight = computed(() => (spot.value?.room ?? Infinity) < 26 * rem())
 let size: ResizeObserver | undefined
 const shell = (): ParentNode => root.value?.closest('.ui-app-shell') ?? document
 function fit(): void {
@@ -124,23 +127,37 @@ function fit(): void {
   const style = getComputedStyle(root.value)
   const banner = parseFloat(style.getPropertyValue('--ui-shell-banner')) || 0
   // It begins 0.25rem under the edge and may reach 0.5rem over the margin of the banner.
-  const spare = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 4
+  const spare = rem() / 4
   const bar = (parseFloat(style.top) || 0) - banner
   const sign = notice.dataset['small'] !== undefined
+  // Where it would lie on what one reads or presses it begins as the sign, which says the rest when it is pressed.
+  const begin = (): void => {
+    if (sign || asks.value || props.force || wanted) return
+    // Still on its way in: it goes again without a flash of its words.
+    if (notice.classList.contains('ui-connection-enter-active')) notice.style.visibility = 'hidden'
+    // Not while the browser reports sizes: the shell measures itself anew when something changes among its banners.
+    const mine = attempt
+    requestAnimationFrame(() => { if (mine === attempt && !wanted) small.value = true })
+  }
   if (!sign) under.value = banner > 0 && notice.offsetHeight > bar + spare
   const main = shell().querySelector('main')
   if (!main) return void (spot.value = undefined)
   // Under a banner that stays, too; its sign sits on the edge of that banner.
-  if ((bar <= 0 && banner <= 0) || (under.value && !sign)) return void (spot.value = clearOf(root.value, notice, main, 4 * spare))
+  if ((bar <= 0 && banner <= 0) || (under.value && !sign)) {
+    const beside = !sign && banner <= 0
+    // Narrower than 15rem it has so many lines that it would reach down to what stands under the title.
+    spot.value = clearOf(root.value, notice, main, 4 * spare, beside ? { least: 60 * spare } : {})
+    if (beside && spot.value?.down !== undefined) begin()
+    return
+  }
   // The sign sits across the lower edge of the bar: where panes begin right under it, half of it lies on the line of their heads.
-  const beside = sign && main.querySelector('.ui-panes:not([data-room="narrow"]) h1') ? clearOf(root.value, notice, main, 4 * spare, notice.offsetHeight / 2) : undefined
+  const beside = sign && main.querySelector('.ui-panes:not([data-room="narrow"]) h1') ? clearOf(root.value, notice, main, 4 * spare, { reach: notice.offsetHeight / 2 }) : undefined
   if (beside && beside.down === undefined) return void (spot.value = beside)
   const top = shell().querySelector('.ui-app-shell__top')
-  // Over a banner that stays it takes the whole bar, and over a pane that covers a phone there is none.
-  const free = banner > 0 || !top || main.querySelector('.ui-panes[data-covers~="in"]') ? undefined : gapOf(root.value, notice, top, 2 * spare, sign ? notice.offsetWidth : 52 * spare)
+  // Over a banner that stays it takes the whole bar, and a pane that covers a phone covers the bar as well.
+  const free = banner > 0 || !top ? undefined : main.querySelector('.ui-panes[data-covers~="in"]') ? null : gapOf(root.value, notice, top, 2 * spare, sign ? notice.offsetWidth : 52 * spare)
   spot.value = free ?? undefined
-  // No gap to read it in: it begins as the sign, which says the rest when it is pressed.
-  if (free === null && !sign && !asks.value && !props.force && !wanted) small.value = true
+  if (free === null) begin()
 }
 /** Called when a notice comes, and when its size or that of the place changes. */
 function observe(notice?: Element): void {
@@ -193,7 +210,7 @@ function goOn(notice?: Element): void {
     <!-- Said once per cause, whatever is shown of it. -->
     <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? backWord : cause ? `${titleOf()}. ${text}` : '' }}</p>
     <p class="ui-visually-hidden" role="status">{{ !failed ? '' : asks ? t('ui.connectionTryFailed') : `${title}.` }}</p>
-    <div class="ui-connection__place" :data-under="under || undefined" :data-spot="spot && (spot.room !== undefined ? 'gap' : spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px`, ...(spot.room === undefined ? {} : { '--_room': `${spot.room}px` }) }">
+    <div class="ui-connection__place" :data-under="under || undefined" :data-tight="tight || undefined" :data-spot="spot && (spot.room !== undefined ? 'gap' : spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px`, ...(spot.room === undefined ? {} : { '--_room': `${spot.room}px` }) }">
       <Transition name="ui-connection" mode="out-in" @enter="observe" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
         <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ backWord }}</div>
         <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="reopen"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
@@ -254,11 +271,13 @@ function goOn(notice?: Element): void {
 /* One line where there is room, else the cause over what follows from it. */
 .ui-connection__text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.125rem var(--ui-space-2); margin: 0; }
 .ui-connection__text > strong { font-weight: var(--ui-weight-semibold); }
-.ui-connection__text > span { color: var(--ui-ink-2); }
+.ui-connection__text > span { color: var(--ui-ink-2); text-wrap: balance; }
 .ui-connection__text > .ui-connection__failed { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 .ui-connection__close { margin-inline-start: calc(-1 * var(--ui-space-2)); }
 
-/* On a phone the words need the room: the cause and since when stand in one line. */
+/* On a phone, and in a gap that is as narrow, the words need the room: the cause and since when stand in one line. */
+.ui-connection__place[data-tight] .ui-connection__icon { display: none; }
+.ui-connection__place[data-tight] > .ui-connection__notice:not([data-small]) { padding-block: var(--ui-space-1); }
 @container (max-width: 26rem) {
   .ui-connection__icon { display: none; }
   /* No higher than the bar, a finger's Button in it, too: over a banner that stays it has no other room. */
@@ -279,10 +298,10 @@ function goOn(notice?: Element): void {
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }
 .ui-connection__notice[data-tone="success"] > :first-child { color: var(--ui-success-ink); }
 
-/* In a gap of the bar. No bar over the page: beside its title and before its buttons, or under them (clear.ts). */
+/* In a gap of the bar. No bar over the page: beside its title and before its buttons, in two lines where that has to be, or under them (clear.ts). */
 .ui-connection__place[data-spot] { justify-content: flex-start; }
 .ui-connection__place[data-spot] > .ui-connection__notice { margin-inline-start: var(--_start); }
-/* The bar holds all of it there: it does not reach into the line of the page's title, where another page has its actions. */
+/* The bar holds all of it there: it does not reach into the line of the page's title, where another page has its actions. Without a bar it hangs from the edge. */
 .ui-connection__place[data-spot="gap"] { --_past: 0px; }
 .ui-connection__place[data-spot="below"] { top: var(--_down); padding: 0; align-items: flex-start; }
 .ui-connection__place[data-spot="below"] > .ui-connection__notice[data-small] { inset-block-start: 0; }

@@ -11,6 +11,9 @@ test('in the middle of the line, or as near to it as the title and the first but
 })
 test('with no room between them it hangs under both, at the end, where a subtitle is less often', () => {
   expect(spotIn({ ...line, title: 600, button: 900 })).toEqual({ start: 684, down: 58 })
+  // As narrow as it may be it stands between them all the same.
+  expect(spotIn({ ...line, title: 200, button: 480, least: 208 })).toEqual({ start: 216, room: 248 })
+  expect(spotIn({ ...line, title: 600, button: 830, least: 208 })).toEqual({ start: 684, down: 58 })
   // A sign has room where the sentence had none.
   expect(spotIn({ ...line, width: 90, title: 600, button: 900 })).toEqual({ start: 616 })
 })
@@ -73,9 +76,15 @@ test('over panes it keeps clear of the name in every head, not only of the one t
   // The sentence has no room on the line: under the heads, over the pane where nothing to press lies under it.
   size(540, 50)
   expect(clearOf(place, notice, document, 16)).toEqual({ start: 376, down: 60 })
+  // Allowed to be narrower it takes the widest room there is, and stays there once it is as narrow as that; with less it hangs under them.
+  expect(clearOf(place, notice, document, 16, { least: 208 })).toEqual({ start: 526, room: 358 })
+  size(358, 65)
+  expect(clearOf(place, notice, document, 16, { least: 208 })).toEqual({ start: 526, room: 358 })
+  size(540, 50)
+  expect(clearOf(place, notice, document, 16, { least: 400 })).toEqual({ start: 376, down: 60 })
   // The sign across the edge of a bar does not reach down to a name that stands lower.
   size(90, 28)
-  expect(clearOf(place, notice, document, 16, 8)).toBeUndefined()
+  expect(clearOf(place, notice, document, 16, { reach: 8 })).toBeUndefined()
 })
 test('in a bar it stands in the widest gap, as near to the middle as that lets it, and takes no more room than there is', () => {
   const bar = { line: 1000, width: 300, gap: 8, least: 208 }
