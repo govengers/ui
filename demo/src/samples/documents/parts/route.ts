@@ -12,7 +12,7 @@ export const routeSteps = ({ steps, state: standing, askedBy, waiting, remindedA
       name,
       ...(decision === undefined ? {} : { answer: decision.answer, at: decision.at, ...(decision.comment ? { comment: decision.comment } : {}) }),
       ...(decision === undefined && remindedAt !== null && waiting.some((person) => person.id === id) ? { remindedAt } : {}),
-      ...(handedFrom === undefined ? {} : { handedFrom: { name: personOf(handedFrom.person).name, reason: handedFrom.reason, at: handedFrom.at } }),
+      ...(handedFrom?.to !== id ? {} : { handedFrom: { name: personOf(handedFrom.person).name, reason: handedFrom.reason, at: handedFrom.at } }),
     }
   }),
 }))

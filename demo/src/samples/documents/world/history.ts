@@ -35,7 +35,7 @@ export function historyOf({ tables }: Context, document: DocumentRow): HistoryEn
   for (const route of tables.routes.filter((each) => each.document === id)) {
     entries.push({ id: `${route.id}-asked`, at: route.at, by: name(route.askedBy), what: 'askedApproval', said: route.message, version: route.version })
     for (const [index, step] of route.steps.entries()) {
-      if (step.handedFrom) entries.push({ id: `${route.id}-${index}-handed`, at: step.handedFrom.at, by: name(step.handedFrom.person), what: 'handedOver', to: step.people.map(name).join(', '), said: step.handedFrom.reason })
+      if (step.handedFrom) entries.push({ id: `${route.id}-${index}-handed`, at: step.handedFrom.at, by: name(step.handedFrom.person), what: 'handedOver', to: name(step.handedFrom.to), said: step.handedFrom.reason })
       for (const { by, at, answer, comment = '' } of step.decisions) entries.push({ id: `${route.id}-${index}-${by}`, at, by: name(by), what: answer, said: comment })
     }
   }

@@ -48,13 +48,15 @@ const kinds = ['open', 'asked', 'finished'] as const
 const kind = computed(() => kinds.find((each) => each === route.query['tab']) ?? 'open')
 const byDate = computed(() => kind.value !== 'finished' && route.query['order'] === 'date')
 const head = useLive(live.approvals)
-const tabs = computed(() => kinds.map((value) => ({ value, label: t(`documents.approvals.tabs.${value}`), to: { query: { ...(value === 'open' ? {} : { tab: value }), ...(byDate.value ? { order: 'date' } : {}) } }, ...(head.data.value === undefined ? {} : { count: head.data.value[value] }) })))
+const tabs = computed(() => kinds.map((value) => ({ value, label: t(`documents.approvals.tabs.${value}`), to: { query: { ...(value === 'open' ? {} : { tab: value }), ...(byDate.value ? { order: 'date' } : {}) } }, ...(head.data.value === undefined || (value === 'finished' && kind.value === value && !thisYear.value) ? {} : { count: head.data.value[value] }) })))
+/** Late among what stands in the list. */
+const late = computed(() => (head.data.value?.late ?? []).filter(({ askedBy }) => kind.value === 'open' || (kind.value === 'asked' && askedBy === me)))
 const subtitle = computed(() => {
   // What is over has nothing to say about what waits.
   if (kind.value === 'finished') return undefined
-  const { late, longest } = head.data.value ?? {}
-  if (late === undefined) return undefined
-  if (late.length > 0) return t('documents.approvals.late', { title: late[0]!.title, people: words.value.people(late[0]!.waiting), n: late.length }, late.length)
+  if (head.data.value === undefined) return undefined
+  const longest = head.data.value.longest[kind.value]
+  if (late.value.length > 0) return t('documents.approvals.late', { title: late.value[0]!.title, people: words.value.people(late.value[0]!.waiting), n: late.value.length }, late.value.length)
   return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : undefined
 })
 const range = ref(calendarRange('thisYear'))
@@ -78,7 +80,7 @@ const columns = computed<TableColumn[]>(() => {
     { key: 'due', label: label('due'), width: '7rem', sortable: byDate.value, kind: 'date', phone: 'figure' },
   ]
 })
-const defaultSort = computed(() => (kind.value === 'finished' ? { key: 'finishedAt', direction: 'desc' as const } : { key: byDate.value ? 'due' : 'pile', direction: 'asc' as const }))
+const defaultSort = computed(() => (kind.value === 'finished' ? { key: 'finishedAt', direction: 'desc' as const } : { key: byDate.value ? 'due' : kind.value === 'asked' ? 'ownPile' : 'pile', direction: 'asc' as const }))
 
 // ---- the open one ----
 const list = useTemplateRef('list')
@@ -103,19 +105,23 @@ function handOver(row: ShownRoute, from: Person = row.waiting[0]!): void {
   step.value = { route: row, from }
   handing.value = true
 }
+const correct = ({ document }: ShownRoute) => documentAt(document, { tab: 'approval' })
 const desk = ({ document }: ShownRoute): { name: string; query: Record<string, string> } => ({ name: 'desk', query: { doc: document } })
 /** Everybody whose answer is missing, whoever is signed in first: "You and Henrik Aldag". */
 const holdersOf = ({ waiting }: ShownRoute): string => new Intl.ListFormat(locale.value).format([...waiting].sort((one, other) => Number(other.id === me) - Number(one.id === me)).map((person) => words.value.person(person)))
 /** The one that has been late longest and has not heard of it today. */
-const firstLate = computed(() => (kind.value === 'finished' ? undefined : head.data.value?.late.find(canRemind)?.id))
-const canRemind = (row: ShownRoute): boolean => !row.mine && row.waiting.length > 0 && !row.remindedToday
+const firstLate = computed(() => late.value.find(canRemind)?.id)
+/** With me: to be decided, or, sent back, to be put right by whoever asked. Nobody reminds themselves. */
+const isMine = (row: ShownRoute): boolean => row.waiting.some(({ id }) => id === me)
+const canRemind = (row: ShownRoute): boolean => !isMine(row) && row.waiting.length > 0 && !row.remindedToday
 const remindedAt = ({ remindedAt: at }: ShownRoute): string => t('documents.approvals.reminded', { time: words.value.since(at!) })
 /** Reminding is a Button of its own where there is room for one. */
 function menuOf(row: ShownRoute, withRemind = true): MenuItem[] {
   if (row.finishedAt !== null) return [{ label: t('documents.approvals.read'), icon: 'file-text', run: () => show(row) }]
   return [
     ...(row.mine ? [{ label: t('documents.approvals.decide'), icon: 'inbox' as const, to: desk(row) }] : []),
-    ...(!row.mine && withRemind ? [{ label: t('documents.approvals.remindPerson', { people: words.value.people(row.waiting) }), icon: 'bell' as const, action: 'remindApprover', disabled: row.remindedToday, ...(row.remindedToday ? { hint: remindedAt(row) } : {}), run: () => void acts.remind(row) }] : []),
+    ...(isMine(row) && !row.mine ? [{ label: t('documents.approvals.correct'), icon: 'file-text' as const, to: correct(row) }] : []),
+    ...(!isMine(row) && withRemind ? [{ label: t('documents.approvals.remindPerson', { people: words.value.people(row.waiting) }), icon: 'bell' as const, action: 'remindApprover', disabled: row.remindedToday, ...(row.remindedToday ? { hint: remindedAt(row) } : {}), run: () => void acts.remind(row) }] : []),
     ...(row.state === 'open' ? row.waiting.map((person) => ({ label: row.waiting.length > 1 ? t(person.id === me ? 'documents.approvals.handOverOwn' : 'documents.approvals.handOverFrom', { person: person.name }) : t('documents.approvals.handOver'), icon: 'send' as const, action: 'handOverStep', run: () => handOver(row, person) })) : []),
     { label: t('documents.approvals.withdraw'), icon: 'undo-2', action: 'withdrawApproval', hint: t('documents.approvals.withdrawHint'), run: () => void acts.withdraw(row) },
   ]
@@ -146,9 +152,10 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 
           <template #group="{ rows }"><span class="person"><Avatar v-for="person in rows[0]!.waiting" :key="person.id" :name="person.name" size="sm" aria-hidden="true" />{{ holdersOf(rows[0]!) }}</span></template>
           <template #group-actions="{ rows }">
-            <Button v-if="rows[0]!.mine" size="sm" variant="ghost" :to="{ name: 'desk', query: { pile: 'approve' } }">{{ t('documents.approvals.decideHere') }}</Button>
+            <Button v-if="rows.some(({ mine }) => mine)" size="sm" variant="ghost" :to="{ name: 'desk', query: { pile: 'approve' } }">{{ t('documents.approvals.decideHere') }}</Button>
+            <Button v-else-if="isMine(rows[0]!)" size="sm" variant="ghost" :to="correct(rows[0]!)">{{ t('documents.approvals.correct') }}</Button>
             <!-- Whoever has been late longest is called first: that is the Button of the page, the others are words. -->
-            <Button v-else size="sm" :variant="rows.some(({ id }) => id === firstLate) ? 'primary' : rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: words.people(rows[0]!.waiting), n: rows.filter(canRemind).length }, rows.filter(canRemind).length) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${rows.some(canRemind) ? 'remindAll' : 'remindedAll'}`) }}</Button>
+            <Button v-else size="sm" :variant="rows.some(({ id }) => id === firstLate) ? 'primary' : rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: words.people(rows[0]!.waiting), n: rows.filter(canRemind).length }, rows.filter(canRemind).length) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${!rows.some(canRemind) ? 'remindedAll' : rows.every(canRemind) ? 'remindAll' : 'remindLeft'}`, { n: rows.filter(canRemind).length }) }}</Button>
           </template>
 
           <template #cell-title="{ row }"><DocumentCell :page="row.page" :title="row.title" :note="row.amount === null ? row.from : `${row.from}, ${words.money(row.amount)}`" /></template>
@@ -178,6 +185,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
         <template v-if="item.finishedAt === null">
           <Menu :items="menuOf(item, false).filter(({ to }) => to === undefined)" align="start" />
           <Button v-if="item.mine" variant="primary" :to="desk(item)">{{ t('documents.approvals.decide') }}</Button>
+          <Button v-else-if="isMine(item)" variant="primary" :to="correct(item)">{{ t('documents.approvals.correct') }}</Button>
           <Button v-else data-action="remindApprover" :disabled="!canRemind(item)" @click="acts.remind(item)"><template #icon><Icon name="bell" /></template>{{ item.remindedToday ? remindedAt(item) : t('documents.approvals.remindPerson', { people: words.people(item.waiting) }) }}</Button>
         </template>
       </template>

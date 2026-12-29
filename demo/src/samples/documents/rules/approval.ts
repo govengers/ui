@@ -31,7 +31,9 @@ export function decide(route: Route, decision: Decision): Route {
 /** Somebody else takes the place of `from` in the step that is open. */
 export function handOver(route: Route, from: Id, to: Id, reason: string, at: Moment): Route {
   const open = currentStep(route)
-  return { ...route, since: at, remindedAt: null, steps: route.steps.map((step, index) => (index === open ? { ...step, people: step.people.map((person) => (person === from ? to : person)), handedFrom: { person: from, reason, at } } : step)) }
+  // Whoever else has it has had it all the time.
+  const alone = waitingFor(route).every((person) => person === from)
+  return { ...route, ...(alone ? { since: at, remindedAt: null } : {}), steps: route.steps.map((step, index) => (index === open ? { ...step, people: step.people.map((person) => (person === from ? to : person)), handedFrom: { person: from, to, reason, at } } : step)) }
 }
 export const isOpen = ({ state }: Pick<Route, 'state'>): boolean => state === 'open' || state === 'sentBack'
 export const stepsOf = (people: readonly Id[]): Step[] => people.map((person) => ({ people: [person], rule: 'one', decisions: [] }))

@@ -2,6 +2,7 @@
 // list, reminding, handing over and withdrawing are answered at once and taken back.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
+import { routeSteps } from '../parts/route'
 import { openArchive } from '../testing'
 
 let narrow: () => void
@@ -110,6 +111,40 @@ test('two who have to agree are both named, one searches by who has it, and a re
   engine.context.update('routes', engine.context.tables.routes.find(({ document }) => engine.context.get('documents', document).title === 'Lighting hall 2')!.id, { remindedAt: engine.context.now() })
   await key('Shift')
   expect(marta().getAttribute('aria-label')).toBe('Remind Marta Wieczorek of 2 documents')
+  expect(text(marta())).toBe('Remind about 2')
+})
+
+test('what came back to whoever asked is to be put right, and nobody reminds themselves', async () => {
+  const { root, engine } = await openView('/approvals?item=route-DOC-1177')
+  const asked = engine.context.tables.routes.find(({ id }) => id === 'route-DOC-1177')!
+  engine.context.update('routes', asked.id, { state: 'sentBack', steps: [{ people: ['henrik'], rule: 'one', decisions: [{ by: 'henrik', at: engine.context.now(), answer: 'sentBack', comment: 'No room before March.' }] }] })
+  await key('Shift')
+  expect(text(record(root))).toContain('No room before March.')
+  expect(text(root)).not.toMatch(/Remind (you|Ines)/)
+  expect(button('See what has to change', record(root)).getAttribute('href')).toEndWith('/documents/DOC-1177?tab=approval')
+})
+
+test('of two who have it one hands over: the other keeps the time and the answer they had', async () => {
+  const archive = openArchive()
+  const route = () => archive.engine.context.shown('routes', archive.engine.context.tables.routes.find(({ document }) => document === 'DOC-0988')!.id)
+  const since = '2027-01-08T06:55:00.000Z'
+  archive.engine.context.update('routes', route().id, { since, steps: [{ people: ['ines', 'leyla'], rule: 'all', decisions: [] }] })
+  await archive.send('handOverStep', 'DOC-0988', { to: 'marta', reason: 'Away' })
+  expect(route().since).toBe(since)
+  expect(routeSteps(route())[0]!.people.map(({ name, handedFrom }) => [name, handedFrom?.name])).toEqual([['Marta Wieczorek', 'Ines Kollmar'], ['Leyla Sandkamp', undefined]])
+  await archive.send('handOverStep', 'DOC-1177', { from: 'henrik', to: 'leyla', reason: 'Away' })
+  expect(archive.engine.context.shown('routes', 'route-DOC-1177').since > since).toBe(true)
+})
+
+test('under "I asked for" the head speaks of these, and a count of the year does not stand over another time', async () => {
+  const { root, engine, go } = await openView('/approvals')
+  engine.context.update('routes', engine.context.tables.routes.find(({ askedBy, state }) => askedBy !== 'ines' && state === 'open')!.id, { due: '2027-01-02', since: '2026-12-20T08:00:00.000Z' })
+  await go('/approvals')
+  expect(text(root.querySelector('.ui-page-header'))).toContain('2 are late.')
+  await go('/approvals?tab=asked')
+  expect(text(root.querySelector('.ui-page-header'))).toContain('Storage agreement 2027 is late')
+  await go('/approvals?tab=finished&t=lastYear')
+  expect(text(tab(root, 'Finished'))).toBe('Finished')
 })
 
 test('what was decided is read in the version it was decided about', async () => {

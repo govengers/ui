@@ -64,8 +64,9 @@ export interface ShownRoute extends Omit<Route, 'steps'> {
   page: Pick<ShownDocument, 'paper' | 'file' | 'state'>
   /** Whose turn it is as one key: what the same people have stands together. Empty when it is over. */
   holder: string
-  /** Sorts by who has had something longest, then by how long they have had each of theirs. */
+  /** Sorts by who has had something longest, then by how long they have had each of theirs; `ownPile` among what I asked for. */
   pile: string
+  ownPile: string
 }
 /** A document in the version somebody outside sees. */
 export interface SharedItem {
@@ -126,8 +127,13 @@ export function showRoute({ tables, clock, user }: Context): (route: Route) => S
   const documents = new Map(tables.documents.map((document) => [document.id, document]))
   const versions = new Map(tables.versions.map((version) => [version.id, version]))
   const holderOf = (route: Route): string => waitingFor(route).join('+')
-  const longest = new Map<string, Moment>()
-  for (const route of tables.routes.filter(isOpen)) if (route.since < (longest.get(holderOf(route)) ?? '9999')) longest.set(holderOf(route), route.since)
+  const longestIn = (routes: readonly Route[]): Map<string, Moment> => {
+    const longest = new Map<string, Moment>()
+    for (const route of routes) if (route.since < (longest.get(holderOf(route)) ?? '9999')) longest.set(holderOf(route), route.since)
+    return longest
+  }
+  const open = tables.routes.filter(isOpen)
+  const [longest, ownLongest] = [longestIn(open), longestIn(open.filter(({ askedBy }) => askedBy === user))]
   return (route) => {
     const at = currentStep(route)
     const holder = holderOf(route)
@@ -141,7 +147,7 @@ export function showRoute({ tables, clock, user }: Context): (route: Route) => S
       overdue: (route.state === 'open' || route.state === 'sentBack') && route.due < now, stepNumber: Math.min(at + 1, route.steps.length),
       remindedToday: route.remindedAt !== null && dayOf(route.remindedAt) === now,
       page: pageOf(versions.get(`${route.document}/${route.version}`), document?.state ?? 'filed'),
-      holder, pile: `${longest.get(holder) ?? ''} ${holder} ${route.since}`,
+      holder, pile: `${longest.get(holder) ?? ''} ${holder} ${route.since}`, ownPile: `${ownLongest.get(holder) ?? ''} ${holder} ${route.since}`,
     }
   }
 }

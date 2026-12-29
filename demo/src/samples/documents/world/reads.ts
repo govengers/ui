@@ -52,8 +52,8 @@ export interface ApprovalsData {
   asked: number
   finished: number
   late: ShownRoute[]
-  /** The one that has lain longest where it lies. */
-  longest: ShownRoute | null
+  /** The one that has lain longest where it lies, of all and of those I asked for. */
+  longest: Record<'open' | 'asked', ShownRoute | null>
 }
 export interface FolderRow extends Folder {
   /** In the folder and everything below it; null when the person may not open it. */
@@ -159,7 +159,8 @@ export const reads = {
     const open = routes.filter(isOpen).sort((one, other) => one.since.localeCompare(other.since))
     const year = today(context).slice(0, 4)
     const finished = routes.filter(({ finishedAt }) => finishedAt !== null && dayOf(finishedAt).startsWith(year))
-    return { open: open.length, asked: open.filter(({ askedBy }) => askedBy === context.user).length, finished: finished.length, late: open.filter(({ overdue }) => overdue), longest: open[0] ?? null }
+    const asked = open.filter(({ askedBy }) => askedBy === context.user)
+    return { open: open.length, asked: asked.length, finished: finished.length, late: open.filter(({ overdue }) => overdue), longest: { open: open[0] ?? null, asked: asked[0] ?? null } }
   }),
   folders: read((context): FolderRow[] => {
     const { tables, user } = context
