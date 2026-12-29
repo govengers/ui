@@ -232,9 +232,12 @@ export function useStage(options: StageOptions) {
     const phone = view.width < narrow
     const beside = goal ? !options.edge() && !(aside && phone && !goal.around) : !aside && told !== false
     const words = box ? wordsAround(element!, box) : { above: 0, below: 0 }
-    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view, document.querySelector('.ui-toast')?.getBoundingClientRect(), options.others().map(other => other.getBoundingClientRect())) : placeBubble(goal?.ring ?? null, size, view, {
-      // Beside a panel, or a field of a form, so that what comes next stays in sight; on a phone over it, where no keyboard comes up.
-      side: options.side() ?? side ?? (aside || goal?.around || (element && inForm(element)) ? (phone ? 'top' : 'right') : undefined),
+    const others = options.others().map(other => other.getBoundingClientRect())
+    // Beside a panel, or a field of a form, so that what comes next stays in sight; on a phone over it, where no keyboard comes up.
+    const usual = aside || goal?.around || (element && inForm(element)) ? (phone ? 'top' : 'right') : undefined
+    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view, document.querySelector('.ui-toast')?.getBoundingClientRect(), others) : placeBubble(goal?.ring ?? null, size, view, {
+      side: options.side() ?? side ?? usual,
+      usual, others,
       around: goal?.around,
       gap, above: gap + words.above, below: Math.max(options.pointer.value ? pointerGap : gap, gap + words.below), rtl,
     })

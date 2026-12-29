@@ -25,6 +25,10 @@ export interface BubbleOptions {
   around?: Box | undefined
   /** Tried first: the side the page asks for, or the one it stands on, so that it does not jump. */
   side?: Side | undefined
+  /** What is said there already: the bubble does not stand on it as long as another side is free. */
+  others?: readonly Box[] | undefined
+  /** The side it goes to then, before any other. */
+  usual?: Side | undefined
   rtl?: boolean | undefined
 }
 
@@ -39,7 +43,7 @@ const overlap = (a: Box, b: Box) => a.left < b.left + b.width && b.left < a.left
  * less of it. Without a target it stands in the middle.
  */
 export function placeBubble(target: Box | null, bubble: Size, view: Box, options: BubbleOptions = {}): Spot {
-  const { gap = 12, around, rtl = false } = options
+  const { gap = 12, around, others = [], rtl = false } = options
   const { above = gap, below = gap } = around ? {} : options
   const right = view.left + view.width
   const bottom = view.top + view.height
@@ -58,7 +62,10 @@ export function placeBubble(target: Box | null, bubble: Size, view: Box, options
   const fits = ({ top, left }: { top: number; left: number }) =>
     top >= view.top + bubbleEdge && left >= view.left + bubbleEdge && top + bubble.height <= bottom - bubbleEdge && left + bubble.width <= right - bubbleEdge
   const sides: Side[] = ['bottom', 'top', ...(rtl ? ['left', 'right'] as const : ['right', 'left'] as const)]
-  const side = [options.side, ...sides].find((each): each is Side => each !== undefined && fits(places[each]))
+  const first = (tried: (Side | undefined)[], free = (_: Side): boolean => true) => tried.find((each): each is Side => each !== undefined && fits(places[each]) && free(each))
+  const wanted = first([options.side, ...sides])
+  const clear = (each: Side) => !others.some(other => overlap({ ...places[each], ...bubble }, other))
+  const side = wanted && !clear(wanted) ? first([options.usual, ...sides], clear) ?? wanted : wanted
   if (side) return { ...places[side], side }
   // No room beside all of it, as with a keyboard under a sheet: then beside the target alone.
   if (around) return placeBubble(target, bubble, view, { ...options, around: undefined })

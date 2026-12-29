@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { along, dockBubble, placeBubble, ringOf, ringRadius, scrollFor, sharedCorners, tipOf, type Box } from './spotlight'
+import { along, dockBubble, placeBubble, ringOf, ringRadius, scrollFor, sharedCorners, tipOf, type Box, type BubbleOptions } from './spotlight'
 
 const view: Box = { top: 0, left: 0, width: 1000, height: 800 }
 const phone: Box = { top: 0, left: 0, width: 390, height: 844 }
@@ -97,6 +97,19 @@ test('dockBubble: beside the line that stands there already, above the toasts un
   expect(dockBubble(null, bubble, phone, undefined, [box(12, 45, 300, 120)]).top).toBe(144)
   // One that stands at its target is in nobody's way.
   expect(dockBubble(null, bubble, view, undefined, [box(100, 100, 300, 120)]).top).toBe(668)
+})
+
+test('placeBubble: not on the line that is said at the edge already, but on the usual side, else on another one that is free', () => {
+  const [target, around, line] = [box(500, 600, 120, 40), box(200, 300, 420, 380), box(720, 400, 360, 60)]
+  const card = { width: 240, height: 136 }
+  const placed = (options: BubbleOptions) => { const { side, top, left } = placeBubble(target, card, view, { around, side: 'bottom', ...options }); return [side, top, left] }
+  expect(placed({ usual: 'right' })).toEqual(['bottom', 592, 600])
+  expect(placed({ usual: 'right', others: [line] })).toEqual(['right', 500, 732])
+  expect(placed({ usual: 'right', others: [line, box(400, 740, 240, 200)] })).toEqual(['top', 52, 600])
+  // Nowhere is room: it stays beside its target, as it would without the line.
+  expect(placed({ usual: 'right', others: [box(0, 0, 1000, 800)] })).toEqual(['bottom', 592, 600])
+  // The line is somewhere else.
+  expect(placed({ usual: 'right', others: [box(728, 20, 300, 60)] })).toEqual(['bottom', 592, 600])
 })
 
 test('ringOf: outside the target, and whole at the edge of the screen', () => {
