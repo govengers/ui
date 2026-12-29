@@ -2,49 +2,15 @@
 
 Defects and ideas seen on the way, one line each with a date. Fixed items are removed.
 
-- 02.11.2026 demo: the demo app does not dogfood AppShell and AgentDock for its own chrome (D14 does not require it); switch when the dock is stable.
-- 02.11.2026 fake engine: no `updateOrder`, no `deleteFile`; the WorkflowStatus and FileUpload demos work around it.
-- 02.11.2026 messages: `ui.step` and `ui.stepOf` carry the same text; keep one.
-- 16.11.2026 Textarea: exposes only focus(); MarkdownEditor reaches the element through `$el`. Expose the element.
-- 16.11.2026 Board: auto-scroll only while the pointer moves near an edge; columns taller than the screen do not scroll during a drag.
 - 16.11.2026 demo runtime: vendored from livewire main e8a0e0b (D73, D83); re-copy from the next livewire tag.
-- 18.11.2026 Changelog: the version permalink in a release heading is 40.6 by 20 px on touch (touch probe `known`).
-- 18.11.2026 Pagination: its own `<select class="ui-pagination__select">` keeps 14 px text on touch in both densities, so a phone zooms the page on focus; D84 floors only Input, Select and Textarea.
-- 18.11.2026 knowledge/laws-of-ux: `applies` of `paradox-of-the-active-user.md` and `law-of-proximity.md` does not list Tooltip, whose card names both laws; that of `hicks-law.md`, `fittss-law.md` and `jakobs-law.md` does not name RadioGroup.
-- 18.11.2026 Button (owner): under reduced motion a covered loading Button shows a still ring; the alternative is a slow opacity pulse instead of the turn.
-- 18.11.2026 WorkflowStatus: the transition Buttons are keyed by `transition.to`; a transition that changes the state renders another set, so the pressed Button goes and the focus falls to the page; focus the state line or the first new transition after a successful run.
-- 18.11.2026 ListPage: `create` runs again on a `requestSubmit()` or a dispatched `submit` while busy (Button stops presses only); `useSubmit` runs once.
-- 18.11.2026 AppShell (owner): a nav item's count shows in the sidebar only; the rail and the phone bar keep it for screen readers but show none; a badge on the icon is a design decision.
-- 18.11.2026 SettingsPage demo: shows no Profile tab, so the theme radios are in no screenshot and outside the touch probe.
-- 18.11.2026 SearchTable demo: the loading section shows 25 placeholder rows (the default page size); give it `:page-size="5"`.
 - 18.11.2026 screenshots: the Dashboard and JobProgress demos render live text that differs between two renders a minute apart, so a pixel compare flags them without a change.
-- 18.11.2026 SearchTable, ListPage, SettingsPage: they replace the route with `{ query }` only, which drops an existing hash.
-- 18.11.2026 ListPage (owner): 332 lines, over the one-screen budget of P2; the honest cut (create dialog and delete confirm as sibling files) changes what a project copies.
 - 18.11.2026 AgentDock: what a screen reader hears from the dock (`role="log"` silenced, one hidden polite region, D109) is checked in the DOM only; not verified with VoiceOver or NVDA.
-- 18.11.2026 FileUpload: 250 lines, over the about 200 of stage 02; the row could be a sibling component. A failed upload without an answer (offline) shows no reason; a `ui.*` key such as "No answer from the server" would say why. A replacement that finishes while the user removes the old file by hand calls `remove` twice, and the second shows "not found" (on the base too).
-- 18.11.2026 FileUpload demo: no section shows a failed upload with Retry or the percent sent (the fake engine reports no progress), so neither is in a screenshot.
-- 18.11.2026 starter `main.ts`: a hash on the first load is never reached (the app mounts after the first navigation); a hash target in rows that arrive after an in-app navigation is not reached either.
-- 18.11.2026 starter `router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
-- 18.11.2026 Board: a refused move is said only in the visually hidden live region (`ui.moveFailed`); a sighted user sees the card jump back without a word, and neither the card nor the demo shows `move-error`.
-- 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 1.9 to 2.6:1, outside SC 1.4.3 and still hard to read; `Card.demo.vue` paints `--ui-muted` on `--ui-sunk` at 4.2:1 in paper light (demo only).
-- 18.11.2026 Toast: it sizes against `100vw`, which includes the scrollbar.
-- 18.11.2026 Spotlight: it sizes against `100vw`, which includes the scrollbar.
-- 18.11.2026 presets: one that sets `--ui-control-h` would undercut the coarse block of D84; nothing checks presets for it.
-- 19.11.2026 AppShell: `--ui-sticky-bottom` sits on the root while any shell that is not `bare` and has tabs is in the document, also one shown in a frame, so the page's own sticky ActionBar then stands 54 px high (the demonstrator's AppShell and AgentDock pages, which have no such bar). Moving the token onto the shell would need the shell to compute the page's scroll padding, which repeats ActionBar's height formula; one shell per page never meets it.
+- 18.11.2026 `templates/project/router.ts`: a reload lands where the history entry was when it was last left (vue-router 5.4.0), not where the reader is (4.5.1).
+- 18.11.2026 contrast: disabled field text (`--ui-disabled-ink` on `--ui-sunk`) is 2.3 to 3.0:1 in the light looks and 4.6 or more in the dark ones, outside SC 1.4.3 and still hard to read.
 - 19.11.2026 Button (owner): Chromium on Android paints its own tap highlight over a pressed Button. Measured on the top bar's ghost Button: with D104's pressed colour under it 3.42 to 4.80:1, with no pressed colour 3.29 to 5.71:1 (the highlight over the chrome). `-webkit-tap-highlight-color: transparent` on Button would leave the pressed colour as the one feedback.
 - 19.11.2026 screenshots (owner): 53 of the 124 committed pictures differ from a fresh render of the same tree on the same machine (10 by at most 2 of 255, about 12 in small boxes of live text, 24 across the frame by up to 241 of 255, 7 with another height); `Icon.light.png` is from 02.11.2026 and shows the demonstrator's top bar across the page and 57 of the 71 icons. It predates the pass: a render that equals the base keeps its committed file, and `screenshots.ts --check` tests presence only. A before and after compares two fresh renders, never a committed file; one commit with a full fresh render would end it.
 - 23.12.2026 screenshots: Chart, Sparkline, StatusTile, Dashboard, FeedbackCapture and AgentDock were rendered in a Linux container (other fonts, no bold), because the local browser hung on text; render them again on a Mac.
-- 23.12.2026 PageHeader demo: 98 px wider than the page at 390 px (measured on main before this change too).
 - 23.12.2026 Table: in WebKit a table whose rows have slid once loses scroll anchoring for changes above the screen (one row, 46 px; D118).
-- 23.12.2026 Skeleton: invisible under forced colours, so a loading Chart looks empty.
-- 23.12.2026 CopyButton: after a failure the visible text is "Copy failed" and the name stays the label (WCAG 2.2 SC 2.5.3, matters for speech control).
-- 23.12.2026 Combobox: 349 lines, over the about 200 of stage 02; not tried with a screen reader, a real IME or an on-screen keyboard.
+- 23.12.2026 Combobox: not tried with a screen reader, a real IME or an on-screen keyboard.
 - 23.12.2026 AgentCursor (owner): a drive `fill` never pauses (D27), so a field that saves on change is written without a confirmation.
 - 23.12.2026 CI, tests: pinned to Bun 1.4.4. Under Bun 1.5.0 (18.12.2026) 22 mounted tests fail on main and 26 with this change, mostly those on fake timers (Toast, CommandPalette, JobProgress); cause not found, plain fake intervals and nested timeouts behave the same. Find it, then lift the pin.
-- 28.12.2026 design review, looks: soft, paper and slate still draw tables and headers like neutral; give each its own (D128 has the tokens). Self-hosted faces are open: headings fall back per system.
-- 28.12.2026 design review, demo: the piece pages have no search, no copy button and no summary of the card; the home page shows nothing.
-- 28.12.2026 design review, state colours: success is the same mint in every preset but soft; nothing measures how far two state grounds are apart.
-- 28.12.2026 design review, ListPage on phones: the first record starts 538 px down; one row with search and a filter sheet, and a card led by the name.
-- 28.12.2026 design review, dashboards: figures without a comparison; "Largest customers" is all time beside a twelve-month total.
-- 28.12.2026 design review, DetailPage: two solid red and two solid primary Buttons on one page, against rule 4 of the contract; dark danger is salmon beside a pink primary (orchard).
-- 28.12.2026 design review, small: BrandPanel lines run through the headline, the rail cuts a navFooter Button, compact rows are 44.5 px.
