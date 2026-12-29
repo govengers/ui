@@ -70,6 +70,7 @@ export function parseCard(root: string, file: string): Card {
     status !== 'draft' && status !== 'ready' && 'status must be draft or ready',
     tier && tier !== 'pattern' && !/^## Load$/m.test(body) && 'a piece card needs a "## Load" table (D53)',
     tier && tier !== 'pattern' && !/^## When to use it$/m.test(body) && 'a piece card needs "## When to use it", a list of at least one line',
+    tier && tier !== 'pattern' && !/^## Use something else when$/m.test(body) && 'a piece card needs "## Use something else when", a condition per line with a link to the better piece',
     ...repeated(body).map(title => `"## ${title}" stands there twice: make one of them`),
   ].filter(problem => typeof problem === 'string')
   if (problems.length > 0) throw new Error(problems.map(problem => `${path}: ${problem}`).join('\n'))
