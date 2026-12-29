@@ -100,7 +100,8 @@ What `base.css` leaves open the app's rules still reach: the colour of an `h1` s
 moves the Tabs and the line under a list, for each is a `nav` too. Give such a rule a class of its own (`.top`) in the app.
 
 A page header, a table and what sticks to an edge paint the ground of the page. Where that is not the look's white, name it in
-`src/style.css`, or they stand there as white boxes: `:root { --ui-bg: #fbf7ef; --ui-table-ground: var(--ui-bg); }`.
+`src/style.css`, or they stand there as white boxes: `:root { --ui-bg: #fbf7ef; --ui-table-ground: var(--ui-bg); }`. An app with
+both themes writes both: `light-dark(#fbf7ef, #1c1a16)`.
 
 Where a piece should look like the app and not like the look, change the tokens, in a file of your own after the preset:
 `--ui-font-sans`, `--ui-radius-control`, `--ui-surface`, `--ui-ink` ([all of them](../ui/tokens.md)), and for the app's own colour
