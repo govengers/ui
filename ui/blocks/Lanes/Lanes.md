@@ -71,7 +71,7 @@ Do not load:
 | `workedOnly` | `boolean` | `false` | days, in hours also hours, that are not worked take no room; a line stands where some are left out, from afar at each month |
 | `weekNumbers` | `boolean` | `false` | over the days stands their week: "Wk 3, January 2027", as a plant counts |
 | `step` | `number` | by the scale | minutes of one step of a move: 15 in hours, a day in days and weeks, a week in months |
-| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; the texts are in `values` of a row; a number from 0 to 1 in its `shares` draws a line under the figure, and the most stands out. `of: 'spare'` is counted here: how far the row may still slip, "5 days", the least of all in it, what is `fixed` included; red below zero, live while something is in the hand. A phone shows them in the table only |
+| `columns` | `LaneColumn[]` | none | `{ key, label, of? }` behind the time; the texts are in `values` of a row; a number from 0 to 1 in its `shares` draws a line under the figure, and the most stands out. `of: 'spare'` is counted here: how far the row may still slip, "5 days", the least of all in it, what is `fixed` included; red below zero, live while something is in the hand. A phone shows them in the table only, each with its `label`; the only one of a measured run stands without it at the end of the line |
 | `selected` | `string` | none | the id of the bar or the row that is open beside it |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |

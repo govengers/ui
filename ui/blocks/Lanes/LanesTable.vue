@@ -61,7 +61,13 @@ const here = computed(() => (props.now >= axis.value.from && props.now <= axis.v
 /** The normal case is not said on every line of a phone: in a plan what lies ahead, in a run what is done. */
 const news = (shown: Shown): boolean => (shown.item.state ?? 'planned') !== (elapsed.value ? 'done' : 'planned') || !!shown.item.fixed
 /** Without the column for it a phone says of a step how long it took; of a plan, when it is. */
-const when = (shown: Shown): string => (props.narrow && elapsed.value && !shown.mark ? t('ui.lanesLongFrom', { length: words.length(shown), from: words.short(shown.start, false) }) : words.dates(shown))
+function when(shown: Shown): string {
+  if (!props.narrow || !elapsed.value || shown.mark) return words.dates(shown)
+  // What begins with the run has nothing before it.
+  return shown.start - axis.value.from < 1000 ? words.length(shown) : t('ui.lanesLongFrom', { length: words.length(shown), from: words.short(shown.start, false) })
+}
+/** The one figure of a measured run stands at the end of the first line, for one step as for a step of many. */
+const figure = computed(() => (elapsed.value && lanes.columns().length === 1) || undefined)
 /** Several of one name in a row, the runs of a step: which one it is, said to who cannot see the line it stands in. */
 const named = (line: Line, shown: Shown): string | undefined => (line.items.some((item) => item !== shown && item.item.label === shown.item.label) ? [shown.item.label, words.dates(shown), words.length(shown), words.state(shown)].join(', ') : undefined)
 const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lanes.conflicts.value.has(shown.id)
@@ -124,7 +130,7 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
           </td>
           <td data-align="end" class="ui-lanes-table__length">{{ words.length(shown) }}</td>
           <td class="ui-lanes-table__state">{{ words.state(shown) }}</td>
-          <td v-for="column in lanes.columns()" :key="column.key" data-align="end" :data-label="column.label">{{ single(line, items) ? lanes.valueOf(line, column).text : undefined }}</td>
+          <td v-for="column in lanes.columns()" :key="column.key" data-align="end" :data-label="column.label" :data-figure="figure">{{ single(line, items) ? lanes.valueOf(line, column).text : undefined }}</td>
           <td class="ui-lanes-table__end" :data-lane-menu="shown.id"><Menu v-if="lanes.menuOf(shown).length > 0" :items="lanes.menuOf(shown)" :label="t('ui.actionsFor', { row: lanes.calledFor(shown) })" /></td>
         </tr>
       </tbody>

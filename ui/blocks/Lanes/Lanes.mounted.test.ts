@@ -202,9 +202,11 @@ describe('the other view, and what is not there', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 390 })
     const at = (seconds: number): number => Date.UTC(2027, 2, 1) + seconds * 1000
     const step = (id: string, start: number, end: number, state: 'done' | 'failed'): LaneRow => ({ id, label: id, bars: [{ id: `b-${id}`, label: id, start: at(start), end: at(end), state }] })
-    const { root } = show({ scale: 'elapsed', from: at(0), to: at(120), rows: [step('Read', 0, 19, 'done'), step('Compare', 19, 112, 'failed')] })
+    const { root } = show({ scale: 'elapsed', from: at(0), to: at(120), columns: [{ key: 'cost', label: 'Cost' }], rows: [{ ...step('Read', 0, 19, 'done'), values: { cost: '€0.41' } }, step('Compare', 19, 112, 'failed')] })
     await settle()
-    expect([...root.querySelectorAll('.ui-lanes-table__when')].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['19s, from 0s', '1m 33s, from 19sFailed'])
+    // Its one figure stands where the figure of a step that was done several times stands.
+    expect([...root.querySelectorAll('[data-figure]')].map((cell) => cell.textContent)).toEqual(['€0.41', ''])
+    expect([...root.querySelectorAll('.ui-lanes-table__when')].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['19s', '1m 33s, after 19sFailed'])
     if (own) Object.defineProperty(HTMLElement.prototype, 'clientWidth', own)
     else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['clientWidth']
   })
