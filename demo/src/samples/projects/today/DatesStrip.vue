@@ -68,7 +68,7 @@ const weekLabel = (day: Day): string => new Intl.DateTimeFormat(locale.value, { 
 .next { background: var(--ui-surface-2); }
 [data-line="asked"] > .phase { border-color: var(--ui-info); background: var(--ui-info-soft); color: var(--ui-on-info-soft); }
 .room { position: relative; justify-self: center; color: var(--ui-ink-2); font-size: var(--ui-text-xs); text-align: center; }
-@container pane (max-width: 36rem) {
+@container ui-pane (max-width: 36rem) {
   .strip { --_name: 4.75rem; }
   .bar { padding-inline: var(--ui-space-1); font-size: var(--ui-text-xs); }
   .bar > span { white-space: normal; }
