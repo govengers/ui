@@ -2,6 +2,7 @@
 // every action, Undo works from wherever one is, and what comes by itself is said where it is not seen.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle, unmountAll } from '../../../../scripts/test/mount'
+import type { PaletteAnswer } from '../../../../ui/blocks/CommandPalette/palette'
 import { openSample } from '../testing'
 import { linkTo } from './routes'
 import { costsOf } from './rules/costs'
@@ -172,7 +173,7 @@ describe('the search', () => {
     const { router } = await openSample('agents')
     const { state } = useStore()
     const groups = searchGroups(() => state.value, (key) => key, () => '')
-    expect(groups.map(({ key }) => key)).toEqual(['requests', 'runs', 'agents', 'threads', 'documents', 'sources', 'tests'])
+    expect(groups.map(({ key }) => key)).toEqual(['requests', 'agents', 'runs', 'threads', 'documents', 'sources', 'tests'])
     const find = async (group: string, words: string): Promise<string[]> => {
       const answer = await groups.find(({ key }) => key === group)!.search(undefined as never, words, new AbortController().signal)
       return (Array.isArray(answer) ? answer : answer.results).map(({ id }) => id)
@@ -185,5 +186,10 @@ describe('the search', () => {
       expect(router.resolve(resultLink(key, id!)!).matched.length).toBeGreaterThan(0)
     }
     expect(linkTo('nowhere')).toBeUndefined()
+    // Whoever types a name finds the one who has it first, and what is cut says so.
+    const runs = groups.find(({ key }) => key === 'runs')!.search(undefined as never, 'refund clerk', new AbortController().signal) as PaletteAnswer
+    expect(await find('agents', 'refund clerk')).toEqual(['refunds'])
+    expect([runs.results.length, runs.total! > runs.results.length]).toEqual([5, true])
+    expect(groups.every(({ icon }) => icon !== undefined)).toBe(true)
   })
 })
