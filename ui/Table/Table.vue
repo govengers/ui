@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
   selectable?: boolean | undefined
   /** How many rows match altogether: with more than are here, the bar offers to select them all. */
   matching?: number | undefined
+  /** Which rows have a box; all without it. A row that holds the field for a new one has nothing to tick. */
+  rowSelectable?: ((row: Row) => boolean) | undefined
   /** The server stopped counting at `matching`, there are more: "Select all 1,000+". */
   capped?: boolean | undefined
   groupBy?: keyof Row | ((row: Row) => TableKey) | undefined
@@ -132,8 +134,9 @@ function drawn(): number {
 
 // ---- The ticked rows ----
 const body = useTemplateRef('body')
-const here = computed(() => props.rows.map(keyOf))
-const selection = useSelection(selected, () => lines.value.flatMap((line) => (line.kind === 'row' && line.level === 0 ? [line.key] : [])))
+const without = computed(() => new Set(props.rowSelectable === undefined ? [] : props.rows.filter((row) => !props.rowSelectable!(row)).map(keyOf)))
+const here = computed(() => props.rows.map(keyOf).filter((key) => !without.value.has(key)))
+const selection = useSelection(selected, () => lines.value.flatMap((line) => (line.kind === 'row' && line.level === 0 ? [line.key] : [])), (key) => !without.value.has(key))
 const ticked = computed(() => selection.tickedOf(here.value))
 /** Without the boxes nobody sees what is ticked, and no bar may act on it. */
 const selecting = computed(() => !!props.selectable && selected.value.length > 0)
@@ -236,7 +239,7 @@ watch([() => props.error, () => lines.value.length > 0], () => {
       <TablePhoneBar v-if="bar() && (rows.length > 0 || loading || (selecting && tiles())) && (selectable || columns.some((column) => column.sortable))" class="ui-table__order" :when="bar() || 'narrow'" :columns :sort :selectable="!!selectable" :ticked :disabled="rows.length === 0" :inert="(selecting && place() === 'order') || undefined" @sort="sort = $event" @all="toggleAll" />
       <!-- On its way out nothing in it can be pressed: a payment would be recorded twice. -->
       <Transition name="ui-table-bar" @before-leave="(bar: Element) => bar.toggleAttribute('inert', true)">
-        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="rows.length" :matching="allMatching ? undefined : matchingToo" :capped :alone="!phoneBar && narrow === 'lines'" :covers="place() === 'top'" @all="toggleAll" @matching="takeMatching" @clear="clear" @look="look">
+        <SelectionBar v-if="selecting" class="ui-table__bar" :words :ticked :here="here.length" :matching="allMatching ? undefined : matchingToo" :capped :alone="!phoneBar && narrow === 'lines'" :covers="place() === 'top'" @all="toggleAll" @matching="takeMatching" @clear="clear" @look="look">
           <template v-if="$slots.selection" #words><slot name="selection" :selected="selected" :rows="tickedRows" :words /></template>
           <template v-if="$slots.bulk" #default><slot name="bulk" :selected="selected" :all-matching="allMatching" /></template>
         </SelectionBar>

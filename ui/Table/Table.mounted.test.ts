@@ -35,6 +35,18 @@ test('it is a table: heads with their order, the name of a row as its head, a bo
   expect(row('Bo Li').querySelector('.ui-checkbox')!.textContent).toBe('Select Bo Li')
 })
 
+test('a row that cannot be ticked has no box, and all are ticked without it', async () => {
+  const { state, all, row } = show({ selectable: true, rowSelectable: ({ id }: Customer) => id !== 'b' })
+  expect([row('Bo Li').querySelector('input'), row('Alder').querySelector('input')]).toEqual([null, expect.anything()])
+  const box = all<HTMLInputElement>('thead input')[0]!
+  box.click()
+  await nextTick()
+  expect([state['selected'], box.checked, box.indeterminate]).toEqual([['a', 'c', 'd'], true, false])
+  box.click()
+  await nextTick()
+  expect(state['selected']).toEqual([])
+})
+
 test('a head sorts: the column starts as it says, a second press turns it round', async () => {
   const { state, all } = show()
   const heads = all<HTMLButtonElement>('thead button')

@@ -24,6 +24,8 @@ const props = defineProps<{
   ticked: boolean
   /** The first column has a box; the next one a button for rows that open; the last one a menu. */
   selectable: boolean
+  /** This one can be ticked. */
+  takes: boolean
   opener: boolean
   acts: boolean
   /** What the `tile` slot draws stands on top. */
@@ -44,7 +46,7 @@ const { t } = useI18n()
 onUpdated(() => emit('drawn'))
 
 /** Rows inside a row have none: they go with it. */
-const box = computed(() => props.within === undefined)
+const box = computed(() => props.within === undefined && props.takes)
 const long = (text: string): true | undefined => text.length > 16 || undefined
 /** Shift was held when the box was pressed: its change event does not say so. */
 let shift = false

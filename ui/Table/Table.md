@@ -81,6 +81,7 @@ A model works unbound too: the table then keeps it.
 | `error` | `string` | none | a sentence why the read failed: in place of the rows, or under those from before |
 | `stale` | `string` | none | a sentence why the rows may be old, like a lost connection: quietly under them |
 | `selectable` | `boolean` | `false` | the column of boxes; without it no bar stands over what `selected` still holds |
+| `rowSelectable` | `(row) => boolean` | all | which rows have a box: a row that holds the field for a new one has none, and "select all" leaves it out |
 | `matching` | `number` | none | how many match altogether; with all here ticked, the bar offers them |
 | `capped` | `boolean` | `false` | the server stopped counting at `matching`: "Select all 1,000+" |
 | `groupBy` | `keyof Row \| (row) => string \| number` | none | the key of the group a row is in |

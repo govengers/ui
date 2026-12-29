@@ -15,8 +15,8 @@ function change<K extends Key>(from: readonly K[], keys: readonly K[], on: boole
 
 interface Range<K> { from: K; end: K; on: boolean; before: K[]; after: K[] }
 
-/** `order`: the keys as they stand under each other now, for a range. */
-export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => readonly K[]) {
+/** `order`: the keys as they stand under each other now, for a range. `takes`: which of them can be ticked at all. */
+export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => readonly K[], takes: (key: K) => boolean = () => true) {
   const chosen = computed(() => new Set(selected.value))
   // Where a range begins, what it does, and what was ticked before it: a range that gets shorter
   // again gives back what it took. `end` is its other end, `after` what it left behind.
@@ -32,8 +32,9 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
   watch(chosen, () => void going(), { flush: 'sync' })
 
   function tickedOf(keys: readonly K[]): Ticked {
-    const count = keys.filter((key) => chosen.value.has(key)).length
-    return count === 0 ? 'none' : count === keys.length ? 'all' : 'some'
+    const own = keys.filter(takes)
+    const count = own.filter((key) => chosen.value.has(key)).length
+    return count === 0 ? 'none' : count === own.length ? 'all' : 'some'
   }
 
   function start(key: K, on: boolean): Range<K> {
@@ -42,7 +43,7 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
   }
 
   function stretch(from: Range<K>, to: K): Range<K> {
-    const keys = order()
+    const keys = order().filter(takes)
     const ends = [keys.indexOf(from.from), keys.indexOf(to)]
     if (ends.includes(-1)) return start(to, !chosen.value.has(to))
     // What it took and nobody sees now, in a group that was folded since: nobody gave that back.
@@ -59,24 +60,24 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
     selected.value = [...next.after]
   }
 
-  const toggle = (key: K): void => apply(start(key, !chosen.value.has(key)))
+  const toggle = (key: K): void => { if (takes(key)) apply(start(key, !chosen.value.has(key))) }
 
   /** From the last ticked row to this one, all like the first. */
   function extend(to: K): void {
     const from = going()
-    if (from) apply(stretch(from, to))
+    if (from && takes(to)) apply(stretch(from, to))
     else toggle(to)
   }
 
   /** With the keys: from the row that has the focus to its neighbour. */
   function step(from: K, to: K): void {
     const before = going()
-    apply(stretch(before?.end === from ? before : start(from, true), to))
+    if (takes(to)) apply(stretch(before?.end === from ? before : start(takes(from) ? from : to, true), to))
   }
 
   /** All of them, or none when all are ticked already. */
   function toggleAll(keys: readonly K[]): void {
-    selected.value = change(selected.value, keys, tickedOf(keys) !== 'all')
+    selected.value = change(selected.value, keys.filter(takes), tickedOf(keys) !== 'all')
     range = undefined
   }
 
@@ -85,5 +86,5 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
   /** From where a range would go on; undefined: there is none any more. */
   const anchor = (): K | undefined => going()?.end
 
-  return { chosen, tickedOf, toggle, extend, step, toggleAll, last, anchor }
+  return { chosen, takes, tickedOf, toggle, extend, step, toggleAll, last, anchor }
 }

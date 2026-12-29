@@ -109,7 +109,7 @@ const handed = computed(() => {
 const cellsOf = (line: RowLine<Row>): VNode => h(TableCells as Component, {
   row: line.row, name: nameOf(line.row), within: line.within && nameOf(line.within), columns: props.columns, roles: roles.value, title: title.value,
   opens: line.opens, open: line.open, ticked: props.selection.chosen.value.has(line.key), to: linkOf(line.row), stops: !pressable.value,
-  selectable: props.selectable, opener: props.opens, acts: props.acts, tiles: props.tiles, drawing: props.drawing,
+  selectable: props.selectable, takes: props.selection.takes(line.key), opener: props.opens, acts: props.acts, tiles: props.tiles, drawing: props.drawing,
   onTick: (range: boolean) => props.selection[range ? 'extend' : 'toggle'](line.key), onUnfold: () => unfold(line), onDrawn: () => focus.drawnAgain(line.id),
 }, handed.value)
 /** A row without a link is a stop itself when a press does something. Beside rows that open or lead somewhere, only the arrow keys go to the others. */

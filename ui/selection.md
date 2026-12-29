@@ -46,6 +46,7 @@ Do not load:
 |----------|------|
 | `selected` | a ref with the keys of the ticked rows; keys of rows that are not here (another page, a filter) stay in it |
 | `order` | a function that gives the keys as they stand under each other now |
+| `takes` | optional: which keys can be ticked; the others are left out of a range, of "all" and of what "all" means |
 
 | Answer | What |
 |--------|------|
