@@ -53,6 +53,7 @@ describe('can the radio freeze slip?', () => {
     bar(page.root, 'fw-radio').focus()
     await keys(' ', 'ArrowRight', 'ArrowRight', 'ArrowRight', ' ')
     expect([phase(page, 'fw-radio')?.end, phase(page, 'ce-scan')?.end, phase(page, 'ce-lab')?.start]).toEqual(['2027-03-05', '2027-03-12', '2027-03-08'])
+    expect(button(/Move Test lab/, page.root.querySelector('.ui-page-header')!)).toBeTruthy()
     // One way out beside the title; more would break it into two lines and move the plan under the hand.
     expect([button(/off track/)!.role, button(/Move Test lab/)!.role]).toEqual(['menuitem', null])
     expect(said(bar(page.root, 'ce-lab'))).toBe('5 working days too early')
@@ -67,6 +68,8 @@ describe('can the radio freeze slip?', () => {
     const side = pane(root)!
     for (let week = 0; week < 3; week++) await press(button('A week later', side))
     expect(heading(root)).toBe('Test lab on 8 March: 5 working days short')
+    // Nobody pays for another slot because of dates nobody has saved.
+    expect(button(/Move Test lab/, root.querySelector('.ui-page-header')!)).toBeUndefined()
     expect(said(side.querySelector('.follows'))).toContain('Release candidate and Pre-scan in house move along.')
     expect(bar(root, 'fw-radio').getAttribute('aria-label')).toContain('5 Mar')
     // What waits for it is measured from the dates that are tried, and so is what is left of it.
@@ -80,6 +83,31 @@ describe('can the radio freeze slip?', () => {
     await press(button('A week earlier', side))
     expect(button(/^A week earlier/, side)!.getAttribute('aria-disabled')).toBe('true')
   })
+})
+
+test('dates that are tried stay when a colleague saves others meanwhile, and that is said', async () => {
+  const page = await open('?phase=fw-radio')
+  const side = pane(page.root)!
+  const end = (): string => side.querySelector<HTMLInputElement>('input[name="end"]')!.value
+  await press(button('A week later', side))
+  const tried = end()
+  page.engine.context.update('phases', 'fw-radio', { end: '2027-02-15' })
+  await settle(10)
+  expect([end(), said(side.querySelector('.follows'))]).toEqual([tried, expect.stringMatching(/The saved dates are .*15 Feb.* by now\./) as never])
+  await press(button('Put it back', side))
+  expect([end() === tried, said(side.querySelector('.follows'))]).toEqual([false, 'It has begun, so only its last day moves.'])
+  // Nothing is tried: it follows without a word.
+  page.engine.context.update('phases', 'fw-radio', { end: '2027-02-19' })
+  await settle(10)
+  expect([end(), said(side.querySelector('.follows'))]).toEqual([tried, 'It has begun, so only its last day moves.'])
+})
+
+test('what runs does not end in the past, by hand either', async () => {
+  const page = await open()
+  bar(page.root, 'fw-radio').focus()
+  await keys(' ', 'ArrowLeft', ' ')
+  expect(phase(page, 'fw-radio')?.end).toBe('2027-02-12')
+  expect(said(page.root.querySelector('.ui-lanes'))).toContain('It runs, so it cannot end before today.')
 })
 
 describe('when it does not fit', () => {
@@ -103,7 +131,7 @@ describe('when it does not fit', () => {
     const page = await late()
     await press(button(/Move Test lab/))
     const dialog = document.querySelector('dialog[open]')!
-    expect(said(dialog)).toContain('Another slot costs €4,800.00')
+    expect(said(dialog)).toContain('Moving it costs €4,800.00')
     expect([...dialog.querySelectorAll('tbody th')].map(said)).toEqual(['Test lab', 'Report and declaration', 'Release for sale', 'First deliveries'])
     expect(phase(page, 'ce-lab')?.start).toBe('2027-03-08')
     await press(button(/Move Test lab/, dialog))
@@ -132,14 +160,22 @@ test('a link that is refused keeps the dates open with the reason, and moves not
   const dialog = document.querySelector<HTMLElement>('dialog[open]')!
   const field = dialog.querySelector<HTMLInputElement>('input[name="after"]')!
   field.focus()
-  field.value = 'Release for pilot'
-  field.dispatchEvent(new Event('input', { bubbles: true }))
-  await settle(6)
+  const find = async (name: string): Promise<void> => {
+    field.value = name
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(6)
+  }
+  // Nothing begins after a gate: it is not offered.
+  await find('Release for pilot')
+  expect(dialog.querySelectorAll('[role="option"]').length).toBe(0)
+  await find('Board rev C')
   await keys('Enter')
+  // Deleted by a colleague at the moment it is saved.
+  page.engine.store.tables.phases.splice(page.engine.store.tables.phases.findIndex(({ id }) => id === 'pi-board'), 1)
   dialog.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
   await settle(12)
   expect(document.querySelector('dialog[open]')).toBe(dialog)
-  expect(said(dialog)).toContain('“Release for pilot” is a gate. A phase starts after another phase.')
+  expect(dialog.querySelector('[role="alert"]')).not.toBeNull()
   expect(phase(page, 'fw-rc')).toMatchObject({ after: ['fw-radio'], start: '2027-02-22' })
 })
 

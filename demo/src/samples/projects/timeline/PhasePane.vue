@@ -51,8 +51,18 @@ const begun = computed(() => state.value === 'running')
 const moves = computed(() => !props.phase.done && props.phase.fixed === undefined)
 const start = ref<Day | null>(props.phase.start)
 const end = ref<Day | null>(props.phase.end)
-const back = (): void => { start.value = props.phase.start; end.value = props.phase.end }
-watch(() => [props.phase.id, props.phase.start, props.phase.end], back)
+/** The saved dates changed while others were tried here: what somebody has put in is not taken from them, and they are told. */
+const meanwhile = ref(false)
+function back(): void {
+  start.value = props.phase.start
+  end.value = props.phase.end
+  meanwhile.value = false
+}
+watch(() => [props.phase.start, props.phase.end] as const, ([first, last], [wasFirst, wasLast]) => {
+  if (start.value === wasFirst && end.value === wasLast) return back()
+  if (begun.value) start.value = first
+  meanwhile.value = start.value !== first || end.value !== last
+})
 const tried = computed(() => (start.value !== null && end.value !== null && start.value <= end.value && (start.value !== props.phase.start || end.value !== props.phase.end) ? { id: props.phase.id, start: start.value, end: end.value } : undefined))
 const follows = computed(() => (tried.value ? plan.follow(tried.value) : undefined))
 watch(follows, (now) => { plan.tried.value = now?.dates ?? [] })
@@ -123,6 +133,7 @@ const actions = computed(() => [
           <p v-if="follows.margin" class="margin" :data-short="follows.short || undefined">{{ follows.margin }}</p>
         </template>
         <p v-else-if="begun" class="quiet">{{ t('projects.phase.begun') }}</p>
+        <p v-if="tried && meanwhile" class="quiet">{{ t('projects.phase.meanwhile', { dates: words.span(phase.start, phase.end) }) }}</p>
       </div>
       <p v-if="error" role="alert" class="error">{{ error }}</p>
       <div v-if="tried" class="answer">
@@ -133,7 +144,7 @@ const actions = computed(() => [
     <section v-else class="stands">
       <p>{{ words.span(phase.start, phase.end) }}</p>
       <template v-if="phase.fixed && !phase.done">
-        <p class="quiet">{{ t(phase.fixed.next ? 'projects.timeline.bookedNext' : 'projects.timeline.booked', { why: phase.fixed.why, day: phase.fixed.next ? plan.long(phase.fixed.next) : '' }) }}</p>
+        <p class="quiet">{{ plan.saysBooked(phase.fixed) }}</p>
         <Button v-if="phase.fixed.next" data-action="movePhase" @click="$emit('rebook')">{{ t('projects.phase.rebook', { phase: phase.name, day: plan.long(phase.fixed.next) }) }}</Button>
       </template>
     </section>

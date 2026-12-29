@@ -27,6 +27,8 @@ export interface Reasons {
   answered: Record<never, string>
   phaseDone: { phase: string }
   phaseBooked: { phase: string }
+  /** Its first day is behind us, and it cannot have ended either. */
+  phaseRuns: { phase: string }
   phaseCircle: { phase: string; other: string }
   gateNotReady: { gate: string }
   /** Its day stands once everybody has signed. */

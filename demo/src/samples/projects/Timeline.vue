@@ -19,7 +19,7 @@ import { addDays, countWorkdays, mondayOf } from './days'
 import { useDirectory } from './directory'
 import Mark from './Mark.vue'
 import { useNewIssue } from './newIssue'
-import { chainOf, type Dates } from './rules/push'
+import { chainOf, stateOf, type Dates } from './rules/push'
 import GatePane from './timeline/GatePane.vue'
 import NewPhase from './timeline/NewPhase.vue'
 import PhasePane from './timeline/PhasePane.vue'
@@ -37,12 +37,12 @@ const words = useWords()
 const { firstNameOf, projectOf } = useDirectory()
 const { explain, movePhase, moveGate, linkPhases } = useCommands()
 const plan = providePlan()
-const { read, error, retry, phases, gates, margin, drawn, hand, nameOf } = plan
+const { read, error, retry, phases, gates, margin, saved, drawn, hand, nameOf } = plan
 
 const projects = computed(() => read.value?.projects ?? [])
 const nothing = computed(() => read.value !== undefined && phases.value.length === 0 && gates.value.length === 0)
 const rows = computed(() => (drawn.value === undefined ? [] : rowsOf(drawn.value, words.today.value, {
-  booked: ({ fixed }) => (fixed!.next ? t('projects.timeline.bookedNext', { why: fixed!.why, day: plan.long(fixed!.next) }) : t('projects.timeline.booked', { why: fixed!.why })),
+  booked: ({ fixed }) => plan.saysBooked(fixed!),
   late: ({ done, end }) => (done || end >= words.today.value ? undefined : t('projects.timeline.late', { days: words.days(countWorkdays(addDays(end, 1), words.today.value)) })),
   asked: ({ id }) => { const ask = read.value!.asked.find(({ phase }) => phase === id); return ask && t('projects.timeline.asks', { name: firstNameOf(ask.by), dates: words.span(ask.start, ask.end) }) },
 })))
@@ -123,6 +123,12 @@ function move({ id, shifts: [shift], alone }: LaneMove): Promise<unknown> {
   const strict = { onFailure: 'throw' } as const
   return hand.save(() => (gate ? moveGate(gate, String(shift.end), strict) : movePhase({ id, name: nameOf(id) }, { start: String(shift.start), end: String(shift.end), ...(alone ? { alone } : {}) }, strict)))
 }
+/** What runs cannot have ended, and nothing begins after a gate: the server says no to both, and here it is said before. */
+const refuse = ({ id, shifts: [{ end }] }: LaneMove): string | undefined => {
+  const phase = phases.value.find((each) => each.id === id)
+  return phase !== undefined && stateOf(phase, words.today.value) === 'running' && String(end) < phase.end && String(end) < words.today.value ? t('projects.phase.earliest') : undefined
+}
+const refuseLink = ({ after }: Pick<LaneLink, 'id' | 'after'>): string | undefined => (gates.value.some(({ id }) => id === after) ? t('projects.refused.afterGate', { gate: nameOf(after) }) : undefined)
 const link = ({ id, after, cut }: LaneLink): unknown => linkPhases({ id, name: nameOf(id) }, { id: after, name: nameOf(after) }, cut, { onFailure: 'throw' })
 
 // ---- What to do about it ----
@@ -130,7 +136,8 @@ const link = ({ id, after, cut }: LaneLink): unknown => linkPhases({ id, name: n
 const adding = ref(false)
 const renaming = ref(false)
 const rebooking = ref(false)
-const booked = computed(() => phases.value.find(({ id }) => id === margin.value?.phase))
+/** The next one that is booked in the plan everybody has: to a try nothing is done yet. */
+const booked = computed(() => phases.value.find(({ id }) => id === saved.value?.phase))
 const rebooked = computed(() => (opened.value?.phase?.fixed ? opened.value.phase : booked.value))
 const actionsOf = (item: LaneItem) => {
   const phase = phases.value.find(({ id }) => id === item.id)
@@ -138,7 +145,7 @@ const actionsOf = (item: LaneItem) => {
 }
 const notes = reactive<Record<string, NoteDraft | undefined>>({})
 function warn(project: string): void {
-  const { days, last, phase } = margin.value!
+  const { days, last, phase } = saved.value!
   notes[project] ??= { health: 'offTrack', text: t('projects.project.shortNote', { last: plan.list(last.map(nameOf)), days: t('projects.request.slackDays', { n: -days }, -days), phase: nameOf(phase) }) }
   open(project)
 }
@@ -146,7 +153,7 @@ const allLinks = ref(false)
 /** Seen from afar a phase moves by weeks, from near by days. */
 const zoom = ref(1)
 const actions = computed<PageAction[]>(() => {
-  const late = booked.value !== undefined && (margin.value?.days ?? 0) < 0 && !hand.inHand.value ? booked.value : undefined
+  const late = booked.value !== undefined && (saved.value?.days ?? 0) < 0 && !hand.inHand.value ? booked.value : undefined
   return [
     ...(late && healthOf(late.project) !== 'offTrack' ? [{ label: t('projects.project.offTrack', { project: projectOf(late.project) }), icon: 'triangle-exclamation-point' as const, folded: true, run: () => warn(late.project) }] : []),
     ...(late?.fixed?.next ? [{ label: t('projects.phase.rebook', { phase: late.name, day: plan.long(late.fixed.next) }), action: 'movePhase', run: () => { open(late.id); rebooking.value = true } }] : []),
@@ -160,7 +167,7 @@ useAgentAction({ name: 'movePhase', page: 'timeline', description: 'Gives a phas
 <template>
   <Page width="fill" data-page="timeline">
     <PageHeader :title="!read || nothing ? t('projects.timeline.title') : plan.sayMargin(margin)" :actions="nothing || !read ? [] : actions" :loading="!read && !error && 'title'">
-      <template v-if="read && !nothing" #title><span class="headline" :data-short="(margin?.days ?? 0) < 0 || undefined">{{ plan.sayMargin(margin) }}</span></template>
+      <template v-if="read && !nothing" #title><span class="headline" :data-margin="margin?.days" :data-short="(margin?.days ?? 0) < 0 || undefined">{{ plan.sayMargin(margin) }}</span></template>
     </PageHeader>
     <!-- The heading is no news to who listens: with the keys the answer is said as the bar goes. -->
     <p class="ui-visually-hidden" aria-live="polite">{{ hand.inHand.value ? plan.sayMargin(margin) : '' }}</p>
@@ -170,7 +177,7 @@ useAgentAction({ name: 'movePhase', page: 'timeline', description: 'Gives a phas
         <div ref="lanes" class="lanes" :data-inset="nothing || (error && !read) || undefined">
           <Lanes
             v-model:folded="folded" v-model:zoom="zoom" :step="zoom < 2 ? 7 * 1440 : 1440" :rows="nothing ? [] : rows" :label="t('projects.timeline.plan')" :heading="t('projects.timeline.phase')" scale="months" :from="range.from" :to="range.to" :working="week" worked-only height="100%"
-            :links="allLinks ? 'all' : 'near'" margins :selected="opened?.id" :loading="!read && !error" :error="error ? explain(error) : undefined" :move="move" :link="link" :actions="actionsOf"
+            :links="allLinks ? 'all' : 'near'" margins :selected="opened?.id" :loading="!read && !error" :error="error ? explain(error) : undefined" :move="move" :refuse="refuse" :link="link" :refuse-link="refuseLink" :actions="actionsOf"
             @preview="preview" @retry="retry" @open="open($event.id)" @open-row="open(thingIn($event.id) ?? $event.id)"
           >
             <template #label="{ row }">

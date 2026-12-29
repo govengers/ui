@@ -7,7 +7,7 @@ import { healths, priorities, type Shown, type Tables } from '../model'
 import { reportCycle, weeksOf } from '../rules/cycle'
 import { isOpen } from '../rules/issues'
 import { weekFor } from '../rules/load'
-import { comesAfter, planOf, push, type Dates, type Push } from '../rules/push'
+import { comesAfter, planOf, push, stateOf, type Dates, type Push } from '../rules/push'
 import { note, today, type Context } from './change'
 import { refuse } from './refuse'
 
@@ -17,7 +17,7 @@ type Id = { id: string }
 const gateOf = (context: Context, id: string) => context.tables.gates.find((gate) => gate.id === id)
 /** New dates for a phase or a gate, and for everything that has to give way. */
 function reschedule(context: Context, change: Dates, how: Parameters<typeof push>[2] = {}): Push {
-  const result = push(planOf(context.tables), change, how)
+  const result = push(planOf(context.tables, today(context)), change, how)
   for (const { id, start, end } of [change, ...result.moved]) {
     if (gateOf(context, id)) context.update('gates', id, { date: end })
     else context.update('phases', id, { start, end })
@@ -40,6 +40,7 @@ export const planCalls = {
       ordered(start, end)
       if (phase.done) refuse('phaseDone', { phase: phase.name })
       if (phase.fixed && !rebook) refuse('phaseBooked', { phase: phase.name })
+      if (!phase.fixed && stateOf(phase, today(context)) === 'running' && (start !== phase.start || (end < phase.end && end < today(context)))) refuse('phaseRuns', { phase: phase.name })
       // The slot is taken now, and nobody knows of another one yet.
       if (phase.fixed && start === phase.fixed.next) context.update('phases', id, { fixed: { why: phase.fixed.why, cost: phase.fixed.cost, currency: phase.fixed.currency } })
       return reschedule(context, { id, start, end }, { alone })

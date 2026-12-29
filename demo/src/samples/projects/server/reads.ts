@@ -178,7 +178,7 @@ export const reads = {
           return { ...gate, needs, ready: needs.every(({ met }) => met) }
         }),
       })),
-      conflicts: conflictsIn(planOf(context.tables)), asked: proposals.filter(({ answer }) => answer === undefined),
+      conflicts: conflictsIn(planOf(context.tables, today(context))), asked: proposals.filter(({ answer }) => answer === undefined),
     }
   }),
   flow: read((context, { team }: { team?: string | undefined }): FlowReport => reportFlow(

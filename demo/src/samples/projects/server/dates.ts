@@ -3,7 +3,7 @@
 import type { Day } from '../days'
 import type { Phase, Proposal } from '../model'
 import { planOf, push, roomBefore, slackOf, withDates, type Conflict, type Dates } from '../rules/push'
-import type { Context } from './change'
+import { today, type Context } from './change'
 
 export interface ProposalRead extends Proposal {
   phaseName: string; projectName: string; byName: string
@@ -23,7 +23,7 @@ export function consequences(context: Context, id: string): ProposalRead {
   const { phases, gates } = context.tables
   const phase = context.get('phases', proposal.phase)
   const change = { id: phase.id, start: proposal.start, end: proposal.end }
-  const { moved, conflicts } = push(planOf(context.tables), change)
+  const { moved, conflicts } = push(planOf(context.tables, today(context)), change)
   const later = withDates(phases, [change, ...moved])
   const slack = slackOf(phases, phase.id)
   const next = slack && context.get('phases', slack.before)

@@ -5,7 +5,6 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
-import { formatCurrency } from '../../../../../ui/format'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
 import { countWorkdays, endAfter } from '../days'
@@ -15,9 +14,9 @@ import { usePlan } from './plan'
 
 const isOpen = defineModel<boolean>({ default: false })
 const props = defineProps<{ phase: Phase | undefined }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const words = useWords()
-const { long, nameOf, steps, follow } = usePlan()
+const { long, saysBooked, nameOf, steps, follow } = usePlan()
 const { movePhase } = useCommands()
 
 const change = computed(() => {
@@ -26,7 +25,7 @@ const change = computed(() => {
 })
 const asked = computed(() => {
   const { name, fixed } = props.phase ?? {}
-  return fixed?.next === undefined ? undefined : { title: t('projects.phase.rebookTitle', { phase: name, day: long(fixed.next) }), text: t('projects.phase.rebookText', { why: fixed.why, cost: formatCurrency(fixed.cost, locale.value, fixed.currency), day: long(fixed.next) }) }
+  return fixed?.next === undefined ? undefined : { title: t('projects.phase.rebookTitle', { phase: name, day: long(fixed.next) }), text: saysBooked(fixed) }
 })
 const rows = computed(() => (change.value ? follow(change.value).dates.map(({ id, start, end }) => ({ id, name: nameOf(id), was: steps.value.find((step) => step.id === id)!, start, end })).sort((left, right) => left.start.localeCompare(right.start)) : []))
 const { submit, busy, error } = useSubmit(async () => {

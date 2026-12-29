@@ -304,6 +304,11 @@ describe('cycles and phases', () => {
     await desk.send('updateIssue', 'FW-214', { cycle: null })
     expect(desk.issue('FW-214')).toMatchObject({ status: 'backlog', cycle: null, week: null, started: null })
   })
+  test('what runs keeps its first day and does not end in the past', async () => {
+    const desk = openDesk()
+    const move = async (start: string, end: string) => (await desk.send('movePhase', 'fw-radio', { start, end })).refused?.['reason']
+    expect([await move('2027-02-08', '2027-02-19'), await move('2027-02-01', '2027-02-05'), await move('2027-02-01', '2027-02-10')]).toEqual(['phaseRuns', 'phaseRuns', undefined])
+  })
   test('a slot that was booked is not offered again', async () => {
     const desk = openDesk()
     await desk.send('movePhase', 'ce-lab', { start: '2027-04-19', end: '2027-04-30', rebook: true })

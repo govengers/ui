@@ -172,18 +172,28 @@ describe('the timeline', () => {
     expect(push(left, radio, { only: 'ce-scan' }).moved.map(({ id }) => id)).toEqual(['ce-scan'])
     expect(push(left, radio).moved.map(({ id }) => id)).toEqual(['fw-rc', 'ce-scan'])
   })
+  test('what has begun does not give way', () => {
+    const waits = phases.map((phase) => (phase.id === 'r3-out' ? { ...phase, after: ['fw-radio'] } : phase))
+    const moved = (today: string) => push(planOf({ phases: waits, gates }, today), { id: 'fw-radio', start: '2027-02-01', end: '2027-02-26' })
+    expect(moved('2027-02-10').moved.map(({ id }) => id)).toContain('r3-out')
+    expect(moved('2027-02-16').moved.map(({ id }) => id)).not.toContain('r3-out')
+    expect(moved('2027-02-16').conflicts).toContainEqual({ phase: 'r3-out', after: 'fw-radio', days: 10 })
+  })
   test('shows at the start no conflict, and how much room each phase has', () => {
     expect(read('plan').conflicts).toEqual([])
     expect(slackOf(phases, 'fw-radio')).toEqual({ days: 5, before: 'fw-rc' })
     expect(slackOf(phases, 'la-ship')).toBeNull()
   })
   test('says what is left before the next booked date, and what it hangs on', () => {
-    const plan = planOf({ phases, gates })
+    const plan = planOf({ phases, gates }, '2027-02-10')
     const left = (end: string) => { const { moved } = push(plan, { id: 'fw-radio', start: '2027-02-01', end }); return marginOf(withDates(plan, [{ id: 'fw-radio', start: '2027-02-01', end }, ...moved])) }
     expect(marginOf(plan)).toEqual({ phase: 'ce-lab', start: '2027-03-08', days: 5, until: '2027-02-26', last: ['pi-build', 'ce-scan'] })
     expect([left('2027-02-19')?.days, left('2027-02-26')?.days, left('2027-03-05')?.days]).toEqual([5, 0, -5])
     expect(left('2027-03-05')?.last).toEqual(['ce-scan'])
     expect(marginOf(plan.map((step) => (step.id === 'ce-lab' ? { ...step, done: true } : step)))).toBeNull()
+    // Moved alone, the radio runs on while the scan stands where it stood: that scan cannot begin, and promises no days.
+    const alone = marginOf(withDates(plan, [{ id: 'fw-radio', start: '2027-02-01', end: '2027-03-05' }]))
+    expect(alone).toEqual(left('2027-03-05'))
     expect([...chainOf(plan, 'ce-lab')].sort()).toEqual(['ce-lab', 'ce-scan', 'fw-core', 'fw-radio', 'pi-board', 'pi-build'])
   })
   test('the room before a phase is what all it waits for leave together, not what one of them has alone', () => {
@@ -195,7 +205,7 @@ describe('the timeline', () => {
     expect(room()).toEqual({ before: 5, after: 0, room: { before: 1, after: 0, last: [build.name] } })
   })
   test('a gate gives way like a phase, may stand on the last day of what it asks for, and stays once it is signed', () => {
-    const plan = planOf({ phases, gates })
+    const plan = planOf({ phases, gates }, '2027-02-10')
     const build = (end: string) => push(plan, { id: 'pi-build', start: '2027-02-15', end }).moved.find(({ id }) => id === 'g-pilot')
     expect(gates.find(({ id }) => id === 'g-pilot')!.date).toBe('2027-02-26')
     expect(gates.find(({ id }) => id === 'g-pilot')!.needs.some(({ phase }) => phase !== undefined)).toBe(false)

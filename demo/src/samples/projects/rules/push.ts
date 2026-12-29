@@ -1,16 +1,17 @@
 // The push rule of the timeline: a link means "starts after the end of". A move uses up the slack
 // first; when none is left, the phase after it shifts by the least that is needed and keeps its
-// working days, and so on along the chain. A gap is never closed by itself. A booked or a finished
-// phase never moves: there the conflict stands. A gate that asks for a phase gives way like one: it is a
+// working days, and so on along the chain. A gap is never closed by itself. A booked phase, one that has
+// begun and a finished one never give way: there the conflict stands. A gate that asks for a phase gives way like one: it is a
 // single day, and closes with it, so a phase may end on the day of its gate.
 import { addDays, countWorkdays, endAfter, nextWorkday, type Day } from '../days'
 import type { Gate, Phase } from '../model'
 
 /** What stands in the plan: a phase as it is stored, or a gate as `asStep` makes one of it. */
-export interface Step { id: string; start: Day; end: Day; after: readonly string[]; fixed?: object | undefined; done?: boolean | undefined; gate?: true | undefined }
+export interface Step { id: string; start: Day; end: Day; after: readonly string[]; fixed?: object | undefined; done?: boolean | undefined; /** Its first day is behind us. */ begun?: boolean | undefined; gate?: true | undefined }
 export const asStep = ({ id, date, needs, signers }: Pick<Gate, 'id' | 'date' | 'needs' | 'signers'>): Step =>
   ({ id, start: date, end: date, after: needs.flatMap(({ phase }) => phase ?? []), done: signers.every(({ at }) => at !== null), gate: true })
-export const planOf = ({ phases, gates }: { phases: readonly Phase[]; gates: readonly Gate[] }): Step[] => [...phases, ...gates.map(asStep)]
+export const planOf = ({ phases, gates }: { phases: readonly Phase[]; gates: readonly Gate[] }, today: Day): Step[] =>
+  [...phases.map((phase) => ({ ...phase, begun: stateOf(phase, today) === 'running' })), ...gates.map(asStep)]
 
 export interface Dates { id: string; start: Day; end: Day }
 /** `phase`, or the gate of that id, begins before `after` ends, by so many working days. */
@@ -31,19 +32,17 @@ export function conflictsIn(steps: readonly Step[]): Conflict[] {
 }
 
 /**
- * What follows from new dates for one phase, for what waits for it and for what waits for that; a conflict somebody left
- * elsewhere stays as it was left. `alone` moves nothing else and shows the conflict, `only` lets just this one give way at first.
+ * Whatever begins before the end of what it waits for goes later by the least that is needed, and so on along the chain;
+ * `counts` says which of the ones before it matter. It changes `plan`, and answers what gave way.
  */
-export function push(steps: readonly Step[], change: Dates, { alone = false, only }: { alone?: boolean | undefined; only?: string | undefined } = {}): Push {
-  const plan = new Map(steps.map((step) => [step.id, { ...step }]))
-  Object.assign(plan.get(change.id) ?? {}, { start: change.start, end: change.end })
-  const moved = new Set([change.id])
+function giveWay(plan: ReadonlyMap<string, Step>, counts: (before: string, step: Step, moved: ReadonlySet<string>) => boolean): Set<string> {
+  const moved = new Set<string>()
   // A chain is as long as there are steps; a plan with a circle ends here instead of never.
-  for (let round = 0, again = !alone; again && round < steps.length; round++) {
+  for (let round = 0, again = true; again && round < plan.size; round++) {
     again = false
     for (const step of plan.values()) {
-      if (step.fixed || step.done || step.id === change.id) continue
-      const last = lastOf(step.after.flatMap((id) => (moved.has(id) && (id !== change.id || only === undefined || only === step.id) ? plan.get(id)!.end : [])))
+      if (step.fixed || step.done || step.begun) continue
+      const last = lastOf(step.after.flatMap((id) => (counts(id, step, moved) ? plan.get(id)?.end ?? [] : [])))
       if (last === undefined || beginsAfter(step, last) <= step.start) continue
       const length = countWorkdays(step.start, step.end)
       step.start = beginsAfter(step, last)
@@ -52,9 +51,20 @@ export function push(steps: readonly Step[], change: Dates, { alone = false, onl
       again = true
     }
   }
+  return moved
+}
+
+/**
+ * What follows from new dates for one phase, for what waits for it and for what waits for that; a conflict somebody left
+ * elsewhere stays as it was left. `alone` moves nothing else and shows the conflict, `only` lets just this one give way at first.
+ */
+export function push(steps: readonly Step[], change: Dates, { alone = false, only }: { alone?: boolean | undefined; only?: string | undefined } = {}): Push {
+  const plan = new Map(steps.map((step) => [step.id, { ...step }]))
+  Object.assign(plan.get(change.id) ?? {}, { start: change.start, end: change.end })
+  const moved = alone ? new Set() : giveWay(plan, (before, step, pushed) => step.id !== change.id && (before === change.id ? only === undefined || only === step.id : pushed.has(before)))
   const after = [...plan.values()]
   return {
-    moved: after.filter((step) => step.id !== change.id && step.start !== steps.find(({ id }) => id === step.id)?.start).map(({ id, start, end }) => ({ id, start, end })),
+    moved: after.filter(({ id }) => moved.has(id)).map(({ id, start, end }) => ({ id, start, end })),
     conflicts: conflictsIn(after),
   }
 }
@@ -64,7 +74,10 @@ export const withDates = <Kind extends Step>(steps: readonly Kind[], dates: read
 
 /** How much the plan has to spare before the next phase that is booked with somebody outside. */
 export interface Margin { phase: string; start: Day; /** Working days; below 0 so many are missing. */ days: number; /** What ends last before it. */ last: string[]; until: Day | null }
-export function marginOf(steps: readonly Step[]): Margin | null {
+/** Counted as if everything waited for what it waits for: a phase that was left where it cannot begin yet promises no days. */
+export function marginOf(given: readonly Step[]): Margin | null {
+  const steps = given.map((step) => ({ ...step }))
+  giveWay(new Map(steps.map((step) => [step.id, step])), () => true)
   const booked = steps.filter((step) => step.fixed && !step.done).sort((left, right) => left.start.localeCompare(right.start))[0]
   return booked === undefined ? null : roomBefore(steps, booked)
 }
