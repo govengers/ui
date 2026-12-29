@@ -32,6 +32,7 @@ export const story = {
     stillWorse: '"{title}" is still newly wrong: {over} too much would go out, and nobody would be asked. Go back and set a smaller amount, or publish it and say why.',
     publish: 'Nothing is newly wrong, and what is still wrong it asks about. It asks {asks} times instead of {cases}. Publish it.',
     confirm: 'What changes stands here once more, word by word.',
+    confirmWhy: 'What changes stands here once more, and what is newly wrong. Write down why it goes live all the same.',
     end: 'Of this morning\'s {refunds} refunds it would ask you about {next} now. The history of the agent keeps the way back.',
   },
   de: {
@@ -66,6 +67,7 @@ export const story = {
     stillWorse: '„{title}“ ist weiterhin neu falsch: {over} zu viel gingen hinaus, und niemand würde gefragt. Geh zurück und setze einen kleineren Betrag, oder veröffentliche ihn und sag warum.',
     publish: 'Nichts ist neu falsch, und bei dem, was noch falsch ist, fragt er. Er fragt {asks} Mal statt {cases} Mal. Veröffentliche ihn.',
     confirm: 'Was sich ändert, steht hier noch einmal, Wort für Wort.',
+    confirmWhy: 'Was sich ändert, steht hier noch einmal, und was neu falsch ist. Schreib auf, warum er trotzdem live geht.',
     end: 'Von den {refunds} Erstattungen heute Morgen würde er dich jetzt noch nach {next} fragen. Im Verlauf des Agenten bleibt der Weg zurück.',
   },
 }

@@ -125,7 +125,7 @@ export const story: Story = {
     { target: next, say: say(proved), until: confirm },
     // Whoever had to test once more comes to it from here.
     { target: confirm, say: say(proved), wait: true },
-    { target: confirm, say: say('confirm') },
+    { target: confirm, say: say((state) => (proved(state) === 'stillWorse' ? 'confirmWhy' : 'confirm')) },
     { target: { selector: '.verdict[data-published]' }, say: say('end'), look: true },
   ],
 }

@@ -63,11 +63,13 @@ const actions = computed<PageAction[]>(() => {
   const draft = agent.value?.draft ?? null
   const may = stand.value === 'tested' && current.value
   const key = draft === null ? 'live' : current.value ? 'again' : 'draft'
-  // Publishing always stands last: it does not change places with the test when there is something to repair.
-  return [
+  // Publishing always stands last: it does not change places with the test when there is something to repair. On a phone one
+  // of them has room and the other is behind the dots: there the one that comes next stands first.
+  const all: PageAction[] = [
     { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: next.value === 'test', loading: busy.value, run: () => void run() },
     ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, action: 'publishDraft', primary: next.value === 'publish' && verdict.value.worse === 0, run: () => { publishing.value = true } }] : []),
   ]
+  return !wide.value && next.value === 'publish' ? all.reverse() : all
 })
 /** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them, on a phone under the cases. */
 const isTouch = useMedia('(pointer: coarse)')

@@ -185,6 +185,7 @@ test('an amount that lets a wrong refund through is not called repaired', async 
   expect([publish.dataset['action'], publish.dataset['variant'] === 'primary']).toEqual(['publishDraft', false])
   await press(guided.steps[10]!.target)
   // The reason is asked for there; without it nothing goes live, and the end is not there yet.
+  expect(saysAt(12)).toEndWith('Write down why it goes live all the same.')
   await press(guided.steps[12]!.target)
   expect(get(state.value, 'agents', 'refunds').live).toBe(14)
   expect(root.querySelector('.verdict')).not.toBeNull()
