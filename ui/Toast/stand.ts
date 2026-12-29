@@ -75,7 +75,8 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
   /**
    * The Buttons at the end of a form, where they rest in the page, those at the foot of a pane, the
    * field of a conversation, which somebody goes on writing in, the way from change to change under a
-   * narrow Diff, and what can be done with ticked rows, which stay ticked for the next thing. An
+   * narrow Diff, and what can be done with ticked rows, which stay ticked for the next thing. A page marks
+   * a bar of its own with `data-toasts-above`. An
    * ActionBar that floats is known to the styles; where this one stands changes with every scroll, so it
    * is measured when a toast comes, when the page has come to rest, and when another page or other
    * Buttons came under the toast.
@@ -88,7 +89,7 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
       const was = parseFloat(box.style.getPropertyValue('--ui-toast-rest')) || 0
       const own = box.getBoundingClientRect()
       const [top, bottom] = [own.top + was, own.bottom + was]
-      for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"]), .ui-pane-foot, .ui-detail-beside .ui-dialog__foot, [data-stays] > .ui-decision-card__foot, .ui-composer, .ui-diff__bar, .ui-selection-bar, .ui-item-list__bar')) {
+      for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"]), .ui-pane-foot, .ui-detail-beside .ui-dialog__foot, [data-stays] > .ui-decision-card__foot, .ui-composer, .ui-diff__bar, .ui-selection-bar, .ui-item-list__bar, [data-toasts-above]')) {
         const at = bar.getBoundingClientRect()
         if (at.height > 0 && at.left < own.right && at.right > own.left && at.top < bottom && at.bottom > top) rest = Math.max(rest, Math.round(bottom - at.top))
       }

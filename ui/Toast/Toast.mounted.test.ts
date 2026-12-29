@@ -471,6 +471,20 @@ test.each([['the field somebody writes a message in', 'ui-composer'], ['what can
   expect(host().style.getPropertyValue('--ui-toast-rest')).toBe('74px')
 })
 
+test('it stands above a bar a page has of its own, once that says so', async () => {
+  const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
+  const rest = (): string => host().style.getPropertyValue('--ui-toast-rest')
+  const bar = document.createElement('footer')
+  view.root.append(bar)
+  at(bar, 774, 828)
+  at(host(), 764, 828)
+  await said({ message: 'A', variant: 'danger' })
+  expect(rest()).toBe('0px')
+  bar.dataset['toastsAbove'] = ''
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('54px')
+})
+
 test('buttons that come under it while it stands there, with another page, are not covered', async () => {
   const box = (top: number) => ({ left: 16, right: 374, top, bottom: top + 64, width: 358, height: 64 }) as DOMRect
   const rest = () => parseFloat(host().style.getPropertyValue('--ui-toast-rest'))
