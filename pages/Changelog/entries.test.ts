@@ -65,4 +65,9 @@ describe('found', () => {
     expect(texts(found(all, '', 'Accounting'))).toEqual(['Pick the columns.'])
     expect(found(all, 'sessions', 'Accounting')).toEqual([])
   })
+
+  test('the same people have another name in another language, found by the change that is for them', () => {
+    const german = all.map((line) => ({ ...line, releases: line.releases.map((release) => ({ ...release, groups: release.groups.map(({ group, changes }) => ({ group, changes: changes.map((change) => ({ ...change, audience: change.audience === 'Accounting' ? 'Buchhaltung' : change.audience })) })) })) }))
+    expect([audienceIn(german, all, 'Accounting'), audienceIn(all, german, 'Buchhaltung'), audienceIn(german, all, 'Nobody')]).toEqual(['Buchhaltung', 'Accounting', undefined])
+  })
 })

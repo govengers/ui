@@ -142,7 +142,7 @@ test('forgot: the address cannot change under the mail that is on its way, and t
 })
 
 test('the language button keeps the focus: the same press leads back', async () => {
-  const root = await open()
+  const root = await open({})
   const button = root.querySelector<HTMLButtonElement>('footer button')!
   button.focus()
   button.click()

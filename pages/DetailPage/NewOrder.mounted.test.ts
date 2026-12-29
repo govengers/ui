@@ -64,7 +64,7 @@ test('a cancelled order is no model for the next one', async () => {
 test('without the price list there is no order to send, and another try brings it', async () => {
   let down = true
   const articles = starter.handlers.reads['articles']!
-  const reads = { ...starter.handlers.reads, articles: (context: never, parameters: never) => { if (down) throw new Error('down'); return articles(context, parameters) } }
+  const reads = { ...starter.handlers.reads, articles: ((context, parameters) => { if (down) throw new Error('down'); return articles(context, parameters) }) as typeof articles }
   const view = await show('cus-006', createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads } }, { latency: 0 }))
   expect([view.submit().disabled, view.sheet().querySelector('output'), view.sheet().querySelector('[role="alert"]')!.textContent]).toEqual([true, null, expect.stringContaining('Retry')])
   down = false
