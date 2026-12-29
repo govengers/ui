@@ -474,6 +474,13 @@ describe('recent picks', () => {
   })
 })
 
+test('a result says which record it is', async () => {
+  jest.useFakeTimers()
+  const { root } = show({ groups: [tasks] })
+  await type(root, 'plan')
+  expect(options(root)[0]!.dataset['record']).toBe('tasks:t1')
+})
+
 test('the listbox owns options only and exists only with one; the state is said outside it', async () => {
   jest.useFakeTimers()
   let answer: () => Promise<PaletteResult[]> = async () => []

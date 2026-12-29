@@ -32,6 +32,7 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
     :aria-selected="active"
     :aria-keyshortcuts="row.keys && ariaKeys(row.keys)"
     :data-action="row.command?.action"
+    :data-record="row.pick && `${row.pick.group}:${row.pick.id}`"
     :data-asking="asking || undefined"
     :data-all="row.to ? '' : undefined"
   >

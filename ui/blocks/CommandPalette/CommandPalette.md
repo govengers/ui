@@ -140,7 +140,8 @@ ended identity leave the storage. That needs a mounted palette: mount it in the 
 
 ## Agent
 
-The field is `name="palette"`; options of commands carry `data-action` = `action`, results are `role="option"` with their label as text.
+The field is `name="palette"`; options of commands carry `data-action` = `action`, results are `role="option"` with their
+label as text and `data-record` = group and id, `orders:o-1042`, for a [Tour](../Tour/Tour.md) or an agent that means this one.
 The list is a `listbox`, and the field `aria-expanded`, only while there is an option.
 
 ## Gotchas
