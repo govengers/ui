@@ -40,7 +40,7 @@ test('in the search the slash has one meaning in the list of keys, and the guide
   await key('?')
   expect(all('dialog[open] kbd').filter((each) => text(each) === '/' && text(each.closest('li, div, tr')).startsWith('Search all documents'))).toHaveLength(1)
   await key('Escape')
-  await press(button('Account, Ines Kollmar', root))
+  await press(root.querySelector<HTMLElement>('.ui-shell-account'))
   expect(button('Show me around', root)).toBeTruthy()
 })
 
