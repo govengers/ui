@@ -521,7 +521,7 @@
 
   /* ---- motion: how things move, the shared classes are in ui/motion.css ----
      When to move and when not: patterns/showing-a-change.md. Nothing above 400ms in product UI
-     (NN/g, "Animation duration").
+     (NN/g, "Animation duration"), but the tint of .ui-changed, which moves nothing and which nobody waits for.
      --ui-motion is the amplitude of the whole look: 1 travels the full way, 0 only fades. Every
      distance and scale below is multiplied with it, so reduced motion (base.css) sets one number and
      keeps the fades. Set it on <html> only: the other tokens are computed there. */

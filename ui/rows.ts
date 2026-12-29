@@ -1,7 +1,7 @@
 // rows: what a list does when its rows change. The reader keeps the place: what is being read stays where
 // it is on the screen, also when something came or went above it. The other rows slide to their new
 // places, one that is gone fades where it stood, a new one comes in, and one that changes its group
-// travels there. Only what can be seen is moved, so a list of 500 costs what one of 20 does.
+// travels there. Every row is looked at, only what can be seen is moved.
 import { onScopeDispose, ref, watch, type Ref } from 'vue'
 
 export interface RowsOptions {

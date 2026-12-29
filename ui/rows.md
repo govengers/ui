@@ -14,9 +14,9 @@ laws: [doherty-threshold, law-of-common-region]
 
 `useRows()` moves the rows of a list from where they were to where they are. The row under the eye stays
 where it is on the screen, also when something came or went above it; the others slide, one that is gone fades
-where it stood, one that changed its group travels there above the rest. Only what can be seen is moved, so a
-list of 500 rows costs what one of 20 does. A single file, `ui/rows.ts`; [ItemList](ItemList/ItemList.md)
-and [Tree](Tree/Tree.md) have it built in.
+where it stood, one that changed its group travels there above the rest. Only what can be seen is moved. To know
+what that is every row is looked at before and after a change: 0.4 ms for 500 rows, 5 ms for 5,000. A single
+file, `ui/rows.ts`; [ItemList](ItemList/ItemList.md) and [Tree](Tree/Tree.md) have it built in.
 
 ## When to use it
 
