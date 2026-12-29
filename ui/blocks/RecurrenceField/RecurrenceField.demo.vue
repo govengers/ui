@@ -47,7 +47,7 @@ function soon(rule: Recurrence): string {
   <section class="preview">
     <h2>When an agent matches the invoices, and whether it does</h2>
     <Switch v-model="on" label="Runs on its own" />
-    <RecurrenceField v-model="matcher" :off="!on" zone="Europe/Berlin" />
+    <RecurrenceField v-model="matcher" class="under" :off="!on" zone="Europe/Berlin" />
   </section>
   <section>
     <h2>A maintenance contract, billed every three months</h2>
@@ -76,7 +76,8 @@ function soon(rule: Recurrence): string {
 </template>
 
 <style scoped>
-section > * + * + * { margin-block-start: var(--ui-space-4); }
+/* On the part and not by its place in the section: an example is cut out without that. */
+.under { margin-block-start: var(--ui-space-4); }
 .plans { display: grid; grid-template-columns: auto 1fr auto; max-width: 48rem; margin: 0; padding: 0; list-style: none; }
 .plans > li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: baseline; gap: var(--ui-space-1) var(--ui-space-6); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .plans > li > :last-child { justify-self: end; }

@@ -201,6 +201,12 @@ onMounted(() => menu.value?.toggle())`)
     expect([bar!.style, plain!.style]).toEqual(['p { display: flex; }', ''])
   })
 
+  test('no demo lays its parts out by their place in the section: the example is cut out without it, and they stand against each other', () => {
+    const demos = [...new Glob('{ui,pages}/**/*.demo.vue').scanSync(root)]
+    expect(demos.length).toBeGreaterThan(100)
+    expect(demos.filter(file => /(?:^|[{},])\s*section\b[^{}]*\{/.test(read(file).split('<style').slice(1).join('').replace(/^[^>]*>|\/\*[\s\S]*?\*\//g, '')))).toEqual([])
+  })
+
   test('the two slashes of an address in a string begin no comment', () => {
     const [example] = readExamples(`<script setup lang="ts">\nclass Silent {}\nconst socket = open({ url: 'ws://app.example', WebSocket: Silent })\n</script>\n<template><section><h2>A</h2><p>{{ socket }}</p></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.script).toContain('class Silent {}')

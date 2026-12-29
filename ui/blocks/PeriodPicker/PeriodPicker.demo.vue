@@ -72,12 +72,12 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
   <section>
     <h2>A report, compared with the period before or a year earlier</h2>
     <PeriodPicker v-model="period" v-model:comparison="comparison" :min="first" :max="running" />
-    <Figure :label="unfinished ? `Revenue until ${long(now)}` : begins ? `Revenue since the books began on ${long(daysOf(first).from)}` : 'Revenue'" :value="revenue" :format="money" :compare="against ? { value: sum(against), label: `in ${unfinished ? 'all of ' : ''}${labelOf(against, t, locale)}` } : undefined" :note="against || comparison === 'none' ? undefined : `Nothing to compare with: the books begin in ${labelOf(first, t, locale)}`" relative better="more" still />
+    <Figure class="under" :label="unfinished ? `Revenue until ${long(now)}` : begins ? `Revenue since the books began on ${long(daysOf(first).from)}` : 'Revenue'" :value="revenue" :format="money" :compare="against ? { value: sum(against), label: `in ${unfinished ? 'all of ' : ''}${labelOf(against, t, locale)}` } : undefined" :note="against || comparison === 'none' ? undefined : `Nothing to compare with: the books begin in ${labelOf(first, t, locale)}`" relative better="more" still />
   </section>
   <section>
     <h2>A year of the books that begins in April</h2>
     <PeriodPicker v-model="season" :year-starts="4" :max="running" />
-    <p>{{ formatDay(daysOf(season, 4).from, locale) }} to {{ formatDay(daysOf(season, 4).to, locale) }}: {{ money(sum(season, 4)) }}{{ soFar(daysOf(season, 4).to) }}</p>
+    <p class="under">{{ formatDay(daysOf(season, 4).from, locale) }} to {{ formatDay(daysOf(season, 4).to, locale) }}: {{ money(sum(season, 4)) }}{{ soFar(daysOf(season, 4).to) }}</p>
   </section>
   <section>
     <h2>Quarters for the advance tax, years for the annual accounts</h2>
@@ -85,13 +85,14 @@ onMounted(() => setTimeout(() => matchMedia('(min-width: 48rem)').matches && doc
       <PeriodPicker v-model="advance" label="Quarter of the advance tax" :kinds="['quarter']" :max="running" />
       <PeriodPicker v-model="accounts" label="Year of the accounts" :kinds="['year']" :max="now.slice(0, 4)" :marks="approved" />
     </div>
-    <p>{{ labelOf(advance, t, locale) }}: {{ money(sum(advance)) }}{{ soFar(daysOf(advance).to) }}. {{ accounts }}: {{ money(sum(accounts)) }}{{ soFar(daysOf(accounts).to) }}{{ approved(accounts) ? ', approved' : ', not approved yet' }}.</p>
+    <p class="under">{{ labelOf(advance, t, locale) }}: {{ money(sum(advance)) }}{{ soFar(daysOf(advance).to) }}. {{ accounts }}: {{ money(sum(accounts)) }}{{ soFar(daysOf(accounts).to) }}{{ approved(accounts) ? ', approved' : ', not approved yet' }}.</p>
   </section>
 </template>
 
 <style scoped>
 .head, .return { display: flex; flex-wrap: wrap; gap: var(--ui-space-3) var(--ui-space-6); }
-section > * + * + * { margin-block-start: var(--ui-space-4); }
+/* On the part and not by its place in the section: an example is cut out without that. */
+.under { margin-block-start: var(--ui-space-4); }
 @media (min-width: 48rem) {
   /* The figure stands beside what the picker opens. */
   .return { display: grid; grid-template-columns: 26rem auto; align-items: start; min-height: 22rem; }
