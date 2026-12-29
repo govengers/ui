@@ -268,6 +268,8 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__fact > dd { margin: 0; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ui-page-header__fact > dd[data-tone] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-semibold); }
 .ui-page-header__fact > dd[data-tone="danger"] { color: var(--ui-danger); }
+/* The line under it says that it leads on, its colour why. */
+.ui-page-header__fact > dd[data-tone] > a { color: inherit; }
 /* A finger's reach, without moving the words. */
 @media (pointer: coarse) { .ui-page-header__fact > dd > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
 
