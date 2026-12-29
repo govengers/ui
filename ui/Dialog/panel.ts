@@ -65,7 +65,7 @@ export function usePanel(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     typed.forget()
   })
   // What the call has with it is on its way, and a page may lead on from there before the panel is closed.
-  const goOn = useWayOut(open, () => !props.inline && !props.busy && loses(), asking)
+  const goOn = useWayOut(open, () => !props.inline && !props.busy && loses(), () => !props.inline && props.persistent === true, asking)
   // The question stays in place while the panel leaves, or the actions would be back for a moment.
   const discard = (): void => {
     goOn()
@@ -79,8 +79,9 @@ export function usePanel(element: Readonly<Ref<HTMLDialogElement | null>>, open:
  * The browser's own ways out of an open panel. Back leads to another page and would take the panel along:
  * it waits for the answer to the question. A reload or a closed tab gets the browser's question. A panel that
  * belongs to the frame of the application stays open from page to page, so it loses nothing by that.
+ * Where the actions are the only way out (`held`), Back is none, as Escape is none.
  */
-function useWayOut(open: Readonly<Ref<boolean>>, loses: () => boolean, asking: Ref<boolean>): () => void {
+function useWayOut(open: Readonly<Ref<boolean>>, loses: () => boolean, held: () => boolean, asking: Ref<boolean>): () => void {
   const router = inject(matchedRouteKey, undefined) && inject(routerKey, undefined)
   let answer: ((leave: boolean) => void) | undefined
   let end = (): void => undefined
@@ -99,6 +100,7 @@ function useWayOut(open: Readonly<Ref<boolean>>, loses: () => boolean, asking: R
     const off = router?.beforeEach((to, from) => {
       const back = popped === to.fullPath
       popped = undefined
+      if (back && held()) return false
       if ((to.path === from.path && !back) || !loses()) return true
       answer?.(false)
       asking.value = true

@@ -138,7 +138,7 @@ function invite() {
 | `busy` | `boolean` | `false` | the call runs: nothing closes it, and the body takes no input until the answer is there. Together with the Button's `loading` |
 | `error` | `string` | none | why the call failed, above the actions |
 | `dirty` | `boolean` | with `form` it finds out | something would be lost: closing asks first. `false`: never asks |
-| `persistent` | `boolean` | `false` | no X; Escape and a press beside it do nothing: the actions are the only way out |
+| `persistent` | `boolean` | `false` | no X; Escape, a press beside it and the browser's Back do nothing: the actions are the only way out |
 | `inline` | `boolean` | `false` | open in the page flow, no modal, without the X; docs and previews only |
 
 ## Slots

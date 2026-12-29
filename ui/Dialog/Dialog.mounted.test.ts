@@ -259,6 +259,18 @@ test('Back waits for the answer, too, where it leads to another tab of the same 
   expect([at(), open.value]).toEqual(['/suppliers?tab=closed', false])
 })
 
+test('where the actions are the only way out Back is none, and the way an action takes is free', async () => {
+  const { view, open } = await rename(InPage, { persistent: true })
+  const at = () => view.router.currentRoute.value.fullPath
+  await view.router.push('/suppliers?tab=closed')
+  await view.router.push('/suppliers')
+  view.router.back()
+  await rest()
+  expect([at(), open.value]).toEqual(['/suppliers', true])
+  await view.router.push('/login')
+  expect(at()).toBe('/login')
+})
+
 test('nothing typed, or on its way to the server: another page comes at once', async () => {
   const clean = await rename(InPage)
   await clean.view.router.push('/customers')
