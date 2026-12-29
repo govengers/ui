@@ -149,10 +149,11 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
 .next__unread[data-lines] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); min-height: calc(2 * 1.2 * var(--ui-text-xl)); margin-block-start: var(--ui-space-4); }
 /* A list one goes down with a finger; a long one in two columns, or the Button would leave the screen. */
 @container next (min-width: 56rem) { .next__lines:has(> :nth-child(4)) { grid-template-columns: repeat(2, auto minmax(0, 1fr)); & > :nth-child(even) > b { padding-inline-start: var(--ui-space-5); } } }
-/* Two orders of one customer are told apart by it. */
-.next__then :deep(.ui-button__label) { display: flex; align-items: baseline; }
-.next__other { min-width: 0; overflow: clip; text-overflow: ellipsis; }
-.next__number { flex: none; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); }
+/* Two orders of one customer are told apart by the number: where both have no room in one line it stands under the name. */
+.next__then :deep(.ui-button) { max-width: 100%; padding-block: calc(var(--_h) * 0.18); }
+.next__then :deep(.ui-button__label) { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-2); white-space: normal; text-align: start; }
+.next__other { min-width: 0; overflow-wrap: anywhere; }
+.next__number { flex: none; color: var(--ui-muted); font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); }
 /* More than a large Button: the one thing to hit. */
 .next__act { display: grid; gap: var(--ui-space-3); min-width: 15rem; max-width: 24rem; & > :deep(.ui-button.ui-button) { --_h: 5rem; font-size: var(--ui-text-xl); } }
 .next__then { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-3) var(--ui-space-5); margin-block-start: var(--ui-space-6); padding-block-start: var(--ui-space-5); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
