@@ -177,7 +177,8 @@ const title = computed(() => (props.order ? `${props.order.id}, ${props.order.cu
 
 <style src="./order.css"></style>
 <style scoped>
-.draft { display: grid; gap: var(--ui-grid-gap); }
+/* The lines of an order need the whole width: item, quantity, price and amount in one line each. */
+.draft { --ui-card-title: above; display: grid; gap: var(--ui-grid-gap); }
 .room { container-type: inline-size; }
 .who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) 12rem; gap: var(--ui-space-4); }
 .problem { color: var(--ui-danger); }

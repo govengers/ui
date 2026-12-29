@@ -31,8 +31,8 @@ const end = computed(() => (props.order.ships === null ? undefined : plus(dayOf(
 const zoom = ref(0.4)
 /** Beside the facts of a delivery it has less room than a page, and is still the picture; as a table on request. */
 const view = ref<'lanes' | 'table' | undefined>('lanes')
-/** What a row is about, if it has a page: the production order of a bench, a part. */
-const recordOf = ({ id, note }: LaneRow): string | undefined => (/^line-\d+$/.test(id) ? /^MO-\d+$/.exec(note ?? '')?.[0] : /^line-\d+ (\S+)$/.exec(id)?.[1])
+/** What a row is about, if it has a page: the production order of a bench, a part. The name of a row that folds is the button that folds it, and holds no link: its order stands under the items, too. */
+const recordOf = ({ id, note }: LaneRow): string | undefined => rows.value.some(({ parent }) => parent === id) ? undefined : (/^line-\d+$/.test(id) ? /^MO-\d+$/.exec(note ?? '')?.[0] : /^line-\d+ (\S+)$/.exec(id)?.[1])
 /** The purchase order that a mark is a delivery of. */
 const deliveryIn = ({ label }: LaneItem): string | undefined => /^PO-\d+/.exec(label)?.[0]
 </script>

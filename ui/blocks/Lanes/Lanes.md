@@ -203,6 +203,8 @@ in an assertive live region.
 
 ## Gotchas
 
+- The name of a row that folds is a button: a link in its `label` would be one control inside another. Put the way to the
+  record on the rows under it, or on a bar.
 - Ids are unique over all rows, not only in one; `after` names them.
 - Bars of one row that meet stand under each other and the row grows. If they must not meet, `refuse` says so.
 - A page that shows `preview` draws itself anew at every step: give `rows` and `working` as constants or computeds. An
