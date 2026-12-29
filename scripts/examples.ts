@@ -54,9 +54,16 @@ export function readExamples(text: string, file: string): Example[] {
   if (roots.length === 1 && roots[0]!.tag !== 'section') roots = roots[0]!.children!.filter(node => node.type === element)
   const rules = readRules(descriptor.styles.map(({ content }) => content).join('\n'))
   const statements = readStatements(descriptor.scriptSetup?.content ?? '', file)
-  return roots.filter(node => node.tag === 'section').map(section => {
+  const sections = roots.filter(node => node.tag === 'section').map(section => {
     const heading = section.children!.find(node => node.tag === 'h2')
     const inner = section.children!.filter(node => node !== heading)
+    return { section, heading, inner, needs: needed(statements, new Set(inner.flatMap(node => namesInMarkup(node))), new Set(inner.flatMap(refsInMarkup))) }
+  })
+  // `useShortcuts('Messages', …)` works on the demo, but no markup names it: where no example has it, the first one does.
+  const own = declaredHere(statements)
+  const left = statements.filter(statement => statement.arranges && statement.uses.some(name => own.has(name)) && sections.every(({ needs }) => !needs.kept.has(statement)))
+  if (left.length > 0 && sections[0]) sections[0].needs = needed(statements, new Set([...sections[0].needs.wanted, ...left.flatMap(({ uses }) => uses)]), new Set(sections[0].inner.flatMap(refsInMarkup)), left)
+  return sections.map(({ section, heading, inner, needs }) => {
     const markup = inner.length > 0 ? text.slice(inner[0]!.loc.start.offset, inner.at(-1)!.loc.end.offset) : ''
     // The first line starts behind its own indentation: give it back before taking all of it away.
     const lead = /[ \t]*$/.exec(text.slice(0, inner[0]?.loc.start.offset ?? 0))![0]
@@ -65,7 +72,7 @@ export function readExamples(text: string, file: string): Example[] {
     const body = dedent(lead + markup)
     const classes = new Set([...(box ?? '').split(/\s+/), ...inner.flatMap(classesInMarkup)])
     const tags = new Set(inner.flatMap(tagsInMarkup))
-    const script = needed(statements, new Set(inner.flatMap(node => namesInMarkup(node))), new Set(inner.flatMap(refsInMarkup)))
+    const script = asScript(statements, needs)
     return {
       // A count in a heading is no part of its name.
       title: (heading?.children ?? []).map(child => child.loc.source).join('').replace(/\s*\(?\{\{.*?\}\}\)?/g, '').trim(),
@@ -152,6 +159,8 @@ interface Statement {
   pattern?: { from: number; to: number; object: boolean; parts: { names: string[]; text: string }[] }
   /** `provideUndo()`: what an application does once, in its root. */
   once?: boolean
+  /** `useShortcuts('Messages', …)`: it sets something up and gives nothing back. */
+  arranges?: boolean
   /** An import: its specifiers by local name, and where they come from. */
   imported?: { from: string; type: boolean; parts: { local: string; text: string; kind: 'default' | 'named' | 'all' }[] }
 }
@@ -175,19 +184,24 @@ function readStatements(script: string, file: string): Statement[] {
     const once = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.arguments.length === 0
     const changes = node.type === 'ExpressionStatement' ? written(node) : []
     const uses = taken(node).filter(name => !declares.includes(name))
+    const arranges = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.callee.type === 'Identifier' && /^use[A-Z]/.test(node.expression.callee.name)
     const id = node.type === 'VariableDeclaration' && node.declarations.length === 1 ? node.declarations[0]!.id : undefined
     const parts = id?.type === 'ObjectPattern' ? id.properties : id?.type === 'ArrayPattern' ? id.elements : []
-    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, changes, once }
+    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, changes, once, arranges }
     const begins = script.indexOf(text, from)
     return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: part ? script.slice(part.start!, part.end!) : '' })) } }
   })
 }
 
-/** The statements that declare the names, and what those need in turn, in the order of the demo. */
-function needed(statements: readonly Statement[], names: ReadonlySet<string>, refs: ReadonlySet<string>): string {
-  const kept = new Set<Statement>()
+const declaredHere = (statements: readonly Statement[]): Set<string> => new Set(statements.flatMap(({ declares, imported }) => (imported ? [] : declares)))
+
+interface Needs { kept: ReadonlySet<Statement>; wanted: ReadonlySet<string> }
+
+/** The statements that declare the names, and what those need in turn; `also` comes along in any case. */
+function needed(statements: readonly Statement[], names: ReadonlySet<string>, refs: ReadonlySet<string>, also: readonly Statement[] = []): Needs {
+  const kept = new Set(also)
   const wanted = new Set(names)
-  const own = new Set(statements.flatMap(({ declares, imported }) => (imported ? [] : declares)))
+  const own = declaredHere(statements)
   for (let grew = true; grew;) {
     grew = false
     for (const statement of statements) {
@@ -204,6 +218,11 @@ function needed(statements: readonly Statement[], names: ReadonlySet<string>, re
       grew = true
     }
   }
+  return { kept, wanted }
+}
+
+/** What an example needs, written in the order of the demo. */
+function asScript(statements: readonly Statement[], { kept, wanted }: Needs): string {
   const imports = statements.flatMap(({ imported }) => {
     const parts = imported?.parts.filter(({ local }) => wanted.has(local)) ?? []
     if (!imported || parts.length === 0) return []

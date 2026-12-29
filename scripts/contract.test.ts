@@ -191,6 +191,11 @@ onMounted(() => menu.value?.toggle())`)
     expect(list!.script).toBe("import { provideUndo } from '@/ui/undo'\n\nprovideUndo()")
     expect(form!.script).toContain("useKept(useTemplateRef<HTMLElement>('form'))")
   })
+  test('what sets something up and is named by no markup comes with the first example: a sheet of shortcuts has its shortcuts', () => {
+    for (const name of ['ShortcutSheet', 'shortcuts', 'Kbd', 'ActionBar']) expect(contract(name).examples[0]!.script, name).toMatch(/^useShortcuts\(/m)
+    // Words for the example that has none of its own are not for the first.
+    expect(contract('Directory').examples[0]!.script).not.toContain('useI18n')
+  })
   test('one that drives the fake server says so', () => {
     const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')
     expect(example!.demoOnly).toBe(true)
