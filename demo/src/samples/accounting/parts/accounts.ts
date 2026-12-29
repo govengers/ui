@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ListOption } from '../../../../../ui/listbox'
+import { isOfItems } from '../rules/ledger'
 import { resultGroups } from '../rules/result'
 import type { Tax } from '../rules/types'
 import { accounts } from '../seed'
@@ -14,10 +15,10 @@ export function useAccountOptions(near: () => string | undefined = () => undefin
   const { t } = useI18n()
   const { account } = useWords()
   return {
-    /** Every account a person books on, by group: the neighbours first, then income and costs. The two that only the opening uses are left out. */
+    /** Every account a person books on, by group: the neighbours first, then income and costs. Not the bank and the one of the opening, and not the two that are sums of invoices and bills. */
     options: computed((): ListOption[] => {
       const groups = [...new Set([accountOf(near() ?? '')?.group, ...resultGroups, ...accounts.map(({ group }) => group)])]
-      return groups.flatMap((group) => accounts.filter((each) => each.group === group && each.no !== '9000' && each.no !== '1200').map(({ no }) => ({ value: no, label: account(no), group: t(`accounting.reports.group.${group}`) })))
+      return groups.flatMap((group) => accounts.filter((each) => each.group === group && each.no !== '9000' && each.no !== '1200' && !isOfItems(each.no)).map(({ no }) => ({ value: no, label: account(no), group: t(`accounting.reports.group.${group}`) })))
     }),
     taxFor: (no: string, amount: number): Tax => {
       const tax = accountOf(no)?.tax

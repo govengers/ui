@@ -114,7 +114,7 @@ export function startRows(): Rows {
       { id: 'rule-bank-charges', contains: 'ENTGELTABSCHLUSS', account: '4970', tax: 'none' },
     ],
     notes: seed.questions.map((question, index) => ({ id: `note-${index + 1}`, on: { table: 'entries', id: `e-${question.on}` }, from: 'ines', to: 'nele', at: `${question.date}T16:20`, text: question.text, key: question.on })),
-    connections: [{ id: 'bank', until: '2026-12-14', fetchedAt: '2026-12-08T07:10' }],
+    connections: [{ id: 'bank', until: '2026-12-14', fetchedAt: '2026-12-08T07:10', balance: seed.bankBalance }],
   }
 }
 
@@ -123,6 +123,6 @@ export function emptyRows(): Rows {
   return {
     customers: seed.customers, lines: [], invoices: [], bills: [], receipts: [], entries: [], rules: [], notes: [],
     periods: ['2026-12', '2027-01'].map((id) => ({ id, state: 'open' })),
-    connections: [{ id: 'bank', until: '2027-06-06', fetchedAt: '2026-12-08T07:10' }],
+    connections: [{ id: 'bank', until: '2027-06-06', fetchedAt: '2026-12-08T07:10', balance: 0 }],
   }
 }

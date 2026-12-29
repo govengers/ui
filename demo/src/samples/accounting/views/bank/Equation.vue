@@ -36,6 +36,11 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
       <span v-if="loading" class="value ui-display wait">&nbsp;<Skeleton width="7ch" /></span>
       <span v-else class="value ui-display">{{ money(bank.open) }}</span>
     </p>
+    <!-- The bank says another figure than the two make: that is said, not worked into one of them. -->
+    <template v-if="!loading && bank.apart !== 0">
+      <span class="sign" role="img" :aria-label="t('accounting.bank.sum.plus')">+</span>
+      <p class="term apart"><span class="name">{{ t('accounting.bank.sum.apart') }}</span><span class="value ui-display">{{ money(bank.apart) }}</span></p>
+    </template>
     <span class="sign" role="img" :aria-label="t('accounting.bank.sum.equals')">=</span>
     <p class="term">
       <span class="name">{{ t('accounting.bank.sum.statement', { date: shortDate(bank.asOf) }) }}</span>
@@ -60,6 +65,7 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
 .moved { position: absolute; inset-block-start: 100%; inset-inline-end: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); animation: moved var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes moved { from { opacity: 0; translate: var(--ui-travel-lg) 0; } }
 [data-done] .value { color: var(--ui-muted); }
+.apart > * { color: var(--ui-danger-ink); }
 /* On a phone it is added up the way it is on paper: one under the other, the line, the sum. Over a list that goes under it
    (`data-stays`) it has the height of one line, and in a narrow pane the figures give way instead. */
 @container proof (max-width: 36rem) {

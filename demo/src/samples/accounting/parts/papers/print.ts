@@ -1,6 +1,6 @@
 // What the drawn papers have in common: amounts and dates the way the sender prints them, whatever
 // language the application speaks, and the words of a bill in the two languages they come in.
-import { addDays } from '../../rules/money'
+import { addDays, lineSum, percentOf } from '../../rules/money'
 import { rateOf } from '../../rules/posting'
 import type { Bill, PaperLine } from '../../rules/types'
 import { letterheads, type Letterhead } from './letterheads'
@@ -64,10 +64,10 @@ export function printed(bill: Bill): Printed {
     head, words: say as Printed['words'], no: paper.no, date: dayOf(paper.date),
     lines: bill.lines.map((line) => ({
       text: line.text, qty: line.unit === 'flat' ? units[lang].flat[0] : `${new Intl.NumberFormat(lang).format(line.qty)} ${units[lang][line.unit][line.qty === 1 ? 0 : 1]}`,
-      each: line.unit === 'flat' ? '' : amountIn(lang, line.price), sum: amountIn(lang, Math.round(line.qty * line.price)),
+      each: line.unit === 'flat' ? '' : amountIn(lang, line.price), sum: amountIn(lang, lineSum(line)),
     })),
     net: amountIn(lang, paper.net), vat: paper.vat === 0 ? undefined : amountIn(lang, paper.vat), rate: rateOf(paper.tax), total: amountIn(lang, gross),
-    discount: bill.discount && say.discount(bill.discount.percent, dayOf(bill.discount.until), amountIn(lang, gross - Math.round((gross * bill.discount.percent) / 100))),
+    discount: bill.discount && say.discount(bill.discount.percent, dayOf(bill.discount.until), amountIn(lang, gross - percentOf(gross, bill.discount.percent))),
     pay: { text: pay, due: !bill.reading?.noDue },
     law: paper.tax === 'IGE' ? say.abroad : paper.tax === 'RC' ? say.reverse : '',
     stamp: bill.reading?.from === 'scan' ? dayOf(bill.reading.arrived) : undefined,

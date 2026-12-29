@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { recordPayment } from './commands/invoices'
-import { books } from './state/books'
+import { books, write } from './state/books'
 import { openOf } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
@@ -124,6 +124,25 @@ describe('what is certain, and what is not', () => {
     expect(words(root.querySelector('[data-pane="list"] .ui-pane-head'))).toBe('VAT for November, due Thursday1 bank line of November waits for an answer')
   })
 
+  test('what a search hides is not confirmed along', async () => {
+    const { root, go } = await open('/?q=kranspeicher')
+    const clear = (): HTMLElement => root.querySelector<HTMLElement>('[data-action="placeClearLines"]')!
+    const seen = all(root, '[data-pane="list"] [data-row]:not([data-row^="head"])').map((each) => each.dataset['row'])
+    expect([seen, words(clear())]).toEqual([['t17'], 'Confirm 1 clear match'])
+    await press(clear())
+    await go('/')
+    expect([tabs(root)[0], words(clear())]).toEqual(['To place 9', 'Confirm 5 clear matches'])
+  })
+
+  test('what the bank says and the books cannot explain is a term of its own', async () => {
+    const { root } = await open()
+    expect(root.querySelector('.equation .apart')).toBeNull()
+    write((to) => to.patch('connections', 'bank', { balance: 1_771_430 + 12_00 }))
+    await settle(4)
+    expect(equation(root)).toEqual(['19,468.96', '\u22121,754.66', '12.00', '17,726.30'])
+    expect(words(root.querySelector('.equation .apart'))).toBe('Not explained12.00')
+  })
+
   test('the difference under the ledger is that of the last press', async () => {
     const { root } = await open()
     await press(act(root, 't17'))
@@ -137,12 +156,12 @@ describe('when the proposal is not right', () => {
     const { root } = await open('/?line=t29')
     expect(words(pane(root))).toContain('The payer is not a customer, and no open invoice is 500.00.')
     // What one chooses for and the button stay in sight while the list goes on: they are the foot of the pane.
-    expect(words(pane(root).querySelector('.ui-pane-foot'))).toBe('Still open500.00ConfirmAsk someone')
+    expect(words(pane(root).querySelector('.ui-pane-foot'))).toBe('Left of this payment500.00ConfirmAsk someone')
     await press(button(pane(root), 'Confirm'))
     expect(words(pane(root).querySelector('[role="alert"]'))).toBe('Choose what this line belongs to first.')
     const zwieback = all(pane(root), '.choices li').find((each) => words(each).includes('RE-2026-0185'))!
     await press(zwieback.querySelector('input'))
-    expect(words(pane(root).querySelector('.left'))).toBe('Still open0.00')
+    expect(words(pane(root).querySelector('.left'))).toBe('Left of this payment0.00')
     expect(words(zwieback)).toContain('Of RE-2026-0185 remain 690.00It stays open')
     await press(button(pane(root), 'Confirm'))
     expect(tabs(root)).toEqual(['To place 9', 'Placed 23'])
@@ -154,15 +173,42 @@ describe('when the proposal is not right', () => {
     const field = (number: string): HTMLInputElement => choice(number).querySelector<HTMLInputElement>(`[name="given:${number}"]`)!
     const left = (): string => words(pane(root).querySelector('.left'))
     await press(choice('RE-2026-0185').querySelector('input'))
-    expect([field('RE-2026-0185').value, left()]).toEqual(['500.00', 'Still open0.00'])
+    expect([field('RE-2026-0185').value, left()]).toEqual(['500.00', 'Left of this payment0.00'])
     await type(field('RE-2026-0185'), '300')
-    expect(left()).toBe('Still open200.00')
+    expect(left()).toBe('Left of this payment200.00')
     await press(choice('RE-2026-0190').querySelector('input'))
-    expect([field('RE-2026-0190').value, left()]).toEqual(['200.00', 'Still open0.00'])
+    expect([field('RE-2026-0190').value, left()]).toEqual(['200.00', 'Left of this payment0.00'])
     expect(pane(root).querySelector('[name="rest"]')).toBeNull()
     const before = ['RE-2026-0185', 'RE-2026-0190'].map((id) => openOf({ id }))
     await press(button(pane(root), 'Confirm'))
     expect(['RE-2026-0185', 'RE-2026-0190'].map((id) => openOf({ id }))).toEqual([before[0]! - 30000, before[1]! - 20000])
+  })
+
+  test('a part goes the way the money went, and the search knows amounts and what was sold', async () => {
+    const { root } = await open('/?line=t29')
+    const numbers = (): string[] => all(pane(root), '.choices .ui-checkbox__label, .choices label').map((each) => /RE-2026-\d+/.exec(words(each))?.[0]).filter((each, index, list) => each !== undefined && list.indexOf(each) === index) as string[]
+    const search = pane(root).querySelector<HTMLInputElement>('[name="find"]')!
+    await type(search, '1,190.00')
+    expect(numbers()).toEqual(['RE-2026-0185'])
+    await type(search, 'menus')
+    expect(numbers()).toContain('RE-2026-0185')
+    await press(all(pane(root), '.choices input')[0])
+    const given = pane(root).querySelector<HTMLInputElement>('[name^="given:"]')!
+    await type(given, '-500')
+    await press(button(pane(root), 'Confirm'))
+    expect([given.validity.valid, tabs(root)[0]]).toEqual([false, 'To place 10'])
+  })
+
+  test('what becomes of a rest is asked again for the next document', async () => {
+    const { root } = await open('/?line=t29')
+    const box = (number: string): HTMLElement => all(pane(root), '.choices li').find((each) => words(each).includes(number))!.querySelector('input')!
+    const chosen = (): string => words(pane(root).querySelector('[name="rest"]:checked')?.closest('label'))
+    await press(box('RE-2026-0185'))
+    await press(all(pane(root), 'label').find((each) => words(each) === 'It is a discount')!.querySelector('input'))
+    expect(chosen()).toBe('It is a discount')
+    await press(box('RE-2026-0185'))
+    await press(box('RE-2026-0190'))
+    expect(chosen()).toBe('It stays open')
   })
 
   test('an invoice that was paid meanwhile is said on the line, and it can no longer be confirmed', async () => {
@@ -225,6 +271,20 @@ describe('the states', () => {
     await new Promise((resolve) => setTimeout(resolve, 950))
     await settle(8)
     expect(all(root, '.ui-banner')).toHaveLength(0)
+  })
+
+  test('without a connection the retry of the message asks again', async () => {
+    const { root, context } = await open('/', { show: 'offline' })
+    const wait = async (): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve, 950))
+      await settle(8)
+    }
+    await press(root.querySelector<HTMLElement>('[data-action="fetchLines"]'))
+    await wait()
+    context.show.value = 'normal'
+    await press(button(document.querySelector('.ui-toast')!, 'Retry'))
+    await wait()
+    expect(all(document, '.ui-toast').map(words).join(' ')).toContain('Nothing new since')
   })
 
   test('a refused change leaves the line where it is and says why', async () => {

@@ -20,14 +20,33 @@ export function useBankActs() {
   const about = (line: Line): { party: string; amount: string } => ({ party: line.party, amount: money(line.amount) })
   const say = (key: string, named: Record<string, string>): string => t(`accounting.bank.done.${key}`, named)
 
+  /** Asks the bank. What it answers was not the visitor's doing, so it is not theirs to take back. */
+  async function fetchLines(): Promise<void> {
+    if (fetching.value) return
+    fetching.value = true
+    const since = time(books.connections['bank']!.fetchedAt)
+    try {
+      if (reading.value === 'failed') await readAgain()
+      else await outside('bankSilent')
+      const n = orderedToday.value.length
+      run(command.fetchLines)
+      const next = Object.values(books.orders).map(({ on }) => on).filter((on) => on > today()).sort()[0]
+      toast({ message: n > 0 ? t('accounting.bank.fetched', { n }, n) : next ? t('accounting.bank.fetchedNext', { time: since, date: date(next) }) : t('accounting.bank.fetchedNone', { time: since }) })
+    } catch (failure) {
+      toast({ message: sentence(failure), variant: 'danger', action: { label: t('ui.retry'), run: () => void fetchLines() } })
+    } finally {
+      fetching.value = false
+    }
+  }
+
   return {
-    fetching,
+    fetching, fetchLines,
     placeLine: (line: Line) => change(say('placed', about(line)), () => command.placeLine(line.id)),
     /** With another match than the proposed one; a refusal goes to the form. */
     placeWith: (line: Line, match: Match | undefined) => change(say('placed', about(line)), () => command.placeLine(line.id, match ?? { kind: 'items', items: [] }), 'throw'),
-    placeClearLines() {
-      const ids = clear.value.map((line) => line.id)
-      return change(t('accounting.bank.done.placedMany', { n: ids.length }, ids.length), () => command.placeClearLines(ids))
+    /** All that are certain, or those of them that the page shows. */
+    placeClearLines(ids: readonly string[] = clear.value.map((line) => line.id)) {
+      return change(t('accounting.bank.done.placedMany', { n: ids.length }, ids.length), () => command.placeClearLines([...ids]))
     },
     unplaceLine: (line: Line) => change(say('unplaced', about(line)), () => command.unplaceLine(line.id)),
     changeLineAccount: (line: Line, no: string, tax: Tax) => change(say('changed', { party: line.party, account: account(no) }), () => command.changeLineAccount(line.id, no, tax), 'throw'),
@@ -36,24 +55,6 @@ export function useBankActs() {
     withdrawQuestion: (line: Line) => change(say('withdrawn', about(line)), () => command.withdrawQuestion(line.id)),
     addRule: (contains: string, no: string, tax: Tax) => change(say('rule', { contains, account: account(no) }), () => command.addRule(contains, no, tax), 'throw'),
     renewBank: () => change(say('renewed', { date: date(command.renewedUntil()) }), command.renewBank),
-    /** Asks the bank. What it answers was not the visitor's doing, so it is not theirs to take back. */
-    async fetchLines(): Promise<void> {
-      if (fetching.value) return
-      fetching.value = true
-      const since = time(books.connections['bank']!.fetchedAt)
-      try {
-        if (reading.value === 'failed') await readAgain()
-        else await outside('bankSilent')
-        const n = orderedToday.value.length
-        run(command.fetchLines)
-        const next = Object.values(books.orders).map(({ on }) => on).filter((on) => on > today()).sort()[0]
-        toast({ message: n > 0 ? t('accounting.bank.fetched', { n }, n) : next ? t('accounting.bank.fetchedNext', { time: since, date: date(next) }) : t('accounting.bank.fetchedNone', { time: since }) })
-      } catch (failure) {
-        toast({ message: sentence(failure), variant: 'danger', action: { label: t('ui.retry'), run: () => void this.fetchLines() } })
-      } finally {
-        fetching.value = false
-      }
-    },
   }
 }
 

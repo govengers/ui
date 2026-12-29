@@ -9,6 +9,7 @@ import { billGross, invoiceTotals, postBill, postLine, postReceipt } from './rul
 import { monthsOf, resultChange, resultOf, results, resultTable } from './rules/result'
 import { entriesBehind, formLines, vatDueOf, vatFigures } from './rules/vat'
 import * as seed from './seed'
+import { inGerman } from './seed.de'
 
 const rows = startRows()
 const { entries, lines, bills, invoices } = rows
@@ -40,6 +41,13 @@ test('ledger plus lines to place is the bank statement', () => {
   expect(seed.opening['1200']! + sum(lines.map((line) => line.amount))).toBe(1771430)
   expect([waiting.length, waiting.filter((line) => line.date < '2026-12').length]).toEqual([10, 5])
   expect(balanceOf(story, '1200')).toBe(1771430)
+})
+
+test('what is certain by its number has the number in the text of the bank, in both languages', () => {
+  for (const line of lines) if (line.how === 'number' && line.match?.kind === 'items') for (const { of, id } of line.match.items) {
+    const number = of === 'invoice' ? id.slice(-4) : bills.find((bill) => bill.id === id)!.no
+    expect([line.text, inGerman[line.text] ?? line.text].filter((text) => !text.includes(number))).toEqual([])
+  }
 })
 
 test('every line equals what it is matched with, and what it settles was open', () => {

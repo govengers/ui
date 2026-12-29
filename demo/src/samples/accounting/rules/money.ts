@@ -1,11 +1,13 @@
-// Money is integer cents everywhere; only the page writes it with a point (parts/money.ts).
+// Money is integer cents everywhere; only the page writes it with a point (parts/words.ts).
+import { amountOf, percentOf, taxWithin } from '../../../../../ui/blocks/LineItems/lines'
+
 export const sum = (amounts: readonly number[]): number => amounts.reduce((total, amount) => total + amount, 0)
 
-/** A tax on a net amount, rounded to the cent as a commercial rounding does. */
-export const percentOf = (net: number, percent: number): number => Math.round((net * percent) / 100 + 1e-6)
+/** A tax on a net amount, and the tax inside an amount that holds it: worked out where the editor works them out, or the invoice and its entry would be a cent apart. */
+export { percentOf, taxWithin }
 
-/** The tax inside an amount that already holds it. */
-export const taxWithin = (gross: number, percent: number): number => Math.round((gross * percent) / (100 + percent))
+/** What a line of a document comes to. In whole numbers: 1.15 times 12.90 is 14.84, and not a hair less than 14.835. */
+export const lineSum = ({ qty, price }: { qty: number; price: number }): number => amountOf({ quantity: qty, price }) ?? 0
 
 /** The VAT return takes its bases in whole euros, without rounding up. */
 export const wholeEuros = (cents: number): number => Math.trunc(cents / 100) * 100

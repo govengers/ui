@@ -151,4 +151,6 @@ export interface Connection {
   /** The bank wants to be asked again after this day. */
   until: string
   fetchedAt: string
+  /** What the bank says is on the account: its word, never worked out from the lines. */
+  balance: number
 }

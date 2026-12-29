@@ -65,7 +65,7 @@ function chosenMatch(): Match | undefined {
       <ul v-if="shown.length > 0" class="choices">
         <li v-for="choice in shown" :key="choice.id">
           <Checkbox v-model="chosen" :value="choice.id" name="documents" :description="`${choice.name}, ${choice.id in given ? t('accounting.bank.find.open', { amount: money(Math.abs(choice.open)) }) : t('accounting.bank.find.due', { date: date(choice.due) })}`">{{ choice.number }}</Checkbox>
-          <Field v-if="choice.id in given" class="given" :label="t('accounting.bank.find.given', { number: choice.number })" hide-label><MoneyInput v-model="given[choice.id]!" :name="`given:${choice.number}`" size="sm" hide-currency required :max="Math.abs(choice.open)" :rest="restFor(choice.id)" /></Field>
+          <Field v-if="choice.id in given" class="given" :label="t('accounting.bank.find.given', { number: choice.number })" hide-label><MoneyInput v-model="given[choice.id]!" :name="`given:${choice.number}`" size="sm" hide-currency required :min="1" :max="Math.abs(choice.open)" :rest="restFor(choice.id)" /></Field>
           <span v-else class="figure">{{ money(choice.open) }}</span>
           <!-- Where it was ticked, so that nobody misses the question. -->
           <Field v-if="short?.id === choice.id" class="rest" :label="t('accounting.bank.find.left', { number: short.number, amount: money(Math.abs(short.remains)) })" group>
@@ -79,7 +79,7 @@ function chosenMatch(): Match | undefined {
       <Combobox v-model="account" name="account" :options="options" />
     </Field>
     <Field v-else :label="t('accounting.bank.find.between')" group><RadioGroup v-model="between" name="transfer" :options="own" /></Field>
-    <template v-if="way === 'documents'" #sum><p class="left" aria-live="polite"><span>{{ t('accounting.bank.find.stillOpen') }}</span><span class="figure">{{ money(missing) }}</span></p></template>
+    <template v-if="way === 'documents'" #sum><p class="left" aria-live="polite"><span>{{ t('accounting.bank.find.unplaced') }}</span><span class="figure">{{ money(missing) }}</span></p></template>
     <template v-if="first" #other><Button variant="ghost" data-opens="askAboutLine" @click="emit('ask')">{{ t('accounting.bank.ask') }}</Button></template>
   </PaneForm>
 </template>

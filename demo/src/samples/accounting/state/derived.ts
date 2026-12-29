@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { accounts, suppliers } from '../seed'
 import { balanceOf, openItems } from '../rules/ledger'
 import { amountOf, isClear } from '../rules/match'
-import { addDays, addMonths, daysBetween, monthOf, sum } from '../rules/money'
+import { addDays, addMonths, daysBetween, monthOf, percentOf, sum } from '../rules/money'
 import { billGross, invoiceTotals } from '../rules/posting'
 import { results } from '../rules/result'
 import type { Bill, Customer, Invoice, Line, Note } from '../rules/types'
@@ -40,11 +40,12 @@ export const unknownPayers = computed(() => lines.value.filter((line) => !line.p
 export const placed = computed(() => lines.value.filter((line) => line.placed).reverse())
 export const clear = computed(() => toPlace.value.filter((line) => isClear(line) && settles(line)))
 
-/** Ledger plus lines without a place is the bank statement: the proof over the list. */
+/** Ledger plus lines without a place is what the bank says: the proof over the list. `apart` is a line the bank has and we do not, or one we have twice. */
 export const bank = computed(() => {
-  const open = sum(lines.value.filter((line) => !line.placed).map((line) => line.amount))
-  const statement = sum([balance('1200'), open])
-  return { ledger: balance('1200'), open, statement, asOf: lines.value.at(-1)?.date ?? today(), agrees: open === 0 }
+  const left = lines.value.filter((line) => !line.placed)
+  const [ledger, open, statement] = [balance('1200'), sum(left.map((line) => line.amount)), books.connections['bank']?.balance ?? 0]
+  const apart = statement - ledger - open
+  return { ledger, open, statement, apart, asOf: lines.value.at(-1)?.date ?? today(), agrees: left.length === 0 && apart === 0 }
 })
 
 // ---- Invoices ------------------------------------------------------------------------------------
@@ -126,7 +127,7 @@ export function paymentOf(bill: Bill): { on: string; amount: number; saved: numb
   const due = bill.discount && bill.discount.until >= now ? bill.discount.until : bill.due
   const on = bill.payOn ?? (bankingDay(due) > now ? bankingDay(due) : now)
   const open = owedOn(bill)
-  const saved = bill.discount && on <= bill.discount.until ? Math.round((open * bill.discount.percent) / 100) : 0
+  const saved = bill.discount && on <= bill.discount.until ? percentOf(open, bill.discount.percent) : 0
   return { on, amount: open - saved, saved }
 }
 

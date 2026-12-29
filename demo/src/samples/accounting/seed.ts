@@ -214,9 +214,11 @@ const t = (id: string, date: string, amount: number, party: string, text: string
 const inv = (...pairs: [string, number][]): Match => ({ kind: 'invoice', items: pairs.map(([no, amount]) => ({ no: `RE-2026-${no}`, amount })) })
 const acc = (no: string, text: string, split?: { no: string; amount: number }[]): Match => ({ kind: 'account', no, text, ...(split ? { split } : {}) })
 
+/** What the bank said was on the account when it sent the last of these lines. */
+export const bankBalance = 1_771_430
 export const bankLines: BankLine[] = [
   t('t01', '2026-11-02', -12840, 'Kompassrose Versicherung', 'BEITRAG BETRIEBSHAFTPFLICHT 11/26', 'rule', 'Rule "Liability insurance"', acc('4360', 'Liability insurance')),
-  t('t02', '2026-11-03', -178500, 'Packhof Verwaltungs GmbH', 'MIETE 11/26 WERKSTATT', 'number', 'Bill M-11/26, same amount', { kind: 'bill', ids: ['b01'] }),
+  t('t02', '2026-11-03', -178500, 'Packhof Verwaltungs GmbH', 'RG M-11/26 MIETE WERKSTATT', 'number', 'Bill M-11/26, same amount', { kind: 'bill', ids: ['b01'] }),
   t('t03', '2026-11-03', -761244, 'Sammelüberweisung', 'LOHN/GEHALT 10/26 4 POSTEN', 'balance', 'Equals wages payable for October', acc('1740', 'Wages October')),
   t('t04', '2026-11-05', -31895, 'Kartenabrechnung', 'KREDITKARTE 0932 10/26', 'balance', 'Equals the card balance of 31.10.', acc('1730', 'Card settlement October')),
   t('t05', '2026-11-06', 229670, 'Brauerei Siebenfaden GmbH', 'RE-2026-0176', 'number', 'Invoice number and amount', inv(['0176', 229670])),
@@ -242,7 +244,7 @@ export const bankLines: BankLine[] = [
   t('t28', '2026-11-30', -1290, 'Kontoführung', 'ENTGELTABSCHLUSS 11/26', 'rule', 'Rule "Bank charges", 10 times this year', acc('4970', 'Account fee November'), false),
   t('t29', '2026-11-30', 50000, 'Marten Ahlers', 'Abschlag Speisekarten', 'hand', 'The payer is not a customer and no open invoice is 500.00.', undefined, false),
   t('t23', '2026-12-01', -45934, 'Farbwerk Lorenz GmbH', 'RG L-20388', 'number', 'Payment order of 30.11.', { kind: 'bill', ids: ['b07'] }),
-  t('t30', '2026-12-02', -178500, 'Packhof Verwaltungs GmbH', 'MIETE 12/26 WERKSTATT', 'number', 'Bill M-12/26, same amount.', { kind: 'bill', ids: ['b13'] }, false),
+  t('t30', '2026-12-02', -178500, 'Packhof Verwaltungs GmbH', 'RG M-12/26 MIETE WERKSTATT', 'number', 'Bill M-12/26, same amount.', { kind: 'bill', ids: ['b13'] }, false),
   t('t31', '2026-12-03', -761244, 'Sammelüberweisung', 'LOHN/GEHALT 11/26 4 POSTEN', 'balance', 'Equals wages payable for November (1740).', acc('1740', 'Wages November'), false),
   t('t32', '2026-12-04', 357000, 'Harmsen Fährdienst KG', 'RE 2026 0129', 'amount', 'Customer and amount match RE-2026-0192. The text says 0129: two digits swapped.', inv(['0192', 357000]), false),
   t('t33', '2026-12-07', -28105, 'Kartenabrechnung', 'KREDITKARTE 0932 11/26', 'balance', 'Equals the card balance of 30.11. (1730).', acc('1730', 'Card settlement November'), false),

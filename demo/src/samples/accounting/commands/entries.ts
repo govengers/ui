@@ -1,5 +1,6 @@
 // Corrections of entries: changed while the month is open, reversed once it is filed.
 import { monthOf, sum } from '../rules/money'
+import { isOfItems } from '../rules/ledger'
 import { mirror } from '../rules/posting'
 import type { Entry, Posting } from '../rules/types'
 import { books, isFiled, need, Refused, stamp, today, write, type Back } from '../state/books'
@@ -10,6 +11,8 @@ function mustAddUp(postings: readonly Posting[]): void {
   if (postings.length < 2 || rest !== 0) throw new Refused('unbalanced', { rest })
   const unknown = postings.find(({ no }) => accountOf(no) === undefined)
   if (unknown) throw new Refused('noAccount', { account: unknown.no })
+  const loose = postings.find(({ no, item }) => isOfItems(no) && item === undefined)
+  if (loose) throw new Refused('ofItems', { account: loose.no })
 }
 /** What moved on the bank account did move: a correction changes what stands against it. */
 const onBank = (postings: readonly Posting[]): number => sum(postings.filter(({ no }) => no === '1200').map(({ amount }) => amount))

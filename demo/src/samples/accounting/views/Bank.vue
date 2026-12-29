@@ -54,8 +54,10 @@ const counts = computed((): Record<Tab, number> => ({ toPlace: toPlace.value.len
 /** Nobody was asked: the tab for answers comes with the first question. */
 const tabItems = computed(() => tabs.filter((value) => value !== 'waiting' || counts.value.waiting > 0 || tab.value === value).map((value) => ({ value, label: t(`accounting.bank.tabs.${value}`), ...(loading.value ? {} : { count: counts.value[value] }) })))
 
+/** What the search hides is not confirmed along. */
+const clearShown = computed(() => clear.value.filter((line) => shown.value.includes(line)))
 /** For the lines one sees. On a phone it stands under the thumb, at the foot of the list. Beside an open form it steps back: that has the filled button. */
-const main = computed((): PageAction | undefined => (tab.value !== 'toPlace' || clear.value.length === 0 || loading.value ? undefined : { label: t('accounting.bank.confirmClear', { n: clear.value.length }, clear.value.length), action: 'placeClearLines', primary: mode.value === 'match', run: () => void placeClear() }))
+const main = computed((): PageAction | undefined => (tab.value !== 'toPlace' || clearShown.value.length === 0 || loading.value ? undefined : { label: t('accounting.bank.confirmClear', { n: clearShown.value.length }, clearShown.value.length), action: 'placeClearLines', primary: mode.value === 'match', run: () => void placeClear() }))
 const actions = computed((): PageAction[] => [
   { label: t('accounting.bank.fetch'), icon: 'refresh-cw', action: 'fetchLines', loading: fetching.value, disabled: loading.value, run: () => void fetchLines() },
   // Where the header has a line for it, it stands beside the day it is about.
@@ -84,7 +86,7 @@ async function confirm(line: Line): Promise<void> {
 }
 /** Its button is gone with the last of them: on to the first line that is left. */
 async function placeClear(): Promise<void> {
-  if (!(await placeClearLines())) return
+  if (!(await placeClearLines(clearShown.value.map(({ id }) => id)))) return
   await nextTick()
   list.value?.focus(narrow.value ? undefined : current.value?.id)
 }

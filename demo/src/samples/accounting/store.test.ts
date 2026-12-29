@@ -9,12 +9,13 @@ import * as invoices from './commands/invoices'
 import * as questions from './commands/questions'
 import * as vat from './commands/vat'
 import { lowest } from './rules/cash'
-import { sum } from './rules/money'
+import { lineSum, sum } from './rules/money'
 import { emptyRows, startRows } from './rules/opening'
+import { invoiceTotals } from './rules/posting'
 import { resultOf } from './rules/result'
 import { splitOfR3 } from './seed'
 import { inGerman } from './seed.de'
-import { books, Refused, reset, type Back } from './state/books'
+import { books, Refused, reset, write, type Back } from './state/books'
 import { cashWith, direct } from './state/cash'
 import * as is from './state/derived'
 import { lookAt, waitingDocuments } from './state/documents'
@@ -44,6 +45,7 @@ const reason = (run: () => unknown): [string, Record<string, string | number>] =
   }
   throw new Error('it was not refused')
 }
+const seedLine = (id: string): number => startRows().lines.find((line) => line.id === id)!.amount
 const figures = (): number[] => [is.bank.value.ledger, is.bank.value.open, is.toPlace.value.length]
 
 /** The story, step by step; every step answers how to take it back. */
@@ -113,8 +115,30 @@ test('a line is placed once, whole, and only on what is still open', () => {
   const part = (amount: number) => ({ kind: 'items' as const, items: [{ of: 'invoice' as const, id: 'RE-2026-0185', amount }] })
   expect(reason(() => bank.placeLine('t29', part(40000)))).toEqual(['restOpen', { rest: 10000 }])
   expect(reason(() => bank.placeLine('t29', part(119001)))).toEqual(['moreThanOpen', { number: 'RE-2026-0185', open: 119000 }])
+  const two = (first: number, second: number, id = 'RE-2026-0190') => ({ kind: 'items' as const, items: [{ of: 'invoice' as const, id: 'RE-2026-0185', amount: first }, { of: 'invoice' as const, id, amount: second }] })
+  expect(reason(() => bank.placeLine('t29', two(60000, -10000)))).toEqual(['noAmount', {}])
+  expect(reason(() => bank.placeLine('t29', two(30000, 20000, 'RE-2026-0185')))).toEqual(['noMatch', {}])
   invoices.recordPayment('RE-2026-0192', 357000)
   expect([is.settles(books.lines['t32']!), reason(() => bank.placeLine('t32'))]).toEqual([false, ['paidMeanwhile', { number: 'RE-2026-0192' }]])
+})
+
+test('what customers owe and what we owe moves only with an invoice or a bill', () => {
+  const start = snapshot()
+  const refused = (no: string) => ['ofItems', { account: no }] as [string, Record<string, string | number>]
+  expect(reason(() => bank.placeLine('t29', { kind: 'account', no: '1400', text: 'Marten Ahlers' }))).toEqual(refused('1400'))
+  expect(reason(() => bank.addRule('Speisekarten', '1400'))).toEqual(refused('1400'))
+  expect(reason(() => bills.approveBill('b11', { account: '1600' }))).toEqual(refused('1600'))
+  expect(reason(() => bills.placeReceipt('r5', { account: '1600' }))).toEqual(refused('1600'))
+  bank.placeLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })()
+  expect(reason(() => entries.changeEntry('e-r4', [{ no: '1400', amount: 100 }, { no: '1730', amount: -100 }]))).toEqual(refused('1400'))
+  expect(snapshot()).toEqual(start)
+})
+
+test('the balance is the word of the bank: what is lost or there twice shows', () => {
+  expect(is.bank.value).toMatchObject({ statement: 1771430, apart: 0 })
+  write((to) => to.drop('lines', 't28'))
+  expect(is.bank.value).toMatchObject({ statement: 1771430, agrees: false })
+  expect(is.bank.value.apart).toBe(seedLine('t28'))
 })
 
 test('several lines are one step: refused together, taken back together', () => {
@@ -346,4 +370,21 @@ test('every text of the seed has its German', () => {
   const said = [...Object.values(books.invoices).flatMap(({ lines }) => lines), ...Object.values(books.bills), ...Object.values(books.receipts)].map(({ text }) => text)
   expect(said.filter((text) => !(text in inGerman))).toEqual([])
   expect(new Set(Object.values(inGerman)).size).toBe(Object.keys(inGerman).length)
+})
+
+test('an invoice comes to the same in the editor, on its paper and in the books, and its cancellation takes all of it back', () => {
+  const [board, offcuts] = [{ text: 'Mounting board, cut', qty: 1.15, unit: 'pcs', price: 1290, tax: 'U19' }, { text: 'Offcuts', qty: 1, unit: 'pcs', price: 50, tax: 'U19' }] as const
+  invoices.saveDraft({ ...invoices.newDraft('draft-cent'), customer: 'queller', lines: [board] })
+  expect([lineSum(board), invoiceTotals({ lines: [board] })]).toMatchObject([1484, { net: 1484, vat: 282, gross: 1766 }])
+  const before = is.balance('1400')
+  invoices.issueInvoice('draft-cent')
+  expect(is.balance('1400') - before).toBe(1766)
+  // 1.15 times 12.90 and 19 % of 0.50 both end in half a cent: the way back has to round like the way there.
+  for (const lines of [[board], [offcuts], [board, offcuts]]) {
+    const back = lines.map((line) => ({ ...line, qty: -line.qty }))
+    expect([invoiceTotals({ lines: back }).net, invoiceTotals({ lines: back }).vat]).toEqual([-invoiceTotals({ lines }).net, -invoiceTotals({ lines }).vat])
+  }
+  const issued = is.openInvoices.value.find(({ open }) => open === 1766)!.row.id
+  invoices.cancelInvoice(issued)
+  expect([is.balance('1400') - before, is.openOf({ id: issued })]).toEqual([0, 0])
 })

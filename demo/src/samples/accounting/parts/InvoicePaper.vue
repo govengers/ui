@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useChanged } from '../../../../../ui/changed'
+import { lineSum } from '../rules/money'
 import { rateOf } from '../rules/posting'
 import type { Invoice } from '../rules/types'
 import { company } from '../seed'
@@ -57,7 +58,7 @@ const facts = computed(() => [
       <thead><tr><th>{{ say('no') }}</th><th>{{ say('text') }}</th><th>{{ say('qty') }}</th><th>{{ say('price') }}</th><th>{{ say('tax') }}</th><th>{{ say('net') }}</th></tr></thead>
       <tbody>
         <tr v-if="page.carried !== 0" class="carried"><td /><td colspan="4">{{ say('carried') }}</td><td>{{ money(page.carried) }}</td></tr>
-        <tr v-for="line in lines" :key="line.at" :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ rateOf(line.tax) }} %</td><td>{{ line.qty * line.price === 0 ? '' : money(Math.round(line.qty * line.price)) }}</td></tr>
+        <tr v-for="line in lines" :key="line.at" :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ rateOf(line.tax) }} %</td><td>{{ line.qty * line.price === 0 ? '' : money(lineSum(line)) }}</td></tr>
         <tr v-if="invoice.lines.length === 0" class="none"><td /><td colspan="5">{{ say('noLines') }}</td></tr>
         <tr v-if="!isLast" class="carried"><td /><td colspan="4">{{ say('carry') }}</td><td>{{ money(carriedOn) }}</td></tr>
       </tbody>

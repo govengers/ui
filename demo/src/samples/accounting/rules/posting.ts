@@ -1,7 +1,7 @@
 // From a document to its entry: the posting rules of the chart SKR03. Every function answers postings
 // that add up to nothing; nothing here reads or writes the books.
 import type { Line as InvoiceLine } from '../seed'
-import { percentOf, sum, taxWithin } from './money'
+import { lineSum, percentOf, sum, taxWithin } from './money'
 import type { Bill, Entry, Invoice, Line, Match, Posting, Receipt, Tax } from './types'
 
 export type SalesTax = InvoiceLine['tax']
@@ -31,7 +31,7 @@ export interface InvoiceTotals {
 export function invoiceTotals(invoice: Pick<Invoice, 'lines'>): InvoiceTotals {
   const byTax = (['U7', 'U19', 'IGL'] as const).flatMap((tax) => {
     const lines = invoice.lines.filter((line) => line.tax === tax)
-    const net = sum(lines.map((line) => Math.round(line.qty * line.price)))
+    const net = sum(lines.map(lineSum))
     return lines.length === 0 ? [] : [{ tax, net, vat: percentOf(net, sales[tax].rate) }]
   })
   const net = sum(byTax.map((row) => row.net))

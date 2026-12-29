@@ -5,6 +5,7 @@ import { books, freshId, mustBeOpen, need, Refused, stamp, today, together, writ
 import { postLine, postReceipt } from '../rules/posting'
 import { answers } from '../rules/opening'
 import { addDays, sum } from '../rules/money'
+import { isOfItems } from '../rules/ledger'
 import { amountOf, byRule } from '../rules/match'
 import type { Line, Match, Person, Tax } from '../rules/types'
 
@@ -25,16 +26,23 @@ export function placeLine(id: string, match = need('lines', id).match): Back {
   })
 }
 
-/** The match explains the whole amount, and what it settles is still open. */
+/** An account a line can go to by itself. */
+export function mustBeFree(no: string): void {
+  if (accountOf(no) === undefined) throw new Refused('noAccount', { account: no })
+  if (isOfItems(no)) throw new Refused('ofItems', { account: no })
+}
+
+/** The match explains the whole amount, each part of it goes the way the money went, and what it settles is still open. */
 function fits(line: Line, match: Match): void {
   const rest = line.amount - amountOf(match, line, books.receipts)
   if (match.kind === 'receipt') {
     if (books.receipts[match.id]?.status !== 'inbox') throw new Refused('slipUsed')
   } else if (match.kind === 'account') {
-    if (accountOf(match.no) === undefined) throw new Refused('noAccount', { account: match.no })
+    mustBeFree(match.no)
   } else {
-    if (match.items.length === 0) throw new Refused('noMatch')
+    if (match.items.length === 0 || new Set(match.items.map(({ id }) => id)).size < match.items.length) throw new Refused('noMatch')
     for (const { of, id, amount } of match.items) {
+      if (Math.sign(amount) !== Math.sign(line.amount)) throw new Refused('noAmount')
       const open = of === 'invoice' ? openOf({ id }) : owedOn({ id })
       const number = of === 'invoice' ? id : (books.bills[id]?.no ?? id)
       if (open === 0) throw new Refused('paidMeanwhile', { number })
@@ -72,7 +80,7 @@ export function changeLineAccount(id: string, no: string, tax: Tax = 'none'): Ba
   const line = need('lines', id)
   const { match } = line
   if (!line.placed || match === undefined || !hasAccount(line)) throw new Refused('noOwnAccount')
-  if (accountOf(no) === undefined) throw new Refused('noAccount', { account: no })
+  mustBeFree(no)
   mustBeOpen(line.date)
   return write((to) => {
     const entry = need('entries', match.kind === 'receipt' ? `e-${match.id}` : `e-${id}`)
@@ -115,7 +123,7 @@ export function hearAboutLine(id: string): Back {
 /** From now on the bank's text decides, and it does at once for the lines that wait without a proposal. */
 export function addRule(contains: string, account: string, tax: Tax = 'none'): Back {
   if (contains.trim() === '') throw new Refused('noText')
-  if (accountOf(account) === undefined) throw new Refused('noAccount', { account })
+  mustBeFree(account)
   return write((to) => {
     const rule = { id: freshId('rule'), contains: contains.trim(), account, tax }
     to.put('rules', rule)
@@ -129,7 +137,9 @@ export function addRule(contains: string, account: string, tax: Tax = 'none'): B
 /** The bank's new lines: payments of ours whose day has come, each with the bill it paid. */
 export function fetchLines(): Back {
   return write((to) => {
-    to.patch('connections', 'bank', { fetchedAt: stamp() })
+    const { balance } = need('connections', 'bank')
+    // The bank says what is on the account, too; here it is what was there and what has gone since.
+    to.patch('connections', 'bank', { fetchedAt: stamp(), balance: balance - sum(orderedToday.value.map(({ order }) => order.amount)) })
     for (const { order, bill } of orderedToday.value) {
       const id = `t${Math.max(0, ...Object.keys(books.lines).map((key) => Number(key.slice(1)))) + 1}`
       const saved = order.saved === 0 ? {} : { rest: { why: 'discount' as const, postings: order.waived } }

@@ -1,7 +1,7 @@
 // How an invoice falls into pages: as many lines on each as have room, never the sums alone on a page. All
 // of it in millimetres of the paper, so it is the same at every size on the screen and in print.
 import type { Invoice } from '../rules/types'
-import { sum } from '../rules/money'
+import { lineSum, sum } from '../rules/money'
 
 /** Room for lines: under the letterhead of the first page, and under the short head of the others. */
 const room = { first: 138, next: 224 } as const
@@ -25,7 +25,7 @@ export function pagesOf(lines: Invoice['lines'], tail: number): PaperPage[] {
   const left = (): number => (pages.length === 1 ? room.first : room.next - row.carried)
   let space = left()
   const turn = (index: number): void => {
-    pages.push({ from: index, to: index, carried: sum(lines.slice(0, index).map((line) => Math.round(line.qty * line.price))) })
+    pages.push({ from: index, to: index, carried: sum(lines.slice(0, index).map(lineSum)) })
     space = left()
   }
   lines.forEach((line, index) => {

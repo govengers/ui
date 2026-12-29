@@ -1,10 +1,10 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
-import { accountOf, billState, isBankingDay, notesOn, paymentOf, supplierOf } from '../state/derived'
+import { billState, isBankingDay, notesOn, paymentOf, supplierOf } from '../state/derived'
 import { books, freshId, isFiled, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { addDays, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
-import { placeLine } from './bank'
+import { mustBeFree, placeLine } from './bank'
 
 export type BillChange = Partial<Pick<Bill, 'supplier' | 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
 
@@ -17,6 +17,11 @@ export const originalOf = (bill: Bill): Bill | undefined => (bill.duplicateOf ==
 /** The day its entry carries: that of the bill, or today when the return for its month is out. */
 export const postingDay = (bill: Pick<Bill, 'date'>): string => (isFiled(monthOf(bill.date)) ? today() : bill.date)
 
+/** Net and tax fit the rate, but for the cent by which a till rounds. */
+function mustAddUp(row: Pick<Bill, 'net' | 'vat' | 'tax'>): void {
+  if (Math.abs(row.net + row.vat - totalOf(row)) > 1) throw new Refused('totalWrong', { should: totalOf(row) })
+}
+
 /** Posts the bill as it stands in the form. A field that differs from the document keeps what was read. */
 export function approveBill(id: string, change: BillChange = {}): Back {
   const before = need('bills', id)
@@ -27,8 +32,8 @@ export function approveBill(id: string, change: BillChange = {}): Back {
   if (supplierOf(bill.supplier) === undefined) throw new Refused('noSupplier')
   if (bill.no.trim() === '') throw new Refused('noNumber')
   if (bill.net <= 0) throw new Refused('noAmount')
-  if (accountOf(bill.account) === undefined) throw new Refused('noAccount', { account: bill.account })
-  if (Math.abs(bill.net + bill.vat - totalOf(bill)) > 1) throw new Refused('totalWrong', { should: totalOf(bill) })
+  mustBeFree(bill.account)
+  mustAddUp(bill)
   const read = Object.fromEntries((Object.keys(change) as BillField[]).filter((field) => change[field] !== before[field]).map((field) => [field, before[field]]))
   return write((to) => {
     const approved: Bill = { ...bill, stage: 'approved', ...(Object.keys(read).length === 0 ? {} : { read: { ...read, ...before.read } }) }
@@ -96,7 +101,9 @@ export const lineOfReceipt = (id: string) => Object.values(books.lines).find((li
 export function placeReceipt(id: string, change: Partial<Pick<Receipt, 'net' | 'vat' | 'account'>> = {}): Back {
   const line = lineOfReceipt(id)
   if (line === undefined) throw new Refused('noLine')
-  if (change.account !== undefined && accountOf(change.account) === undefined) throw new Refused('noAccount', { account: change.account })
+  const receipt = { ...need('receipts', id), ...change }
+  mustBeFree(receipt.account)
+  if (change.net !== undefined || change.vat !== undefined) mustAddUp(receipt)
   return together([() => write((to) => to.patch('receipts', id, change)), () => placeLine(line.id)])
 }
 

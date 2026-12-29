@@ -6,7 +6,7 @@ import type { TableSort } from '../../../../../../ui/Table/Table.vue'
 import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { lowest, type CashDay, type Movement } from '../../rules/cash'
-import { sum } from '../../rules/money'
+import { percentOf, sum } from '../../rules/money'
 import { atReset, books, today } from '../../state/books'
 import { cashWith, direct, horizon } from '../../state/cash'
 import { paymentOf, supplierOf, toPay } from '../../state/derived'
@@ -34,7 +34,7 @@ export function usePayments() {
       const { on, amount, saved } = paymentOf(row)
       return {
         id: row.id, supplier: supplierOf(row.supplier)?.name ?? row.supplier, number: row.no, due: row.due, late: late > 0, on, amount, saved,
-        ...(row.discount && row.discount.until >= today() ? { discount: { until: row.discount.until, amount: Math.round((open * row.discount.percent) / 100) } } : {}),
+        ...(row.discount && row.discount.until >= today() ? { discount: { until: row.discount.until, amount: percentOf(open, row.discount.percent) } } : {}),
       }
     }).sort((a, b) => {
       const [one, other] = [a[key as 'due'] ?? '', b[key as 'due'] ?? '']
