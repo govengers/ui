@@ -76,10 +76,12 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
    * The Buttons at the end of a form, where they rest in the page, those at the foot of a pane, the
    * field of a conversation, which somebody goes on writing in, the way from change to change under a
    * narrow Diff, and what can be done with ticked rows, which stay ticked for the next thing. A page marks
-   * a bar of its own with `data-toasts-above`. An
-   * ActionBar that floats is known to the styles; where this one stands changes with every scroll, so it
-   * is measured when a toast comes, when the page has come to rest, and when another page or other
-   * Buttons came under the toast.
+   * a bar of its own with `data-toasts-above`. Where
+   * one stands changes with every scroll, so it is measured when a toast comes, when the page has come
+   * to rest, and when another page or other Buttons came under the toast.
+   *
+   * An ActionBar that floats is known to the styles, with one line of words: what it is higher than that
+   * is measured, too, as it stands in the layout, for it may still be on its way in.
    */
   function makeWay(): void {
     const box = host.value
@@ -92,6 +94,12 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
       for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"]), .ui-pane-foot, .ui-detail-beside .ui-dialog__foot, [data-stays] > .ui-decision-card__foot, .ui-composer, .ui-diff__bar, .ui-selection-bar, .ui-item-list__bar, [data-toasts-above]')) {
         const at = bar.getBoundingClientRect()
         if (at.height > 0 && at.left < own.right && at.right > own.left && at.top < bottom && at.bottom > top) rest = Math.max(rest, Math.round(bottom - at.top))
+      }
+      const foot = (element: Element): number => parseFloat(getComputedStyle(element).bottom) || 0
+      for (const bar of document.querySelectorAll<HTMLElement>('.ui-action-bar[data-over]:not(dialog *, [popover] *)')) {
+        const at = bar.getBoundingClientRect()
+        const highest = document.documentElement.clientHeight - foot(bar) - bar.offsetHeight - foot(box)
+        if (at.left < own.right && at.right > own.left) rest = Math.max(rest, Math.round(bottom - highest))
       }
     }
     box.style.setProperty('--ui-toast-rest', `${rest}px`)

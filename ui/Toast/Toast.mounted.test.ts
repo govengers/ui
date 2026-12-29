@@ -501,6 +501,28 @@ test('buttons that come under it while it stands there, with another page, are n
   expect(rest()).toBe(0)
 })
 
+test('a bar that floats with two lines of words is not covered by it, one with a single line moves nothing', async () => {
+  const rest = () => host().style.getPropertyValue('--ui-toast-rest')
+  const box = (top: number, bottom: number) => () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect
+  const screen = document.documentElement.clientHeight
+  const bar = document.createElement('div')
+  bar.className = 'ui-action-bar'
+  bar.dataset['over'] = ''
+  bar.style.bottom = '60px'
+  view.root.append(bar)
+  Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 100 })
+  // On its way in it stands lower than it will.
+  bar.getBoundingClientRect = box(screen - 80, screen + 20)
+  host().style.bottom = '16px'
+  // What the styles keep for a bar with one line: 16 px over it.
+  host().getBoundingClientRect = box(screen - 240, screen - 176)
+  await said({ message: 'A', variant: 'danger' })
+  expect(rest()).toBe('0px')
+  Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 122 })
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('22px')
+})
+
 test('a dialog that is taken off the page takes no toast with it', async () => {
   const there = ref(true)
   mount(() => (there.value ? h(Dialog, { modelValue: true, title: 'Invoice' }) : null))

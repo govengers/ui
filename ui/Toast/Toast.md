@@ -121,16 +121,15 @@ shows them all or closes them all. One that is higher than the screen, or than w
 
 ## Where
 
-Bottom right, 24rem wide at most, on phones from edge to edge, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that floats, a
-dock, the keyboard, the Buttons of an `ActionBar` that rest at the end of a form there, those of a `PaneFoot` or of a `DetailDrawer`
-beside its list, the field of a [Composer](../blocks/Composer/Composer.md), the bar of what is ticked in a `Table` or an `ItemList`,
-and the bar of a narrow [Diff](../blocks/Diff/Diff.md), also when
-they come later, with the next page. A bar of the page's own says `data-toasts-above` and is measured like these; what is no
-element, or on the screen in one look only, is added to `--ui-toast-lift` on `<html>`. Where the answer of the reader stands at
-the end of the pane on the right, the toasts go over the list beside it: `--ui-toast-dock` is the width they leave free there,
-`--ui-toast-w` the most they take (24rem). Over everything else, in
-the top layer. While a `Dialog` or `Sheet` is open the toasts are inside it, can be pressed, and go to the corner or the
-edge that the panel leaves free.
+Bottom right, 24rem wide at most, on phones from edge to edge, above the phone bar (`--ui-sticky-bottom`), an `ActionBar` that
+floats, however many lines its words take, a dock, the keyboard, the Buttons of an `ActionBar` that rest at the end of a form
+there, those of a `PaneFoot` or of a `DetailDrawer` beside its list, the field of a [Composer](../blocks/Composer/Composer.md),
+the bar of what is ticked in a `Table` or an `ItemList`, and the bar of a narrow [Diff](../blocks/Diff/Diff.md), also when they
+come later, with the next page. A bar of the page's own says `data-toasts-above` and is measured like these; what is no element,
+or on the screen in one look only, is added to `--ui-toast-lift` on `<html>`. Where the answer of the reader stands at the end of
+the pane on the right, the toasts go over the list beside it: `--ui-toast-dock` is the width they leave free there, `--ui-toast-w`
+the most they take (24rem). Over everything else, in the top layer. While a `Dialog` or `Sheet` is open the toasts are inside it,
+can be pressed, and go to the corner or the edge that the panel leaves free.
 
 ## Keys
 
