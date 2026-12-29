@@ -314,7 +314,11 @@ function runnable(root: string, contract: Contract, index: number): string {
     const node = find(contract.name, text)
     if (node) {
       const at = node.props!.at(-1)?.loc.end.offset ?? node.loc.start.offset + 1 + contract.name.length
-      text = `${text.slice(0, at)} v-bind="${overrides}"${text.slice(at)}`
+      // A tag takes one v-bind without a name: what the example binds itself goes into that of the stage.
+      const own = node.props!.find(({ name, arg }) => name === 'bind' && !arg)?.loc
+      const bound = own ? `{ ...${own.source.slice('v-bind="'.length, -1)}, ...${overrides} }` : overrides
+      const until = own?.start.offset ?? at
+      text = `${text.slice(0, until).trimEnd()}${own ? text.slice(own.end.offset, at) : ''} v-bind="${bound}"${text.slice(at)}`
       const line = `import { overrides as ${overrides} } from '@/site/pieces/overrides'\n`
       text = example.script ? text.replace(/^<script[^>]*>\n/, open => open + line) : `<script setup lang="ts">\n${line}</script>\n\n${text}`
     }

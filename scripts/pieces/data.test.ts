@@ -71,6 +71,8 @@ describe('the page of a piece', () => {
     expect(first).toContain("from '@/site/pieces/overrides'")
     expect(first).toContain(`from '${root}/ui/Button/Button.vue'`)
     expect(all.example('ui/Button', 1)).not.toContain(overrides)
+    // A tag can have one v-bind only: what the example binds itself stays, before what the stage sets.
+    expect(all.example('ui/PageHeader', 0)).toContain(` v-bind="{ ...steady, ...${overrides} }">`)
   })
   test('only an example that answers to keys from anywhere, or lies over the page, gets a document of its own', () => {
     expect(listens("useShortcuts('Invoices', [{ keys: 'd', label: 'Dense rows', run: () => { dense.value = true } }])")).toBe(true)
