@@ -30,10 +30,10 @@ export interface Plan {
   nameOf: (id: string) => string
   /** The last day of a phase, the day of a gate, with what is in the hand. */
   endOf: (id: string) => Day | undefined
-  /** "March 8". */
+  /** "8 March". */
   long: (day: Day) => string
   list: (names: readonly string[]) => string
-  /** "Test lab on March 8: 5 working days to spare". */
+  /** "Test lab on 8 March: 5 working days to spare". */
   sayMargin: (margin: Margin | null) => string
   /** What follows from other dates: who gives way, and what is left then before what is booked. */
   follow: (change: Dates) => { dates: Dates[]; moves: string; margin: string; short: boolean }

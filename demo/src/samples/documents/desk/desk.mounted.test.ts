@@ -126,7 +126,7 @@ describe('the post', () => {
 
   test('an invoice says who will approve it, by its amount', async () => {
     const { root } = await open('/desk?doc=DOC-1189')
-    expect(text(root.querySelector('#desk-file'))).toContain('After filing it goes to Jonas Behrends, you, and Marta Wieczorek for approval.')
+    expect(text(root.querySelector('#desk-file'))).toContain('After filing it goes to Jonas Behrends, you and Marta Wieczorek for approval.')
     await write('amount', '935.34')
     expect(text(root.querySelector('#desk-file'))).toContain('After filing it goes to Jonas Behrends and you for approval.')
   })

@@ -56,11 +56,11 @@ async function leave(): Promise<void> {
 
 const { version, latest, releases, reload } = useRelease()
 
-const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
+const other = computed(() => (locale.value === 'de' ? 'en-GB' : 'de'))
 const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', src: me.data.value?.avatar ?? undefined, detail: companyName.value, menu: [
   { label: t('starter.account.profile'), icon: 'user', to: { name: 'settings', query: { tab: 'profile' } } },
   { label: t(dark.value ? 'starter.account.light' : 'starter.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
-  { label: { en: 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
+  { label: { 'en-GB': 'English', de: 'Deutsch' }[other.value], icon: 'globe', run: () => { locale.value = other.value } },
   { label: t('starter.account.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: t('ui.whatsNew'), icon: 'star', to: { name: 'help.changelog' } },
   { label: '-' },

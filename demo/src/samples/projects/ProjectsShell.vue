@@ -72,7 +72,7 @@ watch(() => route.name === 'issues' || route.params['id'] === 'FW-214', (looks) 
 const named = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
 const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t('projects.frame.company'), menu: [
   { label: t(dark.value ? 'projects.frame.light' : 'projects.frame.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
-  { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },
+  { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en-GB' : 'de' } },
   { label: t('projects.frame.look'), icon: 'layout-grid', detail: named(look.value.preset), items: [{ single: true, items: looks.map(({ preset }) => ({ label: named(preset), checked: preset === look.value.preset, action: `wear-${preset}`, run: () => wear(preset) })) }] },
   { label: t('projects.frame.shortcuts'), icon: 'command', run: () => { shortcutsOpen.value = true } },
 ] }))

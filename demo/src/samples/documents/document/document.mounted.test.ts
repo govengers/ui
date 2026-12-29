@@ -21,13 +21,13 @@ describe('what waits for me', () => {
   test('opens with the question, and the answer moves it on without leaving the page', async () => {
     const { root } = await openView('/documents/DOC-0412')
     expect(text(root.querySelector('h1'))).toBe('Lease Ostertor cold hall')
-    expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for you, due Jan 20')
+    expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for you, due 20 Jan')
     expect(chosen(root)).toBe('Approval')
     expect(text(panel(root))).toContain('Rent 18,400.00 19,136.00 EUR')
     expect(text(panel(root))).toContain('€736.00 more a month (+4.0%)')
     await key('a')
     expect(said()).toContain('Lease Ostertor cold hall approved, Marta Wieczorek decides next')
-    expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for Marta Wieczorek, due Jan 20')
+    expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for Marta Wieczorek, due 20 Jan')
     expect(chosen(root)).toBe('Approval')
     await press(button('Undo'))
     expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for you')
@@ -129,7 +129,7 @@ describe('the versions', () => {
   test('a new one says beforehand that the approval begins again', async () => {
     const { root } = await openView('/documents/DOC-0412')
     await press(button('New version', root))
-    expect(text(dialog())).toContain('The approval begins again, with you, Henrik Aldag, and Marta Wieczorek.')
+    expect(text(dialog())).toContain('The approval begins again, with you, Henrik Aldag and Marta Wieczorek.')
     await submit('dialog[open] form')
     expect(dialog().querySelectorAll('[role="alert"], .ui-field__error').length).toBeGreaterThan(0)
   })
@@ -139,7 +139,7 @@ describe('the version that counts', () => {
   test('of a lease in negotiation is the signed one: its head says so and leads to its page', async () => {
     const { root, router } = await openView('/documents/DOC-0412')
     const head = root.querySelector('.ui-page-header')!
-    expect(text(head)).toContain('Version 1 is in force until Mar 31, 2027. Version 4 is not agreed yet.')
+    expect(text(head)).toContain('Version 1 is in force until 31 Mar 2027. Version 4 is not agreed yet.')
     await press(button('Version 1', head))
     expect(router.currentRoute.value.query).toMatchObject({ tab: 'versions', version: '1' })
     expect(text(root)).toContain('Version 1 of 4, the one in force.')

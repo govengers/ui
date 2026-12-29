@@ -58,7 +58,7 @@ answerOtherTabs()
 const { name } = personOf(me)
 const account = computed<Account>(() => ({ name, detail: props.title, menu: [
   { label: t(dark.value ? 'documents.shell.light' : 'documents.shell.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
-  { label: t('documents.shell.language'), icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },
+  { label: t('documents.shell.language'), icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en-GB' : 'de' } },
   { label: t('documents.shell.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
   { label: '-' },
   { label: t('documents.shell.around'), icon: 'route', run: showAround },

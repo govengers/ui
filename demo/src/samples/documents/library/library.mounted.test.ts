@@ -66,7 +66,7 @@ describe('the way through the folders', () => {
   })
   test('as pages an end is told from the day of the paper', async () => {
     await open('/library/leases?view=pages')
-    expect(text(row('Lease Ostertor cold hall'))).toContain('until Mar 31, 2027')
+    expect(text(row('Lease Ostertor cold hall'))).toContain('until 31 Mar 2027')
   })
   test('where the table is too narrow for the column, how a document stands is under its name, and when a lease ends stays a column', async () => {
     const restore = wide(664)
@@ -191,7 +191,7 @@ describe('putting in order', () => {
     await press(row(name).querySelector<HTMLElement>('.ui-table__actions button'))
     const entry = all('[role="menuitem"]', row(name)).find((each) => text(each).startsWith('Move to trash'))!
     expect(entry.getAttribute('aria-disabled')).toBe('true')
-    expect(text(entry)).toContain('Has to be kept until Dec 31, 2032')
+    expect(text(entry)).toContain('Has to be kept until 31 Dec 2032')
   })
   test('from the trash it goes back to where it was', async () => {
     const { engine } = await open('/library/trash')
@@ -234,7 +234,7 @@ describe('folders', () => {
     await open('/library/management')
     expect(text(document.querySelector('[data-pane="main"]'))).toContain('Only the management can open this folder')
     await press(button('Ask Marta Wieczorek'))
-    expect(text(document.querySelector('[data-pane="main"]'))).toContain('You asked Marta Wieczorek, today, 9:10')
+    expect(text(document.querySelector('[data-pane="main"]'))).toContain('You asked Marta Wieczorek, today, 09:10')
     expect(button('Ask Marta Wieczorek')).toBeUndefined()
   })
 })

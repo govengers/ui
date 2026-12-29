@@ -16,15 +16,15 @@ export interface Words {
   ofDays(count: number): string
   /** The word alone, for a number that stands beside it: "days". `of`: the number stands behind "of". */
   unit(count: number, of?: boolean): string
-  /** "today", "tomorrow", "Friday" in this week, else "Mar 8", with the year when it is another one. */
+  /** "today", "tomorrow", "Friday" in this week, else "8 Mar", with the year when it is another one. */
   day(day: Day): string
   /** The same, where it begins a line. */
   Day(day: Day): string
-  /** Always the date: "Feb 12". */
+  /** Always the date: "12 Feb". */
   date(day: Day): string
-  /** "Mar 1 – 5". */
+  /** "1 – 5 Mar". */
   span(start: Day, end: Day): string
-  /** "08:05", "yesterday, 16:48", "Tuesday, 10:14", then "Feb 2, 15:41". */
+  /** "08:05", "yesterday, 16:48", "Tuesday, 10:14", then "2 Feb, 15:41". */
   moment(at: string): string
   /** The same, where it begins a line. */
   Moment(at: string): string
@@ -33,11 +33,11 @@ export interface Words {
   /** The whole date and time, for a tooltip. */
   exact(at: string): string
   weekday(day: Day): string
-  /** The week that begins on this Monday, in a sentence: "this week", "next week", "in the week of Feb 22". */
+  /** The week that begins on this Monday, in a sentence: "this week", "next week", "in the week of 22 Feb". */
   week(monday: Day): string
-  /** When something happens, in a sentence: "today", "tomorrow", "on Friday" in this week, "on Feb 26". */
+  /** When something happens, in a sentence: "today", "tomorrow", "on Friday" in this week, "on 26 Feb". */
   on(day: Day): string
-  /** "Tuesday, February 9": a day that is looked at. */
+  /** "Tuesday 9 February": a day that is looked at. */
   full(day: Day): string
   /** "Tue 9": a day among days. */
   tick(day: Day): string

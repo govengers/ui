@@ -20,7 +20,7 @@ async function look(text: string): Promise<string[]> {
 test.each([
   ['test lab', 'Test lab', 'Radio certification', '/timeline?phase=ce-lab'],
   ['release for pilot', 'Release for pilot', 'Pilot build', '/timeline?gate=g-pilot'],
-  ['cycle 30', 'Cycle 30', 'Feb 15', '/cycles/30'],
+  ['cycle 30', 'Cycle 30', '26 Feb', '/cycles/30'],
   ['pilot build', 'Pilot build', 'Henrike Vossen', '/timeline?project=pilot'],
   ['tomasz wieczorek', 'Tomasz Wieczorek', 'Radio firmware', '/issues?tab=open&assignee=tomasz'],
   ['hw-88', 'HW-88 Rework the antenna match', 'In progress', '/issues/HW-88'],

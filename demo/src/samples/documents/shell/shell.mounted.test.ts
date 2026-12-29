@@ -42,7 +42,7 @@ test('the search over everything tells two of the same name apart by where they 
   field.value = 'forklift lease january 2027'
   field.dispatchEvent(new Event('input', { bubbles: true }))
   await new Promise((resolve) => setTimeout(resolve, 400))
-  const found = all('.ui-command-palette [role="option"]').map(text).filter((row) => row.includes('Jan 4, 2027'))
+  const found = all('.ui-command-palette [role="option"]').map(text).filter((row) => row.includes('4 Jan 2027'))
   expect(found).toHaveLength(2)
   expect(new Set(found).size).toBe(2)
   expect(found.join()).toContain('Waits for you')

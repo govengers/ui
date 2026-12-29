@@ -29,11 +29,7 @@ import { openBooks, reading } from './state/start'
 import { bring, calls, live } from './world'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
-const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
-// The company is in Kiel: in English, too, the day comes before the month and the clock has 24 hours, in every
-// piece on the page.
-setLocaleMessage('en-GB', getLocaleMessage('en'))
-if (locale.value === 'en') locale.value = 'en-GB'
+const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const sample = useSample()
 const words = useWords()

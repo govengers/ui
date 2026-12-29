@@ -48,8 +48,9 @@ test('on a phone both answers stand at the thumb, and the areas make room for th
 })
 
 test('without versions in the address: the current one against the one before', async () => {
+  // Read without its spaces: "Version 6", "2 Jun 2025, Henrik Aldag".
   const { root } = await openView('/documents/DOC-0988/compare')
-  expect([...root.querySelectorAll('[name="from"], [name="to"]')].map((each) => /^.*?Version \d+/.exec(text(each))?.[0])).toEqual(['Older version: Version 6', 'Newer version: Version 7'])
+  expect([...root.querySelectorAll('[name="from"], [name="to"]')].map((each) => text(each))).toEqual(['Older version: Version 62 Jun 2025, Henrik Aldag', 'Newer version: Version 77 Jan, Henrik Aldag'])
 })
 
 test('another version is chosen over its page, and the one on the other page is no choice', async () => {

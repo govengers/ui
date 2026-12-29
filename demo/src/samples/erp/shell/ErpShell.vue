@@ -24,11 +24,7 @@ import { calls, live } from '../world'
 import { resultRoute, useSearchGroups } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
-const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
-// The works are in Germany: in English, too, the day comes before the month and the clock has 24 hours,
-// in every piece on the page.
-setLocaleMessage('en-GB', getLocaleMessage('en'))
-if (locale.value === 'en') locale.value = 'en-GB'
+const { t, locale } = useI18n({ useScope: 'global' })
 const router = useRouter()
 const { look, looks, wear, theme, dark, shortcutsOpen, showAround, startOver } = useSample()
 const { undo, undoable } = useUndo()

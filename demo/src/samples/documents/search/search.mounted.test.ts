@@ -131,7 +131,7 @@ describe('searches that are kept', () => {
   test('each says what it asks for and how many it finds, and is a link', async () => {
     const { router, engine } = await open()
     expect(saved()).toEqual(engine.context.tables.searches.map(({ name }) => name))
-    expect(text(item('Leases ending'))).toBe('Leases ending before 20282Type is Lease, Contract term until 12/31/2027')
+    expect(text(item('Leases ending'))).toBe('Leases ending before 20282Type is Lease, Contract term until 31/12/2027')
     await press(item('Inspections due this year'))
     expect(router.currentRoute.value.query).toMatchObject({ type: 'inspection', nextInspection: '2027-01-01..2027-12-31' })
     // Filters without words find documents, and each says what was asked for.

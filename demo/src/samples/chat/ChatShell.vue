@@ -32,11 +32,10 @@ import { inColumn, useTalking } from './talking'
 import { useWaiting } from './store'
 import { useAccount } from './account'
 import WorkspaceMenu from './WorkspaceMenu.vue'
-import { useWords, writeAsTheOffice } from './words'
+import { useWords } from './words'
 
 const props = defineProps<{ title: string; nav: SampleNavItem[] }>()
 begin()
-writeAsTheOffice()
 useRegions()
 useNotices()
 

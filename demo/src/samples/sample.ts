@@ -14,6 +14,12 @@ import type { Look } from '../looks'
 export type { Showing, Theme }
 export type Density = 'comfortable' | 'compact'
 
+/**
+ * What i18n runs in. The companies are in Europe: in English, too, the day comes before the month, the week begins on
+ * Monday and the clock has 24 hours. Every piece reads that from the locale; `en` alone is the United States (ui/dates.md).
+ */
+export const locales = { en: 'en-GB', de: 'de' } as const
+
 /** What the site knows of a sample before a line of it is loaded. */
 export interface SampleEntry {
   /** The folder and the address: `/app/<id>/`. */

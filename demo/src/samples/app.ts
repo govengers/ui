@@ -8,7 +8,7 @@ import { createLivePair } from '../api/runtime'
 import { livePlugin } from '../api/vue'
 import { createFakeEngine } from '../fake/engine'
 import { messages as shared } from './messages'
-import type { Sample, SampleContext, Showing } from './sample'
+import { locales, type Sample, type SampleContext, type Showing } from './sample'
 import SampleRoot from './SampleRoot.vue'
 import { createStory, type StoryRun } from './story'
 
@@ -51,7 +51,7 @@ function whenItIsThere<Place extends { top: number }>(place: Place, here: () => 
 
 export function createSampleApp({ sample, context, history, locale = 'en', latency, tour }: SampleAppOptions): SampleApp {
   const i18n = createI18n({
-    legacy: false, locale: locale as string, fallbackLocale: 'en',
+    legacy: false, locale: locales[locale] as string, fallbackLocale: 'en',
     messages: { en: { ...pieces.en, ...shared.en, ...sample.messages.en }, de: { ...pieces.de, ...shared.de, ...sample.messages.de } },
   }) as unknown as SampleApp['i18n']
   const router = createRouter({

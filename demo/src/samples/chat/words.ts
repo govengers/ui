@@ -112,12 +112,3 @@ export function useWords() {
   return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, standing, where, named, heading, who, short, settled, asked, titleOf, readers, line, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
-
-/** The office writes 24 hours and the day before the month, in English too: every piece formats with this locale. */
-export const languages = { en: 'en-GB', de: 'de' } as const
-/** The frame calls it once. */
-export function writeAsTheOffice(): void {
-  const { locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'global' })
-  setLocaleMessage(languages.en, getLocaleMessage('en'))
-  if (locale.value === 'en') locale.value = languages.en
-}

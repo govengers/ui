@@ -24,7 +24,7 @@ describe('how long an issue takes', () => {
   test('stands in the headline, in the bars and in the list of what takes longer', async () => {
     const app = await open()
     expect(headline(app)).toBe('Half of the issues are done within 3 days, 85 of 100 within 5')
-    expect(said(app.root.querySelector('main'))).toContain('56 issues finished since Jan 18')
+    expect(said(app.root.querySelector('main'))).toContain('56 issues finished since 18 Jan')
     expect(bars(app)).toEqual(['5', '17', '12', '12', '5', '2', '1', '0', '2', '0'])
     expect([title(app), rows(app)]).toEqual(['Open for more than 5 days', ['FW-214', 'HW-88', 'APP-131']])
     expect(said(app.root.querySelector('.issues'))).toContain('waits for HW-88')

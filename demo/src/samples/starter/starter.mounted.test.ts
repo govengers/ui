@@ -240,9 +240,9 @@ describe('the orders list', () => {
 
   test('where the room is narrow a day goes without its year, but not one of last year\'s summer', async () => {
     const { root, go } = await open('/orders')
-    expect(texts(root, 'tbody .short')[0]).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/)
+    expect(texts(root, 'tbody .short')[0]).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/)
     await go('/orders?tab=shipped&sort=shippedAt')
-    expect(texts(root, 'tbody .short')[0]).toMatch(/^[A-Z][a-z]{2} \d{1,2}, \d{4}$/)
+    expect(texts(root, 'tbody .short')[0]).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/)
   })
 
   test('marks the chosen orders as paid, and takes it back', async () => {
@@ -335,7 +335,7 @@ describe('the order record', () => {
     const { root, engine, go } = await open('/')
     const order = engine.context.rows('orders').find((each) => each.status === 'shipped')! as Order
     await go(`/orders/${order.id}`)
-    const day = (at: string | null) => formatDate(at!, 'en')
+    const day = (at: string | null) => formatDate(at!, 'en-GB')
     expect(texts(root, '.ui-steps li').map((step) => step.replace(/ ?\(.*\)$/, ''))).toEqual([order.createdAt, order.confirmedAt, order.paidAt, order.shippedAt].map((at, step) => expect.stringMatching(new RegExp(`^${['Placed', 'Confirmed', 'Paid', 'Shipped'][step]!}.*${day(at)}`))))
   })
 
@@ -354,7 +354,7 @@ describe('the order record', () => {
     const mail = new URL(opened[0]!)
     const { email, contact } = engine.context.get('customers', order.customerId)
     expect([mail.protocol, mail.pathname, mail.searchParams.get('subject')]).toEqual(['mailto:', email, `Payment for order ${order.number}`])
-    for (const part of [contact, euro(Math.round((order.total + order.vat) * 100) / 100), formatDate(order.dueAt!, 'en')]) expect(mail.searchParams.get('body')).toContain(part)
+    for (const part of [contact, euro(Math.round((order.total + order.vat) * 100) / 100), formatDate(order.dueAt!, 'en-GB')]) expect(mail.searchParams.get('body')).toContain(part)
     await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
     expect(button(root, 'Write a reminder')).toBeUndefined()
   })

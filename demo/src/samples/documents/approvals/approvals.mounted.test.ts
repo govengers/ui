@@ -29,11 +29,11 @@ test('whoever is late has the Button one sees first; reminded, it says so, and t
   const { root } = await openView('/approvals?item=route-DOC-1177')
   const remind = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('[data-action="remindApprovers"]')]
   expect(remind().map(({ dataset }) => dataset['variant'])).toEqual(['secondary', 'ghost', 'ghost'])
-  expect(text(record(root))).toContain('Asked Jan 4, due yesterday')
+  expect(text(record(root))).toContain('Asked 4 Jan, due yesterday')
   expect(record(root).querySelector('.ui-badge')).toBeNull()
   expect([...record(root).querySelectorAll('dt')].map(text)).toEqual(['From', 'Asked by'])
   await press(remind()[0])
-  expect([text(remind()[0]), remind()[0]!.disabled, remind()[0]!.getAttribute('aria-label')]).toEqual(['Reminded', true, expect.stringMatching(/^Reminded today, 9:1\d/)])
+  expect([text(remind()[0]), remind()[0]!.disabled, remind()[0]!.getAttribute('aria-label')]).toEqual(['Reminded', true, expect.stringMatching(/^Reminded today, 09:1\d/)])
   expect(text(remind()[1])).toBe('Remind')
 })
 

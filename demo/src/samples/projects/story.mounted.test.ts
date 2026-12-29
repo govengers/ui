@@ -42,7 +42,7 @@ test('every figure of the story is the one on the page, and what was done stands
   expect(steps.map(({ heading }) => heading)).toEqual([
     'Four things wait for you', 'Two issues wait for HW-88', 'One issue waits for FW-214', 'Tomasz and Priya have more this week than fits',
     'At this pace 60 of 70 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday', 'At this pace 60 of 67 days will be done on Friday',
-    'Test lab on March 8: 5 working days to spare', 'Test lab on March 8: 5 working days short', 'Test lab on March 8: 5 working days to spare',
+    'Test lab on 8 March: 5 working days to spare', 'Test lab on 8 March: 5 working days short', 'Test lab on 8 March: 5 working days to spare',
   ])
   const sentence = (part: string): string => steps.find(({ text }) => text.includes(part))!.text
   expect([sentence('forecast'), sentence('given way')]).toEqual([expect.stringContaining('60 of 67 days'), expect.stringContaining('5 working days too early')])

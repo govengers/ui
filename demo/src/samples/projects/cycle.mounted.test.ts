@@ -25,7 +25,7 @@ describe('the running cycle', () => {
   test('says where the pace leads, and how much has to go', async () => {
     const app = await open('/cycles')
     expect(headline(app)).toBe('At this pace 54 of 70 days will be done on Friday')
-    expect(said(app.root.querySelector('main'))).toMatch(/Cycle 29, Feb 1 .{1,4}12, 3 working days left/)
+    expect(said(app.root.querySelector('main'))).toMatch(/Cycle 29, 1 .{1,4}12 Feb, 3 working days left/)
     expect(said(app.root.querySelector('.wish'))).toBe('16 days must go for the rest to be done on Friday. Cycle 30 has room for 33 days.')
     expect(said(app.root.querySelector('.changes'))).toContain('6 days more than the 64 at the start')
   })
@@ -54,7 +54,7 @@ describe('the running cycle', () => {
 
   test('says for whom the next cycle would be too much, and Y moves', async () => {
     const app = await open('/cycles/29?out=FW-219')
-    expect(said(app.root.querySelector('.outcome'))).toContain('Tomasz would have 6 of 4 days in the week of Feb 15.')
+    expect(said(app.root.querySelector('.outcome'))).toContain('Tomasz would have 6 of 4 days in the week of 15 Feb.')
     row(app, 'FW-219').querySelector<HTMLElement>('a, button, input')!.focus()
     key(document.activeElement!, 'y')
     await settle(10)
@@ -98,7 +98,7 @@ test('closing sends the ticked issues on and the rest to the backlog, and undo o
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
   expect(said(dialog.querySelector('h2'))).toBe('Close cycle 29 with 19 issues open?')
   // It fits as a whole, and three people would have too much all the same.
-  expect(said(dialog)).toContain('Fits with 1 day to spare. Too much for Tomasz (10 of 8), Leyla (9 of 4), and Daniel (9 of 8).')
+  expect(said(dialog)).toContain('Fits with 1 day to spare. Too much for Tomasz (10 of 8), Leyla (9 of 4) and Daniel (9 of 8).')
   await press(dialog.querySelector<HTMLElement>('[data-row="HW-90"] input[type="checkbox"]'))
   await press(button('Close cycle', dialog))
   expect([app.router.currentRoute.value.path, headline(app)]).toEqual(['/cycles/30', '65 of 67 days are planned'])

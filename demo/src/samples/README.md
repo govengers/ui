@@ -14,8 +14,8 @@ phone and tablet layouts answer to the width chosen in the bar. `starter/` is th
 | Field | What |
 |---|---|
 | `routes` | the views. `meta.title` is the message key of the document title, or a function `(route) => key` where one view stands for several (`{number}` in the text is the parameter of the address); without it the first `h1` is the title, which is right for a record; `data-title` on the view says more where a part of the record is open. `meta.bare` leaves out the shell. Make a record the child of its list, then the area stays marked in the navigation. `meta.frame`, a name on the children of a view with a `RouterView` of its own, keeps that view while one goes between them. A view has one root element: it fades in as a whole, and takes the focus when what was pressed is gone |
-| `navigation` | the areas as `{ name, label, icon }`, `name` being the route's |
-| `messages` | `en` and `de`, below one key of its own (`starter.*`) |
+| `navigation` | the areas as `{ name, label, icon }`, `name` being the route's; `match` with paths that belong to an area although they do not lie under its own, or it is not marked there |
+| `messages` | `en` and `de`, below one key of its own (`starter.*`). English runs as `en-GB`, day before month and 24 hours (`locales` in `sample.ts`) |
 | `company` | what stands behind the page in the document title |
 | `world` | tables, reads and calls for the fake server: `demo/src/fake/world.ts`, shortest example `fake/tiny.ts`. Leave it out for a store of your own |
 | `shell` | around every view; the default is `SampleShell`, which takes `counts` by route name and passes AppShell's slots on. A shell of your own wraps it |

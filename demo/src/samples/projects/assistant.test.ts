@@ -18,14 +18,14 @@ test('what stands in the way of the radio, worked out, and the one write it asks
   const desk = openDesk()
   const answer = await ask(desk, 'What stands between us and the radio freeze?')
   expect(plain(answer.text)).toBe([
-    'Radio freeze ends on Feb 12, and 2 issues are still open:', '',
+    'Radio freeze ends on 12 Feb, and 2 issues are still open:', '',
     '- [FW-214](/issues/FW-214) Radio drops off the mesh after a brown-out: in progress for 10 days, waits for [HW-88](/issues/HW-88) (Matteo, due today)',
     '- [FW-221](/issues/FW-221) Freeze the radio parameter table: not begun, waits for [FW-214](/issues/FW-214) (Tomasz, due tomorrow)', '',
     'That is 4 days of work for Tomasz, who has 6 days planned this week and time for 4. [FW-219](/issues/FW-219) can go to Jonas, who has room for it.',
   ].join('\n'))
-  expect(answer.steps!.map(({ label, status, detail }) => [label, status, plain(detail ?? '')])).toEqual([['Read when Radio freeze ends', 'done', 'Feb 12'], ['Checked what its issues wait for', 'done', '2 open'], ['Added up the week of Tomasz', 'done', '6 of 4 days']])
+  expect(answer.steps!.map(({ label, status, detail }) => [label, status, plain(detail ?? '')])).toEqual([['Read when Radio freeze ends', 'done', '12 Feb'], ['Checked what its issues wait for', 'done', '2 open'], ['Added up the week of Tomasz', 'done', '6 of 4 days']])
   expect(answer.approval).toMatchObject({ status: 'pending', writes: [{ title: 'Assign FW-219 to Jonas Riedmüller' }] })
-  expect(answer.approval!.writes[0]!.details!.map(({ value }) => plain(value))).toEqual(['Jonas Riedmüller', 'This week, Feb 8 – 12', '2 days'])
+  expect(answer.approval!.writes[0]!.details!.map(({ value }) => plain(value))).toEqual(['Jonas Riedmüller', 'This week, 8 – 12 Feb', '2 days'])
 
   expect(desk.issue('FW-219').assignee).toBe('tomasz')
   await desk.send('decideWrites', answer.id, { confirm: true })

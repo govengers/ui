@@ -35,16 +35,16 @@ describe('can the radio freeze slip?', () => {
   test('the heading answers at every step, and nothing is saved until it is put down', async () => {
     const page = await open()
     const { root } = page
-    expect(heading(root)).toBe('Test lab on March 8: 5 working days to spare')
+    expect(heading(root)).toBe('Test lab on 8 March: 5 working days to spare')
     bar(root, 'fw-radio').focus()
     await keys(' ', 'ArrowRight', 'ArrowRight')
-    expect(heading(root)).toBe('Test lab on March 8: no day to spare')
+    expect(heading(root)).toBe('Test lab on 8 March: no day to spare')
     await keys('ArrowRight')
-    expect(heading(root)).toBe('Test lab on March 8: 5 working days short')
+    expect(heading(root)).toBe('Test lab on 8 March: 5 working days short')
     expect(button(/off track/)).toBeUndefined()
     expect(phase(page, 'fw-radio')?.end).toBe('2027-02-12')
     await keys('Escape')
-    expect(heading(root)).toBe('Test lab on March 8: 5 working days to spare')
+    expect(heading(root)).toBe('Test lab on 8 March: 5 working days to spare')
   })
 
   test('put down it is saved with all that gives way, and one press takes it back', async () => {
@@ -57,7 +57,7 @@ describe('can the radio freeze slip?', () => {
     expect(said(bar(page.root, 'ce-lab'))).toBe('5 working days too early')
     await press(button('Undo'))
     expect(said(bar(page.root, 'ce-lab'))).toBe('5 working days to spare')
-    expect([phase(page, 'fw-radio')?.end, heading(page.root)]).toEqual(['2027-02-12', 'Test lab on March 8: 5 working days to spare'])
+    expect([phase(page, 'fw-radio')?.end, heading(page.root)]).toEqual(['2027-02-12', 'Test lab on 8 March: 5 working days to spare'])
   })
 
   test('tried in the pane, the same is said and drawn, and putting it back leaves nothing behind', async () => {
@@ -65,11 +65,11 @@ describe('can the radio freeze slip?', () => {
     const { root } = page
     const side = pane(root)!
     for (let week = 0; week < 3; week++) await press(button('A week later', side))
-    expect(heading(root)).toBe('Test lab on March 8: 5 working days short')
+    expect(heading(root)).toBe('Test lab on 8 March: 5 working days short')
     expect(said(side.querySelector('.follows'))).toContain('Release candidate and Pre-scan in house move along.')
-    expect(bar(root, 'fw-radio').getAttribute('aria-label')).toContain('Mar 5')
+    expect(bar(root, 'fw-radio').getAttribute('aria-label')).toContain('5 Mar')
     await press(button('Put it back', side))
-    expect([heading(root), phase(page, 'fw-radio')?.end]).toEqual(['Test lab on March 8: 5 working days to spare', '2027-02-12'])
+    expect([heading(root), phase(page, 'fw-radio')?.end]).toEqual(['Test lab on 8 March: 5 working days to spare', '2027-02-12'])
     await press(button('A week later', side))
     await press(button('Move it', side))
     expect([phase(page, 'fw-radio')?.end, button('Move it', side)]).toEqual(['2027-02-19', undefined])
@@ -101,7 +101,7 @@ describe('when it does not fit', () => {
     expect([...dialog.querySelectorAll('tbody th')].map(said)).toEqual(['Test lab', 'Report and declaration', 'Release for sale', 'First deliveries'])
     expect(phase(page, 'ce-lab')?.start).toBe('2027-03-08')
     await press(button(/Move Test lab/, dialog))
-    expect([phase(page, 'ce-lab')?.start, heading(page.root)]).toEqual(['2027-04-19', 'Test lab on April 19: 25 working days to spare'])
+    expect([phase(page, 'ce-lab')?.start, heading(page.root)]).toEqual(['2027-04-19', 'Test lab on 19 April: 25 working days to spare'])
   })
 })
 

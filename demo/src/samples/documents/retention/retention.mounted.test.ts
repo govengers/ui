@@ -25,7 +25,7 @@ async function until(there: () => boolean): Promise<void> {
 test('53 to decide, the kinds with the fewest first; what is on hold is not among them', async () => {
   const { root } = await openView('/retention')
   expect(tabs(root)).toEqual(['To decide 53', 'On hold 2', 'Rules', 'Records 1'])
-  expect(text(root.querySelector('.ui-page-header'))).toContain('55 documents had to be kept until Dec 31, 2026. 2 of them are on hold and stay.')
+  expect(text(root.querySelector('.ui-page-header'))).toContain('55 documents had to be kept until 31 Dec 2026. 2 of them are on hold and stay.')
   expect(rows(root)).toHaveLength(53)
   expect(text(rows(root)[0])).toContain('Annual accounts 2015')
   expect(row(root, 'Water damage Ostertor')).toBeUndefined()
@@ -74,7 +74,7 @@ test('two are kept longer, to the end of a year; the ticks go with them', async 
   await press(root.querySelector<HTMLElement>('[data-action="extendRetention"]'))
   await write('reason', 'The audit has asked for them', dialog())
   await submit('dialog[open] form')
-  expect(said()).toContain('2 documents are kept until Dec 31, 2027')
+  expect(said()).toContain('2 documents are kept until 31 Dec 2027')
   expect(tabs(root)[0]).toBe('To decide 51')
   expect(text(root.querySelector('.ui-action-bar button'))).toBe('Destroy 51…')
 })
@@ -93,7 +93,7 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   const { root, engine, router } = await openView('/retention')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
   expect(text(dialog())).toContain('This cannot be undone.')
-  expect(text(dialog())).toContain('1 set of annual accounts, 16 letters, and 36 vouchers.')
+  expect(text(dialog())).toContain('1 set of annual accounts, 16 letters and 36 vouchers.')
   expect(text(dialog())).toContain('Shred the paper, too: Annual accounts 2015 in binder A, tab 1')
   expect((document.activeElement as HTMLElement).getAttribute('name')).toBe('confirm')
   await write('confirm', '35', dialog())
@@ -104,7 +104,7 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   expect(text(root.querySelector('.running'))).toContain('Destroying 53 documents')
   await until(() => root.querySelector('.after') !== null)
   expect(text(root.querySelector('.after'))).toContain('53 documents are destroyed')
-  expect(text(root)).toContain('Nothing to decide until Dec 31, 2027')
+  expect(text(root)).toContain('Nothing to decide until 31 Dec 2027')
   expect(tabs(root)).toEqual(['To decide 0', 'On hold 2', 'Rules', 'Records 2'])
   expect(button('Undo')).toBeUndefined()
   await press(button('Open the record', root))
@@ -116,7 +116,7 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
 
 test('the bar says what the red Button is about, and while it runs the record is written beside it, line by line', async () => {
   const { root, engine } = await openView('/retention')
-  expect(text(root.querySelector('.ui-action-bar'))).toContain('1 set of annual accounts, 16 letters, and 36 vouchers. Tick what has to stay.')
+  expect(text(root.querySelector('.ui-action-bar'))).toContain('1 set of annual accounts, 16 letters and 36 vouchers. Tick what has to stay.')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
   await write('confirm', '53', dialog())
   await submit('dialog[open] form')
@@ -146,6 +146,6 @@ test('stopped, what is gone has its record and the rest is still there to decide
 
 test('the rules say what is kept how long and when the next ones come up', async () => {
   const { root } = await openView('/retention?tab=rules')
-  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statements8 yearsEnd of the year on the document42448 on Dec 31, 2027')
+  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statements8 yearsEnd of the year on the document42448 on 31 Dec 2027')
   expect(text(root)).toContain('Set by Velbrink Cold Storage GmbH, not legal advice.')
 })

@@ -3,12 +3,12 @@
 import { computed, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
-import { useSample } from '../sample'
+import { locales, useSample } from '../sample'
 import { setPresence } from './commands/settings'
 import { personOf } from './derive/places'
 import { usePause } from './pause'
 import { state } from './state'
-import { languages, useWords } from './words'
+import { useWords } from './words'
 
 export function useAccount(): ComputedRef<Account> {
   const { t, locale } = useI18n()
@@ -30,7 +30,7 @@ export function useAccount(): ComputedRef<Account> {
         { label: t('chat.notifications.open'), icon: 'settings', to: { name: 'notifications' } },
         { label: '-' },
         { label: t(dark.value ? 'chat.account.light' : 'chat.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
-        { label: { en: 'English', de: 'Deutsch' }[other], icon: 'globe', run: () => { locale.value = languages[other] } },
+        { label: { en: 'English', de: 'Deutsch' }[other], icon: 'globe', run: () => { locale.value = locales[other] } },
         { label: t('chat.account.keys'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
       ],
     }
