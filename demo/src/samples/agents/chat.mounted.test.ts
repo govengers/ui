@@ -286,6 +286,36 @@ describe('the chat', () => {
     expect(unread()).toBeFalse()
   })
 
+  test('who asks has read what was new: the answer they wait for is none of it', async () => {
+    const here = await open('/chat/T-3')
+    const news = (): string | undefined => all(pane(here.root, 'main'), 'span').map(text).find((each) => /^\d+ new messages?$/.test(each))
+    expect(news()).toBe('1 new message')
+    await write(field(here.root), 'What did fuel cost in October?')
+    await send(field(here.root))
+    await pass(here, 10)
+    expect(text(said(here.root).at(-1))).toContain('From €0.742 in August')
+    expect(news()).toBeUndefined()
+  })
+
+  test('while the fleet rests an answer says Paused, in the list and where it stands, and no second is counted', async () => {
+    const here = await open('/chat/T-2')
+    const row = (): string => text(pane(here.root, 'list').querySelector('[data-row="T-2"]')!.closest('li') ?? pane(here.root, 'list').querySelector('[data-row="T-2"]'))
+    const answer = (): string => text(said(here.root).at(-1))
+    expect([row().includes('Answering'), here.root.querySelector('.ui-agent-steps [aria-current="step"]') !== null]).toEqual([true, true])
+    const store = useStore()
+    const { fleet } = store.state.value
+    store.commit({ ...store.state.value, fleet: [{ ...fleet[0]!, paused: { at: store.now(), by: fleet[0]!.you } }] } as State)
+    await settle(8)
+    const then = answer()
+    expect([row().includes('Paused'), row().includes('Answering')]).toEqual([true, false])
+    expect(then).toMatch(/Worked for \d+s, \d steps?.*Paused/)
+    await pass(here, 30)
+    expect([answer(), here.root.querySelector('.ui-agent-steps [aria-current="step"]')]).toEqual([then, null])
+    store.commit({ ...store.state.value, fleet })
+    await pass(here, 60)
+    expect([answer().includes('Paused'), row().includes('Paused')]).toEqual([false, false])
+  })
+
   test('the key that looks for a conversation brings the list back that was put away', async () => {
     localStorage.clear()
     const { root } = await open('/chat/T-1')
@@ -508,6 +538,11 @@ test('where the list lies over the conversation it goes when one was chosen, and
   document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
   await settle(8)
   expect([place(), router.currentRoute.value.query['open']]).toEqual(['away', 'D-1'])
+  // Somebody goes on in the document: only the list goes.
+  await press(named(root, 'Show Conversations'))
+  pane(root, 'side').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  await settle(8)
+  expect([place(), router.currentRoute.value.query['open']]).toEqual(['away', 'D-1'])
   await press(named(root, 'Show Conversations'))
   await press(pane(root, 'list').querySelector('[data-row="T-3"] a, a[data-row="T-3"]'))
   expect([place(), router.currentRoute.value.path, router.currentRoute.value.query['open']]).toEqual(['away', '/chat/T-3', 'D-2'])
@@ -526,10 +561,21 @@ describe('the states of the chat', () => {
     const { root } = await open('/chat/T-1', 'error')
     expect(all(root, '[role="alert"]').map(text).filter((each) => each !== '')).toEqual(['The conversation could not be readRetry'])
     expect(field(root)).toBeNull()
-    // Nothing says that there are no conversations.
-    expect(text(pane(root, 'list'))).toBe('ChatNew')
+    // An empty column would say that there are no conversations.
+    expect(text(pane(root, 'list'))).toBe('ChatNewThe conversations could not be read')
     // Beside a new one nothing else says so.
     expect(text(pane((await open('/chat/new', 'error')).root, 'list'))).toContain('The conversations could not be read')
+  })
+  test('while it is tried again nothing comes that would have to go when it fails once more', async () => {
+    const { root, context } = await open('/chat/T-1?open=D-1', 'error')
+    const frame = (): unknown[] => [pane(root, 'side'), field(root), pane(root, 'list').querySelector('[name="find"]')]
+    expect(frame()).toEqual([null, null, null])
+    await press(named(pane(root, 'main'), 'Retry'))
+    expect(frame()).toEqual([null, null, null])
+    ;(context.show as Ref<Showing>).value = 'normal'
+    await new Promise((resolve) => setTimeout(resolve, 750))
+    await settle(8)
+    expect(frame()).not.toContain(null)
   })
   test('nobody works here yet; a conversation that is not there', async () => {
     expect(text((await open('/chat', 'empty')).root.querySelector('main'))).toContain('Nobody to ask yet')

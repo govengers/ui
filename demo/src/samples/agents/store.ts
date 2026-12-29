@@ -87,6 +87,8 @@ export interface Reading {
   /** The first answer is on its way. */
   loading: Readonly<Ref<boolean>>
   failed: Readonly<Ref<boolean>>
+  /** It has failed and is not here yet, also while it is tried again: what stood away from the failure comes back with the data only. */
+  missing: Readonly<Ref<boolean>>
   retry(): void
 }
 /** How a view comes to its data (`?show=`): at once, late, never, or not at all. Called once per view. */
@@ -94,17 +96,18 @@ export function useReading(): Reading {
   const { show } = useSample()
   const loading = ref(show.value === 'loading' || show.value === 'slow')
   const failed = ref(show.value === 'error')
+  const missing = ref(failed.value)
   let timer: ReturnType<typeof setTimeout> | undefined
   if (show.value === 'slow') timer = setTimeout(() => { loading.value = false }, 2500)
   onScopeDispose(() => clearTimeout(timer))
   return {
-    loading: readonly(loading), failed: readonly(failed),
+    loading: readonly(loading), failed: readonly(failed), missing: readonly(missing),
     retry() {
       failed.value = false
       loading.value = true
       timer = setTimeout(() => {
         loading.value = false
-        failed.value = show.value === 'error'
+        failed.value = missing.value = show.value === 'error'
       }, 700)
     },
   }

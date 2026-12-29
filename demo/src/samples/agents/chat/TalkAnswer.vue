@@ -11,7 +11,9 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import AgentAnswer from '../../../../../ui/blocks/AgentDock/AgentAnswer.vue'
 import AgentReplies from '../../../../../ui/blocks/AgentDock/AgentReplies.vue'
 import { useAct } from '../act'
+import { paused } from '../marks'
 import type { Thread } from '../model'
+import StateMark from '../parts/StateMark.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { sendOf } from '../rules/chat'
@@ -78,6 +80,7 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
       @retry="again" @source="open" @navigate="router.push($event)"
     >
       <p v-if="stopped" class="aside"><Icon name="circle-stop" size="sm" /><span>{{ t(line.text === '' ? 'agents.chat.stoppedEarly' : 'agents.chat.stopped') }}</span><Button v-if="goesOn" size="sm" data-action="retryAnswer" @click="again">{{ t('ui.retry') }}</Button></p>
+      <p v-if="line.pausedSince !== undefined" class="aside"><StateMark :mark="paused" word /></p>
       <RouterLink v-if="document && replaced" class="former" :to="toDocument(document.id, message.version!)" :aria-current="isOpen || undefined"><Icon name="file-text" size="sm" />{{ t('agents.chat.document.version', { n: message.version }) }}</RouterLink>
       <FileTile
         v-else-if="document" class="document" :name="document.title" type="text/markdown" :to="toDocument(document.id, message.version ?? undefined)" :current="isOpen"

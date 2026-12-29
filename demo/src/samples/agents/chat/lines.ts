@@ -5,14 +5,16 @@ import type { CitationSource } from '../../../../../ui/Citation/citations'
 import type { ChatMessage } from '../../../../../ui/blocks/AgentDock/dock'
 import type { AgentStep } from '../../../../../ui/blocks/AgentDock/steps'
 import type { ListMessage } from '../../../../../ui/blocks/MessageList/rows'
-import type { Message, State } from '../model'
-import { doingOf, passageOf, placeOf, shownOf, stateOf, type Turn } from '../rules/chat'
+import type { Message, Moment, State } from '../model'
+import { doingOf, passageOf, placeOf, pausedSince, shownOf, stateOf, type Turn } from '../rules/chat'
 import { get } from '../rules/tables'
 
 export interface Line extends ListMessage {
   message: Message
   /** What has become of it, also when its run was stopped somewhere else. */
   now: Message['state']
+  /** Since when it stands still because the fleet rests. */
+  pausedSince: Moment | undefined
   tries: Message[]
   newest: boolean
 }
@@ -22,10 +24,10 @@ export const isUnderWay = ({ now }: Pick<Line, 'now'>): boolean => now === 'thin
 export function useLines(path: () => Turn[], state: () => State): ComputedRef<Line[]> {
   const kept = new Map<string, Line>()
   return computed(() => path().map(({ message, tries }, at, all) => {
-    const [now, newest] = [stateOf(state(), message), at === all.length - 1]
+    const [now, rests, newest] = [stateOf(state(), message), pausedSince(state(), message), at === all.length - 1]
     const before = kept.get(message.id)
-    if (before !== undefined && before.message === message && before.now === now && before.newest === newest && before.tries.length === tries.length) return before
-    const line: Line = { id: message.id, from: message.from, at: iso(message.at), text: shownOf(message), message, now, tries, newest }
+    if (before !== undefined && before.message === message && before.now === now && before.pausedSince === rests && before.newest === newest && before.tries.length === tries.length) return before
+    const line: Line = { id: message.id, from: message.from, at: iso(message.at), text: shownOf(message), message, now, pausedSince: rests, tries, newest }
     if (isUnderWay(line)) line.streaming = true
     kept.set(message.id, line)
     return line
@@ -34,11 +36,11 @@ export function useLines(path: () => Turn[], state: () => State): ComputedRef<Li
 
 export const answerOf = (line: Line): ChatMessage => ({
   id: line.id, role: 'agent', text: line.text, createdAt: line.at, streaming: isUnderWay(line),
-  ...(line.message.ended === null ? {} : { endedAt: iso(line.message.ended) }),
+  ...(line.message.ended === null && line.pausedSince === undefined ? {} : { endedAt: iso(line.message.ended ?? line.pausedSince!) }),
   ...(line.now === 'broken' ? { error: line.message.breaks ?? '' } : {}),
 })
-export const stepsOf = ({ message, now }: Line): AgentStep[] => message.steps.map((label, at) => ({
-  id: String(at), label, doing: doingOf(label), status: at < message.step ? 'done' : at === message.step && now === 'thinking' ? 'running' : 'waiting',
+export const stepsOf = ({ message, now, pausedSince: rests }: Line): AgentStep[] => message.steps.map((label, at) => ({
+  id: String(at), label, doing: doingOf(label), status: at < message.step ? 'done' : at === message.step && now === 'thinking' && rests === undefined ? 'running' : 'waiting',
 }))
 /** What it stands on; one that was stopped only names what it had come to. */
 export const sourcesOf = (state: State, { message: { cites }, now, text }: Line): CitationSource[] => cites.filter(({ n }) => now !== 'stopped' || text.includes(`[${n}]`)).map((cite) => {

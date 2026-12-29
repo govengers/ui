@@ -64,6 +64,8 @@ watch([props.chat.at, () => props.reading.loading.value], async ([at]) => {
 
 const editing = ref<string>()
 const lastWords = computed(() => lines.value.filter(({ from }) => from === me.value).at(-1))
+/** Whoever writes has read what stands above, and the answer to it is awaited, not news. */
+watch(() => lastWords.value?.id, () => { newFrom.value = undefined })
 function edit(id: string | undefined): void { if (mine.value && id !== undefined && lines.value.every((line) => !isUnderWay(line))) editing.value = id }
 const field = useTemplateRef<InstanceType<typeof TalkField>>('field')
 async function edited(open: boolean): Promise<void> {
@@ -113,7 +115,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
         <template v-else-if="!line.newest && line.text !== ''"><CopyButton :value="line.text" :label="t('agents.chat.copy')" icon-only /><Verdict v-if="!isAsked(line) && line.now === 'done' && !line.message.request" :message="line.message" /></template>
       </template>
     </MessageList>
-    <div v-if="!reading.failed.value" class="field"><TalkField ref="field" :thread="thread" :agent="agent" :chat="chat" @last="edit(lastWords?.id)" @task="taskText = $event; task = true" /></div>
+    <div v-if="!reading.missing.value" class="field"><TalkField ref="field" :thread="thread" :agent="agent" :chat="chat" @last="edit(lastWords?.id)" @task="taskText = $event; task = true" /></div>
     <RenameDialog v-model="renaming" :thread="thread" />
     <NewTask v-model="task" :agent="thread.agent" :text="taskText" />
   </section>

@@ -19,7 +19,7 @@ export const runMarks: Record<RunState, Mark> = {
   stopped: { icon: 'circle-stop', tone: 'neutral', word: 'agents.state.stopped' },
   declined: { icon: 'ban', tone: 'neutral', word: 'agents.state.declined' },
 }
-const paused: Mark = { icon: 'pause', tone: 'warning', word: 'agents.state.paused' }
+export const paused: Mark = { icon: 'pause', tone: 'warning', word: 'agents.state.paused' }
 /** What a run says of itself now: while the fleet rests none of them works. */
 export const markOf = (state: State, run: Run): Mark => (isPaused(state, run) ? paused : runMarks[run.state])
 export const requestMarks: Record<RequestState, Mark> = {

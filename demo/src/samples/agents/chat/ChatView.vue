@@ -31,7 +31,7 @@ const reading = useReading()
 const chat = useChat()
 const { thread, beginning, named, unknown } = chat
 /** Beside a conversation that could not be read nothing stands. */
-const opened = computed(() => (reading.failed.value ? undefined : chat.opened.value))
+const opened = computed(() => (reading.missing.value ? undefined : chat.opened.value))
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const talk = useTemplateRef<InstanceType<typeof Talk>>('talk')
 const list = useTemplateRef<InstanceType<typeof ThreadList>>('list')

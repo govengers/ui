@@ -3,7 +3,7 @@
 import { sectionAt } from '../data/questionCases'
 import type { Cite, Doc, DocVersion, Id, Message, Moment, Request, Source, State, Thread } from '../model'
 import { cellsOf, isRow, plainOf } from './documents'
-import { you } from './runs'
+import { isPaused, you } from './runs'
 import { find, get } from './tables'
 import { addDays, startOfDay } from './time'
 
@@ -15,6 +15,11 @@ export function stateOf(state: State, message: Message): Message['state'] {
 const isUnderWay = (state: State, message: Message): boolean => ['thinking', 'writing'].includes(stateOf(state, message))
 export const answerUnderWay = (state: State, thread: Id): Message | undefined => state.messages.find((each) => each.thread === thread && isUnderWay(state, each))
 export const isAnswering = (state: State, thread: Id): boolean => answerUnderWay(state, thread) !== undefined
+/** Since when an answer stands still in the middle: it is a run, and the whole fleet rests. */
+export function pausedSince(state: State, message: Message): Moment | undefined {
+  const rests = message.run !== null && isUnderWay(state, message) && isPaused(state, get(state, 'runs', message.run))
+  return rests ? state.fleet[0]!.paused!.at : undefined
+}
 
 /** The last answer broke off: what waits for it goes out only by hand. */
 export const hasBroken = (state: State, thread: Id): boolean => pathOf(state, thread).at(-1)?.message.state === 'broken'
@@ -74,7 +79,7 @@ export function passageOf({ text }: Pick<Source, 'text'>, quote: string): string
 export const placeOf = (source: Source, { quote }: Pick<Cite, 'quote'>): string => headingOf(source, quote) ?? source.place
 
 // ---- the list ----
-export interface ThreadRow { thread: Thread; unread: boolean; answering: boolean; /** Where the words stand that somebody looks for, when it is not the title or a name. */ passage?: { message: Id; text: string } }
+export interface ThreadRow { thread: Thread; unread: boolean; answering: boolean; /** It would answer, but the fleet rests. */ paused: boolean; /** Where the words stand that somebody looks for, when it is not the title or a name. */ passage?: { message: Id; text: string } }
 /** Somebody else has written since it was read. */
 export function isUnread(state: State, { id, seen }: Thread): boolean {
   const last = pathOf(state, id).at(-1)?.message
@@ -94,7 +99,8 @@ export function threadRows(state: State, now: Moment, find_: string): { key: 'to
     const known = [thread.title, get(state, 'agents', thread.agent).name, ...thread.people.map((id) => get(state, 'people', id).name)].some((text) => text.toLowerCase().includes(words))
     // Only what can be read there: the tries that are shown, as far as they have come.
     const passage = known ? undefined : pathOf(state, thread.id).flatMap(({ message }) => { const text = around(shownOf(message), words); return text === undefined ? [] : [{ message: message.id, text }] })[0]
-    return known || passage !== undefined ? [{ thread, unread: isUnread(state, thread), answering: isAnswering(state, thread.id), ...(passage === undefined ? {} : { passage }) }] : []
+    const underWay = answerUnderWay(state, thread.id)
+    return known || passage !== undefined ? [{ thread, unread: isUnread(state, thread), answering: underWay !== undefined, paused: underWay !== undefined && pausedSince(state, underWay) !== undefined, ...(passage === undefined ? {} : { passage }) }] : []
   }
   const [today, yesterday] = [startOfDay(now), addDays(startOfDay(now), -1)]
   const rows = [...state.threads].sort((left, right) => right.at - left.at).flatMap(row)
