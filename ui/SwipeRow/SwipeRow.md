@@ -102,7 +102,7 @@ Escape puts them away, with the focus on "...". After either action the focus go
 
 ## Motion
 
-It goes with the finger, leaves on from where it was let go (`--ui-duration-move`), and the rows below close up when the list is
+It goes with the finger, leaves on from where it was let go (`--ui-duration-move`), and the rows below close up over it when the list is
 a `TransitionGroup` named `ui-list`. With reduced motion it is out at once
 and the list closes up without sliding. A Button only takes the row away: no ground, no slide. While a server is asked, a ring
 turns in place of the sign, or in the Button, once that takes longer than `--ui-loading-delay`; the other action is off meanwhile.

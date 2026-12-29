@@ -215,7 +215,8 @@ onBeforeUnmount(() => {
   touch-action: pan-y pinch-zoom;
   transition: translate var(--ui-duration-move) var(--ui-ease);
 }
-:is([data-side], [data-gone]) > .ui-swipe-row__face { background: var(--ui-swipe-row-ground, var(--ui-surface)); }
+/* So has one that comes up over another one that is just going. */
+:is([data-side], [data-gone], .ui-list-move) > .ui-swipe-row__face { background: var(--ui-swipe-row-ground, var(--ui-surface)); }
 [data-gone][data-side="right"] > .ui-swipe-row__face { translate: calc(var(--_side) * 100%) 0; }
 [data-gone][data-side="left"] > .ui-swipe-row__face { translate: calc(var(--_side) * -100%) 0; }
 .ui-swipe-row__content { min-width: 0; overflow-wrap: anywhere; }
