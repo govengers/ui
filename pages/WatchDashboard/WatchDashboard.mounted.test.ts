@@ -261,14 +261,14 @@ test('in panes stand the same needs with the same numbers, late in one and the r
   const { root } = mount(Panes)
   await settle(8)
   expect(numbers(root)).toEqual(counts)
-  // The same ones: late has a pane of its own, so it comes first there.
-  expect(items(root).map((row) => row.dataset['row']).sort()).toEqual([...keys].sort())
+  // The same ones in the same order: on a phone the panes stand one under the other.
+  expect(items(root).map((row) => row.dataset['row'])).toEqual(keys)
   expect(titled(root)).toBe(keys.length)
   const panes = [...root.querySelectorAll<HTMLElement>('.ui-item-list')]
-  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['late'], ['stopped', 'waiting']])
+  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['stopped', 'waiting'], ['late']])
   expect(panes.map((pane) => pane.querySelectorAll('.ui-item__press[tabindex="0"]').length)).toEqual([1, 1])
   // The amount and the wait are read out as two things.
-  expect(text(items(root)[0]!.querySelector('.ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)
+  expect(text(items(root).at(-1)!.querySelector('.ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)
 })
 
 test('the longest step of a pane keeps its room in every group of it, so that the waits and the owners end on one edge', async () => {
@@ -277,7 +277,7 @@ test('the longest step of a pane keeps its room in every group of it, so that th
   const panes = [...root.querySelectorAll<HTMLElement>('.pane')]
   const steps = panes.map((pane) => [...new Set([...pane.querySelectorAll('.ui-item__action')].map(text))])
   // "Run again" stood alone in its group and moved "7 hours" 21px past "2 days".
-  expect(steps[1]!.length).toBeGreaterThan(1)
+  expect(steps[0]!.length).toBeGreaterThan(1)
   const longest = (names: string[]) => names.reduce((a, b) => (b.length > a.length ? b : a))
   expect(panes.map((pane) => JSON.parse(pane.style.getPropertyValue('--_step')))).toEqual(steps.map(longest))
   // One below the other on a tablet they are read as one column.
@@ -291,7 +291,7 @@ test('a step in a pane works as in the list, and a pane whose last row has left 
   await settle(8)
   const before = numbers(root)
   const { orders } = engine.store.tables
-  const first = items(root)[0]!.dataset['row']!
+  const first = items(root).find((row) => row.querySelector('[data-action="payOrders"]'))!.dataset['row']!
   for (const order of orders.filter((order) => order.status === 'open' && order.dueAt! < new Date().toISOString() && `order:${order.id}` !== first)) engine.store.update('orders', order.id, { status: 'shipped' })
   await settle(8)
   expect(numbers(root)['late']).toBe(1)

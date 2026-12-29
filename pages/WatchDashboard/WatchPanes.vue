@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// What needs attention in two panes beside each other: what is late, and what stands still or waits. Rows of two lines,
+// What needs attention in two panes beside each other: what stands still or waits for one of us, and what is late. Rows of two lines,
 // so that every reason is there to be read. Each pane scrolls for itself and none goes away: its last row leaves a word.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,7 +47,7 @@ const panes = computed<Pane[]>(() => {
   const clear = Object.values(props.counts).every((count) => count === 0)
   // A failure, or that there is nothing at all, is said once, over the whole width.
   if (props.error || (clear && !props.loading)) return [{ key: 'one', label: t('home.watch.title'), groups: [] }]
-  return ([['late'], ['stopped', 'waiting']] as const).map((keys) => ({ key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups: clear ? [] : keys.map(groupOf) }))
+  return ([['stopped', 'waiting'], ['late']] as const).map((keys) => ({ key: keys[0], label: keys.map((key) => t(`home.watch.${key}`)).join(', '), groups: clear ? [] : keys.map(groupOf) }))
 })
 </script>
 

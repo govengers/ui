@@ -52,7 +52,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so. On a tablet the owner goes, never the reason. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late and the rest, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so. On a tablet the owner goes, never the reason. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, late payments in the second, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 
