@@ -297,6 +297,8 @@ onBeforeUnmount(() => parts?.disconnect())
   .ui-page-header__subtitle { font-size: min(var(--ui-text-lg), var(--ui-subtitle-text)); }
   .ui-page-header__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: var(--ui-space-3) var(--ui-space-4); }
 }
+/* Two beside each other: the last of an odd number has the line to itself, and a long one does not wrap beside nothing. */
+@container (max-width: 22.9rem) { .ui-page-header__fact:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* ---- in the margin, which Page.vue keeps free: title, actions, facts and views under each other, there while the
    page scrolls; one higher than the screen goes along until its end is in sight. It has no height of its own, so
