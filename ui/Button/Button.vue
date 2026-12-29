@@ -236,7 +236,7 @@ function once(event: KeyboardEvent): void {
 .ui-button:not([data-state]) > .ui-button__mark { opacity: 0; transition: none; }
 .ui-button__mark { position: absolute; inset: 0; display: grid; place-items: center; }
 .ui-button__mark > * { grid-area: 1 / 1; }
-.ui-button:not([data-variant="primary"], [data-variant="danger"]) > .ui-button__mark[data-mark="done"] { color: var(--ui-success-ink); }
+.ui-button:not([data-variant="primary"], [data-variant="danger"], [aria-pressed="true"]) > .ui-button__mark[data-mark="done"] { color: var(--ui-success-ink); }
 /* Where nothing moves, a ring that stands still looks broken: three dots say the same. */
 .ui-button__turning { opacity: var(--ui-moves); }
 .ui-button__still { opacity: calc(1 - var(--ui-moves)); }

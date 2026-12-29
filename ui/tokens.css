@@ -225,7 +225,7 @@
   --ui-button-word: var(--ui-ink-2);
   --ui-button-word-hover: var(--ui-ink);
   /* Around one that is on: mixed from its ground and its words, so that both are one hue. */
-  --ui-button-on-line: color-mix(in srgb, var(--ui-on-current) 60%, var(--ui-current));
+  --ui-button-on-line: color-mix(in srgb, var(--ui-on-current) 75%, var(--ui-current));
 
   /* ---- semantic: states ----
      The colour itself is a mark (3:1: a dot, an icon, a bar). Text takes the -ink (4.5:1), a tinted
