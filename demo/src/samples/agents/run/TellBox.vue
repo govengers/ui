@@ -5,8 +5,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
-import type { ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
-import type { MenuItem } from '../../../../../ui/Menu/menu'
+import type { ComposerSendOption, ComposerTrigger } from '../../../../../ui/blocks/Composer/composer'
 import { accepted, useAct } from '../act'
 import type { Run } from '../model'
 import { nameOf } from '../rules/runs'
@@ -17,15 +16,14 @@ const { t } = useI18n()
 const { state, lostSince } = useStore()
 const { act, busy } = useAct()
 const text = ref('')
+/** Why it could not be taken back; what went wrong with sending says the field itself. */
 const error = ref('')
 
 /** What waits already goes along: it reads both at once. */
 const told = (words: string): string => (props.run.told === null ? words : `${props.run.told.text}\n${words}`)
 const send = (words: string, now = false): Promise<void> => accepted(act('steerRun', { run: props.run.id, text: words.trim() === '' ? '' : told(words), now }))
-const options = computed((): MenuItem[] => [{
-  label: t('agents.run.tell.now'), icon: 'zap', hint: t('agents.run.tell.nowHint'), action: 'steerRun',
-  run: () => void send(text.value, true).then(() => { text.value = ''; error.value = '' }, (reason: Error) => { error.value = reason.message }),
-}])
+const options = computed((): ComposerSendOption[] => [{ label: t('agents.run.tell.now'), icon: 'zap', hint: t('agents.run.tell.nowHint'), action: 'steerRun', send: ({ text: words }) => send(words, true) }])
+async function takeBack(): Promise<void> { error.value = (await act('takeBackMessage', { run: props.run.id }))?.text ?? '' }
 /** What one points at while it works: a file it has changed, another run. */
 const triggers = computed((): ComposerTrigger[] => [{
   sign: '@', label: t('agents.run.tell.about'),
@@ -42,7 +40,7 @@ const triggers = computed((): ComposerTrigger[] => [{
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div v-if="run.told" class="told" role="status">
         <p><span>{{ t('agents.run.tell.waits') }}</span>{{ run.told.text }}</p>
-        <Button size="sm" data-action="takeBackMessage" :loading="busy" @click="act('takeBackMessage', { run: run.id })">{{ t('agents.run.tell.takeBack') }}</Button>
+        <Button size="sm" data-action="takeBackMessage" :loading="busy" @click="takeBack">{{ t('agents.run.tell.takeBack') }}</Button>
       </div>
     </template>
   </Composer>

@@ -69,7 +69,7 @@ describe('a run', () => {
   test('the plan can be changed where it has not begun', async () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     const plan = (): (string | undefined)[] => all(root, '.plan [data-check]').map((step) => text(step.querySelector('.ui-check__label')))
-    expect(all(root, '.plan [data-check] button[aria-haspopup]')).toHaveLength(3)
+    expect(all(root, '.plan [data-check] button[aria-haspopup]')).toHaveLength(2)
     await press(named(root, 'Step'))
     const field = root.querySelector<HTMLInputElement>('input[name="step"]')!
     field.value = 'Tell Oskar'
@@ -93,6 +93,20 @@ describe('a run', () => {
     await new Promise((resolve) => setTimeout(resolve, 520))
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="continueRun"]'))
     expect(head(root)).toContain('131 of 218')
+  })
+
+  test('without its changes there is nothing to go on with, and nothing offers it', async () => {
+    const { root } = await openSample('agents', '/runs/R-2419')
+    await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
+    // The focus goes to what takes the press back.
+    expect((document.activeElement as HTMLElement).dataset['action']).toBe('continueRun')
+    await new Promise((resolve) => setTimeout(resolve, 520))
+    await press(all(document, '[role="menuitem"], button').find((each) => text(each) === 'Discard 3 changed files'))
+    await press(document.querySelector<HTMLElement>('dialog[open] [data-action="discardChanges"]'))
+    expect(head(root)).toContain('Stopped by you, the changes are gone')
+    expect(root.querySelector('[data-action="continueRun"]')).toBeNull()
+    const loop = await openSample('agents', '/runs/R-2334')
+    expect(loop.root.querySelector('[data-action="continueRun"]')).toBeNull()
   })
 
   test('what began by itself leads to the rule that says so; what no rule began says no more than it knows', async () => {

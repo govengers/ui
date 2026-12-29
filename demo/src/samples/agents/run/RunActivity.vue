@@ -11,7 +11,7 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import type { Run } from '../model'
 import { goesOnIn, isWorking } from '../rules/runs'
-import { isKept } from '../rules/trace'
+import { isKept, stepsOf } from '../rules/trace'
 import { useStore } from '../store'
 import FileLines from './FileLines.vue'
 import OutputLines from './OutputLines.vue'
@@ -31,15 +31,21 @@ const { state } = useStore()
 
 const works = computed(() => isWorking(props.run))
 const entries = useEntries(() => props.run)
-/** Where trying again makes sense: at the last thing that went wrong, as long as nobody has done it. */
-const lastFailure = computed(() => (works.value || goesOnIn(state.value, props.run.id) ? undefined : entries.value.filter((entry) => entry.tone === 'danger').at(-1)?.id))
+/** Where trying again makes sense: at the last thing that went wrong, as long as neither the run itself nor somebody else has done it since. */
+const lastFailure = computed(() => {
+  if (works.value || goesOnIn(state.value, props.run.id)) return undefined
+  const steps = stepsOf(state.value, props.run)
+  const failed = steps.filter((step) => step.state === 'failed').at(-1)
+  return failed === undefined || steps.slice(steps.indexOf(failed)).some((step) => step.state === 'done' && step.doing === failed.doing) ? undefined : failed.id
+})
 const refused = ref('')
 async function retry(step: string): Promise<void> { refused.value = (await tryFrom(props.run.id, step))?.text ?? '' }
 
 const pane = ref<'main' | 'side'>('main')
 const counted = computed(() => props.run.plan.filter((step) => step.state !== 'dropped'))
 const done = computed(() => counted.value.filter((step) => step.state === 'done').length)
-const current = computed(() => props.run.plan.find((step) => step.state === 'doing')?.text ?? t('agents.desk.run.plan'))
+/** What it does now says the line over it; on a phone the bar of the plan says how far it is and what comes. */
+const next = computed(() => props.run.plan.find((step) => step.state === 'open')?.text)
 const hasSide = computed(() => props.run.plan.length + props.run.files.length > 0)
 
 /** One that is asked for by its address may be an old one: then all of them stand there. */
@@ -76,7 +82,7 @@ useShortcuts(() => t('agents.run.activity'), () => [
 <template>
   <Panes v-model="pane" :main="{ label: t('agents.run.activity'), min: 26 }" :side="{ label: t(run.plan.length > 0 ? 'agents.desk.run.plan' : 'agents.run.files'), size: 20, min: 16, max: 28 }" covers="opened" remember="agents.run">
     <template #main="{ room }">
-      <PaneHead v-if="room === 'narrow' && hasSide" :title="current" :subtitle="t('agents.run.planAt', { done, of: counted.length })" />
+      <PaneHead v-if="room === 'narrow' && hasSide" :title="t('agents.run.planAt', { done, of: counted.length })" v-bind="next === undefined ? {} : { subtitle: t('agents.run.planNext', { step: next }) }" />
       <div ref="story" class="story">
         <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
         <Activity class="log" :entries="loading ? [] : entries" :loading="loading" :limit="limit" :label="t('agents.desk.run.so')">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame of one run: what it is, for whom, how long, for how much, and Stop. Below it either what it
 // did (RunActivity) or how long and how dearly it did it (RunTrace); going from one to the other keeps it.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -23,7 +23,7 @@ import { useWide } from '../parts/media'
 import StateMark from '../parts/StateMark.vue'
 import { linkTo } from '../routes'
 import { byDue, isPending } from '../rules/desk'
-import { isWorking } from '../rules/runs'
+import { canContinue, isWorking } from '../rules/runs'
 import { find } from '../rules/tables'
 import { useReading, useStore } from '../store'
 import { useCameFrom } from './cameFrom'
@@ -44,10 +44,10 @@ const from = useCameFrom()
 
 type Side = 'activity' | 'trace'
 const names = { activity: 'runs.detail', trace: 'runs.trace' } as const
-/** Two sides of one run: Back leads to where the run was opened, not to its other side. */
+/** Two sides of one run: Back leads to where the run was opened, not to its other side; what was searched and sorted on one is there on the way back. */
 const side = computed<Side>({
   get: () => (route.name === names.trace ? 'trace' : 'activity'),
-  set: (next) => void router.replace({ name: names[next], params: { id: id.value }, query: route.query['step'] ? { step: route.query['step'] } : {} }),
+  set: (next) => void router.replace({ name: names[next], params: { id: id.value }, query: route.query }),
 })
 
 /** Taking back its beginning takes the run away: then one is back where it was begun. */
@@ -60,6 +60,13 @@ const facts = useRunFacts(run, { wide, loading })
 /** What went wrong with the last press; the next one clears it. */
 const refused = ref('')
 async function press<Name extends CommandName>(command: Name, input: InputOf<Name>): Promise<void> { refused.value = (await act(command, input))?.text ?? '' }
+/** The button is gone with the press; what takes it back is next to it. */
+async function stop({ currentTarget }: Event): Promise<void> {
+  const header = (currentTarget as HTMLElement).closest('.ui-page-header')
+  await press('stopRun', { run: id.value })
+  await nextTick()
+  header?.querySelector<HTMLElement>('[data-action="continueRun"]')?.focus()
+}
 /** Continue comes to where Stop was: a second press on Stop does not press it. */
 const steady = useSteady(() => run.value?.state)
 const confirm = useConfirm()
@@ -81,7 +88,7 @@ const actions = computed<PageAction[]>(() => {
   if (now === undefined || loading.value) return []
   return [
     ...(decide.value ? [{ label: t('agents.run.decide'), primary: true, to: decide.value }] : []),
-    ...(now.state === 'stopped' ? [{ label: t('agents.desk.act.continue'), icon: 'play' as const, action: 'continueRun', primary: side.value === 'activity', loading: busy.value, run: () => void press('continueRun', { run: id.value }) }] : []),
+    ...(canContinue(state.value, now) ? [{ label: t('agents.desk.act.continue'), icon: 'play' as const, action: 'continueRun', primary: side.value === 'activity', loading: busy.value, run: () => void press('continueRun', { run: id.value }) }] : []),
     { label: t('agents.run.copy'), icon: 'link', folded: true, run: () => void copy() },
     ...(now.state === 'stopped' && now.files.length > 0 ? [{ label: t('agents.run.discard', { n: now.files.length }, now.files.length), icon: 'trash' as const, danger: true, run: () => void discard(now) }] : []),
   ]
@@ -103,7 +110,7 @@ useShortcuts(() => t('agents.run.side'), () => (run.value === undefined ? [] : [
         <template #actions>
           <SegmentedControl v-model="side" name="side" :label="t('agents.run.side')" :options="[{ value: 'activity', label: t('agents.run.activity') }, { value: 'trace', label: t('agents.run.trace') }]" />
           <!-- Here and not among the actions, which fold into a menu where there is little room: this one is always in sight. -->
-          <Button v-if="works && !loading" data-action="stopRun" :loading="busy" @click="press('stopRun', { run: run.id })"><template #icon><Icon name="circle-stop" /></template>{{ t('agents.desk.act.stop') }}</Button>
+          <Button v-if="works && !loading" data-action="stopRun" :loading="busy" @click="stop"><template #icon><Icon name="circle-stop" /></template>{{ t('agents.desk.act.stop') }}</Button>
         </template>
       </PageHeader>
       <RouterView v-slot="{ Component: View }"><component :is="View" :key="run.id" :run="run" :loading="loading" /></RouterView>
