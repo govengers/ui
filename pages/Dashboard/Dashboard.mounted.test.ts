@@ -28,7 +28,7 @@ async function open(...orders: { ago?: number; status?: OrderStatus; due?: numbe
   const day = (ago: number): string => new Date(context.clock.now() - ago * 86_400_000).toISOString()
   orders.forEach(({ ago = 0, status = 'shipped', due = -5 }, index) => store.insert('orders', {
     id: `o-${index}`, customerId: 'cus-001', number: `N-${index}`, status, lines: [{ article: 'A-1', name: 'Something', quantity: 1, price: 10, vat: 7 }],
-    createdAt: day(ago), confirmedAt: status === 'draft' ? null : day(ago), dueAt: status === 'draft' ? null : day(due), paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+    createdAt: day(ago), confirmedAt: status === 'draft' ? null : day(ago), dueAt: status === 'draft' ? null : day(due), paidAt: null, shippedAt: null, cancelledAt: null, reason: '', country: 'DE',
   }))
   await settle(8)
 }
@@ -88,7 +88,7 @@ test('before the first order there is one sentence with a way on, and not four e
   await open()
   expect(all('section.ui-card')).toHaveLength(0)
   expect(text(view!.root.querySelector('.ui-empty-state'))).toContain('No orders yet')
-  view!.engine.store.insert('orders', { id: 'o-1', customerId: 'cus-001', number: 'N-1', status: 'draft', lines: [], createdAt: view!.engine.context.now(), confirmedAt: null, dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '' })
+  view!.engine.store.insert('orders', { id: 'o-1', customerId: 'cus-001', number: 'N-1', status: 'draft', lines: [], createdAt: view!.engine.context.now(), confirmedAt: null, dueAt: null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', country: 'DE' })
   await settle(8)
   expect(card('Newest orders')).toBeDefined()
 })

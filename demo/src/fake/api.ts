@@ -238,6 +238,8 @@ export interface CreateCustomer {
   status?: CustomerStatus
   tags?: string[]
   note?: string
+  /** With a status that is not active: why. */
+  reason?: string
   owner?: string
 }
 export type UpdateCustomer = Partial<Omit<CreateCustomer, 'id'>>

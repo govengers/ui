@@ -146,7 +146,9 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
   /** A table's rows as the reads show them: computed from the tables as they are now, never stored. */
   function rows(table: string): Row[] {
     const show = definitions[table]?.show?.(context as never) as ((row: Row) => Row) | undefined
-    const stored = store.tables[table] ?? notFound()
+    const own = definitions[table]?.own?.(context as never) as ((row: Row) => boolean) | undefined
+    const all = store.tables[table] ?? notFound()
+    const stored = own === undefined ? all : all.filter(own)
     return show === undefined ? stored : stored.map(show)
   }
 

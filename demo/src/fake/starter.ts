@@ -60,7 +60,7 @@ function showOrder(context: Context): (row: OrderRow) => Order {
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
   const now = context.now()
   return (row) => ({
-    ...row, customerName: customers.get(row.customerId)?.name ?? '', customerPicture: customers.get(row.customerId)?.picture ?? null, country: customers.get(row.customerId)?.country ?? '',
+    ...row, customerName: customers.get(row.customerId)?.name ?? '', customerPicture: customers.get(row.customerId)?.picture ?? null, held: customers.get(row.customerId)?.status === 'onHold',
     total: totalOf(row), vat: vatOf(row), currency: 'EUR', late: row.status === 'open' && row.dueAt !== null && row.dueAt < now,
   })
 }
@@ -77,7 +77,7 @@ function tally(orders: readonly OrderRow[], keys: readonly string[], keyOf: (mom
   return [...spans].map(([key, span]) => ({ key, orders: span.orders, revenue: span.cents / 100 }))
 }
 
-const customerRules = { name: nonEmpty, email, contact: text, phone: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, owner: nonEmpty }
+const customerRules = { name: nonEmpty, email, contact: text, phone: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, reason: text, owner: nonEmpty }
 const settingsRules = { companyName: nonEmpty, supportEmail: email, timezone: nonEmpty, language: oneOf(['en', 'de']) }
 const personRules = { name: nonEmpty, avatar: nullable(text), mailOrders: flag, mailPaid: flag, mailLate: flag, mailWeekly: flag }
 const knownArticles = Object.fromEntries((Object.keys(articles) as Article[]).map((key) => [articles[key][0], key]))
@@ -86,7 +86,7 @@ function newOrder(context: Context, customer: CustomerRow, lines: OrderRow['line
   const last = Math.max(10_000, ...context.tables.orders.map((order) => Number(order.number.slice(3)) || 0))
   return {
     id: context.id(), customerId: customer.id, number: `SO-${last + 1}`, status, lines, createdAt: context.now(), confirmedAt: status === 'open' ? context.now() : null,
-    dueAt: status === 'open' ? new Date(context.clock.now() + paymentDays * day).toISOString() : null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+    dueAt: status === 'open' ? new Date(context.clock.now() + paymentDays * day).toISOString() : null, paidAt: null, shippedAt: null, cancelledAt: null, reason: '', country: customer.country,
   }
 }
 
@@ -148,7 +148,7 @@ function tick(context: Context): void {
   const at = (status: OrderStatus): OrderRow | undefined => pick(context.tables.orders.filter((order) => order.status === status))
   const roll = context.random()
   const open = roll < 0.4 ? at('open') : undefined
-  const paid = roll < 0.7 ? at('paid') : undefined
+  const paid = roll < 0.7 ? pick(context.rows('orders').filter((order) => order.status === 'paid' && !order.held)) : undefined
   if (open !== undefined) return void context.update('orders', open.id, { status: 'paid', paidAt: context.now() })
   if (paid !== undefined) return void context.update('orders', paid.id, { status: 'shipped', shippedAt: context.now() })
   const regular = pick(regulars)
@@ -165,7 +165,7 @@ const calls = {
       if (context.tables.customers.some((customer) => customer.id === id)) throw new Refusal('conflict')
       if (body.owner !== undefined) context.get('users', body.owner)
       const row = context.insert('customers', {
-        contact: '', contactPicture: null, phone: '', picture: null, street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', createdAt: context.now(), owner: context.user, ...body, id,
+        contact: '', contactPicture: null, phone: '', picture: null, street: '', postalCode: '', city: '', country: 'DE', status: 'active', tags: [], note: '', reason: '', createdAt: context.now(), owner: context.user, ...body, id,
       })
       note(context, id, 'added')
       return showCustomer(context)(row)
@@ -176,11 +176,12 @@ const calls = {
     run(context, { id }: { id: string }, body) {
       const before = context.get('customers', id)
       // Another person has another face.
-      const updated = context.update('customers', id, { ...body as Partial<CustomerRow>, ...(body.contact !== undefined && body.contact !== before.contact && { contactPicture: null }) })!
+      // The reason belongs to the status it was given for.
+      const updated = context.update('customers', id, { ...body as Partial<CustomerRow>, ...(body.status === 'active' && { reason: '' }), ...(body.contact !== undefined && body.contact !== before.contact && { contactPicture: null }) })!
       const changes = changesOf(before, updated)
       // A new status comes with its reason: that is what was said, not one more field that changed.
-      const why = changes.some(({ field }) => field === 'status') ? changes.find(({ field }) => field === 'note')?.to : undefined
-      if (changes.length > 0) note(context, id, 'changed', why ? { changes: changes.filter(({ field }) => field !== 'note'), text: why } : { changes })
+      const why = changes.some(({ field }) => field === 'status') ? changes.find(({ field }) => field === 'reason') : undefined
+      if (changes.length > 0) note(context, id, 'changed', why ? { changes: changes.filter((change) => change !== why), text: why.to } : { changes })
       if (before.status === 'onHold' && updated.status !== before.status) settle(context, `/customers/${id}`)
       return showCustomer(context)(updated)
     },
@@ -188,7 +189,11 @@ const calls = {
   deleteCustomer: call({
     run(context, { id }: { id: string }) {
       if (!context.remove('customers', id)) throw new Refusal('not_found')
-      for (const order of context.tables.orders.filter((candidate) => candidate.customerId === id)) context.remove('orders', order.id)
+      const orders = context.tables.orders.filter((candidate) => candidate.customerId === id)
+      for (const order of orders) context.remove('orders', order.id)
+      // Nobody is asked about something that is not there any more.
+      const gone = new Set([`/customers/${id}`, ...orders.map((order) => `/orders/${order.id}`)])
+      for (const each of context.tables.notifications.filter(({ route }) => route !== null && gone.has(route))) context.remove('notifications', each.id)
       for (const each of context.tables.customerNotes.filter((candidate) => candidate.customerId === id)) context.remove('customerNotes', each.id)
     },
   }),
@@ -218,6 +223,8 @@ const calls = {
   shipOrders: call({
     body: { ids: stringList },
     run(context, _, { ids }) {
+      const held = context.tables.customers.find((customer) => customer.status === 'onHold' && ids.some((id) => context.get('orders', id).customerId === customer.id))
+      if (held) throw new Refusal('conflict', { customerId: held.name }, `${held.name} is on hold: nothing is shipped to them until somebody takes them off hold.`)
       const shipped = advance(context, ids, 'paid', () => ({ status: 'shipped', shippedAt: context.now() }))
       for (const id of ids) settle(context, `/orders/${id}`)
       return shipped
@@ -293,7 +300,7 @@ const calls = {
     body: { name: nonEmpty, scopes: stringList, expiresAt: optional(nullable(time)) },
     run(context, _, { name, scopes, expiresAt = null }) {
       const id = context.id()
-      const key: ApiKey = context.insert('apiKeys', { id, name, prefix: `demo_${id.slice(0, 8)}`, scopes, expiresAt, lastUsedAt: null, createdAt: context.now() })
+      const key: ApiKey = context.insert('apiKeys', { id, name, prefix: `demo_${id.slice(-8)}`, scopes, expiresAt, lastUsedAt: null, createdAt: context.now() })
       return { ...key, secret: `${key.prefix}.${Array.from({ length: 32 }, () => Math.floor(context.random() * 16).toString(16)).join('')}` }
     },
   }),
@@ -311,16 +318,16 @@ const calls = {
   }),
   markNotificationRead: call({
     run(context, { id }: { id: string }) {
-      const notification = context.get('notifications', id)
+      const notification = context.shown('notifications', id)
       return notification.readAt === null ? context.update('notifications', id, { readAt: context.now() }) ?? notification : notification
     },
   }),
-  markNotificationUnread: call({ run: (context, { id }: { id: string }) => context.update('notifications', id, { readAt: null }) ?? context.get('notifications', id) }),
+  markNotificationUnread: call({ run: (context, { id }: { id: string }) => context.update('notifications', context.shown('notifications', id).id, { readAt: null })! }),
   markAllNotificationsRead: call({
     run(context) {
       const at = context.now()
-      for (const notification of context.tables.notifications.filter((candidate) => candidate.readAt === null)) context.update('notifications', notification.id, { readAt: at })
-      return { unread: 0, needsYou: context.tables.notifications.filter((notification) => notification.open).length }
+      for (const notification of context.rows('notifications').filter((candidate) => candidate.readAt === null)) context.update('notifications', notification.id, { readAt: at })
+      return { unread: 0, needsYou: context.rows('notifications').filter((notification) => notification.open).length }
     },
   }),
   sendMessage: call({
@@ -370,6 +377,8 @@ export const starter = define({
       fields: {
         name: { type: 'string', search: true }, email: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string',
         status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', waiting: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time', owner: 'string',
+        // Only to be taken along in a file: nobody filters by a street.
+        phone: { type: 'text', filter: false }, street: { type: 'text', filter: false }, postalCode: { type: 'text', filter: false }, note: { type: 'text', filter: false }, reason: { type: 'text', filter: false },
       },
       sort: ['name'],
       show: showCustomer,
@@ -413,7 +422,7 @@ export const starter = define({
       sort: ['position'],
     },
     apiKeys: { fields: { name: { type: 'string', search: true }, createdAt: 'time' }, sort: ['-createdAt'] },
-    notifications: { fields: { title: { type: 'string', search: true }, readAt: 'time', createdAt: 'time' }, sort: ['-createdAt'] },
+    notifications: { fields: { title: { type: 'string', search: true }, readAt: 'time', createdAt: 'time' }, sort: ['-createdAt'], own: (context) => ({ to }) => to === undefined || to === context.user },
   },
   reads: {
     /** Who is signed in. */
@@ -423,8 +432,8 @@ export const starter = define({
       throw new Refusal('forbidden')
     }),
     notificationCount: read((context) => ({
-      unread: context.tables.notifications.filter((notification) => notification.readAt === null).length,
-      needsYou: context.tables.notifications.filter((notification) => notification.open).length,
+      unread: context.rows('notifications').filter((notification) => notification.readAt === null).length,
+      needsYou: context.rows('notifications').filter((notification) => notification.open).length,
     })),
     /** The twelve whole months before this one, then this one so far, oldest first. */
     ordersPerMonth: read((context): OrdersMonth[] => {

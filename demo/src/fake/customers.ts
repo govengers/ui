@@ -44,7 +44,7 @@ export function historyOf(context: Context, id: string, limit: number): { items:
 }
 
 /** What a history remembers of a change; the rest of a row nobody asks about later. */
-const remembered = ['name', 'contact', 'phone', 'email', 'street', 'postalCode', 'city', 'country', 'status', 'owner', 'tags', 'note'] as const satisfies readonly (keyof CustomerRow)[]
+const remembered = ['name', 'contact', 'phone', 'email', 'street', 'postalCode', 'city', 'country', 'status', 'owner', 'tags', 'note', 'reason'] as const satisfies readonly (keyof CustomerRow)[]
 
 export function changesOf(before: CustomerRow, after: CustomerRow): CustomerChange[] {
   return remembered.map((field) => ({ field, from: String(before[field]), to: String(after[field]) })).filter(({ from, to }) => from !== to)
@@ -80,7 +80,7 @@ export function seedNotes(customers: readonly CustomerRow[], orders: readonly Or
     if (customer.status !== 'active') {
       const unpaid = own.find((order) => order.status === 'open')
       const at = customer.status === 'onHold' ? Date.parse(unpaid?.dueAt ?? customer.createdAt) + 2 * day : last + 75 * day
-      add(Math.min(at, now - 3_600_000), { kind: 'changed', changes: [{ field: 'status', from: 'active', to: customer.status }], text: customer.note })
+      add(Math.min(at, now - 3_600_000), { kind: 'changed', changes: [{ field: 'status', from: 'active', to: customer.status }], text: customer.reason })
     }
     for (const [name, daysAgo, by, text] of written) if (name === customer.name) add(new Date(now - daysAgo * day).setHours(9 + by, (daysAgo * 7) % 60, 0, 0), { by: users[by]?.id ?? customer.owner, text })
   }

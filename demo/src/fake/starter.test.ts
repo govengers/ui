@@ -139,7 +139,7 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
       if (own.length === 0) expect(newcomers.map(({ name }) => name)).toContain(customer.name)
       if (customer.status === 'onHold') expect(own.some((order) => order.late)).toBe(true)
       if (customer.status === 'churned') expect(now - Date.parse(customer.lastOrderAt!)).toBeGreaterThan(80 * 86_400_000)
-      expect(customer.note === '').toBe(![...newcomers, ...onHold, ...left].some(({ name }) => name === customer.name))
+      expect(`${customer.note}${customer.reason}` === '').toBe(![...newcomers, ...onHold, ...left].some(({ name }) => name === customer.name))
     }
     const [first] = (await getCustomers(client, { sort: ['-revenue'], limit: 1 })).items
     expect(regulars.map(({ name }) => name)).toContain(first!.name)
@@ -214,15 +214,78 @@ test('what waits for a person is settled by what is done to the record, not by r
   pair.end()
 })
 
+test('an inbox is of one person: whoever signs in after them reads and marks nothing of theirs', async () => {
+  const { pair, client, engine } = world('2027-01-14T09:40')
+  const [first] = engine.store.tables.notifications.filter(({ readAt }) => readAt === null)
+  expect(await client.read(live.notificationCount, {})).toMatchObject({ unread: 3, needsYou: 2 })
+  engine.signIn('usr-3')
+  expect(await client.read(live.notificationCount, {})).toEqual({ unread: 0, needsYou: 0 })
+  expect((await client.read(live.needs, {})).items.some(({ act }) => act === 'answer')).toBe(false)
+  await client.call(calls.markAllNotificationsRead, {}, undefined)
+  expect(client.call(calls.markNotificationRead, { id: first!.id }, undefined)).rejects.toMatchObject({ status: 404 })
+  engine.signIn('usr-1')
+  expect(await client.read(live.notificationCount, {})).toMatchObject({ unread: 3, needsYou: 2 })
+  pair.end()
+})
+
+test('a question about somebody who is deleted goes with them', async () => {
+  const { pair, client, engine } = world('2027-01-14T09:40')
+  const asked = engine.store.tables.notifications.filter(({ open }) => open)
+  const release = asked.find(({ route }) => route?.startsWith('/customers/'))!
+  await deleteCustomer(client, { id: release.route!.split('/').at(-1)! })
+  const ship = asked.find(({ route }) => route?.startsWith('/orders/'))!
+  await deleteCustomer(client, { id: engine.store.tables.orders.find(({ id }) => ship.route!.endsWith(id))!.customerId })
+  expect((await client.read(live.notificationCount, {})).needsYou).toBe(0)
+  pair.end()
+})
+
+test('two keys that were made one after the other can be told apart by how they begin', async () => {
+  const { pair, client } = world('2027-01-14T09:40')
+  const make = () => client.call(calls.createApiKey, {}, { name: 'Till', scopes: ['orders:read'], expiresAt: null })
+  const [one, other] = [await make(), await make()]
+  expect(one.prefix).not.toBe(other.prefix)
+  pair.end()
+})
+
+test('nothing is shipped to somebody on hold: the server says who and why, and nobody is asked to', async () => {
+  const { pair, client, engine } = world('2027-01-14T09:40')
+  const order = engine.store.tables.orders.find(({ status }) => status === 'paid')!
+  const { name } = engine.store.tables.customers.find(({ id }) => id === order.customerId)!
+  const asked = async () => (await client.read(live.needs, {})).items.some(({ record, act }) => record === order.id && act === 'ship')
+  expect([await asked(), (await client.read(live['orders.item'], { id: order.id })).held]).toEqual([true, false])
+  await updateCustomer(client, { id: order.customerId }, { status: 'onHold', reason: 'Disputes an invoice.' })
+  expect([await asked(), (await client.read(live['orders.item'], { id: order.id })).held]).toEqual([false, true])
+  expect(client.call(calls.shipOrders, {}, { ids: [order.id] })).rejects.toMatchObject({ status: 409, message: expect.stringContaining(`${name} is on hold`), fields: { customerId: name } })
+  await updateCustomer(client, { id: order.customerId }, { status: 'active' })
+  await client.call(calls.shipOrders, {}, { ids: [order.id] })
+  expect(engine.store.tables.orders.find(({ id }) => id === order.id)!.status).toBe('shipped')
+  pair.end()
+})
+
+test('an order keeps the VAT of where it was placed, wherever the customer goes', async () => {
+  const { pair, client, engine } = world('2027-01-14T09:40')
+  const { id } = engine.store.tables.orders.find(({ customerId, status }) => customerId === 'cus-006' && status !== 'draft')!
+  const before = await client.read(live['orders.item'], { id })
+  expect(before.vat).toBeGreaterThan(0)
+  await updateCustomer(client, { id: 'cus-006' }, { country: 'US' })
+  expect(await client.read(live['orders.item'], { id })).toMatchObject({ country: 'DE', vat: before.vat })
+  pair.end()
+})
+
 test('a change and a note stay in the history, a status with its reason, and an undo takes the line back', async () => {
   const { pair, client } = world('2027-01-14T09:40')
   const newest = async () => (await client.read(live.customerHistory, { id: 'cus-006', limit: '1' })).items[0]
   await updateCustomer(client, { id: 'cus-006' }, { city: 'Bremen' })
   expect(await newest()).toMatchObject({ kind: 'changed', by: 'Ada Winterfeld', changes: [{ field: 'city', from: 'Hamburg', to: 'Bremen' }], text: '' })
-  const { undo: token } = await updateCustomer(client, { id: 'cus-006' }, { status: 'onHold', note: 'The transfer came back.' })
+  const { undo: token } = await updateCustomer(client, { id: 'cus-006' }, { status: 'onHold', reason: 'The transfer came back.' })
   expect(await newest()).toMatchObject({ changes: [{ field: 'status', from: 'active', to: 'onHold' }], text: 'The transfer came back.' })
   await client.call(calls.undo, {}, { undo: token })
   expect(await newest()).toMatchObject({ changes: [{ field: 'city', from: 'Hamburg', to: 'Bremen' }] })
+  // The reason goes with the status, the note about the customer stays.
+  await updateCustomer(client, { id: 'cus-006' }, { note: 'Parks in the yard.' })
+  await updateCustomer(client, { id: 'cus-006' }, { status: 'onHold', reason: 'The transfer came back.' })
+  await updateCustomer(client, { id: 'cus-006' }, { status: 'active' })
+  expect(await getCustomersItem(client, { id: 'cus-006' })).toMatchObject({ note: 'Parks in the yard.', reason: '' })
   expect((await getCustomersItem(client, { id: 'cus-006' })).status).toBe('active')
   await client.call(calls.addCustomerNote, { id: 'cus-006' }, { text: ' Called back. ' })
   expect(await newest()).toMatchObject({ kind: 'noted', text: 'Called back.' })

@@ -50,6 +50,7 @@ export const messages = {
           revenue: 'Revenue',
           createdAt: 'Customer since',
           tags: 'Tags',
+          reason: 'Reason',
           note: 'Note',
         },
         actions: {
@@ -111,6 +112,7 @@ export const messages = {
           revenue: 'Umsatz',
           createdAt: 'Kunde seit',
           tags: 'Tags',
+          reason: 'Grund',
           note: 'Notiz',
         },
         actions: {

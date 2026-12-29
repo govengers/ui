@@ -70,6 +70,8 @@ export interface TableDefinition<Tables, Shown, Table extends Name<Tables>> {
   maximum?: number
   /** Computes what a read shows of a row, from the tables as they are at that moment: a name behind an id, a sum over another table. Called once per read. */
   show?: (context: Context<Tables, Shown>) => (row: RowOf<Tables, Table>) => ShownOf<Tables, Shown, Table>
+  /** Whose row it is, where a table holds something of everybody: to all others it is not there. */
+  own?: (context: Context<Tables, Shown>) => (row: RowOf<Tables, Table>) => boolean
   /** Takes out of a list's items what only the item read carries. */
   item?: (row: ShownOf<Tables, Shown, Table>) => object
   /** The fields `<table>.facets` counts, each under the filter without its own selection (D31). */

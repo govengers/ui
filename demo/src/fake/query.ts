@@ -37,8 +37,9 @@ export class Refusal extends Error {
   readonly status: number
   readonly body: ErrorBody
 
-  constructor(code: ErrorCode, fields?: Record<string, string>) {
-    const body: ErrorBody = { code, message: messages[code] ?? code }
+  /** `message`: a sentence for a person, where the code alone would leave them guessing. */
+  constructor(code: ErrorCode, fields?: Record<string, string>, message?: string) {
+    const body: ErrorBody = { code, message: message ?? messages[code] ?? code }
     if (fields !== undefined) body.fields = fields
     super(body.message)
     this.status = code === 'forbidden' ? 403 : code === 'not_found' ? 404 : code === 'conflict' ? 409 : code === 'internal' ? 500 : 400

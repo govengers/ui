@@ -14,22 +14,22 @@ export function needsOf(context: Context, { owner, limit }: { owner?: string; li
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
   const users = new Map(context.tables.users.map((user) => [user.id, { id: user.id, name: user.name }]))
   const all: Need[] = []
-  for (const { id, customerId, customerName, number, status, late, createdAt, dueAt, paidAt, total } of context.rows('orders')) {
+  for (const { id, customerId, customerName, number, status, late, held, createdAt, dueAt, paidAt, total } of context.rows('orders')) {
     const step = late ? { group: 'late', act: 'pay', since: dueAt } as const
-      : status === 'paid' ? { group: 'waiting', act: 'ship', since: paidAt } as const
+      : status === 'paid' && !held ? { group: 'waiting', act: 'ship', since: paidAt } as const
         : status === 'draft' ? { group: 'waiting', act: 'confirm', since: createdAt } as const : undefined
     if (step === undefined) continue
     const customer = customers.get(customerId)
     all.push({
       ...step, id: `order:${id}`, record: id, number, name: customerName, since: step.since ?? createdAt, amount: total, route: `/orders/${id}`,
       // What a colleague wrote about the customer explains why nothing has come in; it says nothing about a parcel.
-      note: late ? customer?.note ?? '' : '', owner: users.get(customer?.owner ?? '') ?? null,
+      note: late ? customer?.reason || customer?.note || '' : '', owner: users.get(customer?.owner ?? '') ?? null,
     })
   }
   for (const { id, kind, status, error, finishedAt, createdAt } of context.tables.jobs) {
     if (status === 'failed') all.push({ id: `job:${id}`, group: 'stopped', act: 'retry', record: id, number: null, name: kind, note: error, since: finishedAt ?? createdAt, owner: null, amount: null, route: null })
   }
-  for (const { id, title, body, open, route, createdAt } of context.tables.notifications) {
+  for (const { id, title, body, open, route, createdAt } of context.rows('notifications')) {
     if (open) all.push({ id: `question:${id}`, group: 'waiting', act: 'answer', record: id, number: null, name: title, note: body ?? '', since: createdAt, owner: users.get(context.user) ?? null, amount: null, route })
   }
   all.sort((one, other) => order.indexOf(one.group) - order.indexOf(other.group) || (one.since < other.since ? -1 : 1))

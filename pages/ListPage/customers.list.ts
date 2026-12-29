@@ -85,11 +85,12 @@ export const figures = (t: Translate, names: Names) => (row: Customer): Instance
   { label: t('customers.list.net', { what: t('customers.list.fields.revenue') }), value: row.revenue, format: names.exact },
 ])
 
-/** What the preview says about one, and what of it can be changed there. A note goes first: for one on hold it is the reason. */
+/** What the preview says about one, and what of it can be changed there. First why they are on hold or have left, then the note. */
 export function facts(t: Translate, names: Names): (row: Customer) => Description[] {
   return row => {
     const note: Description = { key: 'note', label: t('customers.list.fields.note'), value: row.note, edit: { multiline: true } }
     return [
+      ...(row.status !== 'active' && row.reason ? [{ key: 'reason', label: t('customers.list.fields.reason'), value: row.reason }] : []),
       ...(row.note ? [note] : []),
       { key: 'contact', label: t('customers.list.fields.contact'), value: row.contact, edit: true },
       { key: 'phone', label: t('customers.list.fields.phone'), value: row.phone, empty: t('customers.list.noPhone'), href: row.phone && `tel:${row.phone.replace(/[^+\d]/g, '')}`, copy: Boolean(row.phone), edit: { type: 'tel' } },

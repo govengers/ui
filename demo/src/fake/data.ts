@@ -36,8 +36,10 @@ export interface CustomerRow {
   country: string
   status: CustomerStatus
   tags: string[]
-  /** What a colleague has to know, "" for the normal case: why it is on hold, why it left. */
+  /** What a colleague has to know, "" for the normal case. */
   note: string
+  /** Why it is on hold, or why it left; "" while it is active. */
+  reason: string
   createdAt: string
   /** The id of the user who owns the account. */
   owner: string
@@ -150,6 +152,8 @@ export interface OrderRow {
   cancelledAt: string | null
   /** Why it was cancelled, "" otherwise. */
   reason: string
+  /** Where the customer was when it was placed: it decides the VAT, whatever becomes of them later. */
+  country: string
 }
 
 /** An order as every read shows it; a list leaves the lines out. */
@@ -158,7 +162,8 @@ export interface Order extends Omit<OrderRow, 'lines'> {
   customerName: string
   /** The address of a picture of that customer's place; null for none. */
   customerPicture: string | null
-  country: string
+  /** The customer is on hold: it is not shipped until they are not any more. */
+  held: boolean
   /** The lines added up, net of VAT. */
   total: number
   vat: number
@@ -272,6 +277,8 @@ export interface ApiKey {
 /** A notification of the signed-in user (NotificationInbox); `route` is where it points, `readAt` null while unread. */
 export interface Notification {
   id: string
+  /** The id of the user it is for; everybody without one. */
+  to?: string
   title: string
   body: string | null
   route: string | null

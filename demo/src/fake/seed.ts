@@ -62,7 +62,7 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     customers.push({
       id: `cus-${String(index + 1).padStart(3, '0')}`, name: client.name, email: `orders@${slug(client.name)}.example`,
       contact: known ?? contact, contactPicture: known === undefined ? null : faceOf(known), phone: phoneOf(client.country, index), picture: pictureOf(client.name), street: `${pick(local.street)} ${between(1, 88)}`, postalCode: client.postalCode, city: client.city, country: client.country,
-      status: 'active', tags: [...(client.tags ?? [])], note: '', createdAt: iso(since), owner: `usr-${(index % 5) + 1}`, ...patch,
+      status: 'active', tags: [...(client.tags ?? [])], note: '', reason: '', createdAt: iso(since), owner: `usr-${(index % 5) + 1}`, ...patch,
     })
     return index
   }
@@ -103,12 +103,12 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     for (const at of orders) play(customer, Math.max(at, signed + day), shopping(), random() < 0.05 ? 'cancelled' : 'normal')
   }
   for (const client of onHold) {
-    const customer = addCustomer(client, start - between(20, 700) * day, { status: 'onHold', note: client.note })
+    const customer = addCustomer(client, start - between(20, 700) * day, { status: 'onHold', reason: client.note })
     for (let at = start + between(3, 60) * day; at < now - (client.days + 30) * day; at += between(35, 80) * day) play(customer, at, shopping())
     play(customer, now - client.days * day, shopping(), 'unpaid')
   }
   for (const client of left) {
-    const customer = addCustomer(client, start - between(60, 900) * day, { status: 'churned', note: client.note })
+    const customer = addCustomer(client, start - between(60, 900) * day, { status: 'churned', reason: client.note })
     const last = subMonths(now, client.months).getTime()
     play(customer, last, shopping())
     for (let at = last - between(20, 40) * day; at > start; at -= between(20, 45) * day) play(customer, at, shopping())
@@ -124,6 +124,7 @@ export function seedTables({ now, random }: { now: number; random: () => number 
       id: `ord-${String(index + 1).padStart(4, '0')}`, customerId: customers[customer]!.id, number: `SO-${10001 + index}`, status: 'open', lines, createdAt: iso(at),
       // Some minutes to some hours later, and never rolled: the rows after it stay as they are.
       confirmedAt: iso(Math.min(now, at + (7 + (index * 37) % 170) * 60_000)), dueAt: iso(at + paymentDays * day), paidAt: null, shippedAt: null, cancelledAt: null, reason: '',
+      country: customers[customer]!.country,
     }
     if (fate === 'draft') return { ...order, status: 'draft', confirmedAt: null, dueAt: null }
     if (fate === 'unpaid') return order
@@ -176,14 +177,14 @@ function everythingElse(now: number, customers: readonly CustomerRow[], orders: 
   const fresh = [...customers].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))[0]
   const asked = customers.find((customer) => customer.status === 'onHold')
   const toShip = orders.filter((order) => order.status === 'paid').sort((one, other) => one.createdAt.localeCompare(other.createdAt))[0]
-  const notifications: Notification[] = [
+  const notifications: Notification[] = ([
     { id: 'ntf-1', title: 'The customer export is ready', body: null, route: null, kind: 'export', by: null, open: false, due: null, createdAt: at(2.1), readAt: at(1.9) },
     { id: 'ntf-2', title: 'The import of the address list stopped', body: 'Row 214 names a customer that does not exist. Nothing was changed.', route: null, kind: 'import', by: null, open: false, due: null, createdAt: at(1), readAt: at(0.9) },
     { id: 'ntf-6', title: `${users[4]?.name ?? ''} asks you to ship ${toShip?.number ?? ''}`, body: `“${customers.find(({ id }) => id === toShip?.customerId)?.name ?? ''} called, they are down to their last bag.”`, route: `/orders/${toShip?.id ?? ''}`, kind: 'request', by: users[4]?.name ?? null, open: true, due: dayOf(new Date(now + day)), createdAt: at(0.9), readAt: at(0.8) },
     { id: 'ntf-3', title: `${users[2]?.name ?? ''} asks you to release ${asked?.name ?? ''}`, body: '“They promised to pay by Friday. May we ship the next order?”', route: `/customers/${asked?.id ?? ''}`, kind: 'request', by: users[2]?.name ?? null, open: true, due: null, createdAt: at(0.14), readAt: null },
     { id: 'ntf-4', title: `Order ${paid?.number ?? ''} was paid`, body: null, route: `/orders/${paid?.id ?? ''}`, kind: 'payment', by: null, open: false, due: null, createdAt: at(0.05), readAt: null },
     { id: 'ntf-5', title: `${users[1]?.name ?? ''} handed you ${fresh?.name ?? ''}`, body: `A new customer from ${fresh?.city ?? ''}.`, route: `/customers/${fresh?.id ?? ''}`, kind: 'customer', by: users[1]?.name ?? null, open: false, due: null, createdAt: at(0.01), readAt: null },
-  ]
+  ] satisfies Notification[]).map((each) => ({ ...each, to: users[0]!.id }))
   const settings: Settings[] = [{ id: 'settings', companyName: company.name, supportEmail: company.email, timezone: 'Europe/Berlin', language: 'en' }]
   const apiKeys: ApiKey[] = [
     { id: 'key-1', name: 'Web shop', prefix: 'demo_01k3v8qz', scopes: ['customers:read', 'orders:read', 'orders:write'], expiresAt: new Date(now + 60 * day).toISOString(), lastUsedAt: at(0.003), createdAt: at(40) },
