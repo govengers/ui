@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { Happened, Recording, Target } from '../types'
+import type { Happened, Recording, Target } from '../../ui/blocks/Commentary/types'
 import { sentences, timeline } from './timeline'
 import type { Word } from './transcribe'
 

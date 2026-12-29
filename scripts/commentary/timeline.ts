@@ -1,7 +1,7 @@
 // `commentary.md`: what was said, and in it, at the word it belongs to, what was pointed at and pressed;
 // behind it every thing with the place it has in the code. One text an agent reads from top to bottom.
 import { relative } from 'node:path'
-import type { Happened, Recording, Target } from '../types'
+import type { Happened, Recording, Target } from '../../ui/blocks/Commentary/types'
 import type { Transcript, Word } from './transcribe'
 
 /** A breath this long, in ms, ends a sentence that has no full stop. */

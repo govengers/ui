@@ -1,5 +1,5 @@
 // Where a commentary goes when it is over: to the desk, a small service of the dev server that writes it
-// into the project's folder (desk/vite.ts), or, where there is none, into one file the browser saves.
+// into the project's folder (scripts/commentary/vite.ts), or, where there is none, into one file the browser saves.
 import type { Parcel } from './types'
 
 export interface Files { id: string; files: { name: string; data: Blob }[] }

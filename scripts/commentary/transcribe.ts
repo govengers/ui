@@ -4,7 +4,7 @@
 // speaks like OpenAI's: then no word leaves the house.
 import { readFileSync, statSync } from 'node:fs'
 import { extname, join } from 'node:path'
-import type { Part, Recording } from '../types'
+import type { Part, Recording } from '../../ui/blocks/Commentary/types'
 
 /** `at` and `until` in ms on the clock of the commentary. */
 export interface Word { word: string; at: number; until: number }

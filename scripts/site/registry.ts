@@ -84,7 +84,7 @@ export function item(collection: Collection, given: Given): Item {
     ...(given.tools ? { devDependencies: versioned(given.tools) } : {}),
     registryDependencies: (given.uses ?? []).map(name => `${home}r/${name}.json`),
     files: given.files.map(file => {
-      const { path, target, content = read(collection, path) } = typeof file === 'string' ? { path: file, target: `src/${file}` } : { ...file }
+      const { path, target, content = read(collection, path) } = typeof file === 'string' ? { path: file, target: file.startsWith('scripts/') ? file : `src/${file}` } : { ...file }
       return { path, type: 'registry:file', target: `~/${target}`, content: stamped(inProject(content, path), path, `${given.name} @ ${collection.commit}`) }
     }),
     docs: `${home}${given.page}`,
@@ -101,7 +101,10 @@ export function stamped(content: string, path: string, from: string): string {
 
 /** A file as a project gets it: the line a recipe brings for a project takes the place of the demonstrator's import under it. */
 export function inProject(content: string, path: string): string {
-  return (path.endsWith('.md') ? withoutNumbers(content) : withoutNumbersInComments(content)).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
+  const text = path.endsWith('.md') ? withoutNumbers(content) : withoutNumbersInComments(content)
+  // Beside `src/` it is one folder further to the pieces.
+  if (path.startsWith('scripts/')) return text.replaceAll("from '../../ui/", "from '../../src/ui/")
+  return text.replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
 }
 
 export const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))

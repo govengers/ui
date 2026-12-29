@@ -58,10 +58,14 @@ function copy(collection: Collection, card: Contract): string {
   ].join('\n\n')
 }
 
-/** The folder once and the names in it. */
-function filesOf({ files }: Contract): string {
+/** Each folder once and the names in it. */
+function filesOf({ files, scripts }: Contract): string {
   const folder = posix.dirname(files[0]!)
-  return files.length > 1 && files.every(file => file.startsWith(`${folder}/`)) ? `in \`src/${folder}/\` ${files.map(file => file.slice(folder.length + 1)).join(', ')}` : files.map(file => `\`src/${file}\``).join(', ')
+  const beside = files.filter(file => scripts !== undefined && file.startsWith(`${scripts}/`))
+  const own = files.filter(file => !beside.includes(file))
+  const named = (place: string, from: string, names: readonly string[]): string => `in \`${place}/\` ${names.map(name => name.slice(from.length + 1)).join(', ')}`
+  const pieces = own.length > 1 && own.every(file => file.startsWith(`${folder}/`)) ? named(`src/${folder}`, folder, own) : own.map(file => `\`src/${file}\``).join(', ')
+  return beside.length > 0 ? `${pieces}, and ${named(scripts!, scripts!, beside)}` : pieces
 }
 
 /** Where the data comes from, and that the live client has to be there, also for a piece that takes only its types. */

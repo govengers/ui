@@ -1,4 +1,4 @@
-// The desk by hand, and for an agent. In package.json: "commentary": "bun src/ui/blocks/Commentary/desk/run.ts"
+// The desk by hand, and for an agent. In package.json: "commentary": "bun scripts/commentary/run.ts"
 //
 //   bun run commentary                 every commentary of the project; one that is not written down yet is
 //   bun run commentary <file>          a file the browser saved, from a site without a dev server

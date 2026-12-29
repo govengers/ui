@@ -6,6 +6,7 @@ line: A developer uses the page and says what they think; voice, pointer and pre
 intent: [audio commentary, voice feedback, spoken review, think aloud, screen recording, developer feedback, transcribe, dictate changes, walkthrough, feedback tool, click tracking, session recording]
 uses: [Button, Checkbox, CopyButton, Field, Icon, Popover, Select, format, modal, shortcuts]
 livewire: false
+scripts: commentary
 status: ready
 laws: [teslers-law, law-of-proximity, doherty-threshold]
 ---
@@ -33,11 +34,11 @@ component. An agent makes quick fixes and larger tasks of it (`workbooks/work-th
 | Read | When | Why |
 |------|------|-----|
 | this card | always | the contract |
-| `desk/vite.ts` | to wire it: the call below | the desk in the dev server |
+| `scripts/commentary/vite.ts` | to wire it: the call below | the desk in the dev server |
 | `types.ts` | to read a recording | what is in `recording.json` |
 | `recorder.ts`, `events.ts`, `target.ts`, `voice.ts`, `pictures.ts`, `keep.ts`, `deliver.ts` | only to change it | the recording; the log; how a thing is described; the microphone; the pictures; what is kept in the browser; where it goes |
 | `Commentary.vue`, `CommentaryStart.vue`, `CommentaryDone.vue`, `edge.ts` | only to change it | what is seen, and where it stands |
-| `desk/run.ts`, `desk/desk.ts`, `desk/save.ts`, `desk/transcribe.ts`, `desk/timeline.ts` | only to change it | the command, the folder, the words, `commentary.md` |
+| in `scripts/commentary/`: `run.ts`, `desk.ts`, `save.ts`, `transcribe.ts`, `timeline.ts` | only to change it | the command, the folder, the words, `commentary.md` |
 
 Do not load:
 
@@ -62,9 +63,9 @@ const commentary = computed(() => isOpen('dev'))
 
 ```ts
 // vite.config.ts: the desk that takes a recording into the project
-import { commentaryDesk } from './src/ui/blocks/Commentary/desk/vite'
+import { commentaryDesk } from './scripts/commentary/vite'
 export default defineConfig({ plugins: [vue(), commentaryDesk()] })
-// package.json: "commentary": "bun src/ui/blocks/Commentary/desk/run.ts"
+// package.json: "commentary": "bun scripts/commentary/run.ts"
 ```
 
 ## Props

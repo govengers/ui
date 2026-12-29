@@ -88,7 +88,7 @@ function manifest(collection: Collection): string {
   const ours = ['date-fns', 'vue', 'vue-i18n', 'vue-router']
   return JSON.stringify({
     name: '%SLUG%', private: true, type: 'module',
-    scripts: { dev: 'vite', build: 'vue-tsc --noEmit && vite build', check: 'vue-tsc --noEmit', lint: 'bun scripts/ui-lint.ts src/ui src/pages', contrast: 'bun scripts/contrast.ts', 'app-map': 'bun scripts/app-map.ts', commentary: 'bun src/ui/blocks/Commentary/desk/run.ts' },
+    scripts: { dev: 'vite', build: 'vue-tsc --noEmit && vite build', check: 'vue-tsc --noEmit', lint: 'bun scripts/ui-lint.ts src/ui src/pages', contrast: 'bun scripts/contrast.ts', 'app-map': 'bun scripts/app-map.ts', commentary: 'bun scripts/commentary/run.ts' },
     dependencies: Object.fromEntries(ours.map(name => [name, collection.versions.get(name)!.slice(name.length + 1)])),
     devDependencies: Object.fromEntries(tools.map(name => [name, devDependencies[name]!])),
   }, null, 2)
