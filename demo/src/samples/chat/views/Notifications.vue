@@ -34,7 +34,9 @@ const { shown, told } = useRules()
 const main = 30, side = 26
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const alone = useNarrower(() => panes.value?.$el as Element | undefined, main + side)
-const since = computed(() => { const at = words.at(state.lastVisit); return t('chat.notifications.since', { when: at }) })
+const since = computed(() => t('chat.notifications.since', { when: words.at(state.lastVisit) }))
+/** The rules hold wherever one is, the messages are those of one workspace. */
+const workspace = computed(() => (Object.keys(state.workspaces).length < 2 ? undefined : state.workspaces[state.workspace]!.name))
 /** Without the settings there is nothing to show an effect of. */
 const beside = computed(() => !alone.value && read.value !== 'failed')
 const open = ref(false)
@@ -59,10 +61,12 @@ useLift(computed(() => (foot.value?.$el as HTMLElement | undefined) ?? null))
           <template v-else><RulesForm /><p class="sample">{{ t('chat.notifications.sample') }}</p></template>
         </div>
         <PaneFoot v-if="alone && read === 'ready' && shown.all > 0" ref="foot"><Button block aria-haspopup="dialog" @click="open = true"><template #icon><Icon name="chevron-up" /></template>{{ t('chat.notifications.wouldShort', { n: told, all: shown.all }) }}</Button></PaneFoot>
-        <Sheet v-if="alone" v-model="open" :title="since"><WouldHave class="in-sheet" /></Sheet>
+        <!-- Who does not see the foot hears what a choice did; the sheet says it itself. -->
+        <p v-if="alone && !open" class="ui-visually-hidden" role="status">{{ read === 'ready' && shown.all > 0 ? t('chat.notifications.wouldShort', { n: told, all: shown.all }) : '' }}</p>
+        <Sheet v-if="alone" v-model="open" :title="since" :description="workspace"><WouldHave class="in-sheet" /></Sheet>
       </template>
       <template v-if="beside" #side>
-        <PaneHead :title="since" />
+        <PaneHead :title="since" :subtitle="workspace" />
         <Skeleton v-if="read === 'loading'" shape="row" :count="5" />
         <WouldHave v-else-if="read === 'ready'" />
       </template>

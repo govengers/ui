@@ -16,9 +16,9 @@ import { useAloud } from './aloud'
 import OwnRules from './OwnRules.vue'
 import { levels, useRules } from './rules'
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { rules, idle, shown, prices, setAbout, setHours, setDays, setThrough, setWords } = useRules()
-const { sentences, dayName } = useAloud()
+const { sentences, dayName, list } = useAloud()
 
 const about = computed(() => levels.map((value) => ({ value, label: t(`chat.notifications.aboutLevel.${value}`), ...(shown.value.all === 0 ? {} : { detail: t('chat.notifications.of', { n: prices.value[value], all: shown.value.all }) }) })))
 
@@ -48,8 +48,12 @@ const people = computed(() => peopleOf(state).filter(({ id }) => id !== state.me
 const wordOf = (text: string): { value: string; label: string } => ({ value: text.trim().toLowerCase(), label: text.trim().toLowerCase() })
 const listened = computed(() => rules.value.words.map(wordOf))
 const wordsHint = computed(() => t(`chat.notifications.${rules.value.about === 'all' ? 'wordsAll' : idle.value ? 'wordsIdle' : 'wordsHint'}`))
-/** What is chosen here holds wherever one is: said where there is more than one place. */
-const places = computed(() => { const names = Object.values(state.workspaces).map(({ name }) => name); return names.length < 2 ? undefined : t('chat.notifications.aboutIn', { places: new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names) }) })
+/** What is chosen here holds wherever one is, and the numbers are counted in one place: said where there is more than one. */
+const places = computed(() => {
+  const names = Object.values(state.workspaces).map(({ name }) => name)
+  if (names.length < 2) return undefined
+  return [t('chat.notifications.aboutIn', { places: list(names) }), shown.value.all > 0 && t('chat.notifications.aboutHere', { here: state.workspaces[state.workspace]!.name })].filter(Boolean).join(' ')
+})
 </script>
 
 <template>

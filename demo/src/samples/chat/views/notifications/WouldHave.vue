@@ -13,6 +13,7 @@ import { useChanged } from '../../../../../../ui/changed'
 import type { Told } from '../../derive/notify'
 import { addresses, personIn, personOf, placeOf } from '../../derive/places'
 import { passageOf } from '../../derive/search'
+import { questionIn } from '../../derive/text'
 import { addressOf } from '../../places'
 import { state } from '../../state'
 import { useWaiting } from '../../store'
@@ -37,9 +38,11 @@ function rowOf(told: Told): Row {
   const person = personOf(state, message.from)
   // Only what is meant for you is let through, whoever writes.
   const late = until !== undefined && addresses(state, message)
+  // What it asks is what one decides by; it may stand behind three other sentences.
+  const text = (word === undefined && message.decision === undefined && addresses(state, message) ? questionIn(message.text) : undefined) ?? passageOf(state, message, word ?? '')
   return {
     id: message.id, person, title: person.name, ...(direct(message.in) ? {} : { place: words.where(message.in) }),
-    at: message.at, text: passageOf(state, message, word ?? ''), to: addressOf(placeOf(message), message.id),
+    at: message.at, text, to: addressOf(placeOf(message), message.id),
     // At its end stands why it tells you, or what can be done about it. Where every message does there is no reason to look for.
     ...(late ? { late: message.from } : why === 'every' && rules.value.about === 'all' ? {} : { note: reason(told) }),
   }
@@ -75,6 +78,7 @@ const louder = (id: Id): void => {
       <ItemList v-model:folded="folded" :label="t('chat.notifications.list')" :groups="groups" :follow="false">
         <template #lead="{ item }"><Avatar v-if="item.person" :name="item.person.name" size="sm" /><PlaceSign v-else-if="item.quiet" :place="{ conversation: item.quiet }" size="md" /></template>
         <template #title="{ item }"><span class="who"><span class="name">{{ item.title }}<span v-if="item.place" class="place">{{ item.place }}</span></span><time v-if="item.at" :datetime="item.at">{{ words.clock(item.at) }}</time></span></template>
+        <template #text="{ item }"><span class="text">{{ item.text }}</span></template>
         <template #action="{ item }">
           <Button v-if="item.late" size="sm" variant="ghost" data-action="setNotificationRule" :aria-label="t('chat.notifications.letIt', { name: item.person!.name })" @click="letThrough(item.late)">{{ t('chat.notifications.let') }}</Button>
           <Button v-else-if="item.quiet" size="sm" variant="ghost" :data-action="personIn(state, item.quiet) ? 'setNotificationRule' : 'setChannelLevel'" :aria-label="t(`chat.notifications.${personIn(state, item.quiet) ? 'letIt' : 'tellIt'}`, { name: words.where(item.quiet) })" @click="louder(item.quiet)">{{ t(`chat.notifications.${personIn(state, item.quiet) ? 'let' : 'tell'}`) }}</Button>
@@ -92,6 +96,8 @@ const louder = (id: Id): void => {
 .who { display: flex; align-items: baseline; gap: var(--ui-space-2); }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who time { flex: none; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); font-variant-numeric: tabular-nums; }
+/* Two lines: enough to tell whether it could have waited. */
+.text { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .place { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
 .sum { margin: 0; }
 .sum strong { font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-semibold); font-variant-numeric: tabular-nums; line-height: var(--ui-leading-tight); }

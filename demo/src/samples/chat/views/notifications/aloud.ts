@@ -39,14 +39,17 @@ export function useAloud() {
     const at = (level: Level): string[] => own.value.filter(([, each]) => each === level && each !== about).map(([id]) => words.where(id))
     const said = (key: string, names: readonly string[], extra: Record<string, unknown> = {}): string => (names.length === 0 ? '' : t(`chat.notifications.aloud.${key}`, { names: list(names), ...extra }, names.length))
     const when = t('chat.notifications.aloud.when', { days: daysAloud(days), from, to })
+    const counts = (key: string): string => said(key, listened, { words: list(listened.map((word) => t('chat.notifications.why.word', { word }))) })
     const loud = { all: said('channelsAll', at('all')), addressed: said('channelsAddressed', at('addressed')) }
     const parts: [key: string, text: string][] = [
       ['about', t(`chat.notifications.aloud.${about}`)],
       // Nothing has no hours, but a channel that is louder does.
       ...(about === 'none' ? [] : [['when', when] as [string, string]]),
-      ['words', about === 'addressed' ? said('words', listened, { words: list(listened.map((word) => t('chat.notifications.why.word', { word }))) }) : ''],
+      ['words', about === 'addressed' ? counts('words') : ''],
       ['all', loud.all], ['addressed', loud.addressed],
       ...(about === 'none' && (loud.all || loud.addressed) ? [['when', when] as [string, string]] : []),
+      // A channel that tells what is meant for you listens to your words, whatever the general rule is.
+      ['wordsThere', loud.addressed ? counts('wordsThere') : ''],
       ['none', said('channelsNone', at('none'))],
       ['through', said('through', through.map(words.short))],
     ]
@@ -54,7 +57,10 @@ export function useAloud() {
     // The hours belong to the sentence before them.
     return spoken.map(([key, text], index) => ({ key, text: `${text}${spoken[index + 1]?.[0] === 'when' ? ',' : '.'}` }))
   })
-  /** Who and what still tells you something when the general rule is Nothing: "Seun and #deliveries". */
-  const except = computed(() => list([...rulesOf().through.map(words.short), ...own.value.filter(([, level]) => level !== 'none').map(([id]) => words.where(id))]))
-  return { sentences, daysAloud, dayName, own, except }
+  /** Who and what still tells you something when the general rule is Nothing: "what Seun sends you and what #deliveries tells you". */
+  const except = computed(() => {
+    const some = (key: string, names: readonly string[]): string[] => (names.length === 0 ? [] : [t(`chat.notifications.aloud.${key}`, { names: list(names) }, names.length)])
+    return list([...some('butPeople', rulesOf().through.map(words.short)), ...some('butChannels', own.value.filter(([, level]) => level !== 'none').map(([id]) => words.where(id)))])
+  })
+  return { sentences, daysAloud, dayName, own, except, list }
 }

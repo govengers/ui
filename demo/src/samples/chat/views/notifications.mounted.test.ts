@@ -59,7 +59,7 @@ describe('the settings', () => {
     const { root } = await open()
     await press(choice(root, 'none'))
     expect(rows(root)).toEqual(['Seun Adeyi08:22', 'Seun Adeyi08:23'])
-    expect(toasts.map(({ message }) => message)).toEqual(['You are told nothing, except what comes from Seun'])
+    expect(toasts.map(({ message }) => message)).toEqual(['You are told nothing, except what Seun sends you'])
     // From Wiebke one person writes, so she is let through; a channel is made louder.
     await press([...root.querySelectorAll<HTMLElement>('.would .ui-item-list__fold')].at(-1))
     expect(labelled(root, 'Always let through: Wiebke Ohm')).toBeTruthy()
@@ -83,6 +83,27 @@ describe('the settings', () => {
     expect(rulesOf().words).toEqual(['ramp'])
     expect(sum(root)).toStartWith('9 of 32')
     expect(aloud(root)).toContain('“ramp” counts like a mention.')
+  })
+
+  test('says which words count when only a channel listens to them, and names all that were added at once', async () => {
+    const { root } = await open()
+    setChannelLevel({ id: 'deliveries', level: 'addressed' })
+    await press(choice(root, 'none'))
+    expect(toasts.at(-1)?.message).toBe('You are told nothing, except what Seun sends you and what #deliveries tells you')
+    const field = root.querySelector<HTMLInputElement>('input[name="words"]')!
+    const paste = new Event('paste', { bubbles: true, cancelable: true })
+    Object.assign(paste, { clipboardData: { getData: () => 'ramp, pane' } })
+    field.focus()
+    field.dispatchEvent(paste)
+    await answered()
+    expect(rulesOf().words).toEqual(['ramp', 'pane'])
+    expect(toasts.at(-1)?.message).toBe('“ramp” and “pane” tell you now')
+    expect(aloud(root)).toContain('#deliveries tells you what is meant for you, Mon to Fri from 07:30 to 17:30. There “ramp” and “pane” count like a mention.')
+  })
+
+  test('a row asks what the message asks, not how it begins', async () => {
+    const { root } = await open()
+    expect([...root.querySelectorAll('.would .text')].map(said)).toContain('Label centre at 1,050 or 1,150 mm?')
   })
 
   test('a channel can be louder than the rest, from what one did not hear of, and quiet again', async () => {
@@ -186,7 +207,10 @@ describe('a notice', () => {
     expect(router.currentRoute.value.query['m']).toBeTruthy()
   })
   test('says at any hour that a message of one\'s own was not taken, and leads to it', async () => {
-    const { router, context } = await openAt('/c/deliveries')
+    // Files is loaded by then: one is there before the server has answered.
+    const { router, context } = await openAt('/files')
+    await router.push('/c/deliveries')
+    await answered()
     state.rules[state.me] = { ...rulesOf(), pausedUntil: '2027-01-19T12:00:00.000' }
     ;(context.show as Ref<Showing>).value = 'refuse'
     const { sending } = sendMessage({ place: { conversation: 'deliveries' }, text: 'Ramp 2 is free.' })
