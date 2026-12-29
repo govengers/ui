@@ -3,7 +3,7 @@
 // useLiveStatus(). A notice that hangs over the top bar and never moves the page: nothing for the first
 // moment, then the whole sentence once, then a small sign for as long as it lasts, and a word when it
 // is over. What needs the person (the session, the version) stays until it is solved or closed.
-import { computed, onBeforeUnmount, onMounted, ref, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch, type MaybeRefOrGetter } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveConnection } from '@/api/runtime'
 import { useLiveStatus } from '@/api/vue'
@@ -11,6 +11,7 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import { formatDateTime, formatTime } from '../../format'
 import { useNow } from '../../now'
+import { clearOf, type Spot } from './clear'
 import { useConnection, type Cause } from './connection'
 
 const props = withDefaults(defineProps<{
@@ -107,15 +108,21 @@ async function run(): Promise<void> {
 
 /** Higher than the bar over a banner that stays: then the notice hangs under that banner, so that Stop is free. */
 const under = ref(false)
+/** Where no bar stands over the page, what is said there would lie on its title. */
+const spot = shallowRef<Spot>()
 let size: ResizeObserver | undefined
+const shell = (): ParentNode => root.value?.closest('.ui-app-shell') ?? document
 function fit(): void {
-  const notice = root.value?.querySelector<HTMLElement>('.ui-connection__notice:not([data-small])')
+  const notice = root.value?.querySelector<HTMLElement>('.ui-connection__notice')
   if (!root.value || !notice) return
   const style = getComputedStyle(root.value)
   const banner = parseFloat(style.getPropertyValue('--ui-shell-banner')) || 0
   // It begins 0.25rem under the edge and may reach 0.5rem over the margin of the banner.
   const spare = (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) / 4
-  under.value = banner > 0 && notice.offsetHeight > (parseFloat(style.top) || 0) - banner + spare
+  const bar = (parseFloat(style.top) || 0) - banner
+  if (notice.dataset['small'] === undefined) under.value = banner > 0 && notice.offsetHeight > bar + spare
+  const main = shell().querySelector('main')
+  spot.value = bar > 0 || banner > 0 || !main ? undefined : clearOf(root.value, notice, main, 4 * spare)
 }
 /** Called when a notice comes, and when its size or that of the place changes. */
 function observe(notice?: Element): void {
@@ -126,7 +133,18 @@ function observe(notice?: Element): void {
   size.observe(root.value.querySelector('.ui-connection__place')!)
   if (notice) size.observe(notice)
 }
-onMounted(() => observe(root.value?.querySelector('.ui-connection__notice') ?? undefined))
+onMounted(() => {
+  observe(root.value?.querySelector('.ui-connection__notice') ?? undefined)
+  // Another page has another title, and a title says something else after a while.
+  watch(() => !!cause.value || !!isBack.value, (shown, _, cleanup) => {
+    const main = shell().querySelector('main')
+    if (!shown || !main) return
+    let frame = 0
+    const words = new MutationObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) })
+    words.observe(main, { childList: true, characterData: true, subtree: true })
+    cleanup(() => { words.disconnect(); cancelAnimationFrame(frame) })
+  }, { immediate: true, flush: 'post' })
+})
 onBeforeUnmount(() => size?.disconnect())
 
 // What had the keyboard goes with the notice: it goes on at what comes, and when all is well, where the person was
@@ -142,7 +160,7 @@ function goOn(notice?: Element): void {
     if (cause.value) (notice as HTMLElement | undefined)?.focus({ preventScroll: true })
     else {
       came?.focus({ preventScroll: true })
-      if (document.activeElement === document.body) (root.value?.closest('.ui-app-shell') ?? document).querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
+      if (document.activeElement === document.body) shell().querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
     }
   }
   focused = false
@@ -154,7 +172,7 @@ function goOn(notice?: Element): void {
     <!-- Said once per cause, whatever is shown of it. -->
     <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? backWord : cause ? `${titleOf()}. ${text}` : '' }}</p>
     <p class="ui-visually-hidden" role="status">{{ !failed ? '' : asks ? t('ui.connectionTryFailed') : `${title}.` }}</p>
-    <div class="ui-connection__place" :data-under="under || undefined">
+    <div class="ui-connection__place" :data-under="under || undefined" :data-spot="spot && (spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px` }">
       <Transition name="ui-connection" mode="out-in" @enter="observe" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
         <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ backWord }}</div>
         <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="open"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
@@ -235,6 +253,12 @@ function goOn(notice?: Element): void {
 @media (pointer: coarse) { button.ui-connection__notice::after { content: ""; position: absolute; inset: calc((1.75rem - var(--ui-touch-min)) / 2) 0; } }
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }
 .ui-connection__notice[data-tone="success"] > :first-child { color: var(--ui-success-ink); }
+
+/* No bar over the page: beside its title and before its buttons, or under them (clear.ts). */
+.ui-connection__place[data-spot] { justify-content: flex-start; }
+.ui-connection__place[data-spot] > .ui-connection__notice { margin-inline-start: var(--_start); }
+.ui-connection__place[data-spot="below"] { top: var(--_down); height: auto; padding: 0; }
+.ui-connection__place[data-spot="below"] > .ui-connection__notice[data-small] { inset-block-start: 0; }
 
 /* Panes begin with their heads right under the bar, where another page has its margin: nothing reaches into them. */
 :global(.ui-app-shell:has(.ui-panes) .ui-connection__place) { --_past: 0px; }
