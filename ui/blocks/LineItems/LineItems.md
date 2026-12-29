@@ -182,7 +182,7 @@ place of a line in the array is the number in the name, words and discounts coun
 - An error belongs to the line that stood in its place when it came, and stays with it when others go or move.
   Pass the `errors` of `useSubmit` or `useLiveForm` as they are; your own as a new object for each answer.
 - What it shows is not proof: a server works the lines out again, with `lines.ts` or by the same rules.
-- It takes about 24 ms per key with 200 lines. For thousands, send a file.
+- It takes about 24 ms per key with 200 lines. For thousands, send a file. A preview beside it that is drawn anew with every key costs more than the lines do: with 60 lines 17 ms alone, 49 with the paper of an invoice.
 - Another width while somebody is in a field changes to cards, or back, once that field is left: what is typed there is not lost.
 - A line whose rate is none of `taxes`, and a fixed discount with nothing above it, do not pass the form.
 - Cards or columns is a question of its own width, not of the screen's. A column is as wide as its longest unit or
