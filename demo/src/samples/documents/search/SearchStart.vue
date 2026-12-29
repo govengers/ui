@@ -55,7 +55,7 @@ const actions = (search: SavedSearch): MenuEntry[] => [
 </template>
 
 <style scoped>
-.start { --ui-list-ground: var(--ui-bg); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, 40%)), 1fr)); align-content: start; gap: var(--ui-space-8) calc(2 * var(--ui-space-8)); inline-size: 100%; max-inline-size: 80rem; }
+.start { --ui-list-ground: var(--ui-bg); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(22rem, 40%)), 1fr)); align-content: start; gap: var(--ui-space-8) calc(2 * var(--ui-space-8)); inline-size: 100%; max-inline-size: 92rem; }
 h2 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); }
 section { min-inline-size: 0; }
 .opened { grid-column: 1 / -1; }

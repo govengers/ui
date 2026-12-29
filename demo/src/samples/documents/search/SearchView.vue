@@ -131,11 +131,20 @@ function onResultKey(event: KeyboardEvent): void {
 }
 // With a mouse and a keyboard one types at once; on a phone the keyboard would hide what is there.
 onMounted(() => { if (!asked.value && matchMedia('(pointer: fine)').matches) focusField() })
+// Back from a document one goes on at the passage one left, as soon as it is here again.
+if (textIn(query.value, 'item') !== undefined) {
+  watch(() => results.value !== null && hits.value.length > 0, () => { if (document.activeElement?.matches('main, body')) results.value?.focus() }, { once: true, flush: 'post' })
+}
 onBeforeUnmount(() => { if (hits.value.length > 0) remember(words.value) })
 useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), run: focusField }])
 
 const documents = (n: number): string => t('documents.search.documents', { n: new Intl.NumberFormat(locale.value).format(n) }, n)
-const found = computed(() => (result.value === undefined ? '' : words.value === '' ? documents(result.value.documents) : t('documents.search.found', { documents: documents(result.value.documents), passages: t('documents.search.passages', { n: result.value.passages }, result.value.passages) })))
+/** One passage in each says nothing more than how many there are. */
+const found = computed(() => {
+  if (result.value === undefined) return ''
+  const { documents: n, passages } = result.value
+  return words.value === '' || passages === n ? documents(n) : t('documents.search.found', { documents: documents(n), passages: t('documents.search.passages', { n: passages }, passages) })
+})
 const orders = computed(() => (['best', 'newest'] as const).map((value) => ({ value, label: t(`documents.search.${value}`) })))
 </script>
 

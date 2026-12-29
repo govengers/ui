@@ -115,6 +115,16 @@ describe('the search', () => {
     expect(both[0]!.text).toContain('Notice must be given in writing')
     expect(both.flatMap(({ text, marks }) => marks.map(([from]) => text.slice(0, from).at(-1) ?? ' ')).every((before) => !/[a-z]/i.test(before))).toBe(true)
   })
+  test('a word is found where one begins, and the letterhead is no passage where there is another', () => {
+    const lease = search('lease')
+    // Every invoice says "Please".
+    expect(lease.hits.flatMap(({ passages }) => passages).every(({ text, marks }) => marks.every(([start, end]) => /^lease$/i.test(text.slice(start, end)) && !/\p{L}/u.test(text[start - 1] ?? ' ')))).toBe(true)
+    expect(lease.documents).toBeLessThan(110)
+    expect(search('invoice').documents).toBeGreaterThan(300)
+    expect(search('invoice harkemper').hits.map(({ passages: [first] }) => first!.text)[0]).toBe('Invoice RE-27-0118')
+    expect(search('invoice harkemper').hits.flatMap(({ passages }) => passages).some(({ block }) => block === 'from')).toBe(false)
+    expect(search('"Harkemper Kältetechnik GmbH"').hits.some(({ passages: [first] }) => first!.block === 'from')).toBe(true)
+  })
   test('the saved searches count by themselves', () => expect(Object.fromEntries(archive.read('savedSearches').map(({ id, count }) => [id, count]))).toEqual({ 'leases-ending': 2, 'large-waiting': 3, 'inspections-due': 6, 'letters-tessmer': 7 }))
 })
 

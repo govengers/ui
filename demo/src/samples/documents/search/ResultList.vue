@@ -111,6 +111,7 @@ defineExpose({ focus: () => list.value?.focus() })
 .state { grid-row: 2; grid-column: 2; }
 .passage { font-weight: var(--ui-weight-normal); }
 .passage[data-plain] { color: var(--ui-muted); }
-mark { padding: 0 1px; border-radius: 2px; background: var(--ui-paper-mark); color: var(--ui-on-paper); }
+/* The ground of the row one is at can have the colour of the marker: the weight tells the words there. */
+mark { font-weight: var(--ui-weight-semibold); padding: 0 1px; border-radius: 2px; background: var(--ui-paper-mark); color: var(--ui-on-paper); }
 .rest { padding: var(--ui-space-4) var(--ui-page-p); }
 </style>

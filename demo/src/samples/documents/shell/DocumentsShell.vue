@@ -32,7 +32,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const words = useWords()
-const { theme, dark, shortcutsOpen } = useSample()
+const { theme, dark, shortcutsOpen, showAround } = useSample()
 
 /** The page of a document belongs to the area it lies in. */
 const areas = computed(() => props.nav.map((area) => (area.name === home.value ? { ...area, match: '/documents' } : area)))
@@ -46,8 +46,8 @@ function go({ id }: { id: Id }): void {
   void router.push(hit !== undefined && onDesk(hit) ? { name: 'desk', query: { doc: id } } : documentAt(id, placeOf(hit?.passages[0], hit?.q ?? '')))
 }
 
-/** From anywhere; the search itself puts the focus into its field. */
-useShortcuts(() => t('documents.search.keys.group'), () => [{ keys: '/', label: t('documents.search.keys.field'), when: route.name !== 'search', run: () => void router.push({ name: 'search' }) }])
+/** From anywhere; the search itself has the key for its field. */
+useShortcuts(() => t('documents.search.keys.group'), () => (route.name === 'search' ? [] : [{ keys: '/', label: t('documents.search.keys.field'), run: () => void router.push({ name: 'search' }) }]))
 
 // The archive writes the news in the language of whoever reads them.
 const connection = useLiveConnection()
@@ -60,6 +60,8 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
   { label: t(dark.value ? 'documents.shell.light' : 'documents.shell.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: t('documents.shell.language'), icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },
   { label: t('documents.shell.shortcuts'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
+  { label: '-' },
+  { label: t('documents.shell.around'), icon: 'route', run: showAround },
 ] }))
 </script>
 
@@ -75,7 +77,7 @@ const account = computed<Account>(() => ({ name, detail: props.title, menu: [
     <slot />
   </SampleShell>
   <CommandPalette v-model:open="searching" :groups="groups" :commands="commandsIn(account.menu)" :nav="placesIn(nav)" :placeholder="t('documents.shell.search')" @select="go">
-    <template #preview="{ pick }"><FoundPage v-if="hitOf(pick?.id)" class="preview" :hit="hitOf(pick!.id)!" /></template>
+    <template #preview="{ pick }"><FoundPage v-if="hitOf(pick?.id)" class="preview" :hit="hitOf(pick!.id)!" :query="hitOf(pick!.id)!.q" /></template>
   </CommandPalette>
 </template>
 

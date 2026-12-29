@@ -1,7 +1,7 @@
 // The frame around every view: which area is marked, what the document is called in the title, and the
 // bell in the language of whoever reads it.
 import { expect, test } from 'bun:test'
-import { all, openView, text } from '../acting'
+import { all, button, key, openView, press, text } from '../acting'
 
 const marked = (): string => all('.ui-app-shell__nav [aria-current]').map(text).join(', ').replace(/\d+$/, '')
 
@@ -33,6 +33,15 @@ test('the bell speaks the language of whoever reads it', async () => {
   expect(approved).toMatchObject({ title: 'Henrik Aldag hat Lease Ostertor cold hall freigegeben', body: 'Roof work only with our consent, that is in now.' })
   expect(opened).toMatchObject({ title: 'Brunnhuber Eiskrem hat Temperature logs Ostertor, December geöffnet', body: null })
   expect(overdue).toMatchObject({ title: 'Storage agreement 2027 (Delwick) ist überfällig', body: 'Wartet auf Henrik Aldag.' })
+})
+
+test('in the search the slash has one meaning in the list of keys, and the guided minute starts from the menu of the person', async () => {
+  const { root } = await openView('/search')
+  await key('?')
+  expect(all('dialog[open] kbd').filter((each) => text(each) === '/' && text(each.closest('li, div, tr')).startsWith('Search all documents'))).toHaveLength(1)
+  await key('Escape')
+  await press(button('Account, Ines Kollmar', root))
+  expect(button('Show me around', root)).toBeTruthy()
 })
 
 test('while a record is on its way the tab does not say that it loads', async () => {

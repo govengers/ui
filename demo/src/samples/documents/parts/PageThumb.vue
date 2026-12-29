@@ -8,14 +8,14 @@ import { sheetsOf } from '../papers'
 import Sheet from '../sheets/Sheet.vue'
 import type { ShownDocument } from '../world'
 
-const props = defineProps<{ document: Pick<ShownDocument, 'paper' | 'file' | 'state'>; /** From 1. */ page?: number; marked?: readonly string[] }>()
+const props = defineProps<{ document: Pick<ShownDocument, 'paper' | 'file' | 'state'>; /** From 1. */ page?: number }>()
 const sheet = computed(() => (props.document.paper === null ? undefined : sheetsOf(props.document.paper)[(props.page ?? 1) - 1]))
 const picture = computed(() => (props.document.file?.type.startsWith('image/') ? props.document.file.url : undefined))
 </script>
 
 <template>
   <span class="thumb" aria-hidden="true" inert>
-    <Sheet v-if="sheet" :sheet="sheet" :marked="marked" />
+    <Sheet v-if="sheet" :sheet="sheet" />
     <Skeleton v-else-if="document.state === 'reading'" shape="rect" height="100%" />
     <img v-else-if="picture" :src="picture" alt="">
     <span v-else class="kind"><Icon name="file-text" /></span>

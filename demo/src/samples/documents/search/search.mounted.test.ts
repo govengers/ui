@@ -66,6 +66,25 @@ describe('words', () => {
     expect(router.currentRoute.value.query['find']).toBe('landlord')
     expect(last.value[0]).toBe('landlord')
   })
+  test('back from a document the arrow keys go on at the passage one left', async () => {
+    const { router } = await open('/search?q=landlord')
+    field().focus()
+    await key('ArrowDown')
+    await key('ArrowDown')
+    const left = text(document.activeElement)
+    await key('Enter')
+    router.back()
+    await settle(20)
+    expect(router.currentRoute.value.name).toBe('search')
+    expect(text(document.activeElement)).toBe(left)
+  })
+  test('a count that says nothing more is left out', async () => {
+    const { read } = openArchive()
+    const { documents, passages } = read('search', { q: '"notice period"' })
+    expect(documents).toBe(passages)
+    await open('/search?q=%22notice%20period%22')
+    expect(status()).toBe(`${documents} documents`)
+  })
   test('of many passages three stand there, and the others after a press', async () => {
     await open('/search?q=landlord')
     const more = all('.ui-item__press').find((each) => /^\d+ more passages$/.test(text(each)))!

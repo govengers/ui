@@ -1,5 +1,5 @@
 // The full-text search: words in any order, "words in quotation marks" as one phrase, without regard
-// to case and accents. One of up to three letters is found where a word begins: "in" is not in "begins".
+// to case and accents. A word is found where one begins: a lease is not in "please", and "invoice" is in "invoiced".
 // A document is found when all of it is somewhere in it; the passages are the blocks where it stands.
 import { toFilterDocument, type FilterDocument } from '../../../../../ui/blocks/FacetFilter/facets'
 import { placesOf, plain } from '../../../../../ui/blocks/PageViewer/find'
@@ -13,7 +13,7 @@ export function wordsOf(query: string): string[] {
   const phrases = [...query.matchAll(/"([^"]+)"?/g)].map((match) => match[1]!)
   return [...phrases, ...query.replace(/"[^"]*"?/g, ' ').split(/\s+/)].map((word) => plain(word.trim())).filter(Boolean)
 }
-const places = (text: string, word: string): number[] => placesOf(text, word, word.length < 4)
+const places = (text: string, word: string): number[] => placesOf(text, word, true)
 export const has = (text: string, word: string): boolean => places(text, word).length > 0
 export interface Passage {
   page: number
@@ -33,7 +33,10 @@ export function passagesOf(paper: string, words: readonly string[]): Passage[] {
     return marks.length === 0 ? [] : [{ page, block: id, text, marks, fit: words.filter((word) => has(flat, word)).length + Number(flat.includes(phrase)) }]
   })
   // "4 Notice" says nothing that the sentence under it does not say.
-  return all.filter(({ block, fit }) => !all.some((under) => under.block.startsWith(`${block}.`) && under.fit >= fit)).sort((one, other) => other.fit - one.fit)
+  const said = all.filter(({ block, fit }) => !all.some((under) => under.block.startsWith(`${block}.`) && under.fit >= fit))
+  // Whom it is from stands with every document that is found: the letterhead says it again, unless it is all there is.
+  const more = said.filter(({ block }) => block !== 'from')
+  return (more.length > 0 ? more : said).sort((one, other) => other.fit - one.fit)
 }
 /** Whether a document has all the words, in its title or on its pages. */
 export function hasWords(title: string, paper: string | null, words: readonly string[]): boolean {
