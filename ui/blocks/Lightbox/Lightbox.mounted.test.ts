@@ -339,7 +339,7 @@ test('a large picture covers its tile as the tile covers itself: the middle, the
 })
 
 test('what is drawn over the page knows whether the details stand beside it', async () => {
-  mountPage({ item: ({ details }: { details: boolean }) => h('p', { class: 'own' }, details ? 'beside' : 'alone'), aside: () => h('p', 'By Petra') })
+  mountPage({ item: ({ details }: { details: boolean }) => h('p', { class: 'own' }, details ? 'beside' : 'alone'), aside: () => h('p', 'By Petra'), actions: ({ details }: { details: boolean }) => (details ? undefined : h('button', { class: 'share' }, 'Share')) })
   shown.value = 'b'
   await settle()
   const own = (): string | null | undefined => dialog().querySelector('.own')?.textContent
@@ -348,4 +348,5 @@ test('what is drawn over the page knows whether the details stand beside it', as
   await settle()
   expect([before, own()].sort()).toEqual(['alone', 'beside'])
   expect(dialog().querySelector('.ui-lightbox__aside') !== null).toBe(own() === 'beside')
+  expect(dialog().querySelector('.share') !== null).toBe(own() === 'alone')
 })

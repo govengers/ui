@@ -53,7 +53,7 @@ defineSlots<{
   /** Beside it: who took it and when, and what can be done with it. */
   aside?: (scope: { item: LightboxItem }) => unknown
   /** Small ghost Buttons at the top. */
-  actions?: (scope: { item: LightboxItem }) => unknown
+  actions?: (scope: { item: LightboxItem; /** As in `item`. */ details: boolean }) => unknown
 }>()
 
 const { t, locale } = useI18n()
@@ -270,7 +270,7 @@ useShortcuts(() => props.label, (): Shortcut[] => {
           <Button variant="ghost" :label="t('ui.zoomIn')" :disabled="!zoom.larger.value" @click="zoom.larger.value && zoom.to(zoom.larger.value)"><template #icon><Icon name="plus" /></template></Button>
         </div>
         <div class="ui-lightbox__tools">
-          <slot name="actions" :item="item" />
+          <slot name="actions" :item="item" :details="details" />
           <Button v-if="item.href && shows() !== 'face'" variant="ghost" :label="t('ui.download')" :href="item.href" :download="item.name"><template #icon><Icon name="download" /></template></Button>
           <Button v-if="slots.aside" variant="ghost" :label="t('ui.details')" :aria-pressed="facts" @click="facts = !facts"><template #icon><Icon name="info" /></template></Button>
           <Button variant="ghost" data-modal-close :label="t('ui.close')" @click="modal.close"><template #icon><Icon name="x" /></template></Button>
