@@ -42,6 +42,6 @@ const setLimit = async (limit: Limit, value: number | null): Promise<boolean> =>
 </template>
 
 <style scoped>
-.lead { margin: 0; padding-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); max-inline-size: var(--ui-measure); }
+.lead { margin: 0; padding-block-end: var(--ui-space-4); color: var(--ui-muted); font-size: var(--ui-text-sm); max-inline-size: var(--ui-measure); }
 .meter { max-inline-size: 26rem; }
 </style>

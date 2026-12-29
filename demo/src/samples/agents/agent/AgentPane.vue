@@ -36,7 +36,7 @@ const { t } = useI18n()
 const route = useRoute()
 const { state, now } = useStore()
 const { act, busy } = useAct()
-const { date, euro, number, name } = useWords()
+const { date, euro, name } = useWords()
 const open = useAgent(() => props.id)
 const { agent, changes, remarks } = open
 
@@ -55,11 +55,8 @@ const subtitle = computed(() => {
   return version.value ? t(wide.value ? 'agents.agent.liveSince' : 'agents.agent.liveSinceOnly', { n: agent.value.live, date: date(version.value.at), name: name(version.value.by) }) : t('agents.agent.version', { n: agent.value.live })
 })
 const costs = computed(() => costsOf(state.value, now()).agents.find((each) => each.agent.id === props.id))
-const made = computed(() => {
-  const { value } = costs
-  if (value === undefined || agent.value === undefined || value.spent === 0) return ''
-  return t('agents.agent.madeFor', { n: number(value.results), what: agent.value.makes[value.results === 1 ? 0 : 1], cost: euro(value.spent) })
-})
+/** What it cost; how much it got done for that stands in the list beside it. */
+const spent = computed(() => (costs.value === undefined || costs.value.spent === 0 ? '' : t('agents.agent.spent', { cost: euro(costs.value.spent) })))
 const paused = computed(() => agent.value?.paused ?? null)
 const wide = useWide('48rem')
 const pause = (): void => { void act('pauseAgent', { agent: props.id, paused: paused.value === null }) }
@@ -86,7 +83,7 @@ const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun:
     </template>
   </PaneHead>
   <div class="agent" :data-agent="id">
-    <p class="job">{{ t('agents.agent.job', { job: agent!.job.replace(/^You /, '') }) }} <RouterLink v-if="linkTo('costs')" :to="linkTo('costs', {}, { agent: id })!">{{ made }}</RouterLink><template v-else>{{ made }}</template></p>
+    <p class="job">{{ t('agents.agent.job', { job: agent!.job.replace(/^You /, '') }) }} <RouterLink v-if="linkTo('costs')" :to="linkTo('costs', {}, { agent: id })!">{{ spent }}</RouterLink><template v-else>{{ spent }}</template></p>
     <p v-if="paused" class="paused"><Icon name="pause" size="sm" />{{ t('agents.agent.pausedBy', { name: name(paused.by), date: date(paused.at) }) }}</p>
     <Tabs id="agent" v-model="side" :label="agent!.name" :items="tabs" />
     <Skeleton v-if="loading" shape="row" lead="none" :count="5" />

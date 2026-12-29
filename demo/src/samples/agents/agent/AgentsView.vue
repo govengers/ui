@@ -50,12 +50,13 @@ const side = computed(() => (typeof route.query['tab'] === 'string' ? { tab: rou
 // Beside the list a choice is no step worth going back to; on a phone the agent is a screen of its own.
 const toAgent = (to: Id): RouteLocationRaw => ({ name: 'agents.detail', params: { id: to }, query: side.value, replace: wide.value })
 const results = computed(() => new Map(costsOf(state.value, now()).agents.map((each) => [each.agent.id, each.results])))
-const month = computed(() => formatDateTime(today.value, locale.value, { month: 'short' }))
+/** Said once over the list: all of it is of this month. */
+const month = computed(() => t('agents.agent.work', { month: formatDateTime(today.value, locale.value, { month: 'long' }) }))
 const items = computed<ListItem[]>(() => agents.value.map((agent) => {
   const made = results.value.get(agent.id) ?? 0
   return {
     id: agent.id, title: agent.name, icon: agent.icon, to: toAgent(agent.id),
-    text: agent.live === 0 ? t('agents.agent.notLive') : t('agents.agent.made', { n: number(made), what: agent.makes[made === 1 ? 0 : 1], month: month.value }),
+    text: agent.live === 0 ? t('agents.agent.notLive') : `${number(made)} ${agent.makes[made === 1 ? 0 : 1]}`,
     ...(agent.paused !== null ? { note: t('agents.agent.paused'), tone: 'warning' as const } : agent.draft !== null ? { note: t('agents.agent.draft', { n: agent.draft.version }) } : {}),
   }
 }))
@@ -79,7 +80,7 @@ useShortcuts(() => t('agents.nav.agents'), () => (known.value ? [
     </EmptyState>
     <Panes v-else v-model="pane" :list="{ label: t('agents.nav.agents'), size: 18, min: 15, max: 24, folds: true }" :main="{ label: t('agents.agent.one'), of: id }" covers="opened" remember="agents.agents">
       <template #list>
-        <PaneHead :title="t('agents.nav.agents')" v-bind="loading ? {} : { count: agents.length }" :level="known ? 2 : 1">
+        <PaneHead :title="t('agents.nav.agents')" v-bind="loading ? {} : { count: agents.length, subtitle: month }" :level="known ? 2 : 1">
           <template #actions><Button variant="ghost" :label="t('agents.agent.create.open')" @click="creating = true"><template #icon><Icon name="plus" /></template></Button></template>
         </PaneHead>
         <ItemList :model-value="id ?? null" :label="t('agents.nav.agents')" :items="loading ? [] : items" :loading="loading" :loading-rows="8" :follow="wide" @update:model-value="(to) => { if (to && wide) void router.push(toAgent(to)) }" />

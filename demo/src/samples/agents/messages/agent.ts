@@ -3,7 +3,7 @@ export const agent = {
   en: {
     one: 'Agent', keys: { next: 'Next agent', previous: 'Previous agent' }, failed: 'The agents could not be read.', missing: 'There is no such agent.', toList: 'All agents', version: 'Version {n}', liveSince: 'Version {n}, live since {date} by {name}', liveSinceOnly: 'Version {n}, live since {date}', notLive: 'Not live yet', nothingBefore: 'Nothing',
     draft: 'Draft {n}', paused: 'Paused', pausedBy: 'Paused by {name} on {date}. It starts nothing until somebody resumes it.', pause: 'Pause', resume: 'Resume', more: 'More about {agent}', ask: 'Ask it something', inFleet: 'Its day in the Fleet', itsCosts: 'What it costs',
-    job: 'Its job is to {job}', made: '{n} {what} in {month}', madeFor: '{n} {what} this month for {cost}', changed: 'changed in the draft', save: 'Save', saved: 'The draft is saved as you type',
+    job: 'Its job is to {job}', work: 'Their work in {month}', spent: '{cost} this month', changed: 'changed in the draft', save: 'Save', saved: 'The draft is saved as you type',
     tab: { tools: 'What it may do', text: 'Instructions', limits: 'Limits', runs: 'When it runs', history: 'History' },
     empty: { title: 'No agents yet', text: 'An agent begins with a job: pay back guests, match invoices, answer from the manuals. It may do nothing until you allow it.' },
     create: {
@@ -44,7 +44,7 @@ export const agent = {
   de: {
     one: 'Agent', keys: { next: 'Nächster Agent', previous: 'Voriger Agent' }, failed: 'Die Agenten konnten nicht gelesen werden.', missing: 'Diesen Agenten gibt es nicht.', toList: 'Alle Agenten', version: 'Version {n}', liveSince: 'Version {n}, live seit {date} durch {name}', liveSinceOnly: 'Version {n}, live seit {date}', notLive: 'Noch nicht live', nothingBefore: 'Nichts',
     draft: 'Entwurf {n}', paused: 'Pausiert', pausedBy: 'Pausiert von {name} am {date}. Er beginnt nichts, bis ihn jemand weiterlaufen lässt.', pause: 'Pausieren', resume: 'Fortsetzen', more: 'Mehr zu {agent}', ask: 'Etwas fragen', inFleet: 'Sein Tag im Einsatzplan', itsCosts: 'Was er kostet',
-    job: 'Seine Aufgabe: {job}', made: '{n} {what} im {month}', madeFor: '{n} {what} in diesem Monat für {cost}', changed: 'im Entwurf geändert', save: 'Speichern', saved: 'Der Entwurf wird beim Tippen gespeichert',
+    job: 'Seine Aufgabe: {job}', work: 'Ihre Arbeit im {month}', spent: '{cost} in diesem Monat', changed: 'im Entwurf geändert', save: 'Speichern', saved: 'Der Entwurf wird beim Tippen gespeichert',
     tab: { tools: 'Was er darf', text: 'Anweisungen', limits: 'Grenzen', runs: 'Wann er läuft', history: 'Verlauf' },
     empty: { title: 'Noch keine Agenten', text: 'Ein Agent beginnt mit einer Aufgabe: Gästen Geld erstatten, Rechnungen abgleichen, aus den Handbüchern antworten. Er darf nichts, bis du es erlaubst.' },
     create: {

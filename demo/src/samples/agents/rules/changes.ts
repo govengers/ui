@@ -8,6 +8,8 @@ export type SetupChange =
   | { kind: 'field'; field: 'model' | 'perRun' | 'sameStep' | 'minutes'; before: Setup[keyof Setup]; after: Setup[keyof Setup] }
 
 export const sameRule = (left: ToolRule | undefined, right: ToolRule | undefined): boolean => left?.mode === right?.mode && left?.upTo === right?.upTo
+/** How often people had to answer for it this month. */
+export const askedOf = ({ asked }: ToolRule): number => (asked === null ? 0 : asked.approved + asked.changed + asked.declined)
 
 export function changesOf(agent: Agent): SetupChange[] {
   if (agent.draft === null) return []

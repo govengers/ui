@@ -11,7 +11,7 @@ import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedContro
 import ShareBar from '../../../../../ui/ShareBar/ShareBar.vue'
 import type { Agent, Cents, Mode, Setup, ToolRule } from '../model'
 import { useWords } from '../parts/words'
-import { sameRule } from '../rules/changes'
+import { askedOf, sameRule } from '../rules/changes'
 import { fareOf } from '../rules/fares'
 import { remarksOn } from '../rules/remarks'
 import { replayOf } from '../rules/replay'
@@ -37,12 +37,12 @@ const asked = computed(() => {
   const { tool } = props
   if (tool.asked === null) return null
   const { approved, changed: other, declined } = tool.asked
-  return { all: approved + other + declined, parts: [
+  return { all: askedOf(tool), parts: [
     { key: 'approved', label: t('agents.agent.tool.approved'), value: approved, tone: 'success' as const }, { key: 'changed', label: t('agents.agent.tool.changed'), value: other, tone: 'warning' as const }, { key: 'declined', label: t('agents.agent.tool.declined'), value: declined, tone: 'danger' as const },
   ] }
 })
 const evidence = computed(() => (props.tool.used === 0 ? t('agents.agent.tool.unused') : asked.value ? t('agents.agent.tool.asked', { n: number(asked.value.all) }, asked.value.all) : t('agents.agent.tool.used', { n: number(props.tool.used) }, props.tool.used)))
-const answers = computed(() => asked.value?.parts.filter((part) => part.value > 0).map((part) => `${number(part.value)} ${part.label}`).join(', '))
+const answers = computed(() => asked.value?.parts.filter((part) => part.value > 0).map((part) => `${number(part.value)}\u00a0${part.label}`).join(', '))
 
 /** The amount while it is typed; it counts when somebody is done with it. */
 const upTo = ref<Cents | null>(props.tool.upTo)
@@ -94,7 +94,7 @@ const remark = computed(() => remarksOn(props.setup).find((each) => each.tool.id
 </template>
 
 <style scoped>
-.tool { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 15rem; align-items: start; gap: var(--ui-space-1) var(--ui-space-6); padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.tool { display: grid; grid-template-columns: var(--tool-columns); align-items: start; gap: var(--ui-space-1) var(--ui-space-6); padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .tool:last-child { border-block-end: 0; }
 strong { font-weight: var(--ui-weight-medium); padding-block-start: var(--ui-space-1); text-wrap: balance; }
 /* The tool somebody was sent here for: its name is marked for a moment. */
