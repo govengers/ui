@@ -83,6 +83,9 @@ export function plan(paths: readonly string[], widths: readonly number[], themes
   return paths.flatMap(raw => {
     const path = raw.replace(/^\/+/, '')
     const said = new URL(path, 'http://page').searchParams
+    // The page would take the usual one instead, and the picture would have the name of another.
+    const settings: [string, readonly string[]][] = [['look', known], ['theme', ['auto', 'light', 'dark']], ['density', ['comfortable', 'compact']]]
+    for (const [key, all] of settings) if (said.has(key) && all.length > 0 && !all.includes(said.get(key)!)) throw new Error(`${path}: no ${key} named ${said.get(key)}; there are ${all.join(', ')}`)
     const own = known.find(look => look === (said.get('look') ?? /^app\/([^/?#]+)/.exec(path)?.[1]))
     // `auto` follows the screen, and the screen is what `--themes` sets.
     const lit = ['light', 'dark'].filter(theme => theme === said.get('theme'))
@@ -133,15 +136,21 @@ export function standIns(all: readonly Seen[]): string[] {
   return [...looks].map(([look, faces]) => `${look}: do not judge its type here, the browser draws ${[...faces].join(', ')}`)
 }
 
-/** Wait until the page has loaded what it wants: scripts, live data, fonts. A page that never rests is taken as it is. */
+/** Wait until the page has loaded what it wants: scripts, live data, fonts. A page that never rests is taken as it is, and a font that never comes is named (`faces`). */
 async function settle(page: Page): Promise<void> {
   await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
-  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  await within(6000, page.evaluate(() => document.fonts.ready.then(() => undefined)), 'fonts').catch(() => {})
+}
+
+/** Whether a page is still at the address it was asked for. */
+export const stayed = (page: string, asked: string): boolean => {
+  const [got, wanted] = [page, asked].map(address => decodeURI(new URL(address).pathname).replace(/\/$/, ''))
+  return got === wanted
 }
 
 /** Font files that failed, and the face the text is really drawn in where it is not the one the look names. */
 async function faces(page: Page): Promise<Pick<Seen, 'fonts' | 'standIns'>> {
-  const fonts = await page.evaluate(() => [...document.fonts].filter(font => font.status === 'error').map(font => `font did not load: ${font.family} ${font.weight}`))
+  const fonts = await page.evaluate(() => [...document.fonts].filter(font => font.status === 'error' || font.status === 'loading').map(font => `font ${font.status === 'error' ? 'did not load' : 'is still on its way'}: ${font.family} ${font.weight}`))
   const cdp = await page.context().newCDPSession(page)
   try {
     await cdp.send('DOM.enable')
@@ -231,9 +240,7 @@ async function take(browser: Browser, base: string, shot: Shot, options: Options
     // Controls do not inherit it: what is typed would stand 1 px lower than the text beside it.
     await page.addStyleTag({ content: `html, button, input, select, textarea { text-rendering: geometricPrecision; } ${options.motion ? '' : stillStyle}` })
     await page.waitForTimeout(Number(options.wait))
-    const wanted = new URL(shot.path, `${base}/`).pathname.replace(/\/$/, '')
-    const got = new URL(page.url()).pathname.replace(/\/$/, '')
-    if (decodeURI(got) !== decodeURI(wanted)) throw new Error(`no such page: it went on to ${got || '/'}`)
+    if (!stayed(page.url(), new URL(shot.path, `${base}/`).href)) throw new Error(`no such page: it went on to ${new URL(page.url()).pathname}`)
     /** Before anything is pressed, and again after it: what empties the page is no picture of it. */
     const look = async (gone: string): Promise<Omit<Inspection, 'missing'>> => {
       const { missing, ...found } = await page.evaluate(inspect)

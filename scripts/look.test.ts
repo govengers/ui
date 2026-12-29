@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { address, fileName, knownLooks, parse, plan, report, standIns, themesOf, widthsOf, within, type Seen } from './look'
+import { address, fileName, knownLooks, parse, plan, report, standIns, stayed, themesOf, widthsOf, within, type Seen } from './look'
 
 const seen = (more: Partial<Seen> = {}): Seen => ({ path: 'ui/Button', width: 1280, theme: 'light', look: 'neutral', file: 'ui-Button.png', errors: [], fonts: [], standIns: [], notes: [], ...more })
 
@@ -24,7 +24,16 @@ test('an address that names its look or its theme is taken in that one only, one
   const taken = (path: string): string[] => plan([path], [1280], ['light', 'dark'], ['neutral', 'soft'], ['ledger', 'neutral', 'soft']).map(({ look, theme }) => `${look} ${theme}`)
   expect(taken('ui/Button?theme=dark&look=ledger')).toEqual(['ledger dark'])
   expect(taken('ui/Button?theme=dark')).toEqual(['neutral dark', 'soft dark'])
-  expect(taken('ui/Button?theme=auto&look=gone')).toEqual(['neutral light', 'neutral dark', 'soft light', 'soft dark'])
+  expect(taken('ui/Button?theme=auto')).toEqual(['neutral light', 'neutral dark', 'soft light', 'soft dark'])
+  // The page would fall back to its own, and the file would say another.
+  expect(() => taken('app/agents/?bare=1&look=gone')).toThrow('app/agents/?bare=1&look=gone: no look named gone; there are ledger, neutral, soft')
+  expect(() => taken('ui/Button?theme=drak')).toThrow('no theme named drak')
+  expect(() => taken('ui/Button?density=tight')).toThrow('no density named tight')
+})
+
+test('a page that went on elsewhere is not the one that was asked for', () => {
+  expect(stayed('http://x/app/starter/customers/?look=soft', 'http://x/app/starter/customers')).toBe(true)
+  expect(stayed('http://x/app/starter/', 'http://x/app/starter/customers/cus-002?look=soft')).toBe(false)
 })
 
 test('what never comes is given up on', async () => {

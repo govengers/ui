@@ -106,6 +106,8 @@ export function inspect(): Inspection {
           across = down = false
         }
         if (down && scroller(style.overflowY)) {
+          // Centred and too high: no scrolling leads above the start. A list that begins at its end goes up from there.
+          if (top < clip.top - slack && parent.scrollTop === 0 && !style.flexDirection.endsWith('column-reverse')) cut(describe(parent), 'top', clip.top - top, name)
           if (top >= clip.bottom || bottom <= clip.top) across = down = false
           top = Math.max(top, clip.top); bottom = Math.min(bottom, clip.bottom)
         } else if (down && cutter(style.overflowY) && (bottom > clip.bottom + slack || top < clip.top - slack)) {

@@ -12,7 +12,7 @@
 // in the same order (`reading`), without the navigation. That fails nothing, because it does not see a
 // photograph or a second pane: it names the pairs to lay side by side and look at.
 import type { Browser } from '@playwright/test'
-import { knownLooks } from './look'
+import { knownLooks, stayed } from './look'
 import { launchBrowser, withDemoServer } from './screenshots'
 
 export interface Box { kind: 'text' | 'box' | 'rule'; x: number; y: number; width: number; height: number; /** What a text says, unless it is one of the navigation. */ says?: string | undefined }
@@ -102,11 +102,14 @@ async function measure(browser: Browser, address: Address, base: string, look: s
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
     try {
       const page = await context.newPage()
-      await page.goto(`${base}/${address(look, screens[screen])}`, { waitUntil: 'load', timeout: 20000 })
+      const asked = `${base}/${address(look, screens[screen])}`
+      await page.goto(asked, { waitUntil: 'load', timeout: 20000 })
       await page.locator(arrived).first().waitFor({ timeout: 20000 }).catch(() => { throw new Error(`${look}: ${screen} did not come: ${page.url()}`) })
       await page.addStyleTag({ content: '* { font-family: "Liberation Sans", Arial, sans-serif !important; letter-spacing: normal !important; }' })
       await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {})
       await page.waitForTimeout(500)
+      // A record that is gone leads to its list, which has a name as well: what is drawn there is no record.
+      if (!stayed(page.url(), asked)) throw new Error(`${look}: ${screen} went on to ${page.url()}`)
       out.set(screen, await page.evaluate(drawn))
     } finally {
       await context.close()

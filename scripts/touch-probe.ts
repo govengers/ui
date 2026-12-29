@@ -81,7 +81,7 @@ export function judge(found: Offender[], lists: { known: Known[]; exempt: Exempt
   }
 }
 
-/** The visible targets in the demo whose box, and for an input whose label's box, is under 44 by 44. */
+/** The visible targets in the demo, and in what it hangs over the page (a tour, a toast: teleported to the body), whose box, and for an input whose label's box, is under 44 by 44. */
 function offenders(page: Page, path: string, density: Density): Promise<Offender[]> {
   const entries = (list: { route?: string | undefined; selector: string }[]) =>
     list.flatMap((entry, index) => (entry.route === undefined || entry.route === path ? [{ index, selector: entry.selector }] : []))
@@ -107,7 +107,7 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
       return false
     }
     const out: Offender[] = []
-    for (const element of document.querySelectorAll(`article.demo :is(${targets})`)) {
+    for (const element of document.querySelectorAll(`article.demo :is(${targets}), body > :not(#app):not(script) :is(${targets}), body > :is(${targets})`)) {
       // The demonstrator's own heading and card link are not part of the piece.
       if (element.closest('article.demo > :is(header, h1)')) continue
       if (!element.checkVisibility({ checkVisibilityCSS: true })) continue

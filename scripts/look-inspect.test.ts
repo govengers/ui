@@ -39,6 +39,12 @@ test('what can be scrolled to is not cut, what lies before the start of a scroll
   expect(look(page('<div class="strip" data-box="16,0,300,80" style="overflow-x: auto"><p data-box="-40,0,100,20">First tab</p></div>')).cut).toMatchObject([{ by: 'div.strip', side: 'left', px: 56 }])
 })
 
+test('what is above the start of a scroller cannot be read, but for a list that begins at its end', () => {
+  const list = (style: string): string => page(`<div class="pane" data-box="0,100,390,300" style="overflow-y: auto; display: flex; ${style}"><p data-box="0,40,300,20">First line</p></div>`)
+  expect(look(list('flex-direction: column; justify-content: center')).cut).toMatchObject([{ by: 'div.pane', side: 'top', px: 60, what: ['"First line"'] }])
+  expect(look(list('flex-direction: column-reverse')).cut).toEqual([])
+})
+
 test('outside the screen: in the flow when the page does not scroll there, and on every side when fixed', () => {
   expect(look(page('<p data-box="350,0,100,20">Total</p>')).cut).toMatchObject([{ by: 'the screen', side: 'right', px: 60 }])
   expect(look(page('<div style="position: fixed" data-box="0,800,390,100"><button data-box="16,860,100,44">Save</button></div>')).cut).toMatchObject([{ by: 'the screen', side: 'bottom', px: 60, what: ['"Save"'] }])
