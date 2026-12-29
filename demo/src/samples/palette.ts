@@ -15,6 +15,7 @@ export function commandsIn(menu: readonly MenuItem[]): PaletteCommand[] {
 }
 /** What opens a menu beside it goes one level down in the palette, too. */
 const asCommands = (menu: readonly MenuItem[]): PaletteCommand[] =>
-  menu.filter(({ disabled }) => !disabled).map(({ label, icon, detail, checked, to, run, items }) => ({
-    id: label, label, icon, checked, to, run, ...(items && { detail: detail === undefined ? undefined : String(detail), items: asCommands(items.flatMap((entry) => ('label' in entry ? [entry] : entry.items))) }),
+  menu.filter(({ disabled }) => !disabled).map(({ label, icon, detail, checked, to, run, action, items }) => ({
+    // What the menu names as a call changes something: who types "busy" to find a colleague does not become it with Enter.
+    id: label, label, icon, checked, to, run, action, mutating: action !== undefined, ...(items && { detail: detail === undefined ? undefined : String(detail), items: asCommands(items.flatMap((entry) => ('label' in entry ? [entry] : entry.items))) }),
   }))
