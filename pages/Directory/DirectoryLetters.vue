@@ -28,8 +28,8 @@ function look(): void {
       const head = document.getElementById(id)
       if (!head) return []
       const [{ top, left, right }, box] = [head.getBoundingClientRect(), head.parentElement!.getBoundingClientRect()]
-      // Its card counts as gone when all but the last quarter of it is.
-      return [{ key, top, start: rtl ? -right : left, end: box.bottom, near: Math.min(box.height / 4, 64) }]
+      // Its card counts as gone when all but the last third of it is: what is left then has no name in it.
+      return [{ key, top, start: rtl ? -right : left, end: box.bottom, near: Math.min(box.height / 3, 88) }]
     })
     const edge = line()
     let index = Math.max(0, boxes.filter(({ top, near }) => top <= edge + near).length - 1)

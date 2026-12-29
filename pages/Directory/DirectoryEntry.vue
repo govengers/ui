@@ -17,15 +17,15 @@ defineProps<{
   /** "Write to Hotel Kranichhof, orders@kranichhof.example": the mailbox is that of the record, whoever one asks for there. */
   writeLabel: string
 }>()
-/** A picture that did not come leaves its place to the initials. */
-const broken = ref(false)
+/** The address of a picture that did not come: its place is that of the initials, until there is another one. */
+const broken = ref<string | null>()
 </script>
 
 <template>
   <article class="entry" :data-shape="shape" :data-alone="entry.person ? undefined : ''">
     <div class="entry__picture" :data-tone="toneOf(entry.name)">
-      <span v-if="!entry.picture || broken" class="entry__initials ui-display" aria-hidden="true">{{ initialsOf(entry.name) }}</span>
-      <img v-else :key="entry.picture" :src="entry.picture" alt="" loading="lazy" decoding="async" @error="broken = true">
+      <span v-if="!entry.picture || broken === entry.picture" class="entry__initials ui-display" aria-hidden="true">{{ initialsOf(entry.name) }}</span>
+      <img v-else :key="entry.picture" :src="entry.picture" alt="" loading="lazy" decoding="async" @error="broken = entry.picture">
     </div>
     <div class="entry__words">
       <h3 class="entry__name"><RouterLink :to="entry.to" class="entry__link">{{ entry.name }}</RouterLink></h3>

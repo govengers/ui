@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: People and places by face, picture and letter, with a search and tabs
 intent: [card grid, gallery, people list, contact cards, directory, address book, phone book, customers as cards, member list, team page, staff list, alphabetical list]
-uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, RangePicker, Select, Skeleton, Tabs, address, agent, format, submit, way, failure]
+uses: [Page, PageHeader, Avatar, Badge, Banner, Button, Dialog, EmptyState, Field, Icon, Input, Kbd, Pagination, RangePicker, Select, Skeleton, Tabs, Toast, address, agent, dates, format, now, submit, way, failure]
 livewire: true
 status: ready
 laws: [law-of-similarity, law-of-common-region, chunking, fittss-law]
@@ -66,7 +66,7 @@ Do not load:
 | `tagged` | the list of words a record carries: a link may then ask for one of them, `?tags=priority`, as the tags on the page of a record do |
 | `shape` | `place`: wide pictures. `face`: square ones, more in a row |
 | `entry` | the record as an `Entry`: `{ name, to, line, picture, person, email, sign }` |
-| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(id)`; without it there is no button |
+| `create` | `{ action, dialog }`: a component with `v-model` and the event `created(record)`, what the call answered; without it there is no button |
 
 Heads of one letter are cut into the first card and the cards run on. Words stand over cards of their own.
 
@@ -80,7 +80,7 @@ speaks of. In the tab that says the same the next thing worth knowing has its pl
 
 With `added: 'createdAt'` also `?createdAt=thisMonth`, or any other period [RangePicker](../../ui/blocks/RangePicker/RangePicker.md)
 writes: the way here from "5 new customers" on a start page. There is no control for it; a Badge beside the search names the
-period or the word, and its cross brings everybody back. The tabs count within it.
+period or the word, and its cross brings everybody back. The tabs count within it, and `today` or `thisMonth` goes on with the day while the page stands open.
 
 ## States
 
@@ -88,9 +88,10 @@ period or the word, and its cross brings everybody back. The tabs count within i
 |-------|-------|
 | loading | the shapes of ten cards, or of rows |
 | failure | "did not load" with Retry; when cards are there already, a Banner over them |
-| stale | the cards before stay (`aria-busy`) |
+| stale | the cards before stay (`aria-busy`). After a change of the tab each of them says its status until those of the new tab are there |
 | nobody yet | what the first one needs and the button for it; no search and no tabs. Only the answer to no question at all says so: while a search is taken back, the field and the words before stay |
-| nothing found | the search and the tab in words, and the button that clears them |
+| nothing found | the search and the tab in words, and the button that clears both and says so |
+| found | "5 results", "No results" for a screen reader: the cards change under the field that has the focus |
 | one found | Enter in the search opens it, and the line beside it says so |
 | no picture, or one that did not come | the initials on a ground of their own, the same one as on an Avatar |
 | more than 100 | pages of a hundred, or of as many as the server gives; the letters are those of the page, and a new page is read from its first card on |
@@ -127,6 +128,9 @@ that the search or the tab hides, is told of in a Toast with the way to it; what
 
 ## Gotchas
 
+- People leave out the accents: "lumiere" has to find "Lumière". A livewire search compares letters as they are, so the demo's
+  customers have a field `plain` with name, person and town folded (`fold` of `ui/listbox.ts`), which the search reads, too. In
+  Postgres it is a column that every write fills with `unaccent(lower(...))`.
 - Three facts on a card at most: name, place, person. Figures belong in a ListPage.
 - The server sorts, the page groups by letter. Sort with a collation that reads "Ö" as O: with bytes it comes after "Z", and then
   last under O.

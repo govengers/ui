@@ -5,7 +5,7 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
+import { useLive, useLiveList } from '@/api/vue'
 import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
@@ -21,9 +21,11 @@ import Tabs from '../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../ui/Tabs/tabs'
 import { toast } from '../../ui/Toast/toast'
 import { textIn, useAddress } from '../../ui/address'
+import { dayOf } from '../../ui/dates'
 import { fromQuery, labelOf, rangeToConditions } from '../../ui/blocks/RangePicker/range'
 import { useFailure } from '../../ui/failure'
-import { inSentence } from '../../ui/format'
+import { formatNumber, inSentence } from '../../ui/format'
+import { useNow } from '../../ui/now'
 import { errorText } from '../../ui/submit'
 import { keepWay } from '../../ui/way'
 import DirectoryEntry from './DirectoryEntry.vue'
@@ -38,7 +40,6 @@ const of = props.of ?? customers
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const word = (key: string, values: Record<string, unknown> = {}): string => t(`${of.page}.${key}`, values)
 const router = useRouter()
-const connection = useLiveConnection()
 const root = useTemplateRef<InstanceType<typeof Page>>('root')
 
 // ---- what is asked for stands in the address: a link, a reload and the way back find the same cards ----
@@ -62,7 +63,10 @@ watch(search, (text) => { if (text !== typed.value.trim()) typed.value = text })
 onScopeDispose(() => clearTimeout(resting))
 
 /** A period comes with a link only, as from the figure of a start page (`?createdAt=thisMonth`), and is taken away here. */
-const period = computed(() => (of.added === undefined ? undefined : fromQuery(textIn(query.value, of.added))))
+const now = useNow()
+/** A page that stays open over midnight goes on to the day, and to the month, that begins. */
+const today = computed(() => dayOf(now.value))
+const period = computed(() => (of.added === undefined ? undefined : fromQuery(textIn(query.value, of.added), today.value)))
 const periodName = computed(() => {
   if (!period.value) return undefined
   const days = labelOf(period.value, t, locale.value)
@@ -145,10 +149,13 @@ const id = useId()
 const groups = computed(() => grouped(items.value, of.groupOf).map((group, index) => ({ ...group, id: `${id}-${index}` })))
 /** Cards run on from letter to letter, the first of each has its letter cut into its corner; a word stands over cards of its own. */
 const heads = computed(() => (groups.value.every(({ key }) => key.length === 1) ? 'letter' : 'word'))
-const entryOf = (item: unknown) => of.entry(item, t, locale.value, answered.value.view === all ? undefined : answered.value.view)
+/** In the tab one is in; while the cards of the one before are still there, each says all there is to be known about it. */
+const told = computed(() => (view.value === all || view.value !== answered.value.view ? undefined : view.value))
+const entryOf = (item: unknown) => of.entry(item, t, locale.value, told.value)
 
 // ---- one left: Enter opens it, as long as somebody waits for it in the field ----
 const single = computed(() => (search.value !== '' && !stale.value && total.value === 1 && items.value.length === 1 ? entryOf(items.value[0]) : undefined))
+const found = computed(() => (search.value === '' || stale.value || loading.value || error.value || single.value ? '' : t('ui.resultCount', { n: formatNumber(total.value, locale.value) }, total.value)))
 let opens = false
 function enter(event: KeyboardEvent): void {
   // The Enter that takes a word an input method offers is not for the page.
@@ -183,21 +190,21 @@ const creating = ref(false)
 const fresh = ref<string>()
 let arriving = false
 let since = 0
-function created(id: string): void {
-  fresh.value = id
+let settling: ReturnType<typeof setTimeout> | undefined
+onScopeDispose(() => clearTimeout(settling))
+function created(item: { id: string }): void {
+  fresh.value = item.id
   // A search or a tab may not want it: then its card is only there until the server has said so.
   arriving = answered.value.search === '' && answered.value.filters.length === 0
   since = performance.now()
   void nextTick(showFresh)
-  void tellElsewhere(id)
-}
-async function tellElsewhere(id: string): Promise<void> {
   // For a second the runtime shows what a call made, whether it belongs there or not.
-  await new Promise(done => setTimeout(done, 1200))
-  if (items.value.some(item => item.id === id)) return
+  clearTimeout(settling)
+  settling = setTimeout(() => tellElsewhere(item), 1200)
+}
+function tellElsewhere(item: { id: string }): void {
+  if (items.value.some(({ id }) => id === item.id)) return
   arriving = false
-  const { items: [item] } = await connection.value.query(of.list, { filter: { where: { field: 'id', op: 'eq', value: id } }, limit: 1 }).catch(() => ({ items: [] }))
-  if (!item) return
   const { name, to } = entryOf(item)
   toast({ message: word('created', { name }), variant: 'success', action: { label: word('open'), run: () => void router.push(to) } })
   if (document.activeElement === document.body) toSearch()
@@ -226,6 +233,8 @@ watch(items, showFresh, { flush: 'post' })
       <Input v-model="typed" type="search" name="search" class="directory__search" :placeholder="word('search')" :aria-label="word('search')" @keydown.enter="enter" @focusout="opens = false" />
       <Badge v-if="periodName" removable class="directory__period" @remove="release(of.added!)">{{ periodName }}</Badge>
       <Badge v-if="tag" removable class="directory__period" @remove="release(of.tagged!)">{{ tag }}</Badge>
+      <!-- The cards change under the field that has the focus. With one left the line beside it is read out. -->
+      <p class="ui-visually-hidden" role="status">{{ found }}</p>
       <p v-if="single" class="directory__opens" role="status"><Kbd keys="enter" /> {{ word('opens', { name: single.name }) }}</p>
       <div v-else-if="groups.length > 1" class="directory__letters"><DirectoryLetters :heads="groups" :label="word('letters')" /></div>
     </div>
@@ -246,7 +255,7 @@ watch(items, showFresh, { flush: 'post' })
         </div>
       </template>
       <EmptyState v-if="empty && !firstUse" :query="answered.search" :filters="answered.filters">
-        <template #action><Button @click="startOver">{{ t(answered.filters.length === 0 ? 'ui.clearSearch' : 'ui.clearFilters') }}</Button></template>
+        <template #action><Button @click="startOver">{{ t(answered.filters.length === 0 ? 'ui.clearSearch' : answered.search === '' ? 'ui.clearFilters' : 'ui.clearBoth') }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="firstUse" kind="first-use" :title="word('firstUse')" :description="word('firstUseHint')">
         <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true">{{ word('create') }}</Button></template>

@@ -8,6 +8,7 @@ import { createFakeEngine } from '../../demo/src/fake/engine'
 import { starter } from '../../demo/src/fake/starter'
 import { theatre, type TheatrePerson } from '../../demo/src/fake/theatre'
 import { key, mount, settle, until, type StarterEngine } from '../../scripts/test/mount'
+import { setClock } from '../../ui/now'
 import { toasts } from '../../ui/Toast/toast'
 import { backTo, forgetWays, wayOf } from '../../ui/way'
 import Directory from './Directory.vue'
@@ -357,6 +358,86 @@ test('the last one of a page is not the only one: Enter opens nobody', async () 
   key(root.querySelector('input[name="search"]')!, 'Enter')
   await settle(6)
   expect(router.currentRoute.value.path).toBe('/customers')
+})
+
+test('the customers of the tab before say what they are until those of this one are there', async () => {
+  const { root, engine, tab, names } = await open('/customers?tab=churned')
+  const signs = () => [...root.querySelectorAll('.entry__sign')].filter(sign => sign.textContent!.includes('Churned')).length
+  // In their own tab all of them have left, and nobody has to be told.
+  expect(signs()).toBe(0)
+  engine.show('loading')
+  tab('Active').click()
+  await settle(6)
+  expect(signs()).toBe(names().length)
+})
+
+test('somebody without the keys for it leaves the accents out', async () => {
+  const { names, field, engine } = await open()
+  const [first] = engine.store.tables.customers
+  engine.store.insert('customers', { ...first!, id: 'cus-x1', name: 'Atelier Lumière du Nord', city: 'Weißenburg' })
+  for (const text of ['lumiere', 'Lumière', 'weissenb']) {
+    type(field(), text)
+    await pause(230)
+    await settle(8)
+    expect([text, names()]).toEqual([text, expect.arrayContaining(['Atelier Lumière du Nord'])])
+  }
+})
+
+test('a search says how many it found, also when there is nobody', async () => {
+  const { root, field, names } = await open()
+  const said = () => [...root.querySelectorAll('.directory__tools [role="status"]')].map(status => status.textContent!.trim()).filter(Boolean)
+  expect(said()).toEqual([])
+  const search = async (text: string) => { type(field(), text); await pause(230); await settle(8) }
+  await search('ho')
+  expect(names().length).toBeGreaterThan(1)
+  expect(said()).toEqual([`${names().length} results`])
+  await search('quince')
+  expect(said()).toEqual(['No results'])
+  await search('kranichhof')
+  // One is said by the line that is there to be seen.
+  expect(said()).toHaveLength(1)
+  expect(said()[0]).toContain('Hotel Kranichhof')
+})
+
+test('a period of the calendar goes on with the day', async () => {
+  const engine = createFakeEngine(starter, { latency: 0 })
+  const [first] = engine.store.tables.customers
+  const day = 86_400_000
+  const noon = new Date(new Date().setHours(12, 0, 0, 0)).getTime()
+  engine.store.insert('customers', { ...first!, id: 'cus-x1', name: 'Aalhof', createdAt: new Date(noon).toISOString() })
+  engine.store.insert('customers', { ...first!, id: 'cus-x2', name: 'Birkenhof', createdAt: new Date(noon + day).toISOString() })
+  setClock(() => noon)
+  try {
+    const page = await open('/customers?createdAt=today', { engine })
+    expect(page.names()).toContain('Aalhof')
+    expect(page.names()).not.toContain('Birkenhof')
+    setClock(() => noon + day)
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle(8)
+    expect(page.names()).toContain('Birkenhof')
+    expect(page.names()).not.toContain('Aalhof')
+  } finally { setClock() }
+})
+
+test('a new customer is told of by what the call answered, also when nothing can be read any more', async () => {
+  toasts.length = 0
+  const { root, engine } = await open('/customers?search=kran')
+  await add(root, { name: 'Obstgarten Lindau', city: 'Lindau', email: 'hallo@obstgarten.example' })
+  engine.show('offline')
+  await until(() => toasts.length > 0)
+  expect(toasts.at(-1)!.message).toBe('Obstgarten Lindau is a customer now')
+})
+
+test('a picture that did not come leaves its place to the initials until there is another one', async () => {
+  const { root, engine } = await open()
+  const customer = engine.store.tables.customers.find(({ picture }) => picture)!
+  const card = () => root.querySelector(`[data-id="${customer.id}"] .entry__picture`)!
+  card().querySelector('img')!.dispatchEvent(new Event('error'))
+  await settle(2)
+  expect(card().querySelector('img')).toBeNull()
+  engine.store.update('customers', customer.id, { picture: '/places/another.webp' })
+  await settle(8)
+  expect(card().querySelector('img')!.getAttribute('src')).toBe('/places/another.webp')
 })
 
 test('until the customers of another tab are there, the ones on screen keep what is to be known about them', async () => {

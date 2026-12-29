@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // The dialog that adds a customer to the directory. The server validates; what it refuses stands at the
-// field. `created` tells the page once the dialog is gone, so that the focus can go to the new card.
+// field. `created` gives the new one to the page once the dialog is gone, so that the focus can go to its card.
 import { computed, reactive, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { prepareCall } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
-// In a project: import { calls, type CreateCustomer } from '@/api/api'
-import { calls, type CreateCustomer } from '@/fake/api'
+// In a project: import { calls, type CreateCustomer, type Customer } from '@/api/api'
+import { calls, type CreateCustomer, type Customer } from '@/fake/api'
 import Button from '../../ui/Button/Button.vue'
 import Dialog from '../../ui/Dialog/Dialog.vue'
 import Field from '../../ui/Field/Field.vue'
@@ -18,7 +18,7 @@ import { useSubmit } from '../../ui/submit'
 import { createCustomer } from './actions'
 
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ created: [id: string] }>()
+const emit = defineEmits<{ created: [customer: Customer] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const connection = useLiveConnection()
 
@@ -27,12 +27,11 @@ const draft = reactive({ ...blank })
 // REPLACE: the countries the product deals with.
 const countries = computed(() => countryOptions(['AT', 'CH', 'DE', 'ES', 'FR', 'GB', 'IT', 'NL', 'SE', 'US'], locale.value))
 
-let made: string | undefined
+let made: Customer | undefined
 const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
   // Pressed again after no answer it is the same customer, not a second one.
   const { body, idempotencyKey } = once({ ...draft }, one => prepareCall(calls.createCustomer, one))
-  const customer = await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
-  made = customer.id
+  made = await connection.value.call(calls.createCustomer, {}, body, { idempotencyKey })
   open.value = false
 })
 function closed(): void {

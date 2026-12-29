@@ -42,7 +42,7 @@ export interface Definition<Item extends { id: string }, Query extends ListQuery
   shape: 'place' | 'face'
   /** `view` is the tab one is in: a sign that says the same on every card there is none. */
   entry: (item: Item, t: Translate, locale: string, view?: string) => Entry
-  /** The dialog that adds one: `v-model` opens it, `created` gives the new id. */
+  /** The dialog that adds one: `v-model` opens it, `created` gives the new record. */
   create?: { action: string; dialog: Component } | undefined
 }
 
