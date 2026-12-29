@@ -13,8 +13,11 @@ const under = document.elementFromPoint
 let view: Mounted | undefined
 /** What was sent gliding, by the id of the bar. */
 let glides: [id: string | undefined, options: KeyframeAnimationOptions][] = []
+/** How much of their way they have gone; null: they are there. */
+let progress: number | null = null
 beforeEach(() => {
   glides = []
+  progress = null
   Element.prototype.getBoundingClientRect = function (this: Element) {
     const rows = [...document.querySelectorAll('.ui-lanes__row')]
     const at = rows.indexOf(this)
@@ -22,7 +25,7 @@ beforeEach(() => {
   }
   Element.prototype.animate = function (this: HTMLElement, _: unknown, options: KeyframeAnimationOptions) {
     glides.push([this.dataset['laneItem'], options])
-    return { finished: Promise.resolve(), cancel: () => undefined, addEventListener: () => undefined } as unknown as Animation
+    return { effect: { getComputedTiming: () => ({ progress }) }, finished: Promise.resolve(), cancel: () => undefined, addEventListener: () => undefined } as unknown as Animation
   } as typeof Element.prototype.animate
   Element.prototype.getAnimations = () => []
 })
@@ -485,6 +488,25 @@ describe('what is moved is seen going', () => {
     await settle(1)
     expect(glides.map(([id]) => id)).toEqual(['slab'])
   }, 15_000)
+  test('the line of a link goes along with its bar, from the place it left', async () => {
+    for (const [name, value] of [['--ui-duration', '200ms'], ['--ui-motion', '1']]) document.documentElement.style.setProperty(name!, value!)
+    const { root, props } = show({ links: 'all' })
+    const leaves = (): number => Number(/^M([\d.]+) /.exec(root.querySelector('.ui-lanes__links > path')!.getAttribute('d')!)![1])
+    const before = leaves()
+    progress = 0
+    own(() => { props['rows'] = plan().map((row) => (row.id === 'pour' ? { ...row, bars: [{ id: 'slab', label: 'Pour the slab', start: '2027-03-01', end: '2027-03-02' }] } : row)) })
+    await settle(1)
+    const set = leaves()
+    progress = 0.5
+    await Bun.sleep(40)
+    const half = leaves()
+    progress = null
+    await Bun.sleep(40)
+    const there = leaves()
+    expect(set).toBeCloseTo(before)
+    expect(there).toBeLessThan(before - 1)
+    expect(half).toBeCloseTo((before + there) / 2)
+  })
 })
 
 describe('room to spare', () => {

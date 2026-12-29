@@ -4,6 +4,7 @@ import type { ComputedRef, InjectionKey, Ref } from 'vue'
 import type { MenuItem } from '../../Menu/Menu.vue'
 import type { Axis } from './axis'
 import type { UseRow } from './far'
+import type { Glides } from './glides'
 import type { LaneColumn, LaneItem, LaneRow, Line, Place, Shown } from './lanes'
 import type { Measure } from './measure'
 import type { Moving } from './moving'
@@ -46,6 +47,8 @@ export interface LanesContext {
   opensRows: () => boolean
   /** How long, in ms, a bar waits before it glides to its new place; undefined: it is there at once. */
   glide: (id: string) => number | undefined
+  /** Those on their way, and how far they still have to go. */
+  glides: Glides
   goTo: (place: Place, how?: 'focus' | 'scroll') => void
   fold: (row: string, open: boolean) => void
   open: (item: LaneItem, row: LaneRow) => void

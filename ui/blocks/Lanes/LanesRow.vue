@@ -175,10 +175,11 @@ watch(drawn, (now, before) => {
     const to = bar.at * measure.calm.value
     if (from === undefined || !same || Math.abs(from - to) < 1) continue
     const delay = lanes.glide(bar.id)
-    if (delay !== undefined) glide(barOf(bar.id), from - to, delay)
+    if (delay !== undefined) glide(bar.id, from - to, delay)
   }
 }, { flush: 'post' })
-function glide(bar: HTMLElement | null, by: number, delay: number): void {
+function glide(id: string, by: number, delay: number): void {
+  const bar = barOf(id)
   const tempo = bar && tempoOf(bar)
   if (!tempo) return
   const style = getComputedStyle(bar)
@@ -186,7 +187,8 @@ function glide(bar: HTMLElement | null, by: number, delay: number): void {
   const rest = parseFloat(style.translate) || 0
   for (const animation of bar.getAnimations()) if (animation.id === 'lane') animation.cancel()
   const side = style.direction === 'rtl' ? -1 : 1
-  bar.animate({ translate: [`${rest + side * by}px 0`, '0 0'] }, { ...tempo, id: 'lane', delay, fill: 'backwards' })
+  const way = side * rest + by
+  lanes.glides.start(id, way, bar.animate({ translate: [`${side * way}px 0`, '0 0'] }, { ...tempo, id: 'lane', delay, fill: 'backwards' }))
 }
 
 /** Px of what is written behind a bar: its menu comes after it. */

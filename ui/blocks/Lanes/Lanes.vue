@@ -17,6 +17,7 @@ import { axisOf, rulesOf, type LaneScale } from './axis'
 import { useCard } from './card'
 import { lanesKey } from './context'
 import { useFar } from './far'
+import { useGlides } from './glides'
 import LanesDates from './LanesDates.vue'
 import LanesHead from './LanesHead.vue'
 import LanesLinks from './LanesLinks.vue'
@@ -505,7 +506,7 @@ function openItem(item: LaneItem, row: LaneRow): void {
 }
 const useRow = useFar(box, () => lines.value.length, () => props.height !== undefined)
 provide(lanesKey, {
-  useRow, axis, calendar, measure, words, moving, ties, waiting, conflicts, loadText, spareText, menuOf, glide, goTo, fold, near,
+  useRow, axis, calendar, measure, words, moving, ties, waiting, conflicts, loadText, spareText, menuOf, glide, glides: useGlides(), goTo, fold, near,
   nameOf, itemOf: (id) => items.value.get(id),
   calledFor: (shown) => (named.value.get(shown.item.label)! < 2 ? shown.item.label : [...new Set([shown.item.label, rowOf.value.get(shown.row)?.label ?? '']), words.dates(shown)].join(', ')),
   columns: () => columnsNow.value,

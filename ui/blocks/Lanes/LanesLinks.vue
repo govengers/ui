@@ -11,7 +11,7 @@ import type { Tie } from './ties'
 
 const props = defineProps<{ lines: readonly Line[]; items: ReadonlyMap<string, Shown>; draft?: Draft | undefined; /** A new one on its way. */ tie?: Tie | undefined; all: boolean }>()
 const lanes = inject(lanesKey)!
-const { axis, measure } = lanes
+const { axis, measure, glides } = lanes
 const uid = useId()
 const svg = ref<SVGSVGElement | null>(null)
 
@@ -33,9 +33,10 @@ function boxOf(id: string): Box | undefined {
   if (!item || !place) return undefined
   const { at, size } = stand(item, axis.value)
   const px = measure.px.value
+  const away = glides.away.value.get(id) ?? 0
   const half = item.mark ? 9 : 0
   const inner = item.mark ? (measure.size.value.track - 4) / 2 - half : 0
-  return { left: at * px - half, right: (at + size) * px + half, top: place.top + inner, bottom: place.top + measure.size.value.track - 4 - inner, tip: item.mark }
+  return { left: at * px + away - half, right: (at + size) * px + away + half, top: place.top + inner, bottom: place.top + measure.size.value.track - 4 - inner, tip: item.mark }
 }
 /** Whether another bar of the same line, or the name behind it, stands between the two. */
 function crowded(id: string, after: string, from: Box, to: Box): boolean {
