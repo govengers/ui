@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Badge from '../../../../../ui/Badge/Badge.vue'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Card from '../../../../../ui/Card/Card.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -47,12 +48,14 @@ const facts = computed((): Fact[] => {
     <PageHeader :title="missing ? id : purchase ? `${id}, ${purchase.order.supplierName}` : id" :back="back" :back-label="t('erp.nav.purchasing')" :actions="actions" :subtitle="line" :facts="read.error.value && !purchase ? [] : facts" :loading="!purchase && !missing && !read.error.value">
       <template v-if="purchase" #status><Badge :variant="tones[purchase.order.status]" :plain="!tones[purchase.order.status] || undefined">{{ t(`erp.purchase.${purchase.order.status === 'received' && purchase.order.items.length === 0 ? 'serviced' : purchase.order.status}`) }}</Badge></template>
     </PageHeader>
+    <Banner :open="read.error.value !== undefined && purchase !== undefined" variant="danger">{{ t('erp.buy.oldOne') }}<template #action><Button size="sm" @click="read.retry">{{ t('ui.retry') }}</Button></template></Banner>
     <EmptyState v-if="missing" kind="not-found" :title="t('erp.buy.gone', { order: id })" :description="t('erp.shortages.goneText')"><template #action><Button to="/purchasing?tab=open">{{ t('erp.buy.tab.open') }}</Button></template></EmptyState>
     <EmptyState v-else-if="read.error.value && !purchase" kind="failed" :title="t('erp.buy.failed')" :description="t('erp.shortages.failedText')"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <div v-else class="columns">
       <Card :title="t('erp.buy.contents')"><PurchaseFacts v-if="purchase" :purchase="purchase" /><Skeleton v-else :lines="8" /></Card>
       <div class="side">
-        <Photos :order="id" />
+        <!-- Another order on the same page has photos of its own. -->
+        <Photos :key="id" :order="id" />
         <Card :title="t('erp.history.title')"><RecordHistory :id="id" /></Card>
       </div>
     </div>

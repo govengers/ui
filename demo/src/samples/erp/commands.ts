@@ -23,7 +23,7 @@ export interface Send {
   once?: string
   /** What it did, before the message about it: the number of a new order is in its data. */
   onDone?: (done: Done['done']) => void
-  /** `throw` for a dialog that says it at its button. */
+  /** `throw` for a dialog that says it at its button. Asked when it fails, so a getter can say whether the button is still there. */
   onFailure?: 'toast' | 'throw' | undefined
 }
 
@@ -87,7 +87,10 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
         said = said.slice(0, 1)
         return connection.value.call(calls.undo, {}, { undo })
       },
-      onFailure: given.onFailure,
+      get onFailure() {
+        return given.onFailure
+      },
+      failed: given.id === undefined ? undefined : t('erp.unchanged', { order: given.id }),
     })
   }
 }

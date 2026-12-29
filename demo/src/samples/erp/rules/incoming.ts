@@ -54,9 +54,24 @@ export function delayedBy(state: State, order: PurchaseOrder): string[] {
 export interface Hang {
   /** The order that needs it, for this operation, on this day. */
   order: string; op: Op; need: number
-  parts: { item: string; quantity: number }[]
+  /** `here`: how many of them this order brings; the others are in the racks or come with another one. */
+  parts: { item: string; quantity: number; here: number }[]
   /** The day it can go on, when that is later than planned. */
   until: number | null
+}
+/** How many of each demand come with this order, when everybody is served in turn: what is in the racks first, then truck by truck. */
+function broughtBy({ stock, supplies, demands }: Coverage, id: string): Map<string, number> {
+  let at = stock
+  const own = supplies.map(({ source, quantity }) => {
+    const from = at
+    at = round(at + quantity)
+    return { source, from, to: at }
+  }).filter(({ source }) => source === id)
+  let claimed = 0
+  return new Map(demands.map(({ order, op, quantity }) => {
+    const [from, to] = [claimed, claimed = round(claimed + quantity)]
+    return [`${order} ${op}`, sum(own, (supply) => Math.max(0, Math.min(to, supply.to) - Math.max(from, supply.from)))]
+  }))
 }
 /** The orders that would have to wait longer without this one, the earliest need first. */
 export function hangsOn(state: State, order: PurchaseOrder): Hang[] {
@@ -65,13 +80,13 @@ export function hangsOn(state: State, order: PurchaseOrder): Hang[] {
   // An order that comes in parts has two lines of one item, and one need of it.
   for (const item of itemsOf(order)) {
     const cover = coverage(after, item)
-    const [there, missing] = [coveredOn(cover), coveredOn(coverage(before, item))]
+    const [there, missing, brought] = [coveredOn(cover), coveredOn(coverage(before, item)), broughtBy(cover, order.id)]
     for (const demand of cover.demands) {
       const key = `${demand.order} ${demand.op}`
       const on = there.get(key)!
       if (missing.get(key)! <= Math.max(on, demand.need)) continue
       const hang = hangs.get(key) ?? { order: demand.order, op: demand.op, need: demand.need, parts: [], until: null }
-      hang.parts.push({ item, quantity: demand.quantity })
+      hang.parts.push({ item, quantity: demand.quantity, here: brought.get(key)! })
       if (on > demand.need) hang.until = Math.max(on, hang.until ?? 0)
       hangs.set(key, hang)
     }
@@ -85,12 +100,17 @@ export interface Reach {
   before: number[]; after: number[]
   /** Working days the quantity lasts at the pace of the days the plan knows; null when nothing uses it. */
   lasts: number | null
+  /** How many of them the days the plan knows ask for, with the reserve: more than that is bought ahead. */
+  enough: number
 }
 export function reachOf(state: State, order: PurchaseOrder, item: string): Reach {
   const [before, after] = [coverage(without(state, order), item), coverage(approved(state, order), item)]
   const pace = sum(after.demands, (demand) => demand.quantity) / horizon
   const quantity = sum(order.lines.filter((line) => line.item === item), (line) => line.quantity)
-  return { item, before: before.balance, after: after.balance, lasts: pace > 0 ? Math.round(quantity / pace) : null }
+  // What runs out before it is here is not what it is bought for.
+  const from = Math.max(0, before.balance.findIndex((left, day) => left !== after.balance[day]))
+  const enough = Math.max(0, round(itemOf(item).safety - Math.min(...before.balance.slice(from))))
+  return { item, before: before.balance, after: after.balance, lasts: pace > 0 ? Math.round(quantity / pace) : null, enough }
 }
 
 /** A place in the racks and how many of the counted ones go there. */

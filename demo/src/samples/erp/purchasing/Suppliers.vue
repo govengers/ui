@@ -30,7 +30,7 @@ const columns = computed((): TableColumn[] => [
 const scale: [number, number] = [0, 8]
 const sentence = ({ name, late }: SupplierRow): string => {
   const slow = late.filter((days) => days > 0)
-  return slow.length === 0 ? t('erp.buy.neverLate', { name }) : t('erp.buy.lateOf', { name, n: slow.length, days: Math.max(...slow) }, slow.length)
+  return slow.length === 0 ? t('erp.buy.neverLate', { name }) : t('erp.buy.lateOf', { name, n: slow.length, days: t('erp.buy.days', Math.max(...slow)) }, slow.length)
 }
 </script>
 

@@ -21,13 +21,15 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const words = useWords()
 const buying = useLive(live.buying)
+/** Figures that could not be read again are not said: the lists under them may have gone on. */
+const figures = computed(() => (buying.error.value === undefined ? buying.data.value : undefined))
 
 const views = { order: ToOrder, approve: ToApprove, open: OpenOrders, suppliers: Suppliers } as const
 type Tab = keyof typeof views
 const tabs = Object.keys(views) as Tab[]
 const tab = computed<Tab>(() => tabs.find((key) => key === route.query['tab']) ?? 'order')
 const counts = computed((): Partial<Record<Tab, number>> => {
-  const now = buying.data.value
+  const now = figures.value
   return now === undefined ? {} : { order: now.toOrder.items, approve: now.toApprove.orders, open: now.open.orders, suppliers: now.suppliers.all }
 })
 const items = computed(() => tabs.map((key) => {
@@ -36,11 +38,11 @@ const items = computed(() => tabs.map((key) => {
 }))
 
 const line = computed((): string | undefined => {
-  const now = buying.data.value
+  const now = figures.value
   if (now === undefined) return undefined
   const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.buy.line.${key}`, facts, count)
   if (tab.value === 'order') return now.toOrder.items === 0 ? say('nothingLow') : [say('order', {}, now.toOrder.items), now.toOrder.today > 0 ? say('orderToday', {}, now.toOrder.today) : say('orderBy', { day: now.toOrder.first ?? '' })].join(' ')
-  if (tab.value === 'approve') return now.toApprove.orders === 0 ? say('nothingWaits') : [say('approve', { total: now.toApprove.total }, now.toApprove.orders), now.toApprove.first === null ? '' : say('approveFirst', { day: now.toApprove.first })].join(' ')
+  if (tab.value === 'approve') return now.toApprove.orders === 0 ? t('erp.buy.nothingWaitsText') : [say('approve', { total: now.toApprove.total }, now.toApprove.orders), now.toApprove.first === null ? '' : say('approveFirst', { day: now.toApprove.first })].join(' ')
   if (tab.value === 'open') return [say('open', { total: now.open.total }, now.open.orders), now.open.overdue === 0 ? '' : say('overdue', {}, now.open.overdue)].join(' ')
   return say('suppliers', { name: now.suppliers.worst.name, percent: formatPercent(now.suppliers.worst.onTime / 100, locale.value) })
 })
@@ -53,7 +55,6 @@ const line = computed((): string | undefined => {
       <template v-if="line || !buying.error.value" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.nav.purchasing')" /></template>
     </PageHeader>
-    <!-- Quantities somebody has typed are still there after a look at another tab. -->
-    <KeepAlive include="ToOrder"><component :is="views[tab]" :key="tab" /></KeepAlive>
+    <component :is="views[tab]" :key="tab" />
   </Page>
 </template>

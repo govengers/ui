@@ -13,8 +13,10 @@ export function verdict({ order, hangs, reach, days }: Purchase, words: Words): 
     if (first.until !== null) return say('late', { order: first.order, day: first.day, until: first.until }) + customer
     return say(order.decideWhy === 'hall' ? 'hall' : 'needed', { order: first.order, op: first.op, day: first.day, by: order.decideBy ?? undefined }) + customer
   }
-  const [stock] = reach
+  const [stock, ...others] = reach
   if (stock === undefined) return say('service')
+  // Of several each lasts as long as it does: one sentence for all of them would be about one.
+  if (others.length > 0) return [say('nobodyOf'), ...reach.flatMap(({ name, lasts }) => (lasts === null ? [] : [say('lastsOf', { name }, lasts)]))].join(' ')
   // The end of what the plan knows, not the lowest day: that one no order of today can change any more.
   // A gap it does not close is said, or the picture under it looks like a reason for a yes.
   const least = Math.min(...stock.after)
@@ -42,9 +44,10 @@ export function standing(purchase: Purchase, words: Words): string {
     : parts.length > 1 ? say('parts', { days: words.list(parts.map(words.day)) })
     : moved > 0 ? say('later', { day: due ?? '' }, moved) : say('comes', { day: due ?? '' })
   if (isService) return comes
+  const asked = order.askedAt === null || status !== 'ordered' ? [] : [say(overdue > 0 ? 'askedWhen' : 'askedEarlier', { time: words.time(order.askedAt) })]
   // What the supplier offered is the way out: it stands where the delay is said.
-  if (delays.length > 0) return [comes, say('late', {}, delays.length), ...(offer === null ? [] : [say('offer', { ...offer, freight: words.money(offer.freight) })])].join(' ')
+  if (delays.length > 0) return [comes, say('late', {}, delays.length), ...asked, ...(offer === null ? [] : [say('offer', { ...offer, freight: words.money(offer.freight) })])].join(' ')
   // Somebody waits without a customer noticing: the list below names who.
-  if (hangs.some(({ until }) => until !== null)) return comes
-  return `${comes} ${hangs.length > 0 ? say('inTime') : words.say('erp.buy.verdict.nobody')}`
+  if (hangs.some(({ until }) => until !== null)) return [comes, ...asked].join(' ')
+  return [comes, hangs.length > 0 ? say('inTime') : words.say('erp.buy.verdict.nobody'), ...asked].join(' ')
 }

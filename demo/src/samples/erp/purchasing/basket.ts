@@ -1,6 +1,8 @@
 // What is about to be ordered: the quantity of each proposal and whether it goes along. A quantity
-// somebody typed stays theirs while the plan goes on; it is forgotten with the proposal.
+// somebody typed stays theirs while the plan goes on, and while they look something up on another page; it
+// is forgotten with the proposal.
 import { reactive } from 'vue'
+import { kept } from '../kept'
 import type { ToOrder } from '../world/reads'
 
 export interface Pick { quantity: number | null; take: boolean }
@@ -9,8 +11,10 @@ export type ProposalLine = ToOrder['lines'][number]
 /** An order to one supplier as it stands; `missing` is what it lacks to go without freight. */
 export interface BasketOrder { supplier: string; lines: { item: string; quantity: number; sum: number }[]; /** Ticked and without a quantity: it is asked for, not left out. */ empty: ProposalLine | undefined; goods: number; freight: number; total: number; missing: number }
 
+const useChanged = kept(() => reactive<Record<string, Partial<Pick>>>({}))
+
 export function useBasket() {
-  const changed = reactive<Record<string, Partial<Pick>>>({})
+  const changed = useChanged()
   const pickOf = (line: ProposalLine): Pick => ({ quantity: changed[line.item]?.quantity === undefined ? line.quantity : changed[line.item]!.quantity!, take: changed[line.item]?.take ?? true })
   const set = (item: string, pick: Partial<Pick>): void => { changed[item] = { ...changed[item], ...pick } }
   const forget = (items: readonly string[]): void => { for (const item of items) delete changed[item] }

@@ -17,17 +17,20 @@ const { t, tm, rt } = useI18n()
 const words = useWords()
 
 const order = computed(() => props.purchase.order)
-/** What would come. How much it costs stands on the Button and under the lines, and several are named by these. */
+/** What would come. How much it costs stands on the Button and under the lines, and more than two are named by these. */
 const question = computed((): string => {
   const { lines } = order.value
-  if (lines.length !== 1) return t(lines.length === 0 ? 'erp.buy.askService' : 'erp.buy.askItems', { n: lines.length })
-  return words.value.say('erp.buy.ask', { quantity: lines[0]!.quantity, unit: props.purchase.reach[0]?.unit, name: lines[0]!.name })
+  if (lines.length === 0) return t('erp.buy.askService')
+  if (lines.length > 2) return t('erp.buy.askItems', { n: lines.length })
+  return t('erp.buy.ask', { what: words.value.list(lines.map((line) => `${words.value.quantity(line.quantity, props.purchase.reach.find((each) => each.item === line.item)?.unit ?? 'pcs')} ${line.name}`)) })
 })
 const reasons = computed(() => (tm('erp.buy.reasons') as unknown[]).map((each) => rt(each as string)))
 
 /** A reason that was begun is there again after a look at another order. */
 const begun = useWritten()
-const written = computed({ get: () => begun[order.value.id] ?? '', set: (text) => { begun[order.value.id] = text } })
+/** An order that was taken back leaves its number to the next one: the moment of asking tells the two apart. */
+const asked = computed(() => `${order.value.id} ${order.value.sentAt ?? ''}`)
+const written = computed({ get: () => begun[asked.value] ?? '', set: (text) => { begun[asked.value] = text } })
 
 const card = useTemplateRef('card')
 defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.decline() })

@@ -2,7 +2,7 @@
 // what hangs on it, and what a purchase order would do to the stock.
 import { itemOf } from '../data/catalogue'
 import type { Entry, Op, PurchaseOrder, Tables } from '../data/model'
-import { proposals, supplierOf, totalOf } from '../rules/buying'
+import { proposals, supplierOf, totalOf, withToday } from '../rules/buying'
 import { hangsOn, itemsOf, nextPart, openOf, reachOf } from '../rules/incoming'
 import { days, plan, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
@@ -15,7 +15,8 @@ export interface ShownHang {
   order: string; op: Op; day: string
   /** The day it can go on, when that is later than planned. */
   until: string | null
-  parts: { item: string; name: string; quantity: number; unit: string }[]
+  /** `here`: how many of them come with it; null once something of it is in the racks, where nobody can tell. */
+  parts: { item: string; name: string; quantity: number; here: number | null; unit: string }[]
   /** What is made: "10 Mobile test table 900 x 600"; null for a customer order from stock. */
   makes: { quantity: number; name: string } | null
   sale: { id: string; customer: string; ships: string; daysLate: number } | null
@@ -27,7 +28,7 @@ function hangsOf({ tables }: Context, order: PurchaseOrder): ShownHang[] {
     const made = tables.production.find((each) => each.id === id)
     const sale = forecasts.find((each) => each.order.id === (made === undefined ? id : made.order))
     return {
-      order: id, op, day: dateOf(need), until: until === null ? null : dateOf(until), parts: parts.map(({ item, quantity }) => ({ item, quantity, name: itemOf(item).name, unit: itemOf(item).unit })),
+      order: id, op, day: dateOf(need), until: until === null ? null : dateOf(until), parts: parts.map(({ item, quantity, here }) => ({ item, quantity, here: order.lines.some((line) => (line.received ?? 0) > 0) ? null : here, name: itemOf(item).name, unit: itemOf(item).unit })),
       makes: made === undefined ? null : { quantity: made.quantity, name: itemOf(made.item).name },
       sale: sale === undefined || sale.ship === null ? null : { id: sale.order.id, customer: tables.customers.find((each) => each.id === sale.order.customer)?.name ?? '', ships: dateOf(sale.ship), daysLate: span(sale.wish, sale.wish + sale.late) },
     }
@@ -99,7 +100,7 @@ export function deliveries({ tables }: Context): Delivery[] {
 export interface Purchase {
   order: PurchaseRow; contact: string; city: string; hangs: ShownHang[]
   /** What it does to the stock of each of its items, day by day. */
-  reach: { item: string; name: string; unit: string; safety: number; before: number[]; after: number[]; lasts: number | null }[]
+  reach: { item: string; name: string; unit: string; safety: number; before: number[]; after: number[]; lasts: number | null; enough: number }[]
   days: string[]
 }
 export function purchase({ tables }: Context, { id }: { id: string }): Purchase {
@@ -132,7 +133,7 @@ export function buying({ tables }: Context): Buying {
   const show = showPurchase({ tables })
   // The day a price goes up is a day too late.
   const until = asked.flatMap((each) => { const { decideBy, decideWhy } = show(each); return decideWhy === 'price' ? dateOf(each.decide!.day - 1) : decideBy ?? [] }).sort()
-  const worst = [...tables.suppliers].map((each) => ({ name: each.name, onTime: Math.round((1 - each.lateDeliveries / each.deliveries) * 100) })).sort((left, right) => left.onTime - right.onTime)[0]!
+  const worst = tables.suppliers.map((each) => withToday(tables, each)).map((each) => ({ name: each.name, onTime: Math.round((1 - each.lateDeliveries / each.deliveries) * 100) })).sort((left, right) => left.onTime - right.onTime)[0]!
   return {
     toOrder: { items: wanted.length, today: wanted.filter((each) => each.orderBy === 0).length, first: wanted.length === 0 ? null : dateOf(Math.min(...wanted.map((each) => each.orderBy))) },
     toApprove: { orders: asked.length, total: sum(asked, totalOf), first: until[0] ?? null },

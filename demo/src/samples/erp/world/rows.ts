@@ -3,7 +3,7 @@
 import { hoursPer, itemOf, language, onTime, people } from '../data/catalogue'
 import { ops, type Bin, type Charge, type Entry, type Item, type Op, type ProductionOrder, type PurchaseLine, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
 import { places } from '../data/places'
-import { supplierOf, totalOf } from '../rules/buying'
+import { billedOf, supplierOf, totalOf, withToday } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
 import { claimsOn } from '../rules/allot'
 import { delayedBy } from '../rules/incoming'
@@ -171,7 +171,7 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
       id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text?.[language.value] ?? '').join(', '), goods: [...order.lines.map((line) => itemOf(line.item).name), ...order.charges.map((charge) => charge.text?.[language.value] ?? '')].join(', '), items: [...new Set(order.lines.map((line) => line.item))],
       status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
       note: order.note?.[language.value] ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges.map(({ kind, text, amount }) => ({ kind, text: text?.[language.value] ?? null, amount })),
-      lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: lastPaid(order, line) })),
+      lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(billedOf(order, line) * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: lastPaid(order, line) })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
       sentAt: last(order.id, 'asked', 'ordered'), askedAt: unanswered(order.id), was: date(shifted?.was), moved: shifted === undefined ? 0 : shifted.due - shifted.was!,
       delays: delayedBy(tables, order),
@@ -189,7 +189,8 @@ export interface SupplierRow extends Supplier {
   buys: { item: string; name: string; unit: Item['unit']; price: number; lead: number; pack: number; least: number }[]
 }
 export function showSupplier({ tables }: Context): (supplier: Supplier) => SupplierRow {
-  return (supplier) => {
+  return (known) => {
+    const supplier = withToday(tables, known)
     const open = tables.purchases.filter((order) => order.supplier === supplier.id && (order.status === 'ordered' || order.status === 'arrived'))
     return {
       ...supplier, onTime: onTime(supplier), open: open.length, openTotal: sum(open, totalOf), overdue: open.filter((order) => order.status === 'ordered' && order.lines.some((line) => line.due < 0)).length,

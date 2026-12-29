@@ -22,7 +22,7 @@ async function choose(root: ParentNode, name: string): Promise<void> {
 test('a house comes before its orders, and two of its orders are told apart in the row', async () => {
   const { root } = await open('/stock')
   await search(root, 'vestrup')
-  expect(found().slice(0, 3)).toEqual(['Vestrup MotionKolding, DK', 'PO-3307Vestrup Motion, 40 AC-65026 Jan', 'PO-3321Vestrup Motion, 40 AC-65028 Jan'])
+  expect(found().slice(0, 3)).toEqual(['Vestrup MotionKolding, DK', 'PO-3307Vestrup Motion, 40 AC-650due 26 Jan', 'PO-3321Vestrup Motion, 40 AC-650due 28 Jan'])
 })
 
 test('what is not shown stands in the list that has it, with the words already in it', async () => {

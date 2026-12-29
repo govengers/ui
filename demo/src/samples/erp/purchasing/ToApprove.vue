@@ -49,7 +49,11 @@ let answered: string | undefined
 async function decide(id: string, { approved, reason }: Decision): Promise<void> {
   answered = id
   try {
-    await send(approved ? 'approvePurchase' : 'returnPurchase', { id, onFailure: 'throw', ...(approved ? {} : { body: { reason: reason ?? '' } }) })
+    await send(approved ? 'approvePurchase' : 'returnPurchase', {
+      id, ...(approved ? {} : { body: { reason: reason ?? '' } }),
+      // Whoever has gone on to another order does not see the card that would say it.
+      get onFailure() { return open.value?.order.id === id ? 'throw' : 'toast' },
+    })
   } catch (failure) {
     answered = undefined
     throw failure
@@ -79,7 +83,7 @@ useShortcuts(() => t('erp.buy.tab.approve'), () => [
 <template>
   <EmptyState v-if="loading && read.error.value" kind="failed" :title="t('erp.buy.failed')" :description="t('erp.shortages.failedText')"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
   <div v-else-if="nothing" ref="done" class="nothing" tabindex="-1">
-    <EmptyState kind="all-clear" :title="t('erp.buy.nothingWaits')" :description="t('erp.buy.nothingWaitsText')" />
+    <EmptyState kind="all-clear" :title="t('erp.buy.nothingWaits')" />
     <LastDecisions />
   </div>
  <template v-else>

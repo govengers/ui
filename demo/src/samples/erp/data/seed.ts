@@ -63,7 +63,7 @@ export function seedTables(now: number): Tables {
     // Whoever waits for a yes has asked for it: as many as stand under "To approve".
     ...state.purchases.filter(({ status }) => status === 'approval').map(({ id, supplier, by, lines, charges }): Notice => {
       const [day, time] = bought[id]!
-      return { id: `n-${id}`, what: 'asked', about: { order: id, supplier, amount: totalOf({ lines, charges }) }, kind: 'approval', by, order: id, route: `/purchasing?tab=approve&item=${id}`, createdAt: moment(day, time), readAt: day < 0 ? moment(day, '16:40') : null }
+      return { id: `n-${id}`, what: 'asked', about: { order: id, supplier, amount: totalOf({ status: 'approval', lines, charges }) }, kind: 'approval', by, order: id, route: `/purchasing?tab=approve&item=${id}`, createdAt: moment(day, time), readAt: day < 0 ? moment(day, '16:40') : null }
     }),
     { id: 'n-3', what: 'measured', about: { lot: 'R-88304', measured: 2.9, quantity: 96, item: 'TU-6060' }, kind: 'inspection', by: 'karim', order: null, route: '/?part=TU-6060', createdAt: moment(0, '07:20'), readAt: null },
     { id: 'n-4', what: 'packing', about: { order: 'MO-2202' }, kind: 'production', by: null, order: null, route: '/production/MO-2202', createdAt: moment(0, '07:02'), readAt: moment(0, '07:31') },

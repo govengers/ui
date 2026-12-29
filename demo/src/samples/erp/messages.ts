@@ -11,7 +11,7 @@ export const messages = {
       ...sales.en,
       stock: stock.en,
       nav: { shortages: 'Shortages', sales: 'Sales', production: 'Production', receiving: 'Receiving', purchasing: 'Purchasing', stock: 'Stock' },
-      search: { open: 'Search', placeholder: 'Order, item, place or name', items: 'Items', sales: 'Sales orders', production: 'Production orders', purchases: 'Purchase orders', bins: 'Places', empty: 'Empty', customers: 'Customers', suppliers: 'Suppliers' },
+      search: { open: 'Search', placeholder: 'Order, item, place or name', items: 'Items', sales: 'Sales orders', production: 'Production orders', purchases: 'Purchase orders', bins: 'Places', empty: 'Empty', customers: 'Customers', suppliers: 'Suppliers', ships: 'ships {day}', shipped: 'shipped {day}', due: 'due {day}' },
       account: { light: 'Light theme', dark: 'Dark theme', look: 'Look', keys: 'Keyboard shortcuts', around: 'Show me around', aroundTitle: 'Begin again from the start?', aroundText: 'The tour shows Stillage as it was when you opened it. What you have entered or changed since is gone then.', aroundGo: 'Start the tour', aroundStay: 'Stay here', reset: 'Reset the data', sample: 'Sample data. A reload resets it.' },
       role: { operations: 'Operations', sales: 'Sales', purchasing: 'Purchasing', warehouse: 'Warehouse', assembly: 'Assembly', saw: 'Saw and laser', plan: 'Nightly plan' },
       unit: { pc: '{n} pc', pcs: '{n} pcs', m: '{n} m', kg: '{n} kg' },
@@ -22,6 +22,8 @@ export const messages = {
       making: { planned: 'Planned', released: 'Released', running: 'Running', paused: 'Paused', waits: 'Waits for parts', finished: 'Finished' },
       purchase: { approval: 'To approve', ordered: 'Ordered', arrived: 'At the gate', received: 'Received', serviced: 'Done', returned: 'Sent back' },
       daysLate: '1 day late | {n} days late',
+      /** After a change that did not go through. */
+      unchanged: '{order} stays as it was',
       asPromised: 'as promised', oneOf: 'one of {n} deliveries',
       historyOf: 'History of {id}', historyFailed: 'The history could not be read.',
 
@@ -125,28 +127,28 @@ export const messages = {
         tab: { order: 'To order', approve: 'To approve', open: 'Open orders', suppliers: 'Suppliers' },
         line: {
           order: 'One item runs low. | {n} items run low.', orderToday: 'One has to be ordered today. | {n} have to be ordered today.', orderBy: 'The first order has to go out by {day}.', nothingLow: 'Nothing else has to be ordered.',
-          approve: 'One order over the limit waits for you, {total}. | {n} orders over the limit wait for you, {total}.', approveFirst: 'The first one needs an answer by {day}.', nothingWaits: 'No order waits for you.',
+          approve: 'One order over the limit waits for you, {total}. | {n} orders over the limit wait for you, {total}.', approveFirst: 'The first one needs an answer by {day}.',
           open: 'No order is open. | One order is open, {total}. | {n} orders are open, {total}.', overdue: 'One is overdue. | {n} are overdue.', suppliers: '{name} kept {percent} of its dates in the last year, fewer than any other supplier.',
         },
         item: 'Item', quantity: 'Quantity', quantityOf: 'Quantity of {name}', price: 'Price', sum: 'Amount', total: 'Total', reason: 'Why', orderBy: 'Order by', today: 'today',
         tooLate: 'here on {day} at the earliest', each: '{price} each', holdsUp: '1 customer order late | {n} customer orders late', finishService: 'The service is done', seeOffer: 'See the express part, {freight}', atLeast: 'at least {quantity}', photosFailed: 'The photos could not be read', freeFreight: 'Free delivery', freight: '{freight} freight, free with {missing} more', orderItems: 'Order nothing | Order 1 item, {total} | Order {n} items, {total}', askFor: 'Ask for nothing | Ask for 1 item, {total} | Ask for {n} items, {total}', aboveLimit: 'An order over {limit} needs the yes of operations.', noQuantity: 'Enter how much {name} to order, or take the tick away.',
-        nothingRunsLow: 'Nothing has to be ordered', nothingRunsLowText: 'What runs low in the next 20 working days is ordered or asked for already.', failed: 'The orders could not be read', old: 'The orders could not be read again. What stands here may be old.',
+        nothingRunsLow: 'Nothing has to be ordered', nothingRunsLowText: 'What runs low in the next 20 working days is ordered or asked for already.', failed: 'The orders could not be read', old: 'The orders could not be read again. What stands here may be old.', oldOne: 'The order could not be read again. What stands here may be old.',
         order: 'Order', supplier: 'Supplier', contents: 'Contents', due: 'Due', came: 'Arrived', orderedBy: 'Ordered by', search: 'Order, supplier or item', gone: 'There is no order {order}', nothingOpen: 'No order is on its way', askedAt: 'asked at {time}', askEarlier: 'Ask for an earlier date', askWhen: 'Ask when it comes',
         for: 'for {order}', until: { hall: 'by {day}', contract: 'by {day}', price: 'dearer from {day}' },
-        ask: 'Order {quantity} {name}?', askItems: 'Order these {n} items?', askService: 'Order this service?', approve: 'Approve {amount}', return: 'Send back', why: 'What should {by} change?', reasons: ['Later is early enough.', 'Order less of it.', 'Get a second offer.'], decided: '{order} has been decided', others: 'What else waits',
+        ask: 'Order {what}?', askItems: 'Order these {n} items?', askService: 'Order this service?', approve: 'Approve {amount}', return: 'Send back', why: 'What should {by} change?', reasons: ['Later is early enough.', 'Order less of it.', 'Get a second offer.'], decided: '{order} has been decided', others: 'What else waits',
         verdict: {
           hall: 'Approved by {by}, it is here in time for {op} of {order} on {day}.', needed: '{op} of {order} needs it on {day}, and it is here in time.', late: '{order} needs it on {day} and has to wait until {until}, even if it goes out today.', customer: '{order} for {customer} hangs on it.',
-          nobody: 'No order waits for it.', left: 'Without it {quantity} are left on {day}.', lasts: 'With it there is enough for about one more working day. | With it there is enough for about {n} more working days.', gap: 'Also with it, {quantity} are missing on {day}.', service: 'A service, not a part: no order waits for it.',
+          nobody: 'No order waits for it.', nobodyOf: 'No order waits for any of them.', lastsOf: '{name}: enough for about one more working day. | {name}: enough for about {n} more working days.', left: 'Without it {quantity} are left on {day}.', lasts: 'With it there is enough for about one more working day. | With it there is enough for about {n} more working days.', gap: 'Also with it, {quantity} are missing on {day}.', service: 'A service, not a part: no order waits for it.',
         },
         /** How an order stands, in the first sentence of its page. */
         now: {
           comes: 'Comes on {day}.', parts: 'Comes in parts, on {days}.', later: 'Comes on {day}, a working day later than confirmed. | Comes on {day}, {n} working days later than confirmed.', overdue: 'Should have come on {day}, a working day ago. | Should have come on {day}, {n} working days ago.', window: 'Comes today, {from} to {to}.', arrived: 'At dock {dock} since {time}, not booked in yet.', received: 'Came on {day} at {time}.', returned: 'Sent back, so nothing is on its way.', serviceBy: 'A service. It has to be done by {day}.', serviceLate: 'A service. It should have been done by {day}.', serviceDone: 'A service, done on {day}.', offer: 'The supplier can bring {quantity} on {day} for {freight} freight.',
-          late: 'One customer order is late because of it. | {n} customer orders are late because of it.', inTime: 'Whoever needs it gets it in time.',
+          late: 'One customer order is late because of it. | {n} customer orders are late because of it.', inTime: 'Whoever needs it gets it in time.', askedEarlier: 'Asked for an earlier date at {time}, no answer yet.', askedWhen: 'Asked at {time} when it comes, no answer yet.',
         },
-        lines: 'What {order} brings', lastPaid: '{price} in {order}, {change}', receivedOf: '{quantity} here', stock: 'Stock at the end of each day', withIt: 'With this order', withoutIt: 'Without it', lowestWithout: 'Lowest without it, {day}', lowestFrom: 'Lowest without it from {day}', sentBack: 'Sent back: {reason}', photos: 'Damaged on arrival',
+        lines: 'What {order} brings', lastPaid: '{price} in {order}, {change}', receivedOf: '{quantity} here', cameOf: '{quantity} came', enough: '{quantity} are enough until {day}', notNeeded: 'not needed until {day}', stock: 'Stock at the end of each day', withIt: 'With this order', withoutIt: 'Without it', lowestWithout: 'Lowest without it, {day}', lowestFrom: 'Lowest without it from {day}', sentBack: 'Sent back: {reason}', photos: 'Damaged on arrival',
         nothingWaits: 'Nothing waits for you', nothingWaitsText: 'Orders over the limit come here before they go out.', lastDecisions: 'Decided last', keys: { approve: 'Approve' },
-        onTime: 'On time', lastTwelve: 'Days late, last 12', onTheWay: 'Open', freeFrom: 'Free delivery from', suppliers: 'supplier | suppliers', orders: 'order | orders', openOf: 'none | 1 order, {total} | {n} orders, {total}', showOpen: 'Show the open order | Show the {n} open orders',
-        neverLate: 'None of the last twelve deliveries of {name} was late.', lateOf: 'One of the last twelve deliveries of {name} was late, by {days} days. | {n} of the last twelve deliveries of {name} were late, by up to {days} days.', kept: '{n} of {of} deliveries on time, {percent}',
+        onTime: 'On time', lastTwelve: 'Days late, last 12', onTheWay: 'Open', freeFrom: 'Free delivery from', suppliers: 'supplier | suppliers', orders: 'order | orders', openOf: '0 orders | 1 order, {total} | {n} orders, {total}', showOpen: 'Show the open order | Show the {n} open orders',
+        neverLate: 'None of the last twelve deliveries of {name} was late.', lateOf: 'One of the last twelve deliveries of {name} was late, by {days}. | {n} of the last twelve deliveries of {name} were late, by up to {days}.', days: '1 working day | {n} working days', kept: '{n} of {of} deliveries on time, {percent}',
         city: 'City', freightName: 'Freight', charge: { freight: 'Freight', express: 'Express freight', service: 'Service' }, freightRule: '{freight}, free from {from}', bought: 'What we buy there', lead: 'here the next working day | here in {n} working days', packs: 'in packs of {quantity}',
       },
 
@@ -166,7 +168,7 @@ export const messages = {
       },
 
       /** What needs the contents of a purchase order. */
-      hangs: { title: 'Needed for', spare: 'No order waits for {names}.', needs: '{parts} for {op} on {day}', until: 'waits until {day}', more: 'Show {n} more' },
+      hangs: { title: 'Needed for', partOf: '{part} of {quantity}', other: '{quantity} from another order', spare: 'No order waits for {names}.', needs: '{parts} for {op} on {day}', until: 'waits until {day}', more: 'Show {n} more' },
 
       act: { bookIn: 'Book in {quantity}', openDelivery: 'Open the delivery', openApproval: 'Open the approval', openProposal: 'See the order proposal' },
 
@@ -216,7 +218,7 @@ export const messages = {
       ...sales.de,
       stock: stock.de,
       nav: { shortages: 'Fehlteile', sales: 'Verkauf', production: 'Fertigung', receiving: 'Eingang', purchasing: 'Einkauf', stock: 'Lager' },
-      search: { open: 'Suchen', placeholder: 'Auftrag, Artikel, Platz oder Name', items: 'Artikel', sales: 'Kundenaufträge', production: 'Fertigungsaufträge', purchases: 'Bestellungen', bins: 'Plätze', empty: 'Leer', customers: 'Kunden', suppliers: 'Lieferanten' },
+      search: { open: 'Suchen', placeholder: 'Auftrag, Artikel, Platz oder Name', items: 'Artikel', sales: 'Kundenaufträge', production: 'Fertigungsaufträge', purchases: 'Bestellungen', bins: 'Plätze', empty: 'Leer', customers: 'Kunden', suppliers: 'Lieferanten', ships: 'Versand {day}', shipped: 'versendet {day}', due: 'fällig {day}' },
       account: { light: 'Helles Design', dark: 'Dunkles Design', look: 'Aussehen', keys: 'Tastenkürzel', around: 'Rundgang starten', aroundTitle: 'Noch einmal von vorn?', aroundText: 'Der Rundgang zeigt Stillage, wie es beim Öffnen war. Was du seitdem eingegeben oder geändert hast, ist dann weg.', aroundGo: 'Rundgang starten', aroundStay: 'Hierbleiben', reset: 'Daten zurücksetzen', sample: 'Beispieldaten. Neu laden setzt sie zurück.' },
       role: { operations: 'Betriebsleitung', sales: 'Verkauf', purchasing: 'Einkauf', warehouse: 'Lager', assembly: 'Montage', saw: 'Säge und Laser', plan: 'Nächtlicher Plan' },
       unit: { pc: '{n} St.', pcs: '{n} St.', m: '{n} m', kg: '{n} kg' },
@@ -226,6 +228,7 @@ export const messages = {
       making: { planned: 'Geplant', released: 'Freigegeben', running: 'Läuft', paused: 'Pausiert', waits: 'Wartet auf Teile', finished: 'Fertig' },
       purchase: { approval: 'Zu genehmigen', ordered: 'Bestellt', arrived: 'Am Tor', received: 'Eingebucht', serviced: 'Erbracht', returned: 'Zurückgegeben' },
       daysLate: '1 Tag zu spät | {n} Tage zu spät',
+      unchanged: '{order} bleibt, wie es war',
       asPromised: 'wie zugesagt', oneOf: 'eine von {n} Lieferungen',
       historyOf: 'Verlauf von {id}', historyFailed: 'Der Verlauf ließ sich nicht laden.',
 
@@ -327,27 +330,27 @@ export const messages = {
         tab: { order: 'Zu bestellen', approve: 'Zu genehmigen', open: 'Offene Bestellungen', suppliers: 'Lieferanten' },
         line: {
           order: 'Ein Artikel wird knapp. | {n} Artikel werden knapp.', orderToday: 'Einer muss heute bestellt werden. | {n} müssen heute bestellt werden.', orderBy: 'Die erste Bestellung muss bis {day} raus.', nothingLow: 'Es ist nichts weiter zu bestellen.',
-          approve: 'Eine Bestellung über der Grenze wartet auf dich, {total}. | {n} Bestellungen über der Grenze warten auf dich, {total}.', approveFirst: 'Die erste braucht bis {day} eine Antwort.', nothingWaits: 'Keine Bestellung wartet auf dich.',
+          approve: 'Eine Bestellung über der Grenze wartet auf dich, {total}. | {n} Bestellungen über der Grenze warten auf dich, {total}.', approveFirst: 'Die erste braucht bis {day} eine Antwort.',
           open: 'Keine Bestellung ist offen. | Eine Bestellung ist offen, {total}. | {n} Bestellungen sind offen, {total}.', overdue: 'Eine ist überfällig. | {n} sind überfällig.', suppliers: '{name} hat im letzten Jahr {percent} der Termine gehalten, weniger als alle anderen.',
         },
         item: 'Artikel', quantity: 'Menge', quantityOf: 'Menge {name}', price: 'Preis', sum: 'Betrag', total: 'Summe', reason: 'Warum', orderBy: 'Bestellen bis', today: 'heute',
         tooLate: 'frühestens am {day} da', each: 'je {price}', holdsUp: '1 Kundenauftrag zu spät | {n} Kundenaufträge zu spät', finishService: 'Die Leistung ist erbracht', seeOffer: 'Teil per Express ansehen, {freight}', atLeast: 'mindestens {quantity}', photosFailed: 'Die Fotos ließen sich nicht laden', freeFreight: 'Frei Haus', freight: '{freight} Fracht, frei Haus ab {missing} mehr', orderItems: 'Nichts bestellen | 1 Artikel bestellen, {total} | {n} Artikel bestellen, {total}', askFor: 'Nichts beantragen | 1 Artikel beantragen, {total} | {n} Artikel beantragen, {total}', aboveLimit: 'Eine Bestellung über {limit} braucht das Ja der Betriebsleitung.', noQuantity: 'Gib an, wie viel {name} bestellt wird, oder nimm den Haken weg.',
-        nothingRunsLow: 'Nichts muss bestellt werden', nothingRunsLowText: 'Was in den nächsten 20 Arbeitstagen knapp wird, ist schon bestellt oder beantragt.', failed: 'Die Bestellungen ließen sich nicht laden', old: 'Die Bestellungen ließen sich nicht neu laden. Was hier steht, kann veraltet sein.',
+        nothingRunsLow: 'Nichts muss bestellt werden', nothingRunsLowText: 'Was in den nächsten 20 Arbeitstagen knapp wird, ist schon bestellt oder beantragt.', failed: 'Die Bestellungen ließen sich nicht laden', old: 'Die Bestellungen ließen sich nicht neu laden. Was hier steht, kann veraltet sein.', oldOne: 'Die Bestellung ließ sich nicht neu laden. Was hier steht, kann veraltet sein.',
         order: 'Bestellung', supplier: 'Lieferant', contents: 'Inhalt', due: 'Fällig', came: 'Angekommen', orderedBy: 'Bestellt von', search: 'Bestellung, Lieferant oder Artikel', gone: 'Eine Bestellung {order} gibt es nicht', nothingOpen: 'Keine Bestellung ist unterwegs', askedAt: 'angefragt um {time}', askEarlier: 'Früheren Termin anfragen', askWhen: 'Fragen, wann sie kommt',
         for: 'für {order}', until: { hall: 'bis {day}', contract: 'bis {day}', price: 'teurer ab {day}' },
-        ask: '{quantity} {name} bestellen?', askItems: 'Diese {n} Artikel bestellen?', askService: 'Diese Dienstleistung bestellen?', approve: '{amount} genehmigen', return: 'Zurückgeben', why: 'Was soll {by} ändern?', reasons: ['Später reicht auch.', 'Bestell weniger davon.', 'Hol ein zweites Angebot ein.'], decided: '{order} ist schon entschieden', others: 'Was noch wartet',
+        ask: '{what} bestellen?', askItems: 'Diese {n} Artikel bestellen?', askService: 'Diese Dienstleistung bestellen?', approve: '{amount} genehmigen', return: 'Zurückgeben', why: 'Was soll {by} ändern?', reasons: ['Später reicht auch.', 'Bestell weniger davon.', 'Hol ein zweites Angebot ein.'], decided: '{order} ist schon entschieden', others: 'Was noch wartet',
         verdict: {
           hall: 'Bis {by} genehmigt ist sie rechtzeitig da: {op} von {order} braucht sie am {day}.', needed: '{op} von {order} braucht sie am {day}, und sie ist rechtzeitig da.', late: '{order} braucht sie am {day} und wartet bis {until}, auch wenn sie heute rausgeht.', customer: '{order} für {customer} hängt daran.',
-          nobody: 'Kein Auftrag wartet darauf.', left: 'Ohne sie sind am {day} noch {quantity} da.', lasts: 'Mit ihr reicht es etwa einen Arbeitstag länger. | Mit ihr reicht es etwa {n} Arbeitstage länger.', gap: 'Auch mit ihr fehlen am {day} {quantity}.', service: 'Eine Dienstleistung, kein Teil: Kein Auftrag wartet darauf.',
+          nobody: 'Kein Auftrag wartet darauf.', nobodyOf: 'Kein Auftrag wartet auf einen davon.', lastsOf: '{name}: reicht etwa einen Arbeitstag länger. | {name}: reicht etwa {n} Arbeitstage länger.', left: 'Ohne sie sind am {day} noch {quantity} da.', lasts: 'Mit ihr reicht es etwa einen Arbeitstag länger. | Mit ihr reicht es etwa {n} Arbeitstage länger.', gap: 'Auch mit ihr fehlen am {day} {quantity}.', service: 'Eine Dienstleistung, kein Teil: Kein Auftrag wartet darauf.',
         },
         now: {
           comes: 'Kommt am {day}.', parts: 'Kommt in Teilen, am {days}.', later: 'Kommt am {day}, einen Arbeitstag später als bestätigt. | Kommt am {day}, {n} Arbeitstage später als bestätigt.', overdue: 'Sollte am {day} da sein, vor einem Arbeitstag. | Sollte am {day} da sein, vor {n} Arbeitstagen.', window: 'Kommt heute, {from} bis {to}.', arrived: 'Seit {time} an Tor {dock}, noch nicht eingebucht.', received: 'Am {day} um {time} angekommen.', returned: 'Zurückgegeben, es ist also nichts unterwegs.', serviceBy: 'Eine Dienstleistung. Sie muss bis {day} erbracht sein.', serviceLate: 'Eine Dienstleistung. Sie sollte bis {day} erbracht sein.', serviceDone: 'Eine Dienstleistung, erbracht am {day}.', offer: 'Der Lieferant kann {quantity} am {day} bringen, für {freight} Fracht.',
-          late: 'Ein Kundenauftrag geht deshalb zu spät raus. | {n} Kundenaufträge gehen deshalb zu spät raus.', inTime: 'Wer sie braucht, bekommt sie rechtzeitig.',
+          late: 'Ein Kundenauftrag geht deshalb zu spät raus. | {n} Kundenaufträge gehen deshalb zu spät raus.', inTime: 'Wer sie braucht, bekommt sie rechtzeitig.', askedEarlier: 'Um {time} nach einem früheren Termin gefragt, noch ohne Antwort.', askedWhen: 'Um {time} gefragt, wann sie kommt, noch ohne Antwort.',
         },
-        lines: 'Was {order} bringt', lastPaid: '{price} in {order}, {change}', receivedOf: '{quantity} da', stock: 'Bestand am Ende jedes Tages', withIt: 'Mit dieser Bestellung', withoutIt: 'Ohne sie', lowestWithout: 'Ohne sie am niedrigsten, {day}', lowestFrom: 'Ohne sie am niedrigsten ab {day}', sentBack: 'Zurückgegeben: {reason}', photos: 'Beschädigt angekommen',
+        lines: 'Was {order} bringt', lastPaid: '{price} in {order}, {change}', receivedOf: '{quantity} da', cameOf: '{quantity} gekommen', enough: '{quantity} reichen bis {day}', notNeeded: 'bis {day} nicht nötig', stock: 'Bestand am Ende jedes Tages', withIt: 'Mit dieser Bestellung', withoutIt: 'Ohne sie', lowestWithout: 'Ohne sie am niedrigsten, {day}', lowestFrom: 'Ohne sie am niedrigsten ab {day}', sentBack: 'Zurückgegeben: {reason}', photos: 'Beschädigt angekommen',
         nothingWaits: 'Nichts wartet auf dich', nothingWaitsText: 'Bestellungen über der Grenze stehen hier, bevor sie rausgehen.', lastDecisions: 'Zuletzt entschieden', keys: { approve: 'Genehmigen' },
-        onTime: 'Pünktlich', lastTwelve: 'Tage zu spät, letzte 12', onTheWay: 'Offen', freeFrom: 'Frei Haus ab', suppliers: 'Lieferant | Lieferanten', orders: 'Bestellung | Bestellungen', openOf: 'keine | 1 Bestellung, {total} | {n} Bestellungen, {total}', showOpen: 'Offene Bestellung zeigen | {n} offene Bestellungen zeigen',
-        neverLate: 'Keine der letzten zwölf Lieferungen von {name} kam zu spät.', lateOf: 'Eine der letzten zwölf Lieferungen von {name} kam zu spät, um {days} Tage. | {n} der letzten zwölf Lieferungen von {name} kamen zu spät, um bis zu {days} Tage.', kept: '{n} von {of} Lieferungen pünktlich, {percent}',
+        onTime: 'Pünktlich', lastTwelve: 'Tage zu spät, letzte 12', onTheWay: 'Offen', freeFrom: 'Frei Haus ab', suppliers: 'Lieferant | Lieferanten', orders: 'Bestellung | Bestellungen', openOf: '0 Bestellungen | 1 Bestellung, {total} | {n} Bestellungen, {total}', showOpen: 'Offene Bestellung zeigen | {n} offene Bestellungen zeigen',
+        neverLate: 'Keine der letzten zwölf Lieferungen von {name} kam zu spät.', lateOf: 'Eine der letzten zwölf Lieferungen von {name} kam zu spät, um {days}. | {n} der letzten zwölf Lieferungen von {name} kamen zu spät, um bis zu {days}.', days: '1 Arbeitstag | {n} Arbeitstage', kept: '{n} von {of} Lieferungen pünktlich, {percent}',
         city: 'Ort', freightName: 'Fracht', charge: { freight: 'Fracht', express: 'Expressfracht', service: 'Dienstleistung' }, freightRule: '{freight}, frei Haus ab {from}', bought: 'Was wir dort kaufen', lead: 'da am nächsten Arbeitstag | da in {n} Arbeitstagen', packs: 'in Packungen zu {quantity}',
       },
 
@@ -364,7 +367,7 @@ export const messages = {
         offers: { title: '{supplierName} kann einen Teil von {order} am {day} liefern', body: '{quantity} {itemName} per Express für {freight} Fracht. Der Rest bleibt beim {restDay}.' },
       },
 
-      hangs: { title: 'Gebraucht für', spare: 'Auf {names} wartet kein Auftrag.', needs: '{parts} für {op} am {day}', until: 'wartet bis {day}', more: '{n} weitere zeigen' },
+      hangs: { title: 'Gebraucht für', partOf: '{part} von {quantity}', other: '{quantity} aus einer anderen Bestellung', spare: 'Auf {names} wartet kein Auftrag.', needs: '{parts} für {op} am {day}', until: 'wartet bis {day}', more: '{n} weitere zeigen' },
 
       act: { bookIn: '{quantity} einbuchen', openDelivery: 'Lieferung öffnen', openApproval: 'Genehmigung öffnen', openProposal: 'Zum Bestellvorschlag' },
 

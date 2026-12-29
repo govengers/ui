@@ -22,11 +22,11 @@ export function placePurchase(state: State, { supplier, lines, by }: { supplier:
   }
   const goods = sum(lines, (line) => line.quantity * itemOf(line.item).cost)
   const freight = freightFor(supplier, goods)
-  const order = { supplier, by, charges: freight === 0 ? [] : [{ kind: 'freight' as const, amount: freight }], lines: lines.map(({ item, quantity }) => ({ item, quantity, price: itemOf(item).cost, due: itemOf(item).lead ?? 0 })) }
+  const order = { status: 'ordered' as PurchaseOrder['status'], supplier, by, charges: freight === 0 ? [] : [{ kind: 'freight' as const, amount: freight }], lines: lines.map(({ item, quantity }) => ({ item, quantity, price: itemOf(item).cost, due: itemOf(item).lead ?? 0 })) }
   const id = nextId('PO', state.purchases)
   const amount = totalOf(order)
-  const status = amount > approvalLimit ? 'approval' : 'ordered'
-  return new Draft(state).add({ table: 'purchases', insert: { id, status, ...order } }).note(status === 'approval' ? 'asked' : 'ordered', [id, ...lines.map((line) => line.item)], { order: id, supplier, amount })
+  if (amount > approvalLimit) order.status = 'approval'
+  return new Draft(state).add({ table: 'purchases', insert: { id, ...order } }).note(order.status === 'approval' ? 'asked' : 'ordered', [id, ...lines.map((line) => line.item)], { order: id, supplier, amount })
 }
 
 export function approvePurchase(state: State, { id }: { id: string }): Draft {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // What runs low, by supplier: everything is ticked and rounded to whole packs, so most mornings one
 // press per supplier is all there is to do. Whoever changes a quantity sees at once what it costs.
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -11,7 +11,7 @@ import Banner from '../../../../../ui/Banner/Banner.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import NumberField from '../../../../../ui/NumberField/NumberField.vue'
-import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import Table, { type TableColumn, type TableKey } from '../../../../../ui/Table/Table.vue'
 import RecordLink from '../RecordLink.vue'
 import { useSteady } from '../../../../../ui/steady'
 import { useWords } from '../words'
@@ -39,12 +39,18 @@ const columns = computed((): TableColumn[] => [
   { key: 'sum', label: t('erp.buy.sum'), align: 'end' },
 ])
 
-/** Something that goes along has to go out today. */
-const isUrgent = (supplier: string): boolean => rows.value.some((line) => line.supplier === supplier && line.today && pickOf(line).take)
+/** The first one with something that has to go out today is the one to begin with; the others have "today" in their rows. */
+const first = computed(() => all.value.find(({ lines }) => lines.some((line) => line.today && pickOf(line).take))?.supplier)
 const reason = (line: Row): string => (line.reason === 'short' ? t(line.grows ? 'erp.shortages.grows' : 'erp.shortages.from', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : dayOf(new Date(line.day)) === today() ? t('erp.stock.lastsLowNow') : t('erp.stock.lastsLow', { day: words.value.day(line.day) }))
 const steady = useSteady(() => all.value.map(({ supplier }) => supplier).join(' ') || undefined)
 const sumOf = (line: Row): string => { const { quantity, take } = pickOf(line); return take && quantity !== null ? words.value.money(quantity * line.price) : '' }
-const toQuantity = (item: string): void => document.querySelector<HTMLElement>(`[data-page="purchasing"] [name="quantity-${item}"]`)?.focus()
+/** Folded away the field could not take the focus. */
+const folded = ref<TableKey[]>([])
+async function toQuantity(item: string): Promise<void> {
+  folded.value = folded.value.filter((key) => key !== rows.value.find((line) => line.item === item)?.supplier)
+  await nextTick()
+  document.querySelector<HTMLElement>(`[data-page="purchasing"] [name="quantity-${item}"]`)?.focus()
+}
 /** Freight, and how near one is to going without. */
 function freightOf(supplier: string): string {
   const { goods, freight, missing } = orders.value.get(supplier)!
@@ -59,12 +65,12 @@ function freightOf(supplier: string): string {
  <template v-else>
   <Banner :open="read.error.value !== undefined" variant="danger">{{ t('erp.buy.old') }}<template #action><Button size="sm" @click="read.retry">{{ t('ui.retry') }}</Button></template></Banner>
   <!-- Once an order is out the next supplier stands where its button was: a second quick press is not for him. -->
-  <Table v-bind="steady" :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
-    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :from="read.data.value" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" @missing="toQuantity" /></template>
+  <Table v-model:folded="folded" v-bind="steady" :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
+    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :from="read.data.value" :first="group.key === first" :freight="freightOf(String(group.key))" @placed="forget" @missing="toQuantity" /></template>
     <template #total-missing="{ group }"><span class="freight">{{ freightOf(String(group!.key)) }}</span></template>
     <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span>
       <!-- With less room for columns it stands under the name, with the day. -->
-      <span class="why"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span v-if="row.late" data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span><span v-else :data-today="row.today || undefined">{{ row.today ? t('erp.shortages.orderToday') : t('erp.shortages.orderBy', { day: words.day(row.orderBy) }) }}</span><span class="each">{{ t('erp.buy.each', { price: words.money(row.price) }) }}</span></span>
+      <span class="why"><span :data-today="row.today || undefined">{{ row.today ? t('erp.shortages.orderToday') : t('erp.shortages.orderBy', { day: words.day(row.orderBy) }) }}</span><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span v-if="row.late" data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span><span class="each">{{ t('erp.buy.each', { price: words.money(row.price) }) }}</span></span>
     </template>
     <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><template v-if="row.late">, <span data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span></template></template>
     <template #cell-orderBy="{ row }"><span :data-today="row.today || undefined">{{ row.today ? t('erp.buy.today') : words.day(row.orderBy) }}</span></template>
@@ -87,5 +93,8 @@ small { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(-
 [data-short], [data-today] { color: var(--ui-warning-ink); }
 [data-today] { font-weight: var(--ui-weight-medium); }
 .why { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: normal; }
-@container (min-width: 54rem) { .why { display: none; } .item { flex-wrap: nowrap; white-space: nowrap; } }
+.why > :first-child::first-letter { text-transform: uppercase; }
+@container (min-width: 54rem) { .why > :not(.each) { display: none; } }
+/* From here on the price has its column, too. */
+@container (min-width: 58rem) { .why { display: none; } .item { flex-wrap: nowrap; white-space: nowrap; } }
 </style>
