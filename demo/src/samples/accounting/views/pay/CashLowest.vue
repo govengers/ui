@@ -24,7 +24,7 @@ const without = computed(() => (counted.value && low.value >= 0 && lowestSure.va
 
 <template>
   <div class="lowest">
-    <Figure size="lg" :label="t(`accounting.pay.cash.${counted ? 'lowest' : 'lowestSure'}`)" :value="low / 100" :format="(value) => money(Math.round(value * 100))" :note="loading ? undefined : why(day)" :loading="loading" :data-short="low < 0 || undefined" />
+    <Figure size="lg" :label="t(`accounting.pay.cash.${counted ? 'lowest' : 'lowestSure'}`)" :value="low / 100" :format="(value) => money(Math.round(value * 100))" :note="loading ? undefined : why(day, counted)" :loading="loading" :data-short="low < 0 || undefined" />
     <p v-if="!loading && (without || (low < 0 && overdueSum > 0))" class="without">
       <Icon v-if="without" name="triangle-exclamation-point" size="sm" />
       <span>{{ without }}<template v-if="overdueSum > 0">{{ ' ' }}{{ t('accounting.pay.cash.overdue', { amount: money(overdueSum) }) }} <RouterLink :to="linkTo('invoices')">{{ t('accounting.pay.cash.remind') }}</RouterLink></template></span>

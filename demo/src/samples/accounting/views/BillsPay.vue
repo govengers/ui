@@ -35,7 +35,7 @@ const { money, date, shortDate, due } = useWords()
 const { cancelOrders } = useBillActs()
 offerPayActs()
 const pay = usePayments()
-const { at, sort, rows, chosen, payments, total, nameOf, direct } = pay
+const { at, sort, rows, chosen, payments, total, todays, nameOf, direct } = pay
 
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => !loading.value && Object.keys(books.bills).length === 0)
@@ -104,7 +104,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
           <template #cell-discount="{ row }"><template v-if="row.discount">{{ row.saved > 0 ? t('accounting.pay.saves', { amount: money(row.saved), date: shortDate(row.discount.until) }) : t('accounting.pay.lost', { amount: money(row.discount.amount) }) }}</template></template>
           <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" class="day" size="sm" /></template>
           <template #cell-amount="{ row }">{{ money(row.amount) }}</template>
-          <template v-if="payments.length > 0" #total-supplier>{{ payments.length < rows.length ? t('accounting.pay.sumOf', { n: payments.length, all: rows.length }) : t('accounting.pay.sum', { n: rows.length }, rows.length) }}</template>
+          <template v-if="payments.length > 0" #total-supplier>{{ payments.length < rows.length ? t('accounting.pay.sumOf', { n: payments.length, all: rows.length }) : t('accounting.pay.sum', { n: rows.length }, rows.length) }}<template v-if="todays > 0 && todays < total">, {{ t('accounting.pay.sumToday', { amount: money(todays) }) }}</template></template>
           <template v-if="payments.length > 0" #total-amount>{{ money(total) }}</template>
         </Table>
 
@@ -130,7 +130,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
       </section>
     </div></div>
     <OrderDialog ref="dialog" @ordered="afterOrder" />
-    <BillDrawer v-model="at.id" :ids="rows.map(({ id }) => id)" />
+    <BillDrawer v-model="at.id" :ids="(ordered.some(({ id }) => id === at.id) ? ordered : rows).map(({ id }) => id)" />
   </Page>
 </template>
 

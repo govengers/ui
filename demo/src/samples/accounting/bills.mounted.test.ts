@@ -311,13 +311,13 @@ describe('to pay', () => {
 
   test('a tick and another day change what is left on the account', async () => {
     const { root } = await open('/bills/pay')
-    expect([rows(root).slice(0, 4).length, words(root.querySelector('main tfoot')), figure(root)]).toEqual([4, '4 bills4,899.31', '3,988.48'])
+    expect([rows(root).slice(0, 4).length, words(root.querySelector('main tfoot')), figure(root)]).toEqual([4, '4 bills, 255.61 of it today4,899.31', '3,988.48'])
     expect(words(root.querySelector('main'))).toContain('Unless invoices are paid, 6,019.97 will be missing on 04.01.2027. Overdue already: 3,518.60. Remind customers')
     expect(words(root.querySelector('main .ui-figure'))).toContain('Lowest balance if invoices are paid on time')
     expect(words(root.querySelector('main [aria-keyshortcuts]'))).toStartWith('Order 4,899.31')
     await press(all(root, 'main tbody tr')[1]!.querySelector('input[type="checkbox"]') as HTMLElement)
     expect(words(root.querySelector('main [aria-keyshortcuts]'))).toStartWith('Order 1,719.31')
-    expect([words(root.querySelector('main tfoot')), figure(root)]).toEqual(['3 of 4 bills1,719.31', '7,168.48'])
+    expect([words(root.querySelector('main tfoot')), figure(root)]).toEqual(['3 of 4 bills, 255.61 of it today1,719.31', '7,168.48'])
     await press(root.querySelector<HTMLElement>('main input[name="countInvoices"]'))
     expect(figure(root)).toBe('−2,839.97')
     // Now the figure says it itself.
@@ -390,7 +390,7 @@ describe('to pay', () => {
     await new Promise((resolve) => setTimeout(resolve, 1000))
     await settle(20)
     expect([Object.keys(books.orders).sort(), billState(books.bills['b12']!), words(document.activeElement)]).toEqual([['b03', 'b08', 'b10', 'b12'], 'ordered', 'Ordered'])
-    expect(words(root.querySelector('main .bills'))).toContain('No bill waits to be paid.5 documents still have to be checked.')
+    expect(words(root.querySelector('main .bills'))).toContain('No bills to pay5 documents still have to be checked.')
     await press(button(root, 'Cancel all'))
     expect(books.orders).toEqual({})
   })

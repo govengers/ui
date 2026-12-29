@@ -15,6 +15,8 @@ import { forgetSeen } from './seen'
 export const reading = ref<'loading' | 'ready' | 'failed'>('ready')
 
 let context: Pick<SampleContext, 'show' | 'clock'> | undefined
+/** After a failed read the line is back by the next try, whoever makes it. */
+let tried = false
 
 /** Once, by the shell, before any view asks. */
 export function openBooks(sample: Pick<SampleContext, 'show' | 'clock'>): void {
@@ -23,14 +25,29 @@ export function openBooks(sample: Pick<SampleContext, 'show' | 'clock'>): void {
   reset(show.value === 'empty' ? emptyRows() : startRows())
   forgetSeen()
   filing.value = undefined
+  tried = false
   reading.value = show.value === 'loading' || show.value === 'slow' ? 'loading' : show.value === 'error' ? 'failed' : 'ready'
   if (show.value === 'slow') void wait(2500).then(() => { reading.value = 'ready' })
+}
+
+/** Settles as soon as the books are there. */
+export function booksRead(): Promise<void> {
+  return new Promise((resolve) => {
+    const stop = watch(reading, (now) => {
+      if (now === 'loading') return
+      stop()
+      resolve()
+    })
+  })
 }
 
 /** The bank or the tax office: it takes its time, and it can fail to answer. */
 export async function outside(who: 'bankSilent' | 'officeSilent'): Promise<void> {
   await wait(context?.show.value === 'slow' ? 2500 : 900)
-  if (reading.value === 'failed' || context?.show.value === 'offline') throw new Refused(who)
+  const silent = context?.show.value === 'offline' || (reading.value === 'failed' && !tried)
+  tried = true
+  if (silent) throw new Refused(who)
+  if (reading.value === 'failed') reading.value = 'ready'
 }
 
 /** Another try after a failed read: this time the bank answers. */
