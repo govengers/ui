@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // What is left of the part at the end of each day; what is missing hangs below the line. With ticked
-// fixes the bars show what they would make of it, over the outline of how it stands.
+// fixes the bars show what they would make of it, over the outline of how it stands. On the same days, under
+// it, the page can say whom that hits.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Chart from '../../../../../ui/Chart/Chart.vue'
@@ -9,6 +10,7 @@ import { formatNumber } from '../../../../../ui/format'
 import { useWords } from '../words'
 import type { ShortageDetail } from '../world/reads'
 
+defineSlots<{ under?: (scope: { across: (index: number) => number }) => unknown }>()
 const props = defineProps<{ detail: Pick<ShortageDetail, 'name' | 'unit' | 'safety' | 'days' | 'balance' | 'draft'> }>()
 const { t, locale } = useI18n()
 const words = useWords()
@@ -27,6 +29,8 @@ const worst = computed(() => {
 </script>
 
 <template>
-  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="9rem" :by="t('erp.shortages.dayHead')" :categories="categories" :series="series" :rest="worst"
-    :marks="detail.safety > 0 ? [{ value: detail.safety, label: t('erp.shortages.safety') }] : []" :format="say" :tick-format="(value: number) => formatNumber(value, locale)" />
+  <Chart :label="t('erp.shortages.balanceOf', { name: detail.name })" type="bar" height="7rem" :by="t('erp.shortages.dayHead')" :categories="categories" :series="series" :rest="worst"
+    :marks="detail.safety > 0 ? [{ value: detail.safety, label: t('erp.shortages.safety') }] : []" :format="say" :tick-format="(value: number) => formatNumber(value, locale)">
+    <template v-if="$slots.under" #under="{ across }"><slot name="under" :across="across" /></template>
+  </Chart>
 </template>

@@ -37,7 +37,7 @@ const effect = ({ alone }: ShownFix): string => (alone === 0 ? t('erp.shortages.
           <span class="note">{{ note(fix) }}</span>
           <span v-for="over in fix.overload.filter((each) => each.op !== 'pack')" :key="over.op" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
         </span>
-        <span class="day"><span class="named">{{ t('erp.shortages.effective') }}&nbsp;</span>{{ words.day(fix.day) }}</span>
+        <span class="day"><span class="named">{{ t('erp.shortages.since') }}&nbsp;</span>{{ words.day(fix.day) }}</span>
         <span class="cost">{{ fix.cost === 0 ? t('erp.shortages.free') : words.money(fix.cost) }}</span>
         <span v-if="!noOrders" class="effect" :data-none="fix.alone === 0 || undefined"><span class="under">{{ effect(fix) }}</span><span class="named">{{ fix.alone === 0 ? effect(fix) : t('erp.shortages.aloneSaid', { n: fix.alone }, fix.alone) }}</span></span>
       </span>
@@ -58,7 +58,7 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
 .what { display: grid; min-width: 0; }
 .title { font-weight: var(--ui-weight-medium); }
 .note, .over { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.over { flex-basis: 100%; display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
+.over { flex-basis: 100%; display: flex; align-items: baseline; gap: var(--ui-space-1); color: var(--ui-warning-ink); }
 .day, .cost, .effect { font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .effect[data-none] { color: var(--ui-muted); }
 /* Room for the fix and its note in one line. */
@@ -69,7 +69,7 @@ legend { display: flex; align-items: center; justify-content: space-between; gap
   .head, .under { display: none; }
   .named { display: inline; }
   legend { padding-block-end: var(--ui-space-2); }
-  .line { display: flex; flex-wrap: wrap; }
+  .line { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); }
   .what { flex: 1 1 100%; }
 }
 </style>

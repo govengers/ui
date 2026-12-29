@@ -42,8 +42,11 @@ describe('the morning', () => {
     // The part stays open though it has left the list, and leads on to the next one.
     expect(root.querySelector('[data-row="AC-650"]') === null).toBe(true)
     expect(text(root, '.covered')).toBe('All 4 orders it held up ship as promised.Next part: Castor 125 mm, with brake')
-    // So do the customers one can tell now, each with the day it was and the day it is.
-    expect(texts(root, '.who .ships')).toEqual(['28 Jan19 Janas promised', '28 Jan21 Janas promised', '28 Jan26 Janas promised', '1 Feb28 Janas promised'])
+    // So do the customers one can tell now, each with the day it is; what was won stays as an outline.
+    expect(texts(root, '.held .ships')).toEqual(['19 Janas promised', '21 Janas promised', '26 Janas promised', '28 Janas promised'])
+    expect(root.querySelectorAll('.held .was')).toHaveLength(4)
+    // What the fix cost the others is still to be settled, and is said until it is.
+    expect(text(root, '.strain')).toBe('Assembly on 26 Jan has 26.8 h of work for 24 h. Open the plan')
     await press(root.querySelector<HTMLElement>('.covered a'))
     expect(text(root, '.why')).toContain('60 pcs of PO-3318 have stood at dock 2 since 07:10, not booked in.')
     // Whoever is at the dock counts them: the way there is the button here.
@@ -62,13 +65,16 @@ describe('the morning', () => {
     expect(count(root)).toBe('4')
   })
 
-  test('who waits stands before the days and the fixes, and a sentence says how much is missing on the first day', async () => {
+  test('who waits stands on the days of the chart, before the fixes, and a sentence says how much is missing on the first day', async () => {
     const { root } = await open()
-    expect([...root.querySelectorAll('.detail > *')].map((each) => each.className.split(' ')[0] || each.tagName)).toEqual(['HEADER', 'who', 'days', 'fixes'])
+    expect([...root.querySelectorAll('.detail > *')].map((each) => each.className.split(' ')[0] || each.tagName)).toEqual(['HEADER', 'days', 'fixes'])
+    // From the promised day to the day it ships, under the bars of the same days: 19 Jan is the sixth of 21, 28 Jan the thirteenth.
+    const track = root.querySelector<HTMLElement>('.ui-chart__under .held li')!.style
+    expect([parseFloat(track.getPropertyValue('--_from')).toFixed(1), parseFloat(track.getPropertyValue('--_to')).toFixed(1)]).toEqual(['26.2', '59.5'])
     // 10 are missing on the 15th and 50 on the 25th; of the control boxes it is 10 from the first day on.
     expect(texts(root, '.ui-item-list [data-row="CB-2"]')[0]).toContain('10 pcs short from 29 Jan')
     // Where the heads of the columns have no room, each figure says what it is.
-    expect(texts(root, '.fix .named').slice(0, 2)).toEqual(['There on', '2 orders on time'])
+    expect(texts(root, '.fix .named').slice(0, 2)).toEqual(['From', '2 orders on time'])
   })
 
   test('with one way out the button is that way', async () => {

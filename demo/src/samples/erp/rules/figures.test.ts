@@ -101,8 +101,8 @@ describe('fixes for the lifting columns', () => {
     expect(keys('TP-2000')).toEqual(['later 22.01. 0'])
     expect(keys('CS-125')).toEqual([])
     expect(keys('TP-1500')).toEqual([])
-    expect(keys('CB-2')).toEqual(['order 28.01. 1557.6'])
-    expect(keys('PC-7016')).toEqual(['order 19.01. 395'])
+    expect(keys('CB-2')).toEqual(['order 28.01. 1582.1'])
+    expect(keys('PC-7016')).toEqual(['order 19.01. 416'])
     // It works, and it has a price: more hours than the day has.
     const moved = withFixes(state, fixesFor(state, 'TP-2000')).state
     expect(plan(moved).load.find((cell) => cell.op === 'assemble' && cell.day === 8)).toMatchObject({ hours: 31.2, capacity: 24 })

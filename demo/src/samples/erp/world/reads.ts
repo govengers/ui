@@ -56,6 +56,8 @@ export interface ShortageDetail {
   /** With the ticked fixes; null while none is. */
   draft: { fixes: FixKind[]; balance: number[]; cost: number; short: number; late: number; lateTotal: number; overload: Overload[] } | null
   orders: HeldUp[]
+  /** Days on which the work it goes into is more than there are hours, as the plan stands: the price of a fix that moved work, for as long as nobody has settled it. */
+  strain: Overload[]
 }
 export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item: string; fixes?: string }): ShortageDetail {
   const { dateOf, span } = visitCalendar()
@@ -75,9 +77,12 @@ export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item
   const cause = shortage === undefined ? undefined : causeOf(tables, cover)
   const full = (load: typeof now.load): typeof now.load => load.filter((cell) => cell.hours > cell.capacity)
   const known = new Set(full(now.load).map((cell) => `${cell.op} ${cell.day} ${cell.hours}`))
-  const overload = (then: typeof now): Overload[] => full(then.load).filter((cell) => !known.has(`${cell.op} ${cell.day} ${cell.hours}`)).map((cell) => ({ op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity }))
+  const shown = (cells: typeof now.load): Overload[] => cells.map((cell) => ({ op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity }))
+  const overload = (then: typeof now): Overload[] => shown(full(then.load).filter((cell) => !known.has(`${cell.op} ${cell.day} ${cell.hours}`)))
+  const users = new Set(cover.demands.map(({ order }) => order))
   return {
     item, name, unit, safety, whereabouts: whereabouts(tables, cover), days: days.map(dateOf), balance: cover.balance, orders,
+    strain: shown(full(now.load).filter((cell) => cell.orders.some((order) => users.has(order)))),
     cause: cause === undefined ? null : { kind: cause.kind, data: spoken({ ...cause, item }, visitCalendar()) },
     shortage: shortage === undefined ? null : shortageRows({ tables }).find((each) => each.item === item) ?? null,
     moves: days.map((day) => [...cover.supplies.filter((supply) => supply.day === day).map(({ source, quantity }) => ({ source, quantity })), ...cover.demands.filter((demand) => demand.need === day).map(({ order, quantity }) => ({ source: order, quantity: -quantity }))]),

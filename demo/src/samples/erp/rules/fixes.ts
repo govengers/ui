@@ -87,7 +87,9 @@ export function fixesFor(state: State, item: string): Fix[] {
   const proposal = proposalFor(state, item)
   if (cover.balance.at(-1)! < 0 && proposal !== undefined) {
     const { freight } = suppliers.find((each) => each.id === proposal.supplier)!
-    fixes.push({ key: 'order', day: itemOf(item).lead!, cost: proposal.amount, data: { quantity: proposal.quantity, unit, supplier: proposal.supplier, amount: proposal.amount, freight: proposal.freeFreight ? 0 : freight }, changes: (now) => [
+    const extra = proposal.freeFreight ? 0 : freight
+    // What the supplier will ask for, freight included: the same sum stands on the purchase order.
+    fixes.push({ key: 'order', day: itemOf(item).lead!, cost: round(proposal.amount + extra), data: { quantity: proposal.quantity, unit, supplier: proposal.supplier, amount: proposal.amount, freight: extra }, changes: (now) => [
       { table: 'purchases', insert: { id: nextId('PO', now.purchases), supplier: proposal.supplier, status: 'ordered', by: 'marit', charges: proposal.freeFreight ? [] : [{ kind: 'freight', amount: freight }], lines: [{ item, quantity: proposal.quantity, price: itemOf(item).cost, due: itemOf(item).lead! }] } },
     ] })
   }

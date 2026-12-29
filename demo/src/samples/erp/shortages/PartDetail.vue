@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// One part that runs out, in the order one asks: how much is missing and why, who waits for it beside
-// the days it is missing on, what helps, and the one button that settles it.
+// One part that runs out, in the order one asks: how much is missing and why, the days it is missing on
+// with those who wait for it on the same days, what helps, and the one button that settles it.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLiveList } from '@/api/vue'
@@ -61,6 +61,9 @@ const covered = computed(() => {
   // One of them may wait for another part, too.
   return orders.value.some(({ then }) => then.late > 0) ? t('erp.shortages.covers') : t('erp.shortages.coveredAll', { n: waited.value.length }, waited.value.length)
 })
+const title = computed(() => t(`erp.shortages.${orders.value.length === 0 ? 'balance' : props.detail.shortage === null ? 'balanceBefore' : 'balanceHeld'}`))
+/** What a fix asked too much of is still to be settled when the part is covered. The first of them says it: the operations after it follow from the same move. */
+const strain = computed(() => props.detail.strain[0])
 
 const busy = ref(false)
 async function run(work: () => Promise<boolean>): Promise<void> {
@@ -106,22 +109,22 @@ useShortcuts(() => t('erp.shortages.title'), () => [
   </PaneHead>
   <article ref="root" class="detail" tabindex="-1" :aria-label="detail.name">
     <header>
-      <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
-      <div v-else class="why covered">
-        <p role="status"><Icon name="circle-check" />{{ covered }}</p>
-        <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
+      <div class="says">
+        <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
+        <div v-else class="why covered">
+          <p role="status"><Icon name="circle-check" />{{ covered }}</p>
+          <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
+        </div>
+        <p v-if="strain" class="strain"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ words.say('erp.shortages.strain', { ...strain }) }} <RouterLink to="/production">{{ t('erp.shortages.toPlan') }}</RouterLink></span></p>
       </div>
       <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
     </header>
 
-    <section v-if="orders.length > 0" class="who" :aria-label="t('erp.shortages.held')">
-      <h3>{{ t(detail.shortage ? 'erp.shortages.held' : 'erp.shortages.heldBefore') }}</h3>
-      <HeldOrders :orders="orders" />
-    </section>
-
-    <section class="days" :aria-label="t('erp.shortages.balance')">
-      <h3>{{ t('erp.shortages.balance') }}</h3>
-      <BalanceChart :key="detail.item" :detail="detail" />
+    <section class="days" :aria-label="title">
+      <h3>{{ title }}</h3>
+      <BalanceChart :key="detail.item" :detail="detail">
+        <template v-if="orders.length > 0" #under="{ across }"><HeldOrders :orders="orders" :days="detail.days" :across="across" /></template>
+      </BalanceChart>
     </section>
 
     <FixList v-if="detail.fixes.length > 0" class="helps" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
@@ -146,22 +149,22 @@ dt { color: var(--ui-muted); font-size: var(--ui-text-xs); }
 dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabular-nums lining-nums; }
 .why:not(.covered) :deep(p) { display: inline; }
 .why strong { color: var(--ui-danger); }
+.says { display: grid; gap: var(--ui-space-2); }
+.strain { display: flex; gap: var(--ui-space-1); margin: 0; color: var(--ui-warning-ink); }
+.strain .ui-icon { flex: none; margin-block-start: 0.2em; }
 .covered { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
 .covered p { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; color: var(--ui-success-ink); font-weight: var(--ui-weight-medium); }
 .lead { flex: 1 1 100%; }
-.go { flex: 1; }
+.go { flex: 1 0 auto; }
 @container ui-pane (min-width: 40rem) { .lead { flex: 1 1 16rem; } .go { flex: none; } }
-/* Who waits stands beside the days, so that a tick shows both at once; where only one has room, who waits comes first and the days last. */
-@container ui-pane (max-width: 43.99rem) { .days { order: 1; } }
 /* On a phone the name of the part has the room; the sign stays, and so does its name for who cannot see it. */
 @media (max-width: 30rem) { .to-stock { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-@container ui-pane (min-width: 44rem) {
-  .detail { grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); column-gap: var(--ui-space-6); }
-  .detail > :not(.who, .who + .days) { grid-column: 1 / -1; }
-  /* The key of the chart takes a second line with the first tick: nothing under the pointer moves for it. */
-  .who + .days { min-block-size: 18.75rem; }
-  /* A column of its own: its lines end where its words do. */
-  .who { --ui-table-inset: 0px; --ui-table-out: 0px; }
+/* What helps stands beside what it is about: a tick shows its effect without a scroll, and the button is under it. */
+@container ui-pane (min-width: 38rem) {
+  .detail { grid-template-columns: minmax(0, 3fr) minmax(15.5rem, 2fr); column-gap: var(--ui-space-6); }
+  .detail > :not(.days, .helps), .days:last-child { grid-column: 1 / -1; }
+  .helps { align-self: start; }
 }
-@container part (max-width: 40rem) { header { grid-template-columns: minmax(0, 1fr); } }
+@container ui-pane (min-width: 44rem) { .detail { grid-template-columns: minmax(0, 3fr) minmax(19rem, 2fr); column-gap: var(--ui-space-8); } }
+@container part (max-width: 34rem) { header { grid-template-columns: minmax(0, 1fr); } }
 </style>

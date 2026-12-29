@@ -46,7 +46,7 @@ const over = computed(() => (unanswered.value ? undefined : props.detail.draft?.
 </script>
 
 <template>
-  <p class="sum">
+  <p class="sum" role="status" :aria-busy="behind || undefined">
     <strong>{{ sentence }}</strong> {{ cost }}
     <span v-if="over" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
   </p>
