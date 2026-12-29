@@ -129,8 +129,10 @@ export function stillWaiting(): () => boolean {
     // Also where the focus is on nothing now: a press beside the field that was written in took it there.
     if (typed) return false
     const at = document.activeElement
-    // What had it is gone, the question of a dialog: then it was moved and nobody went.
-    return !at || at === document.body || at === from || !from || !usable(from)
+    if (!at || at === document.body || at === from || !from) return true
+    // What had it is gone, the question of a dialog: then it was moved and nobody went. One that is only off
+    // while the call runs is still there: from that one somebody has gone on.
+    return !from.isConnected || (!usable(from) && !from.matches(':disabled'))
   }
 }
 

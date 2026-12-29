@@ -392,6 +392,17 @@ describe('an answer that took a while', () => {
     at('#search').blur()
     expect([active(), later()]).toEqual(['BODY', false])
   })
+  test('tells a button that is off while the call runs from one that is gone: from the first somebody has gone on', () => {
+    const still = answer()
+    ;(at('#send') as HTMLButtonElement).disabled = true
+    at('#search').focus()
+    expect(still()).toBe(false)
+    ;(at('#send') as HTMLButtonElement).disabled = false
+    const moved = answer()
+    at('#send').remove()
+    at('#search').focus()
+    expect(moved()).toBe(true)
+  })
 })
 
 test('what lies out of sight in a part that scrolls does not get the first focus', () => {

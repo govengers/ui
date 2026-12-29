@@ -45,7 +45,7 @@ Do not load:
 
 | Function | What |
 |----------|------|
-| `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered. On a touch screen it passes over text fields |
+| `rememberFocus(from?)` | call it before the change; `from` is the element that holds the focus unless you name another. The answer is a function: call it after the change was rendered. Where it has to look for another place it passes over text fields on a touch screen; the field that held the focus gets it back |
 | `useKeptFocus(piece, to?)` | in the `setup` of the component that draws the control, for a piece that takes it away or shuts it, like Retry once the numbers have come: the focus goes to what `to` answers, else to the piece itself, and Tab goes on from there. A control that is only turned off or hidden counts as gone, and so does what `to` answers. It waits as long as the read takes |
 | `useFocusHandedOn(piece, back)` | in the `setup` of a piece with a panel: when a live update takes the row it stands in while the focus is in the panel, `back`, an answer of `rememberFocus`, is called |
 | `endRepeats()` | call it when a press opens or closes something and the focus moves with it: a key that is still held presses nothing where the focus is now |
