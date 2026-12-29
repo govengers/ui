@@ -10,7 +10,7 @@ import type { OpenTest } from './useTest'
 
 const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
-const { euro, number } = useWords()
+const { euro, number, took } = useWords()
 const { alone, test, verdict, says, agent: open, published, set } = props.shown
 
 const live = computed(() => test.value?.against ?? { ...workingOf(open.live.value ?? liveSetup(open.agent.value!)), version: open.agent.value!.live })
@@ -26,7 +26,7 @@ const rows = computed<Row[]>(() => {
   return [
     ...(says.value === 'live' ? [] : [row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(answered) }), true)]),
     ...(set.value?.measure === 'paid' ? [row('asks', value.liveAsked, value.asked, number)] : []),
-    row('seconds', then.seconds, now.seconds, (n) => t('agents.test.score.unit', { n: number(n) }), false),
+    row('seconds', then.seconds, now.seconds, took, false),
     row('cost', then.cost, now.cost, euro, false),
   ]
 })

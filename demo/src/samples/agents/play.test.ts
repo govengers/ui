@@ -27,7 +27,7 @@ test('nothing happens before its time', () => {
 })
 
 test('the first two minutes: an answer, 31 invoices, a failed test, two new requests', () => {
-  expect(get(after(5), 'runs', 'R-2423')).toMatchObject({ state: 'done', line: 'Answered Hanne Birk in 47 s', results: 1 })
+  expect(get(after(5), 'runs', 'R-2423')).toMatchObject({ state: 'done', line: 'Answered Hanne Birk in 47s', results: 1 })
   expect(get(after(5), 'messages', 'M-9')).toMatchObject({ state: 'done' })
   expect(get(after(20), 'runs', 'R-2420').progress).toEqual({ done: 27, of: 31 })
   expect(get(after(26), 'runs', 'R-2419').progress).toEqual({ done: 183, of: 218 })

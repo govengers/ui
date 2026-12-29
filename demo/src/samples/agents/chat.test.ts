@@ -144,7 +144,7 @@ describe('an answer', () => {
   test('of the Handbook is a run: it is on the Desk, costs what its steps cost, and stops and goes on with it', () => {
     const asked = run(start, 'startThread', { agent: 'handbook', text: 'Who may board without a ticket?' }, 1)
     expect(deskOf(asked, opening).working.map(({ id }) => id)).toContain('R-2424')
-    expect(get(wait(asked, 20), 'runs', 'R-2424')).toMatchObject({ state: 'done', results: 1, cost: 6, line: 'Answered Maren Toft in 2 s' })
+    expect(get(wait(asked, 20), 'runs', 'R-2424')).toMatchObject({ state: 'done', results: 1, cost: 6, line: 'Answered Maren Toft in 2s' })
     const stopped = run(asked, 'cancelAnswer', { thread: 'T-4' }, 1.5)
     expect([stateOf(stopped, last(stopped, 'T-4')), get(stopped, 'runs', 'R-2424').state]).toEqual(['stopped', 'stopped'])
     const on = run(stopped, 'continueRun', { run: 'R-2424' }, 60)

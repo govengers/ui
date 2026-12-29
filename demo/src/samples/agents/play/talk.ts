@@ -73,7 +73,7 @@ export function wrote(state: State, id: Id, at: Moment): State {
   if (run === null) return over
   const asked = get(over, 'runs', run)
   // The marks lead to sources beside the conversation; in the run there is nothing they could lead to.
-  return onward(over, run, at, { line: `Answered ${nameOf(over, asked.by)} in ${Math.max(1, Math.round((at - found.at) / 1000))} s`, results: 1 }, { back: found.text.replace(/\s*\[\d+\]/g, '') })
+  return onward(over, run, at, { line: `Answered ${nameOf(over, asked.by)} in ${Math.max(1, Math.round((at - found.at) / 1000))}s`, results: 1 }, { back: found.text.replace(/\s*\[\d+\]/g, '') })
 }
 
 /** What was written becomes a document of the conversation, or the next version of one. The same once more is no new version. */

@@ -55,7 +55,7 @@ function lineOf(agent: Id, results: number, by: string | null, lasted: number, s
   if (agent === 'timetable') return results > 1 ? `${results} drafts, all taken` : 'Draft taken'
   if (agent === 'night') return lasted < hour ? `Cause found in ${lasted / minute} minutes` : `${results} alerts, ${1 + (seed % 3)} ${seed % 3 === 0 ? 'cause' : 'causes'}`
   if (agent === 'freight') return results === 1 ? 'Complete' : `All ${results} complete`
-  if (agent === 'handbook') return `Answered ${by} in ${lasted / second} s`
+  if (agent === 'handbook') return `Answered ${by} in ${lasted / second}s`
   return results === 0 ? 'Nothing changed' : agent === 'site' ? 'Merged' : 'Summary sent to Oskar Lind'
 }
 function titleOf(agent: Id, { day, time, title }: Plan, results: number, turn: number): string {

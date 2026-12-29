@@ -38,7 +38,7 @@ const refundPlan: NonNullable<Given['plan']> = [
   ['Pay', 'That is what the run is for. Stop ends it.'], 'Write to the guests',
 ]
 export const runsOnScreen: Run[] = [
-  run({ id: 'R-2409', agent: 'handbook', title: 'Wheelchair ramp at Veddo', start: early('09:12'), since: early('09:12:18'), line: 'Answered Oskar Lind in 18 s', cost: 4, results: 1, from: 'person', by: 'oskar' }),
+  run({ id: 'R-2409', agent: 'handbook', title: 'Wheelchair ramp at Veddo', start: early('09:12'), since: early('09:12:18'), line: 'Answered Oskar Lind in 18s', cost: 4, results: 1, from: 'person', by: 'oskar' }),
   run({
     id: 'R-2410', agent: 'invoices', title: 'Match 27 supplier invoices of 17 Nov', start: early('09:30'), state: 'yours', since: early('10:14'), line: '25 matched, 2 wait for you', cost: 318, results: 25,
     plan: ['Read 27 invoices', 'Compare them with orders and deliveries', 'Release what agrees', 'Settle the open ones'], at: 3,
