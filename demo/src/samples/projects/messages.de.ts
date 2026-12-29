@@ -118,10 +118,10 @@ export const de: Same<typeof en> = {
   today: {
     free: '{issue} wartet auf nichts mehr.',
     waiting: '{number} Dinge warten auf dich', waitingOne: 'Eine Sache wartet auf dich', waitingNone: 'Nichts wartet auf dich',
-    waitingHead: 'Wartet auf dich', workHead: 'Deine Arbeit bis {day}', blockedHead: 'Blockiert in {team}', blockedOwn: 'Blockiert',
+    workHead: 'Deine Arbeit bis {day}', blockedHead: 'Blockiert in {team}', blockedOwn: 'Blockiert',
     review: '{name} bittet um dein Review', dates: '{name} möchte {phase} verschieben', report: '{name} meldet ein Problem', question: '{name} hat eine Frage',
-    waitsFor: '{issue} wartet auf {others}', from: '{issue} von {name}',
-    back: 'Zurück zu Heute', list: 'Was auf dich wartet, und deine Arbeit', pane: 'Der gewählte Eintrag', nextKey: 'Nächster Eintrag', previousKey: 'Voriger Eintrag', due: 'fällig: {day}',
+    waitsFor: 'Wartet auf {others}', from: '{issue} von {name}',
+    list: 'Was auf dich wartet, und deine Arbeit', pane: 'Der gewählte Eintrag', begun: 'Antwort begonnen', due: 'fällig: {day}',
     emptyTitle: 'Noch ist nichts geplant', emptyText: 'Hier stehen Anfragen von Kolleginnen und Kollegen und deine eigenen Aufgaben, sobald es welche gibt.',
   },
   request: {

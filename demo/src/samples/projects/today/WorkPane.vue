@@ -49,5 +49,5 @@ useShortcuts(() => t('projects.nav.today'), () => (step.value && isShown() ? [{ 
 
 <style scoped>
 .none { color: var(--ui-muted); }
-@container pane (max-width: 36rem) { .step { width: 100%; } }
+@container ui-pane (max-width: 36rem) { .step { width: 100%; } }
 </style>

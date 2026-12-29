@@ -84,9 +84,9 @@ useShortcuts(() => t('projects.nav.today'), () => [
 </template>
 
 <style scoped>
-.answer { display: grid; gap: var(--ui-space-3); }
+.answer { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); min-width: 0; }
 /* A long answer scrolls in its field: what it answers stays in sight above it. */
 .answer :deep(textarea) { max-height: min(20dvh, 18rem); }
 .choices { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-@container pane (max-width: 36rem) { .choices > * { flex: 1 1 auto; } }
+@container ui-pane (max-width: 36rem) { .choices > * { flex: 1 1 auto; } }
 </style>

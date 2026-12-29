@@ -9,14 +9,20 @@ import { havingRead, unanswered } from './testing'
 type Open = OpenSample<Tables, Shown>
 const open = (path = '/', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
-const rows = (root: ParentNode, section: string): string[] => [...root.querySelectorAll<HTMLElement>(`.list li:not(.ui-list-leave-active) > [data-row^="${section}"]`)].map((row) => row.dataset['row']!)
+const inList = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('[data-pane="list"] .ui-item')]
+const rows = (root: ParentNode, section: string): string[] => inList(root).map((row) => row.dataset['row']!).filter((id) => id.startsWith(section))
 const requests = (root: ParentNode): string[] => ['review', 'dates', 'report', 'question'].flatMap((kind) => rows(root, kind))
-const chosen = (root: ParentNode): string | undefined => root.querySelector<HTMLElement>('.list li:not(.ui-list-leave-active) > [aria-current]')?.dataset['row']
-const pane = (root: ParentNode): Element => root.querySelector('.beside')!
+const row = (root: ParentNode, id: string): HTMLElement => root.querySelector<HTMLElement>(`[data-pane="list"] [data-row="${id}"] .ui-item__press`)!
+const chosen = (root: ParentNode): string | undefined => inList(root).find((each) => each.hasAttribute('data-current'))?.dataset['row']
+/** The row that has the focus. */
+const at = (): string | undefined => document.activeElement?.closest<HTMLElement>('[data-row]')?.dataset['row']
+const pane = (root: ParentNode): Element => root.querySelector('[data-pane="main"]')!
 const waiting = (root: ParentNode): string => said(root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))
 const act = (root: ParentNode, label: string): HTMLButtonElement => [...pane(root).querySelectorAll<HTMLButtonElement>('button')].find((button) => said(button).startsWith(label))!
 const undo = (): HTMLButtonElement => [...document.querySelectorAll('button')].find((button) => said(button) === 'Undo')!
 
+/** On a phone: the list is what is on the screen. */
+const isList = (root: ParentNode): boolean => root.querySelector('[data-pane="list"]')!.getAttribute('data-place') === 'here'
 const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
 
 /** Vue drops an event of the millisecond its listener was attached in. */
@@ -42,14 +48,14 @@ describe('what waits', () => {
   test('stands there oldest first, and the first one is open', async () => {
     const { root } = await open()
     expect(said(root.querySelector('main h1'))).toBe('Four things wait for you')
-    expect([...root.querySelectorAll<HTMLElement>('.requests [data-row]')].map((row) => row.dataset['row'])).toEqual(['review:FW-209', 'dates:p1', 'report:FW-228', 'question:FW-214'])
+    expect(inList(root).slice(0, 4).map((each) => each.dataset['row'])).toEqual(['review:FW-209', 'dates:p1', 'report:FW-228', 'question:FW-214'])
     expect(waiting(root)).toBe('4')
     expect(chosen(root)).toBe('review:FW-209')
     expect(said(pane(root).querySelector('h2'))).toBe('Keep the schedule when the clock is lost')
     expect(said(pane(root).querySelector('.asked'))).toContain('the schedule came back 40 seconds after')
     expect(rows(root, 'work')).toEqual(['work:FW-212', 'work:FW-217', 'work:FW-218'])
     expect(said(root.querySelector('.sum'))).toBe('3 days')
-    expect([...root.querySelectorAll('[data-row^="blocked"] .title')].map(said)).toEqual(['FW-214 waits for HW-88 from Matteo, due today', 'FW-221 waits for FW-214 from Tomasz, due tomorrow'])
+    expect(rows(root, 'blocked').map((id) => said(row(root, id)))).toEqual(['Radio drops off the mesh after a brown-outFW-214Waits for HW-88 from Matteodue today', 'Freeze the radio parameter tableFW-221Waits for FW-214 from Tomaszdue tomorrow'])
   })
 
   test('is done with four answers at the same place, each followed by the next one', async () => {
@@ -138,6 +144,15 @@ describe('what is open', () => {
     expect(said(document.body)).toContain('FW-214 waits for nothing any more.')
   })
 
+  test('stays open when something older comes in over it', async () => {
+    const { root, engine } = await open('/?item=dates:p1')
+    await press(act(root, 'Accept the dates'))
+    expect(chosen(root)).toBe('report:FW-228')
+    engine.context.insert('entries', { id: 'q9', issue: 'FW-209', by: 'jonas', at: '2027-02-01T09:00:00', text: '@Ines does it need a new display?' })
+    await settle(10)
+    expect([rows(root, 'question'), chosen(root)]).toEqual([['question:FW-209', 'question:FW-214'], 'report:FW-228'])
+  })
+
   test('a word to somebody else beside a question is a comment, and the question still waits', async () => {
     const { root, engine } = await open('/?item=question:FW-214')
     await write(root, '@Matteo is that so on rev C, too?')
@@ -186,7 +201,7 @@ describe('an answer that needs a word', () => {
     await key('Escape')
     await press(act(root, 'Ask for changes'))
     // Another entry in between changes nothing about it.
-    await key('j', {}, root.querySelector('[data-row="review:FW-209"]')!)
+    await key('j', {}, row(root, 'review:FW-209'))
     await key('k')
     await write(root, 'The mark is too small.')
     await send()
@@ -223,6 +238,19 @@ describe('an answer that needs a word', () => {
     expect(pane(root).querySelector('textarea')!.value).toBe('The clock drifts')
   })
 
+  test('begun and not sent, the list says so while another one is open', async () => {
+    const { root } = await open()
+    const begun = (): string[] => inList(root).filter((each) => said(each).includes('Answer begun')).map((each) => each.dataset['row']!)
+    await write(root, 'The clock drifts')
+    expect(begun()).toEqual([])
+    await press(row(root, 'question:FW-214'))
+    expect(begun()).toEqual(['review:FW-209'])
+    await press(row(root, 'review:FW-209'))
+    await write(root, '')
+    await press(row(root, 'question:FW-214'))
+    expect(begun()).toEqual([])
+  })
+
   test('says it at the field when the server refuses', async () => {
     const { root } = await open('/', { show: 'refuse' })
     await write(root, 'Good work.')
@@ -253,8 +281,8 @@ describe('an answer the server takes its time for, or does not take', () => {
     await write(app.root, 'Yes, for the pilot.')
     const before = comments(app, 'FW-214')
     const answer = await unanswered(app.engine, () => press(act(app.root, 'Send answer')))
-    await press(app.root.querySelector<HTMLElement>('[data-row="work:FW-212"]'))
-    await press(app.root.querySelector<HTMLElement>('[data-row="question:FW-214"]'))
+    await press(row(app.root, 'work:FW-212'))
+    await press(row(app.root, 'question:FW-214'))
     expect(act(app.root, 'Send answer').getAttribute('aria-busy')).toBe('true')
     havingRead()
     await key('Enter', { ctrlKey: true })
@@ -268,11 +296,11 @@ describe('an answer the server takes its time for, or does not take', () => {
     const app = await open('/')
     await write(app.root, 'The mark is too small.')
     const answer = await unanswered(app.engine, () => press(act(app.root, 'Ask for changes')))
-    await press(app.root.querySelector<HTMLElement>('[data-row="work:FW-212"]'))
+    await press(row(app.root, 'work:FW-212'))
     answer('refuse')
     await settle(10)
     expect(said(document.querySelector('.ui-toasts, [data-toasts], .ui-toast'))).toContain('Ask for changes')
-    await press(app.root.querySelector<HTMLElement>('[data-row="review:FW-209"]'))
+    await press(row(app.root, 'review:FW-209'))
     expect(pane(app.root).querySelector('textarea')!.value).toBe('The mark is too small.')
     expect(pane(app.root).querySelector('[role="alert"], .ui-field__error')).not.toBeNull()
   })
@@ -282,11 +310,11 @@ describe('an answer the server takes its time for, or does not take', () => {
     app.engine.context.insert('entries', { id: 'q9', issue: 'FW-209', by: 'jonas', at: '2027-02-10T09:00:00', text: '@Ines does it need a new display?' })
     await settle(10)
     await write(app.root, 'The mark is too small.')
-    await press(app.root.querySelector<HTMLElement>('[data-row="question:FW-209"]'))
+    await press(row(app.root, 'question:FW-209'))
     expect(pane(app.root).querySelector('textarea')!.value).toBe('')
     await write(app.root, 'No.')
     await press(act(app.root, 'Send answer'))
-    await press(app.root.querySelector<HTMLElement>('[data-row="review:FW-209"]'))
+    await press(row(app.root, 'review:FW-209'))
     expect([statusOf(app, 'FW-209'), pane(app.root).querySelector('textarea')!.value]).toEqual(['review', 'The mark is too small.'])
   })
 })
@@ -294,12 +322,13 @@ describe('an answer the server takes its time for, or does not take', () => {
 describe('with the keys', () => {
   test('J and K walk through all three lists and take the focus along', async () => {
     const { root } = await open()
-    const all = [...root.querySelectorAll<HTMLElement>('.list [data-row]')].map((row) => row.dataset['row'])
+    const all = inList(root).map((each) => each.dataset['row'])
     const seen = [chosen(root)]
-    for (let at = 1; at < all.length; at++) {
+    row(root, all[0]!).focus()
+    for (let n = 1; n < all.length; n++) {
       await key('j')
       seen.push(chosen(root))
-      expect((document.activeElement as HTMLElement).dataset['row']).toBe(chosen(root)!)
+      expect(at()).toBe(chosen(root))
     }
     expect(seen).toEqual(all)
     await key('j')
@@ -310,12 +339,12 @@ describe('with the keys', () => {
 
   test('Ctrl and Enter answers, from the list and from the field, and the focus goes to the next one', async () => {
     const { root } = await open()
-    root.querySelector<HTMLElement>('[data-row="review:FW-209"]')!.focus()
+    row(root, 'review:FW-209').focus()
     havingRead()
     await key('Enter', { ctrlKey: true })
     // Pressed twice in a moment, the second one is not meant for what nobody has read yet.
     await key('Enter', { ctrlKey: true })
-    expect((document.activeElement as HTMLElement).dataset['row']).toBe('dates:p1')
+    expect(at()).toBe('dates:p1')
     pane(root).querySelector('textarea')!.focus()
     havingRead()
     await key('Enter', { ctrlKey: true })
@@ -331,28 +360,33 @@ describe('on a phone', () => {
   test('the key answers only what is open, and Back leads to the list', async () => {
     const { root, engine, router } = await open()
     const status = (): string => engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status
-    const isList = (): boolean => root.querySelector('.beside')!.hasAttribute('data-hidden')
     havingRead()
     await key('Enter', { ctrlKey: true })
-    expect([status(), isList()]).toEqual(['review', true])
-    await press(root.querySelector<HTMLElement>('[data-row="review:FW-209"]'))
-    expect(isList()).toBe(false)
+    expect([status(), isList(root)]).toEqual(['review', true])
+    await press(row(root, 'review:FW-209'))
+    expect(isList(root)).toBe(false)
     await press(act(root, 'Approve'))
-    expect([status(), router.currentRoute.value.query['item'], isList()]).toEqual(['done', 'dates:p1', false])
+    expect([status(), router.currentRoute.value.query['item'], isList(root)]).toEqual(['done', 'dates:p1', false])
     await router.replace({ query: {} })
     await settle(10)
-    expect(isList()).toBe(true)
+    expect(isList(root)).toBe(true)
+  })
+
+  test('a link leads to its entry at once, not over the list', async () => {
+    const { root, router } = await open('/?item=review:FW-209', { show: 'loading' })
+    expect(isList(root)).toBe(false)
+    await press(root.querySelector<HTMLElement>('[data-pane="main"] .ui-pane-head button'))
+    expect([isList(root), router.currentRoute.value.query['item']]).toEqual([true, undefined])
   })
 
   test('the arrows go from the row that has the focus to its neighbour', async () => {
     const { root } = await open()
-    const row = (): string | undefined => (document.activeElement as HTMLElement).dataset['row']
-    root.querySelector<HTMLElement>('[data-row="report:FW-228"]')!.focus()
+    row(root, 'report:FW-228').focus()
     await key('ArrowDown')
-    expect(row()).toBe('question:FW-214')
+    expect(at()).toBe('question:FW-214')
     await key('ArrowUp')
     await key('k')
-    expect([row(), root.querySelector('.beside')!.hasAttribute('data-hidden')]).toEqual(['dates:p1', true])
+    expect([at(), isList(root)]).toEqual(['dates:p1', true])
   })
 })
 

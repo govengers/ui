@@ -121,10 +121,10 @@ export const en = {
   today: {
     free: '{issue} waits for nothing any more.',
     waiting: '{number} things wait for you', waitingOne: 'One thing waits for you', waitingNone: 'Nothing waits for you',
-    waitingHead: 'Waiting for you', workHead: 'Your work until {day}', blockedHead: 'Blocked in {team}', blockedOwn: 'Blocked',
+    workHead: 'Your work until {day}', blockedHead: 'Blocked in {team}', blockedOwn: 'Blocked',
     review: '{name} asks for your review', dates: '{name} wants to move {phase}', report: '{name} reports a problem', question: '{name} asks a question',
-    waitsFor: '{issue} waits for {others}', from: '{issue} from {name}',
-    back: 'Back to Today', list: 'What waits for you, and your work', pane: 'The chosen entry', nextKey: 'Next entry', previousKey: 'Previous entry', due: 'due {day}',
+    waitsFor: 'Waits for {others}', from: '{issue} from {name}',
+    list: 'What waits for you, and your work', pane: 'The chosen entry', begun: 'Answer begun', due: 'due {day}',
     emptyTitle: 'Nothing is planned yet', emptyText: 'Requests of your colleagues and your own issues stand here as soon as there are some.',
   },
   request: {

@@ -1,27 +1,21 @@
 <script setup lang="ts">
-// The shape of Today while its first answer is on the way: rows with a face, and an entry with who asks.
+// The shape of an entry while the first answer is on the way: its title, who asks, the matter.
+import { useI18n } from 'vue-i18n'
+import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 
-defineProps<{ part: 'list' | 'entry' }>()
+const { t } = useI18n()
 </script>
 
 <template>
-  <div class="coming" :data-part="part" aria-busy="true">
-    <template v-if="part === 'list'">
-      <div v-for="row in 4" :key="row" class="row"><Skeleton shape="circle" width="1.75rem" /><Skeleton :lines="2" /></div>
-    </template>
-    <template v-else>
-      <Skeleton width="60%" height="1.5rem" />
-      <Skeleton width="40%" />
-      <Skeleton shape="rect" height="7rem" />
-      <Skeleton :lines="4" />
-    </template>
+  <PaneHead :title="t('ui.loading')"><template #title><Skeleton width="min(20rem, 80%)" /><span class="ui-visually-hidden">{{ t('ui.loading') }}</span></template></PaneHead>
+  <div class="coming">
+    <Skeleton width="40%" />
+    <Skeleton shape="rect" height="7rem" />
+    <Skeleton :lines="4" />
   </div>
 </template>
 
 <style scoped>
-.coming { display: grid; align-content: start; }
-[data-part="list"] { gap: var(--ui-space-6); padding: var(--ui-space-3); }
-[data-part="entry"] { gap: var(--ui-space-5); padding: var(--ui-pane-p); }
-.row { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--ui-space-3); }
+.coming { display: grid; align-content: start; gap: var(--ui-space-5); }
 </style>

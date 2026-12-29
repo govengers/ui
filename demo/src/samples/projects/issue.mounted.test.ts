@@ -221,7 +221,7 @@ describe('the page of an issue', () => {
 
   test('an answer that Today still wants a word for asks for nothing on the page', async () => {
     const app = await open('/?item=question:FW-214')
-    await press([...app.root.querySelectorAll<HTMLElement>('.beside button')].find((each) => said(each).startsWith('Send answer')))
+    await press([...app.root.querySelectorAll<HTMLElement>('[data-pane="main"] button')].find((each) => said(each).startsWith('Send answer')))
     await app.router.push('/issues/FW-214')
     await settle(10)
     expect([app.root.querySelector('.pending'), app.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')!.placeholder]).toEqual([null, 'Answer Tomasz'])
@@ -240,7 +240,7 @@ describe('the page of an issue', () => {
     // The same words stand on Today.
     await app.router.push('/?item=review:FW-209')
     await settle(10)
-    expect(app.root.querySelector<HTMLTextAreaElement>('.beside textarea')!.value).toBe('The mark is too small.')
+    expect(app.root.querySelector<HTMLTextAreaElement>('[data-pane="main"] textarea')!.value).toBe('The mark is too small.')
   })
 
   test('title and text that were changed and not saved are there again after another view', async () => {

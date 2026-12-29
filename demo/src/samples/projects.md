@@ -10,7 +10,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 
 | Address | The pattern | Pieces | Read |
 |---------|-------------|--------|------|
-| `/` | An inbox of questions: list and record side by side, answered with one press, the next one takes its place; on a phone the record covers the list | `PageHeader`, `Markdown`, `Textarea`, `NumberField`, `Kbd` | `Today.vue`, `today/items.ts`, `today/Answer.vue` |
+| `/` | An inbox of questions: list and record side by side, answered with one press, the next one takes its place; on a phone the record covers the list | `PageHeader`, `Panes`, `ItemList`, `Markdown`, `NumberField` | `Today.vue`, `today/items.ts`, `today/Answer.vue` |
 | `/issues` | A board with limits and a list of the same filter; tabs, filters and the open record in the address, a record beside the list or as a page | `Board`, `Table`, `FilterBar`, `FacetFilter`, `ColumnsPicker`, `ValuePicker`, `DetailDrawer` | `Issues.vue`, `issues/view.ts`, `issues/IssuesBoard.vue`, `issues/IssuesList.vue` |
 | `/issues/FW-214` | A record: what somebody asks of you stands on top and the field for the answer is always there; every fact changed where it stands, what it waits for, history and comments in one line of time | `Composer`, `Combobox`, `Markdown`, `Activity`, `RecordNav`, `Sheet` | `Issue.vue`, `parts/Asked.vue`, `issue/IssueComment.vue`, `issue/actions.ts` |
 | `/cycles/29` | A forecast that is the title; what is ticked is drawn in the chart first | `Chart`, `ItemList`, `Meter`, `SplitButton`, `Dialog` | `Cycle.vue`, `rules/cycle.ts`, `cycle/OpenIssues.vue` |
