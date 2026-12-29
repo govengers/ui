@@ -1,6 +1,6 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
 import { billState, isBankingDay, notesOn, paymentOf, supplierOf } from '../state/derived'
-import { books, freshId, isFiled, need, Refused, stamp, today, together, write, type Back } from '../state/books'
+import { books, freshId, isFiled, mustBeCents, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { addDays, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
@@ -20,6 +20,7 @@ export const postingDay = (bill: Pick<Bill, 'date'>): string => (isFiled(monthOf
 
 /** Net and tax fit the rate, but for the cent by which a till rounds. */
 function mustAddUp(row: Pick<Bill, 'net' | 'vat' | 'tax'>): void {
+  mustBeCents(row.net, row.vat)
   if (Math.abs(row.net + row.vat - totalOf(row)) > 1) throw new Refused('totalWrong', { should: totalOf(row) })
 }
 
@@ -47,7 +48,7 @@ export function approveBill(id: string, change: BillChange = {}): Back {
 }
 
 /** A line of the statement shows the payment, placed or not: from then on nothing about it can be changed. */
-export const onStatement = (id: string): boolean => Object.values(books.lines).some(({ match }) => match?.kind === 'items' && match.items.some((item) => item.id === id))
+export const onStatement = (id: string): boolean => Object.values(books.lines).some(({ pays, match }) => pays === id || (match?.kind === 'items' && match.items.some((item) => item.id === id)))
 
 /** The approval was a mistake: the entry goes, the bill waits to be checked again. Not once money is on its way. */
 export function reopenBill(id: string): Back {

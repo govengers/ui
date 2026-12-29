@@ -18,14 +18,14 @@ test('every sentence stands in both languages, names the same figures, and none 
     const figures = (text: string): string[] => [...text.matchAll(/\{\w+\}/g)].map(([each]) => each).sort()
     expect([name, figures(german)]).toEqual([name, figures(english)])
   }
-  // The goal is no step, and two steps have other words at a desk or on a phone.
-  expect(story.steps).toHaveLength(Object.keys(storyTexts.en).length - 3)
+  // The goal is no step, and the last one has other words on a phone.
+  expect(story.steps).toHaveLength(Object.keys(storyTexts.en).length - 2)
 })
 
 describe('the minute', () => {
   test('from ten open bank lines to a filed return, with the figures that were promised', async () => {
     const { root, story: run, router } = await open()
-    // As at a desk: no step to open a line that is open already.
+    // As at a desk: no step to open the first line that is left, for it is open already.
     const steps = story.steps.filter(({ when }) => when?.() ?? true)
     expect(steps).toHaveLength(18)
     const seen: Record<number, { text: string; stand: string[] }> = {}
@@ -40,18 +40,18 @@ describe('the minute', () => {
     }
     expect(run!.done.value).toBe(true)
 
-    // Confirm, confirm the clear ones, three more, ask, and what Jonas knows.
-    expect([2, 3, 4, 5, 6, 7, 10].map((step) => seen[step]!.stand.slice(0, 2))).toEqual([
+    // Confirm, confirm the clear ones, the fuel, ask, two more, and what Jonas knows.
+    expect([2, 3, 4, 7, 8, 9, 10].map((step) => seen[step]!.stand.slice(0, 2))).toEqual([
       ['19,468.96', '-1,754.66'], ['21,801.36', '-4,087.06'], ['13,972.27', '3,742.03'], ['13,885.87', '3,828.43'], ['17,455.87', '258.43'], ['17,214.30', '500.00'], ['17,714.30', '0.00'],
     ])
     // The bill changes what is to be paid.
     expect([seen[11]!.stand[2], seen[13]!.stand[2]]).toEqual(['2,620.31', '2,270.33'])
-    expect([1, 2, 3, 6, 7, 9, 11, 12, 13, 14, 18].map((step) => seen[step]!.text)).toEqual([
+    expect([1, 2, 3, 5, 8, 9, 11, 12, 13, 14, 18].map((step) => seen[step]!.text)).toEqual([
       'The VAT return for November is due on Thursday, and 10 bank lines have no reason yet. Ledger plus open lines is always the bank statement, 17,714.30.',
       '47.60 less than invoiced is the 2\u00a0% discount this customer was promised. The entry is written already: confirm it.',
       '5 more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
-      'The text names no bill, but supplier and amount are those of November\'s electricity. After this one a single line is left.',
       '500.00 from Marten Ahlers, and nobody here knows him. Do not guess, ask.',
+      'The text names no bill, but supplier and amount are those of November\'s electricity. Confirm it, and only the question is left.',
       'Jonas knows him: he pays for Café Zwieback, but only a part. 690.00 of that invoice stay open. Confirm it.',
       '2,620.31 to pay, and one bill of November is not in it yet. Open it.',
       'This was read from the paper: 2,191.98, of which 349.98 is VAT. Approve it.',
@@ -74,8 +74,8 @@ describe('the minute', () => {
       for (let turn = 0; turn < 200 && run!.current.value?.number === step; turn++) await new Promise((resolve) => setTimeout(resolve, 10))
     }
     run!.stop()
-    expect(all(root, '.ui-item')).toHaveLength(1)
-    for (let press = 0; press < 5; press++) await key('z', { code: 'KeyZ', ctrlKey: true })
+    expect(all(root, '.ui-item')).toHaveLength(2)
+    for (let press = 0; press < 4; press++) await key('z', { code: 'KeyZ', ctrlKey: true })
     expect([stand(), all(root, '.ui-item').length]).toEqual([before, 10])
   }, 20_000)
 })

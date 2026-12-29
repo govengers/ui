@@ -55,7 +55,7 @@ const bills: Bill[] = seed.bills.map(({ status, ...bill }) => ({
 
 /** The seed names what a line settles; the books name the amount too. */
 function matchOf(match: seed.Match): Match {
-  if (match.kind === 'invoice') return { kind: 'items', items: match.items.map(({ no, amount }) => ({ of: 'invoice', id: no, amount })), ...(match.discount ? { rest: { why: 'discount', postings: [{ no: '8736', amount: match.discount.net }, { no: '1776', amount: match.discount.vat }] } } : {}) }
+  if (match.kind === 'invoice') return { kind: 'items', items: match.items.map(({ no, amount }) => ({ of: 'invoice', id: no, amount })), ...(match.discount ? { rest: { why: 'discount', of: match.items[0]!.no, postings: [{ no: '8736', amount: match.discount.net }, { no: '1776', amount: match.discount.vat }] } } : {}) }
   if (match.kind === 'bill') return { kind: 'items', items: match.ids.map((id) => ({ of: 'bill', id, amount: -billGross(bills.find((bill) => bill.id === id)!) })) }
   return match
 }

@@ -2,7 +2,7 @@
 // and what stands behind a line. Bases are whole euros, as the form wants them; taxes are to the cent.
 import { accounts } from '../seed'
 import { addDays, addMonths, monthOf, percentOf, sum, wholeEuros } from './money'
-import { byDate } from './ledger'
+import { byDate, isOfTax } from './ledger'
 import type { Entry } from './types'
 
 export type Figures = Readonly<Record<string, number>>
@@ -52,8 +52,6 @@ export const wholeForm: readonly FormLine[] = [...formLines, ...otherLines].sort
 export const boxesOf = ({ fields, base }: FormLine): { base?: string | undefined; tax?: string | undefined } => (base ? { base: fields[0], tax: fields[1] } : { tax: fields[0] })
 export const isBlank = (line: FormLine, figures: Figures): boolean => [line.base, line.tax].every((key) => key === undefined || (figures[key] ?? 0) === 0)
 
-const taxAccounts = ['1771', '1774', '1776', '1787', '1571', '1574', '1576', '1577']
-
 /** The month an entry counts for: its date's, or the filed month it corrects. */
 export const taxMonthOf = (entry: Pick<Entry, 'date' | 'taxMonth'>): string => entry.taxMonth ?? monthOf(entry.date)
 
@@ -75,7 +73,7 @@ export function vatFigures(entries: readonly Entry[], month: string): Figures {
     : { 66: at('1576') + at('1571'), 61: at('1574'), 67: at('1577') }
   const all = sum(Object.values(output))
   const due = all - sum(Object.values(claimed))
-  return { ...base, ...output, ...claimed, 37: all, 83: due, ledger: imported ? due : -sum(taxAccounts.map(at)) }
+  return { ...base, ...output, ...claimed, 37: all, 83: due, ledger: imported ? due : -sum(mine.flatMap((entry) => entry.postings.filter(({ no }) => isOfTax(no)).map(({ amount }) => amount))) }
 }
 
 export interface FormRow { entry: Entry; base: number; tax: number }

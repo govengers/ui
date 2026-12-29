@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { accounts, suppliers } from '../seed'
 import { balanceOf, openItems } from '../rules/ledger'
 import { amountOf, isClear } from '../rules/match'
-import { addDays, addMonths, daysBetween, monthOf, percentOf, sum } from '../rules/money'
+import { addDays, addMonths, daysBetween, lastDayOf, monthOf, percentOf, sum } from '../rules/money'
 import { billGross, invoiceTotals } from '../rules/posting'
 import { results } from '../rules/result'
 import type { Bill, Customer, Invoice, Line, Note } from '../rules/types'
@@ -38,7 +38,7 @@ export const toPlace = computed(() => lines.value.filter((line) => !line.placed 
 /** Money that came in from somebody nobody could name yet. */
 export const unknownPayers = computed(() => lines.value.filter((line) => !line.placed && line.amount > 0 && line.match === undefined))
 export const placed = computed(() => lines.value.filter((line) => line.placed).reverse())
-export const clear = computed(() => toPlace.value.filter((line) => isClear(line) && settles(line)))
+export const clear = computed(() => toPlace.value.filter((line) => isClear(line) && settles(line) && balanceBehind(line)?.fits !== false))
 
 /** Ledger plus lines without a place is what the bank says: the proof over the list. `apart` is a line the bank has and we do not, or one we have twice. */
 export const bank = computed(() => {
@@ -133,7 +133,7 @@ export function paymentOf(bill: Bill): { on: string; amount: number; saved: numb
 
 /** Payments whose day has come and that no line of the statement shows yet. */
 export const orderedToday = computed(() => {
-  const shown = new Set(lines.value.flatMap(({ match }) => (match?.kind === 'items' ? match.items.map(({ id }) => id) : [])))
+  const shown = new Set(lines.value.flatMap(({ pays, match }) => [...(pays ? [pays] : []), ...(match?.kind === 'items' ? match.items.map(({ id }) => id) : [])]))
   return Object.values(books.orders).filter((order) => order.on <= today() && !shown.has(order.id)).flatMap((order) => (books.bills[order.id] ? [{ order, bill: books.bills[order.id]! }] : []))
 })
 
@@ -143,6 +143,18 @@ export function settles(line: Line): boolean {
   if (match === undefined || amountOf(match, line, books.receipts) !== line.amount) return false
   if (match.kind === 'receipt') return books.receipts[match.id]?.status === 'inbox'
   return match.kind === 'account' || match.items.every(({ of, id, amount }) => Math.abs(amount) <= Math.abs(of === 'invoice' ? openOf({ id }) : owedOn({ id })))
+}
+
+/** The day a debt was settled for: wages, tax and the card leave in the month after, social security in the same one. */
+const closingOf = (no: string, date: string): string => (no === '1742' ? lastDayOf(monthOf(date)) : lastDayOf(addMonths(monthOf(date), -1)))
+/** What the account held when the line that settles it came about, without the line itself. A line that rests on a balance is certain only as long as the two are the same. */
+export function balanceBehind(line: Line): { no: string; date: string; amount: number; fits: boolean } | undefined {
+  if (line.how !== 'balance' || line.match?.kind !== 'account') return undefined
+  const { no } = line.match
+  const date = closingOf(no, line.date)
+  // The tax office takes what the return for the month before said; no account held it.
+  const amount = no === '1780' ? -(books.periods[monthOf(date)]?.figures?.['83'] ?? 0) : balanceOf(entries.value.filter(({ id }) => id !== `e-${line.id}`), no, date)
+  return { no, date, amount, fits: amount === line.amount }
 }
 
 // ---- Result, periods ----------------------------------------------------------------------------

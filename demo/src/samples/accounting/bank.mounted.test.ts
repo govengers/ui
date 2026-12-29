@@ -3,6 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
+import { placeLine } from './commands/bank'
 import { recordPayment } from './commands/invoices'
 import { books, write } from './state/books'
 import { openOf } from './state/derived'
@@ -18,6 +19,15 @@ const press_ = (root: ParentNode, id: string): HTMLElement => row(root, id).quer
 const at = (): string | undefined => document.activeElement?.closest<HTMLElement>('[data-row]')?.dataset['row']
 const pane = (root: ParentNode): HTMLElement => root.querySelector<HTMLElement>('[data-pane="main"]')!
 const confirmOpen = (): Promise<boolean> => key('Enter', { ctrlKey: true })
+/** Somebody corrects a card slip of November by a euro. */
+const reverseCard = (): void => void write((to) => to.put('entries', { id: 'fix', date: '2026-11-30', text: 'Card slip corrected', source: 'correction', of: 'e-r4', postings: [{ no: '1730', amount: 100 }, { no: '4930', amount: -100 }] }))
+/** Opens a line that is not certain, and confirms it there. */
+async function look(root: ParentNode, id: string): Promise<void> {
+  await press(act(root, id))
+  expect([at(), document.activeElement?.tagName]).toEqual([undefined, 'H2'])
+  await press(pane(root).querySelector<HTMLElement>('[data-action="placeLine"]'))
+}
+
 describe('the minute of the story', () => {
   test('ten lines find their place, and ledger plus open lines is the bank statement after every press', async () => {
     const { root, context } = await open()
@@ -31,9 +41,11 @@ describe('the minute of the story', () => {
     await follows(() => press(act(root, 't17')), '21,801.36', '\u22124,087.06', '9')
     expect(words(button(root, 'Confirm 5 clear matches'))).toBeTruthy()
     await follows(() => press(root.querySelector<HTMLElement>('[data-action="placeClearLines"]')), '13,972.27', '3,742.03', '4')
-    await follows(() => press(act(root, 't26')), '13,885.87', '3,828.43', '3')
-    await follows(() => press(act(root, 't32')), '17,455.87', '258.43', '2')
-    await follows(() => press(act(root, 't34')), '17,214.30', '500.00', '1')
+    // What is not certain is confirmed where one sees why.
+    expect(['t26', 't32', 't34'].map((id) => words(act(root, id)))).toEqual(['Check', 'Check', 'Check'])
+    await follows(() => look(root, 't26'), '13,885.87', '3,828.43', '3')
+    await follows(() => look(root, 't32'), '17,455.87', '258.43', '2')
+    await follows(() => look(root, 't34'), '17,214.30', '500.00', '1')
 
     await press(button(pane(root), 'Ask someone'))
     expect(pane(root).querySelector('textarea')!.value).toBe('Who is Marten Ahlers? 500.00 came in on 30.11.2026 with the text “Abschlag Speisekarten”.')
@@ -46,14 +58,14 @@ describe('the minute of the story', () => {
     expect(words(row(root, 't29'))).toContain('Part of invoice RE-2026-0185')
     expect(words(pane(root))).toContain('Marten Ahlers runs Café Zwieback.')
     expect(words(pane(root))).toContain('Still open after this690.00')
-    await follows(() => press(act(root, 't29')), '17,714.30', '0.00', '0')
+    await follows(() => look(root, 't29'), '17,714.30', '0.00', '0')
     expect(words(root.querySelector('.ui-empty-state'))).toContain('Ledger and bank agree at 17,714.30.')
   })
 
   test('everything can be taken back, down to the first figure', async () => {
     const { root } = await open()
     await press(root.querySelector<HTMLElement>('[data-action="placeClearLines"]'))
-    await press(act(root, 't32'))
+    await look(root, 't32')
     await key('z', { code: 'KeyZ', ctrlKey: true })
     await key('z', { code: 'KeyZ', ctrlKey: true })
     expect(equation(root)).toEqual(['19,468.96', '\u22121,754.66', '17,714.30'])
@@ -118,7 +130,8 @@ describe('what is certain, and what is not', () => {
     const { root } = await open()
     expect(words(row(root, 'head:2026-11'))).toBe('November 20265VAT return due Thursday')
     expect(words(root.querySelector('[data-pane="list"] .ui-pane-head'))).toBe('')
-    for (const id of ['t17', 't26', 't27', 't28']) await press(act(root, id))
+    for (const id of ['t17', 't27', 't28']) await press(act(root, id))
+    await look(root, 't26')
     await press(button(pane(root), 'Ask someone'))
     await press(button(pane(root), 'Ask Jonas Wirth'))
     expect(words(root.querySelector('[data-pane="list"] .ui-pane-head'))).toBe('VAT for November, due Thursday1 bank line of November waits for an answer')
@@ -146,7 +159,7 @@ describe('what is certain, and what is not', () => {
   test('the difference under the ledger is that of the last press', async () => {
     const { root } = await open()
     await press(act(root, 't17'))
-    await press(act(root, 't26'))
+    await look(root, 't26')
     expect(words(root.querySelector('.equation .moved'))).toBe('\u221286.40')
   })
 })
@@ -217,6 +230,62 @@ describe('when the proposal is not right', () => {
     await settle(8)
     expect(words(row(root, 't32'))).toContain('RE-2026-0192 was paid meanwhile.')
     expect(words(act(root, 't32'))).toBe('Choose')
+  })
+
+  test('a receipt that was set aside can be chosen again, and only one over the same amount is offered', async () => {
+    const { root } = await open('/?line=t26')
+    await press(button(pane(root), 'Not this one'))
+    const choice = (): HTMLElement => all(pane(root), '.choices li').find((each) => words(each).includes('Receipt, Diesel, van'))!
+    expect(words(choice())).toContain('from 26.11.2026, same amount')
+    // It is the whole line: beside a bill it takes its place.
+    await press(all(pane(root), '.choices li')[1]!.querySelector('input'))
+    await press(choice().querySelector('input'))
+    expect([all(pane(root), '.choices input[type="checkbox"]').filter((each) => (each as HTMLInputElement).checked).length, words(pane(root).querySelector('.left'))]).toEqual([1, 'Left of this payment0.00'])
+    await press(button(pane(root), 'Confirm'))
+    expect([books.receipts['r5']!.status, books.lines['t26']!.placed]).toEqual(['posted', true])
+    const other = await open('/?line=t34')
+    await press(button(pane(other.root), 'Something else'))
+    expect(all(pane(other.root), '.choices li').some((each) => words(each).includes('Receipt'))).toBe(false)
+  })
+
+  test('what is begun in a form stays with its line', async () => {
+    const { root } = await open('/?line=t29')
+    const box = (number: string): HTMLInputElement => all(pane(root), '.choices li').find((each) => words(each).includes(number))!.querySelector('input')!
+    await press(box('RE-2026-0185'))
+    await type(pane(root).querySelector<HTMLInputElement>('[name="given:RE-2026-0185"]')!, '300')
+    await press(button(pane(root), 'Ask someone'))
+    await type(pane(root).querySelector('textarea')!, 'Does anybody know him?')
+    await key('Escape')
+    expect([box('RE-2026-0185').checked, words(pane(root).querySelector('.left'))]).toEqual([true, 'Left of this payment200.00'])
+    await press(press_(root, 't30'))
+    await press(press_(root, 't29'))
+    await press(button(pane(root), 'Ask someone'))
+    expect(pane(root).querySelector('textarea')!.value).toBe('Does anybody know him?')
+    // Sent, it is no longer something that is begun.
+    await press(button(pane(root), 'Ask Jonas Wirth'))
+    await press(root.querySelector<HTMLElement>('.ui-toast button, [data-action="undo"]') ?? document.querySelector<HTMLElement>('.ui-toast button'))
+    await press(press_(root, 't29'))
+    await press(button(pane(root), 'Ask someone'))
+    expect(pane(root).querySelector('textarea')!.value).toStartWith('Who is Marten Ahlers?')
+  })
+
+  test('several documents each say what stays open on them', async () => {
+    const { root } = await open()
+    placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 30000 }, { of: 'invoice', id: 'RE-2026-0190', amount: 20000 }] })
+    await settle(8)
+    await press(all(root, '[role="tab"]').find((each) => words(each).startsWith('Placed'))!)
+    await press(press_(root, 't29'))
+    expect(words(pane(root).querySelector('.settles'))).toMatch(/Still open on RE-2026-0185890\.00Still open on RE-2026-0190[\d,.]+$/)
+  })
+
+  test('a line that rests on a balance is one to look at once the balance is another', async () => {
+    const { root } = await open()
+    expect(words(act(root, 't33'))).toBe('Confirm')
+    reverseCard()
+    await settle(8)
+    expect([words(act(root, 't33')), words(row(root, 't33').querySelector('.look')), words(button(root, 'Confirm 5 clear matches'))]).toEqual(['Check', 'The balance of 1730 Credit card has changed', 'Confirm 5 clear matches'])
+    await press(act(root, 't33'))
+    expect(words(pane(root).querySelector('.reason'))).toContain('It was the balance of 1730 Credit card on 30.11.2026, which is 280.05 by now.')
   })
 
   test('a line goes to an account, gets another one, and a rule for the next time', async () => {

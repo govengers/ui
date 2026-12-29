@@ -4,7 +4,7 @@ import { addDays, sum } from '../rules/money'
 import { isClear } from '../rules/match'
 import type { Line, Match, MatchItem } from '../rules/types'
 import { books } from './books'
-import { customerOf, entries, notesOn } from './derived'
+import { balanceBehind, customerOf, entries, notesOn } from './derived'
 
 /** Amounts are cents, dates yyyy-mm-dd: the page writes them in its language (parts/words.ts). */
 export interface Say { key: string; named?: Record<string, string | number> }
@@ -28,7 +28,10 @@ export function proposalOf(line: Line, match = line.match): Say {
 /** Why somebody has to look before they confirm: no number names the document, the number is another one, or a colleague said so.
  *  What is certain has no doubt, so in the list the lines that say one are the ones "Confirm all clear matches" leaves. */
 export function doubtOf(line: Line): Say | undefined {
-  if (line.placed || line.match === undefined || isClear(line)) return undefined
+  if (line.placed || line.match === undefined) return undefined
+  const behind = balanceBehind(line)
+  if (behind && !behind.fits) return { key: 'balance', named: { account: behind.no } }
+  if (isClear(line)) return undefined
   const answer = line.how === 'answer' ? notesOn('lines', line.id).at(-1) : undefined
   if (answer) return { key: 'answer', named: { person: answer.from } }
   const written = swappedIn(line)
@@ -48,7 +51,7 @@ export function reasonOf(line: Line): Say {
   if (how === 'answer') return { key: 'answer', named: { note: notesOn('lines', line.id).at(-1)?.id ?? '' } }
   if (how === 'hand') return { key: 'hand' }
   if (match.kind === 'receipt') return receiptReason(line)
-  if (match.kind === 'account') return how === 'rule' ? ruleReason(line, match) : { key: 'balance', named: { account: match.no, date: match.no === '1730' || match.no === '1740' ? '2026-11-30' : line.date } }
+  if (match.kind === 'account') return how === 'rule' ? ruleReason(line, match) : balanceReason(line, match)
   return match.items[0]?.of === 'bill' ? billReason(line, match) : invoiceReason(line, match)
 }
 
@@ -62,6 +65,14 @@ function ruleReason(line: Line, match: Extract<Match, { kind: 'account' }>): Say
   const rule = Object.values(books.rules).find(({ contains }) => line.text.toUpperCase().includes(contains.toUpperCase()))
   const times = entries.value.filter((entry) => entry.postings.some(({ no }) => no === match.no)).length
   return { key: 'rule', named: { contains: rule?.contains ?? '', account: match.no, times } }
+}
+
+function balanceReason(line: Line, match: Extract<Match, { kind: 'account' }>): Say {
+  const behind = balanceBehind(line)
+  if (behind === undefined) return { key: 'hand' }
+  const { no: account, date, amount, fits } = behind
+  if (match.no === '1780') return { key: 'vatReturn', named: { month: date.slice(0, 7) } }
+  return fits ? { key: 'balance', named: { account, date } } : { key: 'balanceMoved', named: { account, date, amount: 0 - amount } }
 }
 
 function billReason(line: Line, match: Extract<Match, { kind: 'items' }>): Say {

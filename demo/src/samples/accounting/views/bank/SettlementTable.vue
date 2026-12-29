@@ -22,17 +22,16 @@ const items = computed(() => (props.match.kind === 'receipt'
 const waived = computed(() => sum((settled.value?.rest?.postings ?? []).map(({ amount }) => amount)))
 const waivedAs = computed(() => {
   if (settled.value?.rest?.why === 'fee') return t('accounting.bank.pays.fee')
-  const invoice = books.invoices[settled.value?.items[0]?.id ?? '']
+  const invoice = books.invoices[settled.value?.rest?.of ?? '']
   const discount = invoice && customerOf(invoice.customer)?.discount
   return discount ? t('accounting.bank.pays.discount', { percent: discount.percent, date: date(addDays(invoice.date, discount.days)) }) : t('accounting.bank.pays.granted')
 })
-/** What remains on the document after this line, before or after it was placed. */
-const remains = computed(() => {
-  const item = settled.value?.items.at(-1)
-  if (item === undefined) return 0
-  const open = item.of === 'invoice' ? openOf({ id: item.id }) : owedOn({ id: item.id })
-  return props.line.placed ? open : open - Math.abs(item.amount)
-})
+/** What remains on each document after this line, before or after it was placed. */
+const remains = computed(() => (settled.value?.items ?? []).flatMap(({ of, id, amount }) => {
+  const open = of === 'invoice' ? openOf({ id }) : owedOn({ id })
+  const left = props.line.placed ? open : open - Math.abs(amount)
+  return left > 0 ? [{ id, left, number: of === 'invoice' ? id : (books.bills[id]?.no ?? id) }] : []
+}))
 </script>
 
 <template>
@@ -40,7 +39,7 @@ const remains = computed(() => {
     <div v-for="item in items" :key="item.id"><dt><RouterLink :to="item.to">{{ item.name }}</RouterLink></dt><dd>{{ money(item.amount) }}</dd></div>
     <div v-if="waived !== 0"><dt>{{ waivedAs }}</dt><dd>{{ money(-waived) }}</dd></div>
     <div v-if="items.length > 1 || waived !== 0" class="total"><dt>{{ t(line.amount > 0 ? 'accounting.bank.pays.received' : 'accounting.bank.pays.paid') }}</dt><dd>{{ money(line.amount) }}</dd></div>
-    <div v-if="remains > 0"><dt>{{ t('accounting.bank.pays.open') }}</dt><dd>{{ money(remains) }}</dd></div>
+    <div v-for="{ id, left, number } in remains" :key="`open-${id}`"><dt>{{ items.length > 1 ? t('accounting.bank.pays.openOn', { number }) : t('accounting.bank.pays.open') }}</dt><dd>{{ money(left) }}</dd></div>
   </dl>
 </template>
 

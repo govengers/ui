@@ -1,11 +1,11 @@
 // What can be done with a line of the bank statement. Every command answers the function that takes
 // exactly this back; a command that cannot be done throws `Refused` with the reason.
 import { accountOf, clear, notesOn, openOf, orderedToday, owedOn, supplierOf } from '../state/derived'
-import { books, freshId, mustBeOpen, need, Refused, stamp, today, together, write, type Back } from '../state/books'
+import { books, freshId, mustBeCents, mustBeOpen, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { postLine, postReceipt } from '../rules/posting'
 import { answers } from '../rules/opening'
 import { addDays, sum } from '../rules/money'
-import { isOfItems } from '../rules/ledger'
+import { isOfItems, isOfTax } from '../rules/ledger'
 import { amountOf, byRule } from '../rules/match'
 import type { Line, Match, Person, Tax } from '../rules/types'
 
@@ -30,6 +30,7 @@ export function placeLine(id: string, match = need('lines', id).match): Back {
 export function mustBeFree(no: string): void {
   if (accountOf(no) === undefined) throw new Refused('noAccount', { account: no })
   if (isOfItems(no)) throw new Refused('ofItems', { account: no })
+  if (isOfTax(no)) throw new Refused('ofTax', { account: no })
 }
 
 /** The match explains the whole amount, each part of it goes the way the money went, and what it settles is still open. */
@@ -41,6 +42,7 @@ function fits(line: Line, match: Match): void {
     mustBeFree(match.no)
   } else {
     if (match.items.length === 0 || new Set(match.items.map(({ id }) => id)).size < match.items.length) throw new Refused('noMatch')
+    mustBeCents(...match.items.map(({ amount }) => amount))
     for (const { of, id, amount } of match.items) {
       if (Math.sign(amount) !== Math.sign(line.amount)) throw new Refused('noAmount')
       const open = of === 'invoice' ? openOf({ id }) : owedOn({ id })
@@ -142,9 +144,9 @@ export function fetchLines(): Back {
     to.patch('connections', 'bank', { fetchedAt: stamp(), balance: balance - sum(orderedToday.value.map(({ order }) => order.amount)) })
     for (const { order, bill } of orderedToday.value) {
       const id = `t${Math.max(0, ...Object.keys(books.lines).map((key) => Number(key.slice(1)))) + 1}`
-      const saved = order.saved === 0 ? {} : { rest: { why: 'discount' as const, postings: order.waived } }
+      const saved = order.saved === 0 ? {} : { rest: { why: 'discount' as const, of: bill.id, postings: order.waived } }
       to.put('lines', {
-        id, date: today(), amount: -order.amount, party: supplierOf(bill.supplier)?.name ?? bill.supplier, text: `RG ${bill.no}`, how: 'number', placed: false,
+        id, date: today(), amount: -order.amount, party: supplierOf(bill.supplier)?.name ?? bill.supplier, text: `RG ${bill.no}`, how: 'number', placed: false, pays: bill.id,
         match: { kind: 'items', items: [{ of: 'bill', id: bill.id, amount: -sum([order.amount, order.saved]) }], ...saved },
       })
     }

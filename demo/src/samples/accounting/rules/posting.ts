@@ -116,8 +116,9 @@ export function discountOn(invoice: Pick<Invoice, 'lines'>, amount: number): Pos
   })
 }
 
-/** A discount we took: less cost, and less input tax to claim. */
+/** A discount we took: less cost, and less input tax to claim. Where the buyer owes the tax too, less of both. */
 export function discountFrom(bill: Pick<Bill, 'tax' | 'account'>, amount: number): Posting[] {
+  if (bothWays[bill.tax] !== undefined) return [{ no: bill.account, amount: -amount }, ...purchaseTax(bill.tax, -amount, 0)]
   if (bill.tax !== 'V19') return [{ no: bill.account, amount: -amount }]
   const inside = taxWithin(amount, 19)
   return [{ no: '3736', amount: inside - amount }, { no: '1576', amount: -inside }]

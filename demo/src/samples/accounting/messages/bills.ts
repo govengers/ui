@@ -57,7 +57,7 @@ const en = {
   detail: {
     check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}',
     toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', history: 'So far', entry: 'Entry', facts: 'As it was approved', read: 'The paper says {was}',
-    happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fromBank: 'bank line' },
+    happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fee: '{amount} kept by a bank', fromBank: 'bank line' },
   },
   keys: { group: 'Bills', approve: 'Approve and go on' },
 }
@@ -119,7 +119,7 @@ const de: typeof en = {
   detail: {
     check: 'Wartet auf die Prüfung', toPay: 'Zu bezahlen am {date}', debit: 'Der Lieferant bucht am {date} ab', ordered: 'Geht am {date} vom Konto ab', paid: 'Bezahlt am {date}',
     toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', history: 'Bisher', entry: 'Buchung', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}',
-    happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fromBank: 'Bankumsatz' },
+    happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fee: '{amount} Gebühr einer Bank', fromBank: 'Bankumsatz' },
   },
   keys: { group: 'Belege', approve: 'Freigeben und weiter' },
 }

@@ -1,6 +1,7 @@
 // An entry the way a person corrects it: what was paid stands, and against it stand parts, each a gross
 // amount on an account with a tax code. Net amounts and tax postings follow from that.
 import { accounts } from '../seed'
+import { isOfTax } from './ledger'
 import { percentOf, sum } from './money'
 import { postMatch, rateOf } from './posting'
 import type { Posting, Tax } from './types'
@@ -11,13 +12,12 @@ export interface Part { no: string; tax: Tax; /** Gross, debit positive. */ amou
 const isKept = (no: string): boolean => ['1000', '1200', '1400'].includes(no) || accounts.some((account) => account.no === no && account.group === 'Liabilities')
 /** The account the tax of a code stands on; the codes with tax on both sides have two that cancel out. */
 const taxAccount: Partial<Record<Tax, string>> = { V19: '1576', V7: '1571', U19: '1776', U7: '1771', IGE: '1574', RC: '1577' }
-const vatAccounts = ['1571', '1574', '1576', '1577', '1771', '1774', '1776', '1787']
 
 /** What stays, and what stands against it as parts. */
 export function partsOf(postings: readonly Posting[]): { kept: Posting[]; parts: Part[] } {
   const kept = postings.filter(({ no }) => isKept(no))
-  const taxed = new Map(postings.filter(({ no }) => vatAccounts.includes(no)).map(({ no, amount }) => [no, amount]))
-  const parts = postings.filter(({ no }) => !isKept(no) && !vatAccounts.includes(no)).map(({ no, amount }): Part => {
+  const taxed = new Map(postings.filter(({ no }) => isOfTax(no)).map(({ no, amount }) => [no, amount]))
+  const parts = postings.filter(({ no }) => !isKept(no) && !isOfTax(no)).map(({ no, amount }): Part => {
     const usual = accounts.find((account) => account.no === no)?.tax ?? 'none'
     return { no, amount, tax: taxed.has(taxAccount[usual] ?? '') ? usual : 'none' }
   })
@@ -42,6 +42,6 @@ export const owedTo = (kept: readonly Posting[]): number => 0 - sum(kept.map(({ 
 export function postParts(kept: readonly Posting[], parts: readonly Part[]): Posting[] {
   const all = parts.flatMap(({ no, tax, amount }) => postMatch({ kind: 'account', no, text: '', tax }, { amount: 0 - amount }))
   const taxes = new Map<string, number>()
-  for (const { no, amount } of all) if (vatAccounts.includes(no)) taxes.set(no, (taxes.get(no) ?? 0) + amount)
-  return [...all.filter(({ no }) => !vatAccounts.includes(no)), ...[...taxes].map(([no, amount]) => ({ no, amount })), ...kept]
+  for (const { no, amount } of all) if (isOfTax(no)) taxes.set(no, (taxes.get(no) ?? 0) + amount)
+  return [...all.filter(({ no }) => !isOfTax(no)), ...[...taxes].map(([no, amount]) => ({ no, amount })), ...kept]
 }

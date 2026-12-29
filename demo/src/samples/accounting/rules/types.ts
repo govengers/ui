@@ -87,8 +87,8 @@ export interface MatchItem { of: 'invoice' | 'bill'; id: string; amount: number 
 
 /** What a bank line is matched with. */
 export type Match =
-  /** Invoices and bills it settles; an amount has the sign of the line. `rest` is the part that is settled and never arrives. */
-  | { kind: 'items'; items: readonly MatchItem[]; rest?: { why: 'discount' | 'fee'; postings: readonly Posting[] } }
+  /** Invoices and bills it settles; an amount has the sign of the line. `rest` is the part that is settled and never arrives, `of` the one of them it is taken from. */
+  | { kind: 'items'; items: readonly MatchItem[]; rest?: { why: 'discount' | 'fee'; of: string; postings: readonly Posting[] } }
   | { kind: 'receipt'; id: string }
   /** Straight to an account; `tax` takes the VAT out of the amount. */
   | { kind: 'account'; no: string; text: string; tax?: seed.Tax; split?: readonly Posting[] }
@@ -100,6 +100,8 @@ export type How = seed.How | 'answer' | 'aside'
 export interface Line extends Omit<seed.BankLine, 'match' | 'how' | 'why'> {
   match?: Match
   how: How
+  /** The bill whose order this payment is, as the bank sent it. What becomes of the proposal, it is not sent again. */
+  pays?: string
 }
 
 export interface Rule {

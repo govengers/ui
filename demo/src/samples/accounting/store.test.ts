@@ -11,7 +11,7 @@ import * as vat from './commands/vat'
 import { lowest } from './rules/cash'
 import { lineSum, sum } from './rules/money'
 import { emptyRows, startRows } from './rules/opening'
-import { invoiceTotals } from './rules/posting'
+import { discountFrom, invoiceTotals, postBill } from './rules/posting'
 import { resultOf } from './rules/result'
 import { splitOfR3 } from './seed'
 import { inGerman } from './seed.de'
@@ -19,6 +19,7 @@ import { books, Refused, reset, write, type Back } from './state/books'
 import { cashWith, direct } from './state/cash'
 import * as is from './state/derived'
 import { lookAt, waitingDocuments } from './state/documents'
+import { historyOf } from './state/history'
 import { speak } from './state/language'
 import { proposalOf, reasonOf } from './state/reason'
 
@@ -132,6 +133,33 @@ test('what customers owe and what we owe moves only with an invoice or a bill', 
   bank.placeLine('t29', { kind: 'account', no: '8400', text: 'Marten Ahlers', tax: 'U19' })()
   expect(reason(() => entries.changeEntry('e-r4', [{ no: '1400', amount: 100 }, { no: '1730', amount: -100 }]))).toEqual(refused('1400'))
   expect(snapshot()).toEqual(start)
+})
+
+test('nobody books on the accounts the VAT of an entry writes on', () => {
+  const start = snapshot()
+  for (const account of ['1571', '1574', '1576', '1577', '1771', '1774', '1776', '1787']) {
+    expect(reason(() => bills.approveBill('b11', { account }))).toEqual(['ofTax', { account }])
+    expect(reason(() => bank.placeLine('t29', { kind: 'account', no: account, text: 'Marten Ahlers' }))).toEqual(['ofTax', { account }])
+  }
+  expect(snapshot()).toEqual(start)
+})
+
+test('an amount that is no whole number of cents reaches no book, whoever sent it', () => {
+  const start = snapshot()
+  for (const amount of [Number('500,00'), 100.5, Infinity]) {
+    expect(reason(() => invoices.recordPayment('RE-2026-0185', amount))[0]).toBe('noAmount')
+    expect(reason(() => bills.approveBill('b11', { net: amount, vat: 0 }))[0]).toBe('noAmount')
+  }
+  expect(snapshot()).toEqual(start)
+})
+
+test('a line that settles a balance is certain only as long as it is that balance', () => {
+  // Every one of them, also those that were placed in November: each reason is true.
+  for (const { id, how } of Object.values(books.lines)) if (how === 'balance') expect([id, is.balanceBehind(books.lines[id]!)?.fits]).toEqual([id, true])
+  expect(reasonOf(books.lines['t06']!)).toEqual({ key: 'vatReturn', named: { month: '2026-10' } })
+  entries.changeEntry('payroll-11', books.entries['payroll-11']!.postings.map((posting) => (posting.no === '1740' ? { ...posting, amount: posting.amount - 1 } : posting.no === '4120' ? { ...posting, amount: posting.amount + 1 } : posting)))
+  expect(is.clear.value.map(({ id }) => id)).toEqual(['t17', 't27', 't28', 't30', 't33'])
+  expect(reasonOf(books.lines['t31']!)).toEqual({ key: 'balanceMoved', named: { account: '1740', date: '2026-11-30', amount: 761245 } })
 })
 
 test('the balance is the word of the bank: what is lost or there twice shows', () => {
@@ -351,6 +379,37 @@ test('payments: the discount as long as it holds, ordered, back from the bank as
   expect([is.billState(books.bills['b14']!), is.balance('3736'), is.bank.value.statement]).toEqual(['paid', -1025, 1771430 - 59756 - 25561])
   for (const back of done.reverse()) back()
   expect(snapshot()).toEqual(start)
+})
+
+test('a payment the bank has sent is not sent again, whatever becomes of its proposal', () => {
+  bills.orderPayments(['b08'])
+  const [open, statement] = [is.owedOn({ id: 'b08' }), is.bank.value.statement]
+  bank.fetchLines()
+  const line = Object.values(books.lines).find(({ pays }) => pays === 'b08')!
+  bank.setProposalAside(line.id)
+  bank.fetchLines()
+  expect([Object.values(books.lines).filter(({ pays }) => pays === 'b08').length, is.bank.value.statement, is.bank.value.apart]).toEqual([1, statement - open, 0])
+  expect(reason(() => bills.cancelOrder('b08'))[0]).toBe('leftAlready')
+})
+
+test('a discount on a purchase whose tax the buyer owes takes both sides of that tax back', () => {
+  for (const [tax, account] of [['IGE', '3425'], ['RC', '4806']] as const) {
+    const id = `b-${tax}`
+    write((to) => to.put('bills', { ...books.bills['b11']!, id, no: id, tax, account, net: 100000, vat: 0, stage: 'approved', discount: { percent: 2, until: '2026-12-31' } }))
+    write((to) => to.put('entries', postBill({ ...books.bills[id]!, date: '2026-12-01' })))
+    const line = { ...books.lines['t34']!, id: `t-${tax}`, date: '2026-12-08', amount: -98000, match: { kind: 'items' as const, items: [{ of: 'bill' as const, id, amount: -100000 }], rest: { why: 'discount' as const, of: id, postings: discountFrom(books.bills[id]!, 2000) } } }
+    write((to) => to.put('lines', line))
+    bank.placeLine(line.id)
+  }
+  const { 83: due, ledger } = is.figuresOf('2026-12')
+  expect([is.figuresOf('2026-12')['89t'], is.figuresOf('2026-12')['61'], is.figuresOf('2026-12')['47'], is.figuresOf('2026-12')['67'], due]).toEqual([18620, 18620, 18620, 18620, ledger!])
+})
+
+test('what a bank kept is a fee in the history, and of several documents the one it was taken from says so', () => {
+  const fee = (of: string) => ({ why: 'fee' as const, of, postings: [{ no: '4970', amount: 500 }] })
+  bank.placeLine('t29', { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 30000 }, { of: 'invoice', id: 'RE-2026-0190', amount: 20500 }], rest: fee('RE-2026-0190') })
+  const settled = (id: string) => historyOf(books.invoices[id]!).flatMap((each) => ('amount' in each ? [[each.what, each.amount]] : []))
+  expect([settled('RE-2026-0185'), settled('RE-2026-0190')]).toEqual([[['paid', 30000]], [['paid', 20000], ['fee', 500]]])
 })
 
 test('the books speak the language of the page, also what is taken back in the other one, and the words of the visitor stay', () => {

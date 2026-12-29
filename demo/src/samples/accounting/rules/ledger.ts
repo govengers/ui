@@ -18,6 +18,10 @@ export const balanceOf = (entries: readonly Entry[], no: string, until?: string,
 /** What customers owe and what we owe: these two are sums of open invoices and bills. An amount without one would be on the account, and nobody would owe less. */
 export const isOfItems = (no: string): no is '1400' | '1600' => no === '1400' || no === '1600'
 
+/** Input and output tax. They hold what the tax code of an entry brings, so that the return agrees with them: nobody books on them by hand. */
+const taxAccounts: ReadonlySet<string> = new Set(['1771', '1774', '1776', '1787', '1571', '1574', '1576', '1577'])
+export const isOfTax = (no: string): boolean => taxAccounts.has(no)
+
 /** What is still open per invoice (1400) or bill (1600). An item that is settled, or was never posted, is 0. */
 export function openItems(entries: readonly Entry[], no: '1400' | '1600'): Map<string, number> {
   const open = new Map<string, number>()

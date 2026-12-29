@@ -32,6 +32,8 @@ const small = (): boolean => matchMedia('(max-width: 75rem)').matches
 const unknown = (): Named => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })
 const at = (selector: string): StoryStep['target'] => ({ selector })
 const row = (id: string, control = '[data-action="placeLine"]'): StoryStep['target'] => at(`[data-page="bank.lines"] [data-row="${id}"] ${control}`)
+/** Confirm at the foot of the open line. */
+const opened = at('[data-page="bank.lines"] .ui-pane-foot [data-action="placeLine"]')
 
 /** What was invoiced and is waived with this line. */
 const discount = (id: string): Named => {
@@ -53,16 +55,16 @@ export const story: Story = {
     { path: '/', target: at('[data-page="bank.lines"] .equation'), look: true, say: say('open', () => ({ day: weekday(vatDueOf(month)), n: toPlace.value.length, statement: money(bank.value.statement) })) },
     { target: row('t17'), say: say('discount', () => discount('t17')) },
     { target: at('[data-page="bank.lines"] [data-action="placeClearLines"]'), say: say('clear', () => ({ n: clear.value.length })) },
-    { target: row('t26'), say: say('slip') },
-    { target: row('t32'), say: say('swapped', () => ({ written: '0129', meant: '0192' })) },
-    { target: row('t34'), say: say('power') },
-    // At a desk the last line that is left is open already.
-    { when: small, target: row('t29', '.ui-item__press'), say: say('unknown', unknown) },
-    { target: at('[data-page="bank.lines"] [data-opens="askAboutLine"]'), say: () => (small() ? say('ask') : say('askAtDesk', unknown))() },
+    // At a desk the first line that is left is open already; from then on the next one opens by itself.
+    { when: small, target: row('t26', '[data-opens="placeLine"]'), say: say('look', () => ({ n: toPlace.value.length })) },
+    { path: '/?line=t26', target: opened, say: say('slip') },
+    { path: '/?line=t29', target: at('[data-page="bank.lines"] [data-opens="askAboutLine"]'), say: say('ask', unknown) },
     { target: at('[data-page="bank.lines"] [data-action="askAboutLine"]'), say: say('send') },
+    { path: '/?line=t32', target: opened, say: say('swapped', () => ({ written: '0129', meant: '0192' })) },
+    { path: '/?line=t34', target: opened, say: say('power') },
     // It comes back to the first list, also to somebody who went to look where it waits.
-    { path: '/', target: row('t29'), say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
-    { target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
+    { path: '/?line=t29', target: opened, say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
+    { path: '/', target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
     { target: at('[data-page="vat.return"] [data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
     { target: at('[data-page="bills.check"] [data-action="approveBill"]'), say: say('bill', () => ({ gross: money(billGross(bill())), vat: money(bill().vat) })) },
     { path: `/vat/${month}`, target: at('[data-page="vat.return"] .lead'), look: true, say: say('back', () => ({ vat: money(bill().vat), due: due() })) },

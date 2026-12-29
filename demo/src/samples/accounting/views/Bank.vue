@@ -90,13 +90,13 @@ async function placeClear(): Promise<void> {
   await nextTick()
   list.value?.focus(narrow.value ? undefined : current.value?.id)
 }
-/** Opens the line with a form in it: where it belongs, or whom to ask. */
-async function openWith(line: Line, form: 'find' | 'ask'): Promise<void> {
+/** Opens the line: to look at the proposal, or with a form in it, where it belongs or whom to ask. */
+async function openWith(line: Line, form: 'match' | 'find' | 'ask'): Promise<void> {
   at.line = line.id
   await nextTick()
   mode.value = form
   await nextTick()
-  detail.value?.focus(true)
+  detail.value?.focus(form !== 'match')
 }
 const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined ? undefined : {
   ...(act === 'confirm' ? { right: { label: t('accounting.bank.confirm'), icon: 'check' as const, run: () => confirm(line) } } : {}),
@@ -135,8 +135,8 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
         >
           <template #lead="{ item }"><span class="day">{{ shortDate(item.line.date) }}</span></template>
           <template #end="{ item }"><span class="figure">{{ item.end }}</span></template>
-          <template #text="{ item }"><span :class="{ look: item.look }">{{ item.text }}</span></template>
-          <template #action="{ item }"><Button v-if="item.act" size="sm" variant="ghost" :data-action="item.act === 'confirm' ? 'placeLine' : 'findMatch'" :aria-label="`${t(`accounting.bank.${item.act}`)}, ${item.title}`" @click="item.act === 'confirm' ? confirm(item.line) : openWith(item.line, 'find')">{{ t(`accounting.bank.${item.act}`) }}</Button></template>
+          <template #text="{ item }"><span :class="{ look: item.look, full: item.look && room === 'narrow' }">{{ item.text }}</span></template>
+          <template #action="{ item }"><Button v-if="item.act" size="sm" variant="ghost" :data-action="item.act === 'confirm' ? 'placeLine' : item.act === 'choose' ? 'findMatch' : undefined" :data-opens="item.act === 'check' ? 'placeLine' : undefined" :aria-label="`${t(`accounting.bank.${item.act}`)}, ${item.title}`" @click="item.act === 'confirm' ? confirm(item.line) : openWith(item.line, item.act === 'check' ? 'match' : 'find')">{{ t(`accounting.bank.${item.act}`) }}</Button></template>
           <template #groupEnd="{ group }"><Icon v-if="isFiled(group.id)" name="lock" size="sm" :label="t('accounting.filed', { month: monthYear(group.id) })" /><span v-else-if="group.id === monthDue && tab === 'toPlace'" class="due">{{ t('accounting.monthDue.short', { day: due(vatDueOf(group.id)) }) }}</span></template>
         </ItemList>
         <PaneFoot v-if="room === 'narrow' && main"><Button class="whole" variant="primary" :data-action="main.action" @click="main.run?.()">{{ main.label }}</Button></PaneFoot>
@@ -166,5 +166,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
 @media (pointer: coarse) { .renew::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(-1 * var(--ui-space-2)); } }
 .due { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .look { color: var(--ui-warning-ink); }
+/* On a phone nothing stands beside the list that says it in full. */
+.look.full { white-space: normal; }
 .whole { flex: 1; }
 </style>

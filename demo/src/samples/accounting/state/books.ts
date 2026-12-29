@@ -2,7 +2,7 @@
 // `write`; what it wrote comes back as a function that takes exactly that back. A filed month refuses
 // here, below every page, so no page can forget it.
 import { shallowReactive } from 'vue'
-import { monthOf } from '../rules/money'
+import { monthOf, sum } from '../rules/money'
 import type { Rows } from '../rules/opening'
 import type { Bill, Connection, Customer, Entry, Invoice, Line, Note, Order, Period, Receipt, Rule } from '../rules/types'
 import { taxMonthOf } from '../rules/vat'
@@ -73,7 +73,19 @@ export interface Writer {
 
 interface Step { table: Table; id: string; before: unknown }
 
+/** Refuses what is no whole number of cents: an agent may send "500,00". */
+export function mustBeCents(...amounts: number[]): void {
+  if (!amounts.every(Number.isSafeInteger)) throw new Refused('noAmount')
+}
+/** An entry is whole cents, and its two sides are the same: whatever a command was given. */
+function mustBeMoney({ postings }: Entry): void {
+  mustBeCents(...postings.map(({ amount }) => amount))
+  const rest = sum(postings.map(({ amount }) => amount))
+  if (rest !== 0) throw new Refused('unbalanced', { rest })
+}
+
 function set(table: Table, id: string, row: unknown): void {
+  if (table === 'entries' && row !== undefined) mustBeMoney(row as Entry)
   if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) { mustBeOpen(entry.date); mustNotTravel(entry) }
   if (row === undefined) delete tables[table][id]
   else tables[table][id] = told(row)

@@ -9,22 +9,24 @@ export type Happened = { on: string; at?: string | undefined; by?: Person | unde
   /** `mail`: where it went, if not where the customer gets their mail. */
   | { what: 'issued' | 'sent' | 'issuedSent'; mail?: string | undefined }
   | { what: 'reminded'; level: number }
-  /** Money or a discount that made the open amount smaller; `from` is the bank line, if there is one. */
-  | { what: 'paid' | 'discount'; amount: number; from?: string | undefined }
+  /** Money, a discount or a fee of the bank that made the open amount smaller; `from` is the bank line, if there is one. */
+  | { what: 'paid' | 'discount' | 'fee'; amount: number; from?: string | undefined }
   | { what: 'cancelled'; with: string }
 )
 
-/** What settled an invoice (1400) or a bill (1600), by entry: the money, and what a discount took off it. */
+/** What settled an invoice (1400) or a bill (1600), by entry: the money, and what a discount or the bank took off it. */
 function settlementsOf(no: '1400' | '1600', id: string): Happened[] {
   const side = no === '1400' ? -1 : 1
   return entries.value.flatMap((entry): Happened[] => {
     const settled = side * sum(entry.postings.filter((posting) => posting.no === no && posting.item === id).map(({ amount }) => amount))
     if (settled <= 0 || entry.source === 'invoice' || entry.source === 'bill') return []
-    // One bank line may settle several of them: whose the discount is, only a line for one says.
-    const alone = entry.postings.filter((posting) => posting.no === no).length === 1
-    const waived = !alone ? 0 : -side * sum(entry.postings.filter((posting) => ![no, '1200', '1000', '1730'].includes(posting.no)).map(({ amount }) => amount))
+    const match = entry.source === 'line' ? books.lines[entry.of]?.match : undefined
+    const rest = match?.kind === 'items' ? match.rest : undefined
+    // One bank line may settle several of them: then it says whose the rest is.
+    const mine = rest ? rest.of === id : entry.postings.filter((posting) => posting.no === no).length === 1
+    const waived = !mine ? 0 : -side * sum(entry.postings.filter((posting) => ![no, '1200', '1000', '1730'].includes(posting.no)).map(({ amount }) => amount))
     const from = entry.source === 'line' ? entry.of : undefined
-    return [{ on: entry.date, what: 'paid', amount: settled - waived, from, by: entry.by, at: entry.at }, ...(waived > 0 ? [{ on: entry.date, what: 'discount' as const, amount: waived }] : [])]
+    return [{ on: entry.date, what: 'paid', amount: settled - waived, from, by: entry.by, at: entry.at }, ...(waived > 0 ? [{ on: entry.date, what: rest?.why ?? 'discount' as const, amount: waived }] : [])]
   })
 }
 
@@ -49,12 +51,12 @@ export type BillHappened = { on: string; by?: Person | undefined } & (
   /** `posted`: it was in the books already when this application took them over. */
   | { what: 'approved' | 'posted' }
   | { what: 'ordered'; amount: number; to: string }
-  | Extract<Happened, { what: 'paid' | 'discount' }>
+  | Extract<Happened, { what: 'paid' | 'discount' | 'fee' }>
 )
 export function billHistory(bill: Bill): BillHappened[] {
   const entry = books.entries[`e-${bill.id}`]
   const order = books.orders[bill.id]
-  const settled = settlementsOf('1600', bill.id) as Extract<Happened, { what: 'paid' | 'discount' }>[]
+  const settled = settlementsOf('1600', bill.id) as Extract<Happened, { what: 'paid' | 'discount' | 'fee' }>[]
   return [
     ...(bill.reading ? [{ on: bill.reading.arrived, what: 'came' as const, from: bill.reading.from }] : []),
     ...(entry ? [{ on: entry.at?.slice(0, 10) ?? entry.date, what: entry.at ? 'approved' as const : 'posted' as const, by: entry.by }] : []),

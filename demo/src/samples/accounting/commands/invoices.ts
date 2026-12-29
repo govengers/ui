@@ -2,7 +2,7 @@
 import { addDays, monthOf, sum } from '../rules/money'
 import { discountOn, invoiceTotals, postInvoice } from '../rules/posting'
 import type { Entry, Invoice } from '../rules/types'
-import { books, freshId, isFiled, need, Refused, stamp, today, write, type Back } from '../state/books'
+import { books, freshId, isFiled, mustBeCents, need, Refused, stamp, today, write, type Back } from '../state/books'
 import { arrivedFor, customerOf, daysLate, invoiceState, openOf } from '../state/derived'
 
 export type DraftLine = Invoice['lines'][number]
@@ -130,6 +130,7 @@ export function recordPayment(id: string, amount: number, rest: 'open' | 'discou
   const invoice = need('invoices', id)
   const open = openOf(invoice)
   if (open <= 0) throw new Refused('paidMeanwhile', { number: invoice.no })
+  mustBeCents(amount)
   if (amount <= 0) throw new Refused('noAmount')
   if (amount > open) throw new Refused('moreThanOpen', { number: invoice.no, open })
   const waived = rest === 'discount' && amount < open ? discountOn(invoice, open - amount) : []
