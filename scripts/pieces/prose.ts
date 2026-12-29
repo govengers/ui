@@ -30,6 +30,8 @@ export function prose(card: string, known: ReadonlySet<string>, base = '/'): { b
           ? `<a href="${base}${to}" data-to="/${to}">${text}</a>`
           : `<a href="${repository}/blob/main/${escape(target)}${place}" rel="noopener">${text}</a>`
       },
+      // Named "Remove <text>": what stands in angle brackets is a word of the sentence. The one element a card writes is a key.
+      html: ({ text }) => (/^<\/?kbd>$/.test(text) ? text : escape(text)),
       // A short name stays in one piece: a browser breaks `--ui-ink` behind its hyphens.
       codespan: ({ text }) => `<code${text.length <= 32 ? ' class="w"' : ''}>${escape(text)}</code>`,
       code({ text, lang }) {
