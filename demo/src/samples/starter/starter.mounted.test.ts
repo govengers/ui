@@ -47,7 +47,7 @@ describe('the orders list', () => {
     await go('/orders?tab=paid')
     expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
     await go('/orders?tab=open')
-    expect(head()).toBe(`${late.length} of them are late.`)
+    expect(head()).toBe(`${late.length} orders are late.`)
     expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
     expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)))
   })
@@ -59,9 +59,9 @@ describe('the orders list', () => {
     const late = waiting.find((order) => order.late && waiting.filter(({ customerId }) => customerId === order.customerId).length === 1)!
     const head = (): string => text(root, '.ui-page-header__subtitle')
     await go(`/orders?tab=open&customerId=${intime.customerId}`)
-    expect(head()).toBe('None of them is late.')
+    expect(head()).toBe('No order is late.')
     await go(`/orders?tab=open&customerId=${late.customerId}`)
-    expect(head()).toBe('One of them is late.')
+    expect(head()).toBe('One order is late.')
   })
 
   test('the rows name their customer until all of them are of the one that was chosen', async () => {
