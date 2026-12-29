@@ -16,7 +16,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | `/cycles/29` | A forecast that is the title; what is ticked is drawn in the chart before it is moved | `Chart`, `ItemList`, `Meter`, `SplitButton`, `Dialog` | `Cycle.vue`, `rules/cycle.ts`, `cycle/OpenIssues.vue` |
 | `/timeline` | Bars that push each other, tried in the hand before anything is saved, with the margin of a booked date as the title; a list on a phone | `Lanes`, `Panes`, `DateField`, `Checklist` | `Timeline.vue`, `rules/push.ts`, `timeline/plan.ts`, `timeline/PhasePane.vue` |
 | `/workload` | Who has how much in which week, moved by hand or by a suggestion that is looked at first | `LoadGrid`, `Tabs`, `Sheet` | `Workload.vue`, `rules/load.ts`, `workload/SuggestMoves.vue` |
-| `/reports/flow` | A report: the answer as a sentence, one chart, the outliers as a list | `Chart`, `Distribution`, `ItemList` | `Flow.vue`, `rules/pace.ts` |
+| `/reports/flow` | A report: the answer as a sentence, one chart that proves it over the whole width, under it the outliers as a list; an issue opens over it | `Chart`, `Distribution`, `ItemList` | `Flow.vue`, `rules/pace.ts` |
 | everywhere | The frame with counts, projects, search over everything, a new issue on C, news, looks, an assistant | `AppShell`, `CommandPalette`, `NotificationInbox`, `AgentDock` | `ProjectsShell.vue`, `areas.ts` |
 
 ## One thing, one place
@@ -32,7 +32,7 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | A press that means one thing only: not twice, not the next record that slid under it | `useSteady` in `issue/actions.ts`, `parts/step.ts` |
 | An answer that needs a word: the field asks for it, and what is sent from it is that answer | `issue/talk.ts` |
 | One question, or one small form, the same in the inbox, beside a list and on the page | `rules/today.ts` (`asksOf`), `parts/Asked.vue`, `parts/AcceptFields.vue` |
-| Beside, or as a page: by the room of the part, not by the device | `room.ts`, `issue/opening.ts` |
+| Beside, over the page, or a page of its own: by the room of the part, not by the device | `room.ts`, `issue/opening.ts` |
 | Letters on a card or a row, and in the list behind `?` | `issues/keys.ts` (`useShortcuts`) |
 | Ask before what cannot be taken back; Undo for everything else | `cycle/CloseCycle.vue`, `useUndo` in `commands.ts` |
 | An assistant that reads the same tables, shows the way and asks before it writes | `Assistant.vue`, `server/answers.ts`, `server/assistant.ts` |

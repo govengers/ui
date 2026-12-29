@@ -19,7 +19,7 @@ const days = defineModel<string | null>('days', { required: true })
 const { t } = useI18n()
 const { firstNameOf } = useDirectory()
 const words = useWords()
-const { open, to, shows, goOn } = useOpening()
+const { open, to, shows } = useOpening()
 
 function rowOf(issue: Issue): ListItem {
   const { id, title, assignee, status, age, finished, estimate, waitsFor, reviewer } = issue
@@ -45,7 +45,7 @@ const title = computed(() => (props.flow === undefined ? t('projects.flow.back')
   <!-- With too few finished issues nothing can be said to take long. -->
   <Card v-if="flow === undefined || most !== null || days !== null" class="issues" flush :title="title" :description="flow !== undefined && days === null ? t('projects.flow.lateText') : undefined">
     <template v-if="days !== null && most !== null" #actions><Button size="sm" variant="ghost" @click="days = null">{{ t('projects.flow.back') }}</Button></template>
-    <ItemList ref="list" :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :model-value="open" :follow="open !== null" @update:model-value="goOn">
+    <ItemList ref="list" :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :model-value="open" :follow="false">
       <template #empty>{{ t('projects.flow.lateNone') }}</template>
     </ItemList>
   </Card>

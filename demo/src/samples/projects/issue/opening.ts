@@ -20,8 +20,6 @@ export interface Opening {
   open: Ref<string | null>
   to: (id: string) => RouteLocationRaw
   shows: (list: Shown) => void
-  /** An arrow key in a list takes the open issue along; it opens none, and a row that goes changes nothing. */
-  goOn: (id: string | null | undefined) => void
   walk: ComputedRef<Walk>
 }
 
@@ -47,9 +45,6 @@ export function provideOpening(asPage: () => boolean): Opening {
       if (list.beside) lists.push(list)
       else lists.unshift(list)
       onScopeDispose(() => lists.splice(lists.indexOf(list), 1))
-    },
-    goOn(id) {
-      if (id != null && listOf(open.value)?.ids().includes(id)) open.value = id
     },
     walk: computed(() => ({
       ...walkOf(listOf(open.value)?.ids() ?? [], open.value, (id) => { open.value = String(id) }),

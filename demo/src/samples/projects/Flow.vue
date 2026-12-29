@@ -2,7 +2,7 @@
 // Flow: how long issues take, said in one sentence and proved by the bars, which open ones already
 // take longer, and how much is finished per cycle. A bar shows its issues in the list below; the bar,
 // the team and the open issue stand in the address.
-import { computed, useTemplateRef, type ComponentPublicInstance } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
@@ -33,9 +33,11 @@ const words = useWords()
 const { explain } = useCommands()
 const { query, write } = useAddress()
 
+const body = useTemplateRef<HTMLElement>('body')
 /** With less an issue is a page of its own. */
-const whole = useTemplateRef<ComponentPublicInstance>('whole')
-const wide = useRoom(computed(() => whole.value?.$el ?? null), 40)
+const wide = useRoom(body, 40)
+/** With less the bars lie, and what is open has no room beside them: the list below names it, and a bar that is pressed. */
+const two = useRoom(body, 56)
 const { to: toIssue, shows } = provideOpening(() => !wide.value)
 
 const team = useTab('team', ['all', ...teams])
@@ -50,7 +52,7 @@ const marks = computed(() => {
   const { half, most } = flow.value ?? {}
   return half == null || most == null ? [] : [{ value: half, label: t('projects.flow.half', { days: words.ofDays(half) }) }, { value: most, label: t('projects.flow.most', { days: words.ofDays(most) }) }]
 })
-const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id }) => ({ key: id, label: id, value: days, to: toIssue(id) }))))
+const running = computed(() => (two.value ? flow.value?.spread ?? [] : []).flatMap(({ days, running }) => running.map(({ id }) => ({ key: id, label: id, value: days, to: toIssue(id) }))))
 shows({ ids: () => running.value.map(({ key }) => key), beside: true })
 /** The chosen bar, as long as this team has it. */
 const chosen = computed({
@@ -72,7 +74,7 @@ const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value
 </script>
 
 <template>
-  <Page :width="wide ? 'fill' : 'full'" data-page="flow">
+  <Page width="full" data-page="flow">
     <EmptyState v-if="nothing && all.data.value?.finished === 0" page kind="first-use" :title="t('projects.flow.none')" :description="t('projects.flow.noneText', { n: enough })">
       <template v-if="counts.data.value?.cycles.current" #action><Button variant="primary" :to="to('cycle')!">{{ t('projects.cycle.running', { number: counts.data.value.cycles.current }) }}</Button></template>
     </EmptyState>
@@ -81,39 +83,23 @@ const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value
         <template #tabs><Tabs v-model="team" :items="tabs" :label="t('projects.flow.teams')" /></template>
       </PageHeader>
       <Banner v-if="error && !flow" variant="danger">{{ explain(error) }}<template #action><Button size="sm" data-action="retry" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
-      <IssuePane v-else ref="whole">
-        <template #list>
-          <div class="flow">
-            <div class="figures" data-panes>
-              <Card>
-                <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="t('projects.flow.open')" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 21dvh, 16rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
-              </Card>
-              <FlowIssues v-model:days="chosen" :flow="flow" :team="team" />
-              <PerCycle class="cycles" :flow="all.data.value" />
-            </div>
-          </div>
-        </template>
-      </IssuePane>
+      <div v-else ref="body" class="flow" data-panes :data-two="two || undefined">
+        <Card class="spread">
+          <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="two ? t('projects.flow.open') : undefined" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 21dvh, 16rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
+        </Card>
+        <FlowIssues v-model:days="chosen" :flow="flow" :team="team" />
+        <PerCycle class="cycles" :flow="all.data.value" />
+      </div>
+      <IssuePane />
     </template>
   </Page>
 </template>
 
 <style scoped>
-/* The page stands: the figures scroll beside the issue that is open, whose answers stay in sight. */
-.flow {
-  container: flow / inline-size;
-  height: 100%;
-  overflow-y: auto;
-  /* Where a card is no box, the ground of a row reaches past its text. */
-  --ui-list-out: calc(var(--ui-table-bleed) * (1 - var(--ui-card-box)));
-  margin-inline: calc(-1 * var(--ui-list-out));
-  padding-inline: var(--ui-list-out);
-}
-.figures { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-grid-gap); }
-/* As wide as an issue beside the list: when one opens it takes the place of the cycles, and the bars stay where they are. */
-@container flow (min-width: 56rem) {
-  .figures { grid-template-columns: minmax(0, 1fr) calc(clamp(20rem, 34%, 26rem) + var(--ui-space-6) - var(--ui-grid-gap)); }
-  /* The line of the tabs is the rule of both columns. */
-  .cycles { grid-area: 1 / 2 / span 2; --ui-card-rule: transparent; --ui-card-lead: 0px; }
-}
+/* The bars have the whole width: they stand, and how long things take is seen as one shape. What follows from them is below. */
+.flow { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--ui-grid-gap); /* Where a card is no box, the ground of a row reaches past its text. */ --ui-list-out: calc(var(--ui-table-bleed) * (1 - var(--ui-card-box))); }
+/* Under the line of the tabs, which is its rule. */
+.spread { --ui-card-rule: transparent; --ui-card-lead: 0px; }
+.flow[data-two] { grid-template-columns: repeat(2, minmax(0, 1fr)); /* Two columns leave no margin for titles. */ --ui-card-title: above; }
+.flow[data-two] > .spread { grid-column: 1 / -1; }
 </style>

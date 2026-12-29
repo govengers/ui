@@ -61,7 +61,7 @@ describe('how long an issue takes', () => {
     expect([bars(app)[5], rows(app)]).toEqual(['3', ['FW-214', 'HW-88']])
   })
 
-  test('an issue opens beside the bars, and one that is approved there goes up into its bar', async () => {
+  test('an open issue stands over its bar, and one that is approved goes up into it', async () => {
     const app = await open()
     await press([...app.root.querySelectorAll<HTMLElement>('.ui-distribution__item a')].find((link) => said(link) === 'FW-209'))
     expect([app.router.currentRoute.value.path, app.router.currentRoute.value.query['item']]).toEqual(['/reports/flow', 'FW-209'])
@@ -70,22 +70,23 @@ describe('how long an issue takes', () => {
     expect([bars(app)[3], app.engine.store.tables.issues.find(({ id }) => id === 'FW-209')!.status]).toEqual(['13', 'done'])
   })
 
-  test('the arrows of the list lead the open issue along, and open none', async () => {
-    // jsdom lays nothing out: here there is room for the issue beside the list.
+  test('an issue of the list opens over the page, and there the next of the list follows', async () => {
+    // jsdom lays nothing out: here there is room for it.
     const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
     Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 1100 })
     onUnmountAll(() => Object.defineProperty(Element.prototype, 'clientWidth', own))
     const app = await open()
+    const shown = (): unknown => app.router.currentRoute.value.query['item']
     const rowLink = (id: string): HTMLElement => app.root.querySelector<HTMLElement>(`.issues [data-row="${id}"] .ui-item__press`)!
     rowLink('FW-214').focus()
     key(rowLink('FW-214'), 'ArrowDown')
     await settle(4)
-    expect(app.router.currentRoute.value.query['item']).toBeUndefined()
+    expect(shown()).toBeUndefined()
     await press(rowLink('FW-214'))
-    rowLink('FW-214').focus()
-    key(rowLink('FW-214'), 'ArrowDown')
+    expect(document.querySelector('.ui-detail-drawer__record')!.closest('.flow')).toBeNull()
+    key(document.activeElement!, 'j')
     await settle(10)
-    expect(app.router.currentRoute.value.query['item']).toBe('HW-88')
+    expect([shown(), rows(app)]).toEqual(['HW-88', ['FW-214', 'HW-88', 'APP-131']])
   })
 
   test('says so when there are too few to say something', async () => {
