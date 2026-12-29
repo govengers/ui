@@ -104,7 +104,7 @@ watch([counts.data, counts.stale], () => {
 const tabItems = computed(() => tabList.value.map(({ value, label, status }) => ({ value, label, count: countOf(status), to: { query: { ...route.query, tab: status, page: undefined, item: undefined } } })))
 
 // ---- the rows on screen, and the one shown beside them ----
-const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Customer> }>('list')
+const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Customer>; /** The rows are still those of the filter before. */ old: boolean }>('list')
 const listElement = (): HTMLElement | undefined => list.value?.$el
 const customers = shallowRef<Customer[]>([])
 const ids = computed(() => customers.value.map(row => row.id))
@@ -122,16 +122,20 @@ const sums = useLive(live.customersSum, () => ({ filter: summed.value }))
 /** What the sum that came last was asked for. */
 const summedFor = ref('')
 watch(sums.data, () => { summedFor.value = JSON.stringify(summed.value) }, { flush: 'sync', immediate: true })
-/** Never of others than it says: after another filter or tick there is none until its own has come, and without a connection none comes. */
-const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') || summedFor.value !== JSON.stringify(summed.value) ? undefined : sums.data.value))
+/** Never of others than it says: after another filter or tick the one before stands there with its own words, until its own has come and the rows with it. Without a connection none comes, and there is none. */
+const foot = computed<{ sum: NonNullable<typeof sums.data.value>; ticked: number } | undefined>((before) => {
+  if (sums.error.value) return undefined
+  if (sums.data.value && summedFor.value === JSON.stringify(summed.value) && !list.value?.old) return { sum: sums.data.value, ticked: selected.value.length }
+  return status.value === 'open' ? before : undefined
+})
 const owing = computed(() => columnChoice.shown.value.some(({ key }) => key === 'waiting'))
 /** What the foot adds up. In two lines the figures have no heads: there (`alone`) it names the one across from it. */
-function footText(old: boolean, alone = false): string {
-  const n = selected.value.length
-  if (!sum.value && status.value !== 'open') return t('customers.list.totalUnknown')
+function footText(alone = false): string {
+  const n = foot.value?.ticked ?? selected.value.length
+  if (!foot.value && status.value !== 'open') return t('customers.list.totalUnknown')
   if (n > 0) return t('customers.list.totalTicked', { n }, n)
   // With all of them on one page the sum is that of the rows over it, and the pager says how many.
-  const all = old ? 0 : sum.value?.customers ?? 0
+  const all = foot.value?.sum.customers ?? 0
   if (alone ? all > 0 : all > customers.value.length) return t(alone ? 'customers.list.waitingOf' : 'customers.list.total', { n: formatNumber(all, locale.value) }, all)
   return t('customers.list.net', { what: t(alone ? 'customers.list.fields.waiting' : 'ui.tableTotal') })
 }
@@ -273,9 +277,9 @@ function onRows(rows: Customer[]): void {
           <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t(row.overdue < row.waiting ? 'customers.list.partlyLate' : 'customers.list.late') }}</span>{{ names.owed(row.waiting) }}<span class="narrow unit">{{ t('customers.list.toPay') }}</span></span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.owed(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
-          <template #total-name="{ old }"><span :class="{ wide: owing }">{{ footText(old) }}</span><span v-if="owing" class="narrow">{{ footText(old, true) }}</span></template>
-          <template #total-waiting="{ old }">{{ sum && !old ? names.owed(sum.waiting) : '' }}</template>
-          <template #total-revenue="{ old }">{{ sum && !old ? names.owed(sum.revenue) : '' }}</template>
+          <template #total-name><span :class="{ wide: owing }">{{ footText() }}</span><span v-if="owing" class="narrow">{{ footText(true) }}</span></template>
+          <template #total-waiting>{{ foot ? names.owed(foot.sum.waiting) : '' }}</template>
+          <template #total-revenue>{{ foot ? names.owed(foot.sum.revenue) : '' }}</template>
           <template #bulk="{ selected: keys }">
             <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>

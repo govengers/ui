@@ -490,18 +490,19 @@ test('the export of the page says how many it takes, whoever is ticked', async (
   expect([...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent!.trim())).toContain(`Export all ${n} in the list`)
 })
 
-test('a sum whose rows have not come yet shows nothing, not a word of the code', async () => {
+test('until the rows of another filter come the foot keeps the sum of those that stand there, with its own words', async () => {
   let refuse = false
   const customers = starter.tables.customers!
   const world = createFakeEngine({ ...starter, tables: { ...starter.tables, customers: { ...customers, item: (row) => { if (refuse) throw new Refusal('internal'); return row } } } }, { latency: 0 })
   const view = await open('/customers', 90, world)
-  const foot = () => [...view.root.querySelectorAll('.ui-table__foot .ui-table__cell[data-align="end"]')].map((cell) => cell.textContent!.trim())
-  expect(foot()[0]).toStartWith('€')
+  const foot = () => view.root.querySelector('.ui-table__foot')!.textContent!.trim()
+  const before = foot()
+  expect(before).toMatch(/^Total of 90 customers, net.*€/)
   refuse = true
   await view.router.push('/customers?country=DE')
   await settle(8)
   expect(view.rows()).toHaveLength(25)
-  expect(foot()).toEqual(['', ''])
+  expect(foot()).toBe(before)
 })
 
 test('a delete that worked leaves with the words it was asked in', async () => {

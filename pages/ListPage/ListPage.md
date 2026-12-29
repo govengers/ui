@@ -88,7 +88,7 @@ The other pages of the area go into the same folder; the second recipe's texts a
 - **Order**: whom one had to do with last comes first, and somebody new counts as had to do with (`activeAt`): without an order the cell says since when, "New, 2 days ago".
 - **The sum** at the foot is that of every row the view, the filters and the search leave, on the other pages too: the server adds up
   (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). While rows are ticked it is the sum of those. It is only ever
-  shown for the filter or the ticks it was asked for: without a connection the foot says that it is not known. It says that the amounts are net,
+  shown with the words of the filter or the ticks it was asked for: until the next one has come, and its rows with it, the one before stays; without a connection the foot says that it is not known. It says that the amounts are net,
   and in the two lines of a phone, where the figures have no heads, what it adds up: "To be paid by 90 customers, net". It goes with its columns when they are switched off.
 - **Preview**: with room for both (56rem) a customer stands beside the list, else a press leads to its page. A link with `item`
   shows it over the list on a phone, too, also when another page of the list holds it. What can be changed there is saved at once.
