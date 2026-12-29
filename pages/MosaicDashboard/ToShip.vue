@@ -43,6 +43,6 @@ const steady = useSteady(() => items.value.map(({ id }) => id).join() || undefin
 /* What went wrong stands as near to its heading as in the other tiles. */
 .to-ship__rows:has(> .ui-item-list__none) { padding-block-start: 0; }
 .to-ship__more { align-self: start; font-size: var(--ui-text-sm); }
-@media (pointer: coarse) { .to-ship__more { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
+@media (pointer: coarse) { .to-ship__more { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); } }
 .to-ship__next { align-self: start; margin-block-start: var(--ui-space-4); }
 </style>

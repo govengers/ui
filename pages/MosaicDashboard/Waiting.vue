@@ -55,5 +55,5 @@ const total = computed(() => props.orders.total.value ?? 0)
 <style scoped>
 .rows { --ui-list-p: var(--ui-card-p); margin-inline: calc(-1 * var(--ui-card-p)); }
 .more { display: inline-block; margin-block-start: var(--ui-space-3); color: var(--ui-ink); font-size: var(--ui-text-sm); }
-@media (pointer: coarse) { .more { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); margin-block-start: 0; } }
+@media (pointer: coarse) { .more { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block-start: 0; } }
 </style>

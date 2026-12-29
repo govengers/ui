@@ -155,7 +155,7 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
 .next__then { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-3) var(--ui-space-5); margin-block-start: var(--ui-space-6); padding-block-start: var(--ui-space-5); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .next__then > h3 { color: var(--ui-muted); font-size: var(--ui-text-md); font-weight: var(--ui-weight-normal); }
 .next__then > ul { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ui-space-3); min-width: 0; margin: 0; padding: 0; list-style: none; & > li { min-width: 0; max-width: 100%; } }
-.next__more { display: inline-flex; align-items: center; min-height: var(--ui-control-h); }
+.next__more { display: inline-flex; align-items: center; min-width: var(--ui-control-h); min-height: var(--ui-control-h); }
 @media (hover: hover) { .next__name > a:hover { text-decoration: underline; text-decoration-thickness: 0.05em; text-underline-offset: 0.14em; } }
 
 /* A phone: the Button has the width of the thumb's way, and the others stand one under the other. */
