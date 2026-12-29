@@ -13,6 +13,7 @@ import { useSubmit } from '../../../../../ui/submit'
 import { useAct } from '../act'
 import { largest, shareFile, uploadFile } from '../commands/files'
 import { keepFile } from '../pictures'
+import { isOffline } from '../server'
 import { all, type Inverse } from '../state'
 import type { Id } from '../types'
 import { conversationWith, useReaders, useRecipients } from './recipients'
@@ -49,8 +50,14 @@ watch(open, async (now) => {
   if (props.files?.length) place.value?.add(props.files)
 }, { immediate: true, flush: 'post' })
 
-async function take(file: File): Promise<{ id: Id }> {
+async function take(file: File, { signal }: { signal: AbortSignal }): Promise<{ id: Id }> {
+  const opening = turn.value
   const added = await ask(() => uploadFile({ name: file.name, bytes: file.size }))
+  // Taken away on its way, or the dialog is gone: what comes in now is not posted with the others.
+  if (signal.aborted || !open.value || opening !== turn.value) {
+    added()
+    return { id: added.id }
+  }
   keepFile(added.id, file)
   taken.value.set(added.id, added)
   missing.value = false
@@ -66,7 +73,7 @@ const { form, busy, error, clear } = useSubmit(async () => {
   if (missing.value) return
   const files = [...taken.value.keys()], recipient = to.value!, line = text.value
   const name = recipients.value.find(({ value }) => value === recipient)?.label ?? ''
-  await act(t('chat.upload.done', { n: files.length, name }, files.length), () => {
+  await act(isOffline() ? t('chat.upload.waits', { n: files.length, name }, files.length) : t('chat.upload.done', { n: files.length, name }, files.length), () => {
     const { id, back } = conversationWith(recipient)
     return all(back, shareFile({ files, place: { conversation: id }, text: line }))
   }, 'throw')

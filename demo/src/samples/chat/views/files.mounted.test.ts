@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
 import { openSample } from '../../testing'
 import { filesOf, postedIn } from '../derive/files'
+import { latency } from '../server'
 import { state } from '../state'
 
 const open = (query = '', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', `/files${query}`, options)
@@ -70,6 +71,35 @@ describe('files', () => {
     expect(said(root.querySelector('tr[aria-current="true"]'))).toContain('label-proof_01-06.pdf')
     await press(button(document, 'Undo'))
     expect(filesOf(state).some(({ id }) => id === 'f11')).toBe(true)
+  })
+
+  test('what is stopped while it is taken in is not posted with the others', async () => {
+    const { root } = await open()
+    const before = Object.keys(state.files).length
+    await press(button(root, 'Upload'))
+    const { normal } = latency
+    latency.normal = 30
+    const input = dialog().querySelector<HTMLInputElement>('input[type=file]')!
+    Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'ramp.txt', { type: 'text/plain' })] })
+    input.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(4)
+    await press(button(dialog(), 'Cancel ramp.txt'))
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await settle(12)
+    latency.normal = normal
+    expect(Object.keys(state.files)).toHaveLength(before)
+    expect(said(dialog().querySelector('[data-action=shareFile]'))).toBe('Post')
+  })
+
+  test('S shares the picture that has the focus, and nothing without one', async () => {
+    const { root } = await open('?kind=image')
+    const pressS = async (on: Element): Promise<void> => { on.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', bubbles: true, cancelable: true })); await settle(12) }
+    await pressS(document.body)
+    expect(dialog()).toBeNull()
+    const tile = [...root.querySelectorAll<HTMLElement>('.tiles [data-lightbox]')].at(-1)!
+    ;(tile.matches('button') ? tile : tile.querySelector<HTMLElement>('button')!).focus()
+    await pressS(document.activeElement!)
+    expect(said(dialog())).toContain(state.files[tile.dataset['lightbox']!]!.name)
   })
 
   test('nothing found says so and shows all again with one press', async () => {

@@ -39,11 +39,15 @@ export function nextName(old: FileItem): string {
   return revision === undefined ? old.name : old.name.replace(`_rev-${revision}.`, `_rev-${/^\d+$/.test(revision) ? Number(revision) + 1 : String.fromCharCode(revision.charCodeAt(0) + 1)}.`)
 }
 
-/** A new version of a drawing, posted where it is needed: the old one is marked as replaced wherever it stands. */
-export async function addVersion({ file, place, bytes, text = '' }: { file: Id; place: Place; bytes?: number; text?: string }): Promise<Inverse & { id: Id }> {
+/** ".pdf": a new version is a file of the same type, or nobody could read it as the one that takes its place. */
+export const typeOf = (name: string): string => /\.\w+$/.exec(name)?.[0].toLowerCase() ?? ''
+
+/** A new version of a drawing, posted where it is needed: the old one is marked as replaced wherever it stands. `picked` is the name of the file that was chosen. */
+export async function addVersion({ file, place, picked, bytes, text = '' }: { file: Id; place: Place; picked?: string; bytes?: number; text?: string }): Promise<Inverse & { id: Id }> {
   const old = state.files[file]
   if (old === undefined) throw new Refused('gone')
   if (replacedBy(state, file) !== undefined) throw new Refused('replaced')
+  if (picked !== undefined && typeOf(picked) !== typeOf(old.name)) throw new Refused('otherType', { type: typeOf(old.name).slice(1).toUpperCase() })
   const tenths = bytes === undefined ? old.tenths : sizeOf(bytes)
   await answered()
   const id = newId()

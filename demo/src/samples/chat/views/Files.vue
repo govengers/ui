@@ -102,9 +102,11 @@ function upload(taken: readonly File[] = []): void {
   uploading.value = true
 }
 const narrowed = computed(() => clauses.value.map((clause) => chipText(facets.value.find(({ key }) => key === clause.key)!, clause, t, locale.value)))
+/** What a key is about: the marked row, among the pictures the one with the focus. */
+const meant = (): Id | undefined => (kind.value === 'image' ? document.activeElement?.closest<HTMLElement>('[data-lightbox]')?.dataset['lightbox'] : current.value)
 useShortcuts(() => t('chat.nav.files'), () => [
-  { keys: 'space', label: t('chat.files.look'), run: () => enlarge(current.value), when: current.value !== undefined && !alone.value },
-  { keys: 's', label: t('chat.share.act'), run: () => { work.sharing.value = current.value }, when: current.value !== undefined && !alone.value },
+  { keys: 'space', label: t('chat.files.look'), run: () => enlarge(current.value), when: current.value !== undefined && !alone.value && kind.value !== 'image' },
+  { keys: 's', label: t('chat.share.act'), run: () => { work.sharing.value = meant() }, when: current.value !== undefined && (kind.value === 'image' || !alone.value) },
 ])
 </script>
 

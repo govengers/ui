@@ -12,10 +12,13 @@ import crackEdge from './photographs/pane-7-crack-edge.webp'
 import crackLeft from './photographs/pane-7-crack-left.webp'
 import type { FileItem, Id } from './types'
 
-/** Every photograph is 1200 by 900 pixels; what the visitor adds joins them for this visit. */
+/** Every photograph of the seed is 1200 by 900 pixels; what the visitor adds joins them for this visit. */
 const photographs = shallowReactive<Record<Id, string>>({ f4: crate, f5: crackLeft, f6: crackEdge, f7: gallery })
+const own: ReadonlySet<Id> = new Set(Object.keys(photographs))
 /** The address of a file's picture, when it is one. */
 export const pictureOf = (file: Id): string | undefined => photographs[file]
+/** Its size, where it is known before the picture is loaded. */
+export const pixelsOf = (file: Id): { width: number; height: number } | undefined => (own.has(file) ? { width: 1200, height: 900 } : undefined)
 
 /** What the visitor brought along. */
 const brought = shallowReactive<Record<Id, string>>({})

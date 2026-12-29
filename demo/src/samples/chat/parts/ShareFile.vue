@@ -15,6 +15,7 @@ import { useAct } from '../act'
 import { shareFile } from '../commands/files'
 import { heldBack, revisionOf, validOf } from '../derive/files'
 import { memberCount } from '../derive/places'
+import { isOffline } from '../server'
 import { all, state } from '../state'
 import type { Id } from '../types'
 import { useWords } from '../words'
@@ -49,7 +50,7 @@ const leaves = computed(() => kept.value !== undefined && to.value !== null && t
 const { form, busy, error, clear } = useSubmit(async () => {
   const { id: sent } = item.value!, recipient = to.value!, line = text.value
   const name = recipients.value.find(({ value }) => value === recipient)?.label ?? ''
-  await act(t('chat.share.done', { name }), () => {
+  await act(t(isOffline() ? 'chat.share.waits' : 'chat.share.done', { name }), () => {
     const { id, back } = conversationWith(recipient)
     return all(back, shareFile({ files: [sent], place: { conversation: id }, text: line }))
   }, 'throw')
@@ -61,7 +62,7 @@ watch(file, clear)
 <template>
   <Dialog v-model="open" :title="t('chat.share.title')" :form="form" :busy="busy" :error="error">
     <div v-if="item" class="share">
-      <FileTile :name="item.name" :detail="words.fromWhen(item)"><template #picture><FilePicture :file="item" fills /></template></FileTile>
+      <FileTile :name="item.name" :detail="[words.fromWhen(item), old ? undefined : words.standing(item)].filter(Boolean).join(', ')"><template #picture><FilePicture :file="item" fills /></template></FileTile>
       <Banner v-if="old" variant="warning" :title="t('chat.file.replaced', { revision: revisionOf(valid!) ?? '' })">
         {{ t('chat.share.old', { name: words.who(valid!.from), when: words.at(valid!.at) }) }}
         <template #action><Button size="sm" @click="file = valid!.id">{{ t('chat.share.useValid', { revision: revisionOf(valid!) ?? '' }) }}</Button></template>

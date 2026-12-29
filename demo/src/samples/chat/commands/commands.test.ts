@@ -151,6 +151,15 @@ describe('rooms', () => {
   })
 })
 
+describe('files', () => {
+  test('a new version is a file of the same type', async () => {
+    const files = Object.keys(state.files).length
+    expect(await reason(() => addVersion({ file: 'f1', place: { conversation: 'drawings' }, picked: 'holiday.png', bytes: 1000 }))).toBe('otherType')
+    expect(Object.keys(state.files)).toHaveLength(files)
+    expect(await reason(() => addVersion({ file: 'f1', place: { conversation: 'drawings' }, picked: 'Plan final.PDF', bytes: 1000 }))).toBe('done')
+  })
+})
+
 describe('refused', () => {
   test('says why', async () => {
     expect(await reason(() => sendMessage({ place: { conversation: 'all-hands' }, text: 'Hello' }))).toBe('postOnly')

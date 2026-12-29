@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import FileSheet from '../../../../../ui/FileTile/FileSheet.vue'
 import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
-import { drawnOf, pictureOf, rowsOf } from '../pictures'
+import { drawnOf, pictureOf, pixelsOf, rowsOf } from '../pictures'
 import type { FileItem } from '../types'
 import FileRows from './FileRows.vue'
 
@@ -14,7 +14,7 @@ const rows = computed(() => rowsOf(props.file.id))
 </script>
 
 <template>
-  <img v-if="pictureOf(file.id)" class="photo" :data-fills="fills || undefined" :src="pictureOf(file.id)" :alt="fills ? '' : file.shows ?? file.name" width="1200" height="900" loading="lazy" decoding="async" draggable="false">
+  <img v-if="pictureOf(file.id)" class="photo" :data-fills="fills || undefined" :src="pictureOf(file.id)" :alt="fills ? '' : file.shows ?? file.name" v-bind="pixelsOf(file.id)" loading="lazy" decoding="async" draggable="false">
   <span v-else-if="drawn" class="page" :data-fills="fills || undefined" :data-upright="(drawn.paper.height ?? 0) > (drawn.paper.width ?? 0) || undefined"><PagePaper thumb :page="drawn.paper"><component :is="drawn.component" v-bind="drawn.props" /></PagePaper></span>
   <FileRows v-else-if="rows && !fills" :rows="rows" />
   <span v-else class="sheet" :data-fills="fills || undefined"><FileSheet :name="file.name" /></span>

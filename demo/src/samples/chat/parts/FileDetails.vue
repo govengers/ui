@@ -57,6 +57,14 @@ const facts = computed((): Description[] => {
       <Button v-if="href && !bare" :href="href" :download="file.name"><template #icon><Icon name="download" /></template>{{ t('ui.download') }}</Button>
       <Menu v-if="more.length > 0" :items="more" :label="t('chat.file.more', { name: file.name })" />
     </div>
+    <section v-if="versions.length > 1">
+      <h3>{{ t('chat.file.versions') }}</h3>
+      <ul>
+        <li v-for="version in versions" :key="version.id">
+          <button type="button" :aria-current="version.id === file.id || undefined" @click="emit('show', version.id)"><Icon :name="version.id === valid.id ? 'check' : 'rotate-ccw-clock'" size="sm" /><span class="name">{{ t('chat.file.revision', { revision: revisionOf(version) ?? version.name }) }}<template v-if="version.id === valid.id">, {{ t('chat.search.valid') }}</template></span><time :datetime="version.at">{{ words.when(version.at) }}</time></button>
+        </li>
+      </ul>
+    </section>
     <p v-if="file.shows && bare" class="shows">{{ file.shows }}</p>
     <DescriptionList :items="facts" stacked />
     <section v-if="posted.length > 0">
@@ -64,14 +72,6 @@ const facts = computed((): Description[] => {
       <ul>
         <li v-for="message in posted" :key="message.id">
           <RouterLink :to="addressOf(placeOf(message), message.id)"><PlaceSign :place="placeOf(message)" /><span class="name">{{ message.thread === undefined ? words.named(message.in) : words.titleOf(placeOf(message)) }}</span><time :datetime="message.at">{{ words.when(message.at) }}</time></RouterLink>
-        </li>
-      </ul>
-    </section>
-    <section v-if="versions.length > 1">
-      <h3>{{ t('chat.file.versions') }}</h3>
-      <ul>
-        <li v-for="version in versions" :key="version.id">
-          <button type="button" :aria-current="version.id === file.id || undefined" @click="emit('show', version.id)"><Icon :name="version.id === valid.id ? 'check' : 'rotate-ccw-clock'" size="sm" /><span class="name">{{ t('chat.file.revision', { revision: revisionOf(version) ?? version.name }) }}<template v-if="version.id === valid.id">, {{ t('chat.search.valid') }}</template></span><time :datetime="version.at">{{ words.when(version.at) }}</time></button>
         </li>
       </ul>
     </section>

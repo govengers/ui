@@ -11,7 +11,7 @@ import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import FileUpload from '../../../../../ui/blocks/FileUpload/FileUpload.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import { useAct } from '../act'
-import { addVersion, largest, nextName } from '../commands/files'
+import { addVersion, largest, nextName, typeOf } from '../commands/files'
 import { postedIn, revisionOf } from '../derive/files'
 import { keepFile } from '../pictures'
 import { all, state } from '../state'
@@ -57,7 +57,7 @@ const { form, busy, error, clear } = useSubmit(async () => {
   let id: Id | undefined
   await act(t('chat.version.done', { name: nextName(old) }), async () => {
     const { id: conversation, back } = conversationWith(to.value!)
-    const added = await ask(() => addVersion({ file: old.id, place: { conversation }, bytes: version.size, text: text.value }))
+    const added = await ask(() => addVersion({ file: old.id, place: { conversation }, picked: version.name, bytes: version.size, text: text.value }))
     keepFile(added.id, version)
     id = added.id
     return all(back, added)
@@ -73,7 +73,7 @@ const list = (names: string[]): string => new Intl.ListFormat(locale.value).form
   <Dialog v-model="open" :title="t('chat.version.title', { revision: item ? revisionOf({ ...item, name: nextName(item) }) ?? '' : '' })" :form="form" :busy="busy" :error="error" :description="item && t('chat.version.text', { revision: revisionOf(item) ?? '', places: list(places.map((id) => words.where(id))) })">
     <div v-if="item" class="version">
       <Field :label="t('chat.version.file')" :error="missing ? t('chat.version.missing') : undefined" required>
-        <FileUpload :key="`${shown} ${open}`" name="version" :upload="take" :max-files="1" :max-size="largest * 1024 * 1024" />
+        <FileUpload :key="`${shown} ${open}`" name="version" :upload="take" :accept="[typeOf(item.name)]" :max-files="1" :max-size="largest * 1024 * 1024" />
       </Field>
       <Field :label="t('chat.share.where')" required><Combobox v-model="to" name="recipient" :options="recipients" required /></Field>
       <Field :label="t('chat.version.changed')" optional><Textarea v-model="text" name="message" :rows="2" /></Field>
