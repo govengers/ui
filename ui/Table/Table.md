@@ -216,5 +216,7 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
 - `bulk` with `allMatching`: send the filter, not the keys, which are only those that were here. It holds two or
   three small Buttons; more go into a Menu.
 - About 500 rows are fine, more belong on pages ([Pagination](../Pagination/Pagination.md)); nothing is virtualised.
+- On paper toolbar, boxes, openers and `actions` are left out and cut texts are whole. A row is never torn between two sheets, the
+  names of the columns stand on each, the sums once, at the end.
 - How it is drawn is the look's: `--ui-table-*`, `--ui-row-py` and `--ui-table-row-min` for the height,
   `--ui-font-figures` for figures.

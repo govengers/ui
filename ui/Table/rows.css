@@ -182,7 +182,8 @@ tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-1
   /* A browser puts a tfoot under every sheet, and a sum under half of its rows is a wrong one. By its
      element, so that two lines to a row (rows.phone.css) keep their own way. */
   tfoot { display: table-row-group; break-before: avoid; }
-  .ui-table__select, .ui-table__opener, .ui-table__actions { display: none; }
+  /* Two lines to a row and tiles place them with rules of their own, which come later: over the name, where its room is gone. */
+  .ui-table__select, .ui-table__opener, .ui-table__actions { display: none !important; }
   .ui-table__row .ui-table__cell .ui-table__text.ui-table__text { display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; }
   /* Short ones, a number or a date, stay in one line. */
   .ui-table__row .ui-table__cell .ui-table__text.ui-table__text[data-long] { white-space: normal; word-break: normal; overflow-wrap: break-word; }
