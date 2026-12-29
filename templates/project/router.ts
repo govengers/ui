@@ -3,7 +3,7 @@
 // this module must load without a DOM: components are lazy imports, the router is made in
 // createAppRouter. `public: true` routes need no identity.
 import { shallowRef, watch } from 'vue'
-import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, type LocationQueryValue, type RouteRecordRaw, type Router, type RouterScrollBehavior } from 'vue-router'
+import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, type LocationQueryValue, type RouteLocationNormalized, type RouteRecordRaw, type Router, type RouterScrollBehavior } from 'vue-router'
 import { providers, session } from './session'
 import { safeRedirect } from './ui/session'
 import { toast } from './ui/Toast/toast'
@@ -19,6 +19,8 @@ declare module 'vue-router' {
 }
 
 type Redirect = LocationQueryValue | LocationQueryValue[] | undefined
+
+type Landing = Awaited<ReturnType<RouterScrollBehavior>>
 
 let router: Router | undefined
 
@@ -92,27 +94,32 @@ function topbarHeight(): number {
 }
 
 /**
+ * Rows arrive after the navigation, on a first load the page itself does: waits until the place is there, at most 1 s.
+ * A newer navigation or a reader who scrolled meanwhile ends the wait without a scroll.
+ */
+function onceThere(to: RouteLocationNormalized, there: () => boolean, place: () => Landing): Promise<Landing> {
+  const startY = window.scrollY
+  const until = performance.now() + 1000
+  return new Promise((resolve) => {
+    const check = (now: number): void => {
+      if (router?.currentRoute.value !== to || window.scrollY !== startY) resolve(false)
+      else if (there() || now >= until) resolve(place())
+      else requestAnimationFrame(check)
+    }
+    check(performance.now())
+  })
+}
+
+/**
  * Back and forward return to the saved position, a hash lands below the sticky top bar, a change
  * of the query alone (a filter, a tab, a page number) stays where it is, anything else starts at
  * the top. Touches the DOM only when called, so app-map.ts can still import this module.
  */
 const scrollBehavior: RouterScrollBehavior = (to, from, saved) => {
-  if (saved) {
-    // Live rows arrive after the navigation: a page still too short would clamp the position, so wait (at most 1 s).
-    // A newer navigation or a reader who scrolled meanwhile ends the wait without a scroll.
-    const startY = window.scrollY
-    const until = performance.now() + 1000
-    return new Promise((resolve) => {
-      const check = (now: number): void => {
-        if (router?.currentRoute.value !== to || window.scrollY !== startY) resolve(false)
-        else if (document.documentElement.scrollHeight >= saved.top + window.innerHeight || now >= until) resolve(saved)
-        else requestAnimationFrame(check)
-      }
-      check(performance.now())
-    })
-  }
+  // A page still too short would clamp the position.
+  if (saved) return onceThere(to, () => document.documentElement.scrollHeight >= saved.top + window.innerHeight, () => saved)
   if (to.path === from.path && (to.hash === from.hash || to.hash === '')) return false
-  if (to.hash) return { el: to.hash, top: topbarHeight() }
+  if (to.hash) return onceThere(to, () => document.getElementById(to.hash.slice(1)) !== null, () => ({ el: to.hash, top: topbarHeight() }))
   return { top: 0 }
 }
 

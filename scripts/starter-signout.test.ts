@@ -343,6 +343,32 @@ describe('starter sign-out', () => {
   })
 })
 
+// Rows come after the navigation, and on the first load the whole page does: the address with a hash waits for them.
+describe('starter scroll', () => {
+  test('a hash is reached once what it names is on the page, and not after a reader went elsewhere', async () => {
+    const scrolled = jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined)
+    const late = document.createElement('p')
+    late.id = 'late'
+    const frames = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 80))
+    undo.push(() => scrolled.mockRestore(), () => late.remove())
+    await router.push('/other#late')
+    await frames()
+    expect(scrolled).not.toHaveBeenCalled()
+    document.body.append(late)
+    await frames()
+    expect(scrolled).toHaveBeenCalledTimes(1)
+    late.remove()
+    await router.push('/other#later')
+    await router.push('/')
+    await frames()
+    scrolled.mockClear()
+    late.id = 'later'
+    document.body.append(late)
+    await frames()
+    expect(scrolled).not.toHaveBeenCalled()
+  })
+})
+
 // The forms package's own leave guard (useLeaveGuard, D96), not a stand-in: a dirty form on the page
 // asks through window.confirm, and only its Cancel keeps the page, the edits and the session.
 describe('starter sign-out with the real leave guard', () => {
