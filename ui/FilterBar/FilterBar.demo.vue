@@ -7,8 +7,8 @@ import SegmentedControl from '../SegmentedControl/SegmentedControl.vue'
 import Table, { type TableColumn, type TableSort } from '../Table/Table.vue'
 import FilterBar from './FilterBar.vue'
 
-/** What stands in a bicycle workshop today. */
-const jobs = [
+/** What stands in a bicycle workshop: today, and what else the week has. */
+const today = [
   { number: 'W-4417', label: 'Cargo bike, brakes and lights', hint: 'Henrike Voss', state: 'Waiting for parts', mechanic: 'Yusuf Demir', price: 184.5 },
   { number: 'W-4421', label: 'Touring bike, yearly service', hint: 'Paul Achterberg', state: 'On the stand', mechanic: 'Lotte Brandt', price: 96 },
   { number: 'W-4423', label: 'City bike, new chain and cassette', hint: 'Miriam Kaya', state: 'On the stand', mechanic: 'Yusuf Demir', price: 118.4 },
@@ -16,7 +16,12 @@ const jobs = [
   { number: 'W-4426', label: 'E-bike, battery will not charge', hint: 'Katharina Loew', state: 'Not begun', mechanic: 'Yusuf Demir', price: 45 },
   { number: 'W-4430', label: 'Racing bike, bottom bracket', hint: 'Thore Lindqvist', state: 'Ready', mechanic: 'Yusuf Demir', price: 73.9 },
 ]
-type Job = (typeof jobs)[number]
+const week = [
+  ...today,
+  { number: 'W-4409', label: 'Tandem, both wheels trued', hint: 'Ulla and Sven Priess', state: 'Ready', mechanic: 'Lotte Brandt', price: 58 },
+  { number: 'W-4433', label: 'Folding bike, new hinge', hint: 'Bo Li', state: 'Not begun', mechanic: 'Lotte Brandt', price: 87.6 },
+]
+type Job = (typeof today)[number]
 const facets: FacetDefinition[] = [
   { key: 'state', label: 'State', values: ['Not begun', 'On the stand', 'Waiting for parts', 'Ready'].map((value) => ({ value, label: value })) },
   { key: 'mechanic', label: 'Mechanic', values: ['Lotte Brandt', 'Yusuf Demir'].map((value) => ({ value, label: value, avatar: true })) },
@@ -28,11 +33,12 @@ const columns: TableColumn[] = [
   { key: 'state', label: 'State', sortable: true },
   { key: 'price', label: 'Price', align: 'end', sortable: 'desc' },
 ]
-const views = [{ value: 'open', label: 'Today' }, { value: 'week', label: 'This week' }]
+const views = [{ value: 'today', label: 'Today' }, { value: 'week', label: 'This week' }]
 
 function listOf(set: FacetClause[], text = '') {
   const search = ref(text)
   const clauses = ref(set)
+  const view = ref('today')
   const order = ref<TableSort | null>({ key: 'label', direction: 'asc' })
   const holds = (job: Job): boolean => clauses.value.filter(isSet).every(({ key, values, negate, numbers }) => {
     const value = job[key as keyof Job]
@@ -42,9 +48,9 @@ function listOf(set: FacetClause[], text = '') {
   const rows = computed(() => {
     const { key, direction } = order.value!
     const turned = direction === 'asc' ? 1 : -1
-    return matchOptions(jobs, search.value).filter(holds).sort((left, right) => turned * String(left[key as keyof Job]).localeCompare(String(right[key as keyof Job]), 'en', { numeric: true }))
+    return matchOptions(view.value === 'week' ? week : today, search.value).filter(holds).sort((left, right) => turned * String(left[key as keyof Job]).localeCompare(String(right[key as keyof Job]), 'en', { numeric: true }))
   })
-  return { search, clauses, order, rows, view: ref('open') }
+  return { search, clauses, order, rows, view }
 }
 const { search, clauses, order, rows, view } = listOf([{ key: 'state', values: ['Ready', 'On the stand'] }])
 const phone = listOf([{ key: 'mechanic', values: ['Yusuf Demir'] }, { key: 'price', values: [], numbers: { from: 50 } }])
