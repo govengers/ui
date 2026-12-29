@@ -136,6 +136,7 @@ comes under one that stands there already, it goes over it once, however much of
 
 A new one comes in from its edge over a small step, one that goes fades, and the others close up, `--ui-duration` at most.
 The row over them that counts the rest travels with them from where it was pressed. With reduced motion nothing travels.
+What is just leaving below it, the bar of ticked rows after its Button was pressed, counts as gone: the toast comes in at the place where it stays.
 
 ## Keys
 

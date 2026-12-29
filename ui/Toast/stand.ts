@@ -25,6 +25,9 @@ export function spotOf(panel: Box, toasts: { width: number; height: number }, sc
   return 'over'
 }
 
+/** What is on its way out and takes no press any more: there is room the moment it has faded. */
+const leaving = '[inert], [class*="-leave-active"]'
+
 export interface Stand {
   /** The dialog they are in, or null. */
   modal: ComputedRef<HTMLDialogElement | null>
@@ -95,6 +98,7 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
       const own = box.getBoundingClientRect()
       const [top, bottom] = [own.top + was, own.bottom + was]
       for (const bar of document.querySelectorAll('.ui-action-bar:not([data-over], [data-state="clean"], [data-state="saved"]), .ui-pane-foot, .ui-detail-beside .ui-dialog__foot, [data-stays] > .ui-decision-card__foot, .ui-composer, .ui-diff__bar, .ui-selection-bar, .ui-item-list__bar, [data-toasts-above]')) {
+        if (bar.closest(leaving)) continue
         const at = bar.getBoundingClientRect()
         if (at.height > 0 && at.left < own.right && at.right > own.left && at.top < bottom && at.bottom > top) rest = Math.max(rest, Math.round(bottom - at.top))
       }

@@ -496,6 +496,18 @@ test.each([['the field somebody writes a message in', 'ui-composer'], ['what can
   expect(host().style.getPropertyValue('--ui-toast-rest')).toBe('74px')
 })
 
+test.each([['takes no press any more', (bar: Element) => bar.toggleAttribute('inert', true)], ['is in a Transition that ends', (bar: Element) => bar.classList.add('ui-item-list-bar-leave-active')]])('a bar that %s keeps no room under it: it comes in where it will stay', async (_, leave) => {
+  const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
+  const bar = document.createElement('div')
+  bar.className = 'ui-selection-bar'
+  view.root.append(bar)
+  at(bar, 710, 828)
+  at(host(), 764, 828)
+  leave(bar)
+  await said({ message: 'Payment recorded', action: { label: 'Undo', run: () => undefined } })
+  expect(host().style.getPropertyValue('--ui-toast-rest')).toBe('0px')
+})
+
 test('it stands above a bar a page has of its own, once that says so', async () => {
   const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
   const rest = (): string => host().style.getPropertyValue('--ui-toast-rest')

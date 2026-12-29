@@ -196,7 +196,7 @@ function pin(element: Element): void {
   pointer-events: none;
   /* It makes room for a bar in the same time as the bar comes. */
   translate: 0 calc(-1 * var(--_below));
-  transition: translate var(--ui-duration) var(--ui-ease-out);
+  transition: translate var(--ui-duration-move) var(--ui-ease-out);
 }
 .ui-toast[popover]:not(:popover-open) { display: none; }
 .ui-toast[data-preview] { position: static; width: min(24rem, 100%); max-height: none; translate: none; pointer-events: auto; }

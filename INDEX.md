@@ -167,6 +167,7 @@ pieces, too). No match here:
 - ui/place.ts: Puts a panel next to its trigger or at the pointer, keeps it on the screen and beside its anchor (positioning)
 - ui/releases.ts: Parser for changelog files and the rule when to show the news
 - ui/rows.ts: Rows that come, go and travel while the reader keeps the place (flip)
+- ui/scroll.ts: A box goes to a place in it in the time of the look, and stops under a hand (scroll to)
 - ui/selection.ts: Which rows are ticked: one, a range with Shift, all of them (shift click)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (hotkey)
 - ui/steady.ts: A second press never runs what took the first one's place (double click)
