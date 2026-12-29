@@ -1,6 +1,7 @@
-// The page of a sample application for an agent: every view with its address, the file to read and
-// the pieces behind it, then the data it stands on. Read from the application itself: its routes,
-// its messages, its world and the imports of its views.
+// The page of a sample application for an agent: every view with its address, the pattern it shows, the
+// pieces behind it and the file to read, then the data it stands on. What each view shows and where one
+// thing is done comes from the guide beside the application (`demo/src/samples/<id>.md`); one without a
+// guide is read from its routes, its messages and the imports of its views.
 
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, join, posix } from 'node:path'
@@ -10,10 +11,11 @@ import type { Sample, SampleEntry } from '../../demo/src/samples/sample'
 import type { FieldMeta } from '../../demo/src/fake/query'
 import { addressOf, applicationPrompt, home } from '../../demo/src/site/files/prompts'
 import { importsOf } from '../contract'
-import { isPiece, relative, sourceOf, type Collection } from './collection'
+import { sections } from '../markdown'
+import { isPiece, read, relative, sourceOf, type Collection } from './collection'
 
-/** One read of an agent, in bytes: a sample has eight views and more. */
-export const applicationBudget = 10 * 1024
+/** One read of an agent, in bytes: a sample has eight views and more, and says of each what to learn from it. */
+export const applicationBudget = 12 * 1024
 
 export interface View {
   /** Inside the application: `/orders/:id`. */
@@ -39,13 +41,10 @@ export async function readApplication(collection: Collection, entry: SampleEntry
     // What catches every other address is no view of its own.
     if (written === undefined || path.includes('(.*)')) return []
     const file = fileOf(collection, folder, posix.normalize(posix.join(folder, written)))
-    return [{ path: readable(path), title: titleOf(sample, route, file), file, pieces: piecesOf(collection, file, folder) }]
+    return [{ path, title: titleOf(sample, route, file), file, pieces: piecesOf(collection, file, folder) }]
   })
   return { entry, sample, views }
 }
-
-/** An address as somebody reads it: `/:kind(chats|c|d)/:id?` is `/(chats|c|d)/:id?`, `/:number(\\d+)?` is `/:number?`. */
-const readable = (path: string): string => path.replace(/:\w+(\([\w|]+\))/g, '$1').replace(/(:\w+)\([^)]*\)/g, '$1')
 
 function flat(routes: readonly RouteRecordRaw[], above = ''): { path: string; route: RouteRecordRaw }[] {
   return routes.flatMap(route => {
@@ -100,6 +99,26 @@ function described({ name, enum: values, filter, sort, search }: FieldMeta): str
   return said === '' ? name : `${name} (${said})`
 }
 
+/** Of use for who changes the sample itself. */
+const forItsOwners = ['Where a change goes']
+
+/** The guide beside a sample as it reads here: its files below one address, each piece a link where it is named first. */
+function guided(collection: Collection, id: string, link: (name: string) => string): { states: string; parts: string[] } | undefined {
+  const path = `demo/src/samples/${id}.md`
+  if (!existsSync(join(collection.root, path))) return undefined
+  const text = read(collection, path)
+  const pieces = new Set(collection.cards.filter(isPiece).map(({ name }) => name))
+  const guides = new Map(collection.cards.filter(card => !isPiece(card)).map(card => [basename(card.path), addressOf(card)]))
+  const here = (said: string): string => said.replace(/`([^`\n]+)`/g, (code, name: string) => {
+    const guide = guides.get(basename(name))
+    return pieces.has(name) ? link(name) : guide && /^(patterns\/)?[\w-]+\.md$/.test(name) ? `[${basename(guide)}](${relative(`apps/${id}.md`, `${guide}.md`)})` : code
+  })
+  return {
+    states: /States of every view:[\s\S]*?\.(?=\n)/.exec(text)?.[0].replace(/\s+/g, ' ') ?? '',
+    parts: [...sections(text)].filter(([title]) => title !== '' && !forItsOwners.includes(title)).map(([title, said]) => `## ${title}\n\n${here(said).trim()}`),
+  }
+}
+
 export function applicationMarkdown(collection: Collection, { entry, sample, views }: Application): string {
   const address = `apps/${entry.id}.md`
   /** The views of one application share most of their pieces: the address of one stands where it is named first. */
@@ -117,18 +136,20 @@ export function applicationMarkdown(collection: Collection, { entry, sample, vie
   const calls = Object.keys(sample.world?.calls ?? {}).filter(name => name !== 'undo')
   /** Without calls the rows a view shows are not those of the server: the application keeps them itself. */
   const kept = `keeps its rows and what is done with them in files of its own, named under Source`
+  const guide = guided(collection, entry.id, link)
   const plain = ['Page', 'PageHeader', 'Button', 'Icon', 'Card', 'format', 'agent', 'now', 'place', 'modal', 'focus', 'submit', 'theme']
   return `${[
     `# ${entry.name}`,
     `> ${entry.job}`,
-    `A sample application of govengers/ui with invented data that adds up. Open it: [${entry.name}](${home}app/${entry.id}/) in the look [${entry.look}](${relative(address, `looks/${entry.look}.md`)}); every other look works too (\`?look=slate\`).`,
+    `A sample application of govengers/ui with invented data that adds up. Open it: [${entry.name}](${home}app/${entry.id}/) in the look [${entry.look}](${relative(address, `looks/${entry.look}.md`)}); every other look works too (\`?look=slate\`).${guide ? ` ${guide.states}` : ''}`,
+    ...(guide ? [`Read the source of a view when you build one like it, not all of them. A file named here is \`${sourceOf(collection, `${folder}/index.ts`).replace('index.ts', '<file>')}\`.`, ...guide.parts] : [
     '## Views',
     `Read the source of a view when you build one like it, not all of them. Pieces that stand on every view (${plain.slice(0, 5).join(', ')}, modules) are left out, the others are links where they are named first.`,
     views.map(view => {
       const pieces = view.pieces.filter(name => !plain.includes(name))
       const recipe = view.file.startsWith('pages/')
       return `- **${view.title}** \`${view.path}\`, ${recipe ? `the recipe ${link(basename(view.file, '.vue'))} as it is` : `[${basename(view.file)}](${sourceOf(collection, view.file)})`}${pieces.length > 0 && !recipe ? `: ${pieces.map(link).join(', ')}` : ''}`
-    }).join('\n'),
+    }).join('\n')]),
     '## Data',
     ...(tables.length > 0 ? [
       `The tables of its [world](${relative(address, 'patterns/working-without-a-backend.md')}), a server that runs in the browser. Fields a list can filter and sort by, unless one says otherwise:`,

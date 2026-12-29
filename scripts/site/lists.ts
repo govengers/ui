@@ -93,7 +93,7 @@ export function applicationsMarkdown({ samples }: Collection): string {
     '# Sample applications',
     '> Whole applications made of these pieces, with invented data that adds up. Open one, change its look, or read how a view is built.',
     samples.map(sample => `- [${sample.name}](apps/${sample.id}.md): ${sample.job} Opens in ${sample.look}: ${home}app/${sample.id}/`).join('\n'),
-    'Each page names the views, the pieces behind every view, the data and the address of the source.',
+    'Each page says what every view shows, with which pieces and in which file, where one thing is done in it, and what data it stands on.',
   ].join('\n\n')}\n`
 }
 

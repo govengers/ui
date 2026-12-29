@@ -31,7 +31,7 @@ test('the prompt starts the project in the look that is shown, also after anothe
 
 test('the pieces that are not named first are one press away', async () => {
   const view = mount(Row, () => ({ app }))
-  const links = (): number => view.root.querySelectorAll('dd a').length
+  const links = (): number => view.root.querySelectorAll('dd a:not([href*="accounting"])').length
   expect(links()).toBe(6)
   view.root.querySelector<HTMLButtonElement>('dd button')!.click()
   await nextTick()

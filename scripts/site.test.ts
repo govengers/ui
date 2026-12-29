@@ -93,13 +93,20 @@ describe('the published files', () => {
     expect(text('ui/submit.md')).not.toContain('- Data:')
   })
 
-  test('a sample names every view, also one behind an address with choices, and where its rows stand', () => {
+  test('a sample says what each view shows, with links to the pieces and the guides, and where its rows stand', () => {
     const chat = text('apps/chat.md')
-    expect(chat).toContain('- **Conversation** `/(chats|c|d)/:id?/(t)?/:thread?`, [Conversation.vue](')
+    expect(chat).toContain('| `/files` | A table with a picture of the marked row')
+    expect(chat).toContain('[Lightbox](../ui/blocks/Lightbox.md)')
+    expect(chat).toContain('[building-a-form](../patterns/building-a-form.md)')
+    expect(chat).toContain('States of every view: `?show=loading`')
     expect(chat).toContain('No calls: Loftbell keeps its rows')
     expect(chat).toContain('/demo/src/samples/chat/README.md)')
+    // The starter is the recipes as they are and has no guide of its own.
+    expect(text('apps/starter.md')).toContain('- **Orders** `/orders`, [')
     for (const sample of collection.samples) {
       const page = text(`apps/${sample.id}.md`)
+      if (sample.id !== 'starter') expect(page, sample.id).toContain('\n## One thing, one place\n')
+      expect(page, sample.id).not.toContain('## Where a change goes')
       expect(page, sample.id).toContain('\n## Data\n')
       expect(page, sample.id).not.toMatch(/Calls: \.|\(\.\*\)/)
     }

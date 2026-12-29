@@ -8,7 +8,7 @@ import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import type { SampleEntry } from '../../samples/sample'
 import { appAddress, chosen, dressOf, titleOf } from '../appearance'
-import { applicationPrompt } from '../files/prompts'
+import { applicationPrompt, repository } from '../files/prompts'
 import LiveView from '../guides/LiveView.vue'
 import { phone } from '../screen'
 import { aboutOf, carriedBy } from './about'
@@ -25,6 +25,9 @@ async function toggle(): Promise<void> {
   await nextTick()
   if (all.value) facts.value?.querySelectorAll<HTMLElement>('dd a')[made.value.names.length]?.focus({ preventScroll: true })
 }
+/** For who has seen something in it and wants to know how it is done. */
+const views = computed(() => `${import.meta.env.BASE_URL}apps/${props.app.id}.md`)
+const folder = computed(() => `${repository}/tree/main/demo/src/samples/${props.app.id}`)
 const parts = computed(() => [...made.value.names, ...(all.value ? made.value.rest : [])].flatMap((name) => pieces.filter((piece) => piece.name === name)))
 /** In the look that stands on the screen, not in the one it was drawn in. */
 const prompt = computed(() => applicationPrompt({ ...props.app, look: dress.value.look }))
@@ -46,6 +49,7 @@ const prompt = computed(() => applicationPrompt({ ...props.app, look: dress.valu
       <!-- Once somebody chose a look, all of them wear it, and the bar says which. -->
       <div v-if="!chosen"><dt>Shown in</dt><dd>{{ titleOf(dress.look) }}</dd></div>
       <div><dt>Made with</dt><dd><template v-for="(piece, index) in parts" :key="piece.to"><RouterLink :to="piece.to">{{ piece.name }}</RouterLink>{{ index < parts.length - 1 ? ', ' : '' }}</template><template v-if="made.rest.length > 0">{{ all ? '. ' : ' and ' }}<button type="button" :aria-expanded="all" @click="toggle">{{ all ? 'Show six' : `${made.rest.length} more` }}</button></template></dd></div>
+      <div><dt>Source</dt><dd><a :href="views">What each view shows, and its files</a>, <a :href="folder">on GitHub</a></dd></div>
     </dl>
   </section>
 </template>

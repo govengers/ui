@@ -26,6 +26,7 @@ phone and tablet layouts answer to the width chosen in the bar. `starter/` is th
    (`starter/starter.mounted.test.ts`); `testing.ts` opens a sample in a test.
 4. `<id>.md` beside the folder, under 6 KB, for an agent that builds something like it: which view shows which
    pattern, with which pieces, in which file. `chat.md` is one; `guides.test.ts` holds that what each of them names is there.
+   The site publishes it in `apps/<id>.md`, all but "Where a change goes"; a sample without one has its views listed from its routes.
 
 ## What is running: `useSample()`
 

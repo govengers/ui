@@ -14,7 +14,8 @@ import { skillBudget } from './skill'
 const budgets: [RegExp, number][] = [
   [/^llms\.txt$/, listBudget],
   [/SKILL\.md$/, skillBudget],
-  [/^r\/registry\.json$/, 60 * 1024],
+  // One entry of about 350 bytes per piece and module, for scripts more than for eyes: it grows with the collection.
+  [/^r\/registry\.json$/, 80 * 1024],
   [/^apps\/.+\.md$/, applicationBudget],
   [/^(looks\/.+|looks|patterns|apps|agents|not-here)\.md$/, 12 * 1024],
   // Every colour of a look and every pair that was measured: grows with the tokens, and is asked for by who needs the data.
