@@ -278,7 +278,11 @@ onBeforeUnmount(() => parts?.disconnect())
 /* The line under it says that it leads on, its colour why. */
 .ui-page-header__fact > dd[data-tone] > a { color: inherit; }
 /* A finger's reach, without moving the words. */
-@media (pointer: coarse) { .ui-page-header__fact > dd > a { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); margin-block: calc((1lh - var(--ui-touch-min)) / 2); } }
+/* What a finger may hit reaches beyond the words, and takes no room: a value of two lines keeps its distance to what is under it. */
+@media (pointer: coarse) {
+  .ui-page-header__fact > dd > a { position: relative; display: inline-block; min-width: var(--ui-touch-min); }
+  .ui-page-header__fact > dd > a::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc((1lh - var(--ui-touch-min)) / 2); }
+}
 
 /* The Tabs strip scrolls sideways inside the header instead of widening the page. */
 .ui-page-header__tabs { min-width: 0; margin-block-start: var(--ui-space-3); }
