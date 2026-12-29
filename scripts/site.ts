@@ -12,7 +12,7 @@ import { addressOf, home } from '../demo/src/site/files/prompts'
 import { applicationMarkdown, readApplication, stubComponents, type Application } from './site/applications'
 import { published, read, readCollection, type Collection, type Files } from './site/collection'
 import { copyCommand } from './site/command'
-import { problems } from './site/check'
+import { emptied, problems } from './site/check'
 import { agentsMarkdown, applicationsMarkdown, llms, looksMarkdown, notHereMarkdown, patternsMarkdown } from './site/lists'
 import { lookData, lookMarkdown } from './site/looks'
 import { html, type Page } from './site/pages'
@@ -98,6 +98,7 @@ if (import.meta.main) {
   const files = await siteFiles(collection, { shell: readFileSync(kept, 'utf8'), base, url })
   const built = new Set([...new Bun.Glob('**/*').scanSync(dist)].map(path => path.replaceAll('\\', '/')))
   const wrong = problems(files, url, base, built)
+  for (const path of built) if (path.endsWith('.css')) wrong.push(...emptied(readFileSync(join(dist, path), 'utf8')).map(name => `${path}: ${name} has no value left`))
   if (wrong.length > 0) { console.error(`site: ${wrong.length} problems\n${wrong.join('\n')}`); process.exit(1) }
   for (const [address, content] of files) {
     mkdirSync(dirname(join(dist, address)), { recursive: true })

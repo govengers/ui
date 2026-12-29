@@ -98,7 +98,7 @@ function onEdge(event: KeyboardEvent, key: string): void {
   .ui-table-head th:first-child { --_from: var(--_bleed); }
   .ui-table-head th:last-child { --_to: var(--_bleed); }
   [dir="rtl"] .ui-table-head { --_way: -90deg; }
-  @media (forced-colors: active) { .ui-table-head th:is(:first-child, :last-child) { border-image: none; } }
+  @media (forced-colors: active) { .ui-table-head th:is(:first-child, :last-child) { border-image-source: none; } }
 }
 .ui-table-head :focus-visible { outline-color: var(--ui-on-table-head-active); outline-offset: -2px; }
 .ui-table-head__name { display: block; overflow: hidden; text-overflow: ellipsis; }

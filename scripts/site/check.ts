@@ -41,6 +41,9 @@ export function problems(files: Files, url = home, base = '/', built?: ReadonlyS
   ]).concat(twice([...files.keys()]), orderProblems(files))
 }
 
+/** The properties of a built stylesheet that lost their value: the minifier writes `border-image: none` as `border-image:`, which says nothing, and what it should end goes on. */
+export const emptied = (css: string): string[] => [...new Set([...css.matchAll(/[{;]([a-z][a-z-]*):(?=[;}])/g)].map(([, name]) => name!))]
+
 /** Two addresses that differ only in their capitals are one file on the disks of most people. */
 function twice(addresses: readonly string[]): string[] {
   const seen = new Map<string, string>()

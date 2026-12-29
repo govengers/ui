@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { addressOf, home } from '../demo/src/site/files/prompts'
 import { siteFiles } from './site'
-import { problems } from './site/check'
+import { emptied, problems } from './site/check'
 import { isPiece, published, readCollection, type Files } from './site/collection'
 import type { LookData } from './site/looks'
 import { exampleCode } from './site/pieces'
@@ -193,6 +193,9 @@ describe('the check', () => {
     alone.files[0]!.content += "import x from '../Gone/x'"
     expect(broken(all => all.set('r/Badge.json', JSON.stringify(alone)))).toContain(`r/Badge.json: ${alone.files[0]!.path} imports src/ui/Gone/x, which does not come with it`)
     expect(broken(all => all.delete('r/Icon.json')).some(line => line.includes('its order names Icon, which has no item'))).toBe(true)
+  })
+  test('finds a property whose value the minifier took', () => {
+    expect(emptied('tr>*{color:red;border-image:}td{mask:;--ui-x:;top:0}a:hover{left:0}')).toEqual(['border-image', 'mask'])
   })
 })
 
