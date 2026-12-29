@@ -49,7 +49,7 @@ describe('the morning', () => {
     await press(main(root))
     expect(router.currentRoute.value.path).toBe('/receiving/PO-3318')
     await press(root.querySelector<HTMLElement>('[data-action="bookReceipt"]'))
-    expect(text(root, '.goes')).toStartWith('Assembly of MO-2211 can start on 19 Jan. SO-4124 for Hartlage Tools ships on 21 Jan, as promised.')
+    expect(texts(root, '.goes p')).toEqual(['Assembly of MO-2211 can start on 19 Jan.', 'SO-4124 for Hartlage Tools ships on 21 Jan, as promised.'])
     await go('/')
     expect(line(root)).toStartWith('Every customer order ships as promised.')
     expect(texts(root, '.ui-item-list h2')).toEqual(['Production waits2', 'Order soon3'])
