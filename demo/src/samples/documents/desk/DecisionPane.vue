@@ -4,6 +4,7 @@
 // of it a panel that opens from there.
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { LiveRead } from '@/api/vue'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -12,6 +13,7 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Sheet from '../../../../../ui/Sheet/Sheet.vue'
+import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useSubmit } from '../../../../../ui/submit'
 import { documentAt } from '../document/address'
@@ -29,7 +31,7 @@ import FileForm from './FileForm.vue'
 import SendBackDialog from './SendBackDialog.vue'
 import type { Decisions } from './useDecisions'
 
-const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; folders: readonly FolderRow[]; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys and presses are meant for this one. */ settled: boolean }>()
+const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; folders: LiveRead<FolderRow[]>; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys and presses are meant for this one. */ settled: boolean }>()
 const emit = defineEmits<{ next: []; /** A press or a click meant for the one before: the next one waits a little longer. */ early: [] }>()
 const { t } = useI18n()
 
@@ -97,6 +99,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
       <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="toPage" />
       <DuplicatePane v-else-if="kind === 'duplicate'" :item="item" @compare="openOther(item.document.duplicateOf!)" />
+      <!-- Pressed at once it would say that no folder is chosen: the form comes with them, or with what became of them. -->
+      <Skeleton v-else-if="folders.loading.value && !folders.data.value" :lines="6" />
       <FileForm v-else ref="form" :item="item" :customers="customers" :folders="folders" :file="decisions.file" :clips="narrow" />
       <template v-if="narrow && kind === 'file'" #actions><Button type="submit" form="desk-file" variant="primary" data-action="fileDocument" :loading="form?.busy ?? false">{{ t('documents.desk.fileAction') }}</Button></template>
       <!-- Whoever has read it through decides here, without closing it first. -->
@@ -105,7 +109,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 
     <component :is="narrow ? 'div' : PaneFoot" v-if="kind !== 'reading'" :class="{ 'documents-bar': narrow, bar: narrow }">
       <Banner v-if="refusal || gone" :variant="gone ? 'info' : 'danger'">{{ refusal || t('documents.desk.gone') }}<template v-if="gone" #action><Button size="sm" @click="emit('next')">{{ t('documents.desk.goNext') }}</Button></template></Banner>
-      <button v-if="narrow && finding && !gone" type="button" class="finding" @click="details = true"><Icon :name="finding.icon" :class="{ warns: finding.warns }" /><span>{{ finding.text }}</span><Icon name="chevron-up" /></button>
+      <button v-if="narrow && finding && !gone" type="button" class="finding" @click="details = true"><Icon :name="finding.icon" :class="{ warns: finding.warns }" /><span>{{ finding.text }}<small v-if="finding.why">{{ finding.why }}</small></span><Icon name="chevron-up" /></button>
       <ActionBar v-if="!gone" :sticky="false" class="actions">
         <template v-if="narrow && kind !== 'duplicate'" #danger>
           <Menu :items="more" align="start" :label="t('documents.desk.more')" />
@@ -147,5 +151,6 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
   .finding > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 .finding { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-2); min-block-size: var(--ui-control-h); padding: 0; border: 0; background: none; color: var(--ui-ink); font: inherit; font-weight: var(--ui-weight-semibold); text-align: start; cursor: pointer; }
+.finding small { display: block; color: var(--ui-ink-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-wrap: pretty; }
 .finding .warns { color: var(--ui-warning); }
 </style>

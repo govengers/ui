@@ -12,7 +12,7 @@ import { useWords } from '../words'
 import type { Asked } from './filing'
 import PageClip from './PageClip.vue'
 
-const props = defineProps<{ asked: Asked; error?: string | undefined; paper: string | null; /** The page is not beside the form: the field in use shows its line of it, too. */ clips?: boolean }>()
+const props = defineProps<{ asked: Asked; error?: string | undefined; /** A day before this one is a slip. */ notBefore?: string | undefined; paper: string | null; /** The page is not beside the form: the field in use shows its line of it, too. */ clips?: boolean }>()
 /** As in the table: cents, "2027-01-11", text. */
 const value = defineModel<string>({ required: true })
 const emit = defineEmits<{ checked: [] }>()
@@ -39,7 +39,7 @@ const doubt = (): string => t('documents.desk.unsure', { value: words.value.valu
   <div v-bind="of(asked.anchor)" :class="{ unsure: asked.unsure, wide: asked.doubtful || asked.kind === 'text' && asked.key !== 'places' }" @focusin="use" @focusout="inUse = false">
     <Field :label="label()" :error="error" :warning="asked.unsure && doubt()" :required="asked.key === 'amount'">
       <MoneyInput v-if="asked.kind === 'money'" hide-currency :model-value="value ? Number(value) : null" :name="asked.key" @update:model-value="(cents) => { value = cents === null ? '' : String(cents) }" />
-      <DateField v-else-if="asked.kind === 'day'" :model-value="value || null" :name="asked.key" @update:model-value="(day) => { value = day ?? ''; emit('checked') }" />
+      <DateField v-else-if="asked.kind === 'day'" :min="notBefore" :model-value="value || null" :name="asked.key" @update:model-value="(day) => { value = day ?? ''; emit('checked') }" />
       <Input v-else v-model="value" :name="asked.key" />
     </Field>
     <PageClip v-if="asked.anchor && paper && (asked.doubtful || (clips && inUse))" :paper="paper" :block="asked.anchor" />

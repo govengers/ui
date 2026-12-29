@@ -12,7 +12,7 @@ import { useWords } from '../words'
 import type { DeskItem } from '../world'
 import ChangeList from '../parts/ChangeList.vue'
 import FactList from './FactList.vue'
-import { useCheckText } from './findings'
+import { useCheckText, useLineText } from './findings'
 import PlaceRow from '../parts/PlaceRow.vue'
 
 const props = defineProps<{ item: DeskItem; /** On the page of the document: its head says until when, its details hold the facts. */ within?: boolean }>()
@@ -21,6 +21,7 @@ const { t } = useI18n()
 const words = useWords()
 const route = computed(() => props.item.route!)
 const textOf = useCheckText()
+const lineOf = useLineText()
 /** A finding never stands in the way: whoever decides may know the reason. */
 const checks = computed(() => props.item.checks.map((check): Check => ({
   key: check.id, label: textOf(check, props.item.names), state: check.ok ? 'done' : 'warning',
@@ -47,7 +48,7 @@ const facts = computed(() => {
     </div>
     <Checklist v-if="checks.length > 0" :title="t('documents.desk.checks.title')" :checks="checks" @settle="openOther">
       <template #detail="{ check }">
-        <PlaceRow v-for="line in linesOf(check.key)" :key="line.block" :block="line.block" :label="t('documents.parts.showOnPage', { field: line.text })" @shown="$emit('shown')">{{ t('documents.desk.checks.offerLine', { text: line.text, billed: `${line.billed} ${line.unit}`, offered: `${line.offered} ${line.unit}` }) }}</PlaceRow>
+        <PlaceRow v-for="line in linesOf(check.key)" :key="line.block" :block="line.block" :label="t('documents.parts.showOnPage', { field: line.text })" @shown="$emit('shown')">{{ lineOf(line) }}</PlaceRow>
       </template>
     </Checklist>
     <ChangeList v-if="item.changes && item.changes.list.length > 0" :document="item.document.id" :changes="item.changes" @shown="$emit('shown')" />

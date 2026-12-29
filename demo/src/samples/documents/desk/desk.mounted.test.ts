@@ -2,7 +2,9 @@
 // it back to where it was, and what stands beside the page points at the page.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
+import { Refusal } from '../../../fake/query'
 import { all, button, key, marked, openView, press, sized, submit, text, wide, write, type Open } from '../acting'
+import { reads } from '../world/reads'
 
 const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 let unsized: () => void
@@ -105,6 +107,35 @@ describe('a decision', () => {
     await press(button('Next document', root.querySelector('[data-pane="side"]')!))
     expect(current(root)).toBe('Forklift lease January 2027')
   })
+
+  test('that lies on top by itself does not change under the hand either', async () => {
+    const { root, engine } = await open()
+    engine.context.update('routes', engine.context.tables.routes.find((route) => route.document === 'DOC-1187' && route.state === 'open')!.id, { state: 'withdrawn' })
+    await engine.fetch('/api/v1/calls/markAllNotificationsRead', { method: 'POST' })
+    await settle(12)
+    expect(rows(root)).toHaveLength(8)
+    expect(text(root.querySelector('[data-pane="main"] h2'))).toStartWith('Invoice RE-27-0118')
+    await key('a')
+    expect(rows(root)).toHaveLength(8)
+    expect(text(root.querySelector('[data-pane="side"]'))).toContain('This no longer waits for you.')
+    await press(button('Next document', root.querySelector('[data-pane="side"]')!))
+    expect(current(root)).toBe('Lease Ostertor cold hall')
+    expect(text(root.querySelector('[data-pane="side"]'))).not.toContain('This no longer waits for you.')
+  })
+
+  test('refused after the person has gone on is said where they are, and leads back', async () => {
+    const { root, engine } = await open('/desk?doc=DOC-0412')
+    const { id, version } = engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!
+    engine.context.update('routes', id, { version: version + 1 })
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    root.querySelector<HTMLElement>('[data-action="approveDocument"]')!.click()
+    root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press')!.click()
+    await settle(20)
+    expect(text(document.querySelector('.ui-toast'))).toContain('Lease Ostertor cold hall still waits for you')
+    expect(text(document.querySelector('.ui-toast'))).toContain('has a version 5 by now')
+    await press(button('Show', document.querySelector('.ui-toast')!))
+    expect(current(root)).toBe('Lease Ostertor cold hall')
+  })
 })
 
 test('on a phone the refusal stands on the panel that was answered in, not behind it', async () => {
@@ -143,6 +174,27 @@ describe('the post', () => {
     expect(root.querySelector('#desk-file .unsure')).toBeNull()
     expect(all('#desk-file input', root)[0]!.getAttribute('name')).toBe('nextInspection')
     expect(all('#desk-file .strip', root)).toHaveLength(1)
+  })
+
+  test('the next inspection lies after the last one', async () => {
+    const { root, engine } = await open('/desk?doc=DOC-1192')
+    await write('nextInspection', '1/8/2019')
+    await submit('#desk-file')
+    expect(engine.context.shown('documents', 'DOC-1192').state).toBe('incoming')
+    expect(text(root.querySelector('#desk-file [name="nextInspection"]')!.closest('.ui-field'))).toContain('2027')
+  })
+
+  test('without the folders one can approve all the same, and filing says what is missing and tries again', async () => {
+    const folders = reads.folders
+    ;(reads as { folders: unknown }).folders = () => { throw new Refusal('internal') }
+    const { root } = await open()
+    expect(button('Approve', root.querySelector('[data-pane="side"]')!)).toBeDefined()
+    await press(root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press'))
+    expect(text(root.querySelector('#desk-file'))).toContain('The folders could not be loaded.')
+    ;(reads as { folders: unknown }).folders = folders
+    await press(button('Retry', root.querySelector('#desk-file')!))
+    expect(text(root.querySelector('#desk-file'))).not.toContain('The folders could not be loaded.')
+    expect(root.querySelector<HTMLInputElement>('#desk-file [name="folder"]')!.value).toBe('Sites\u00a0/ Nordhafen')
   })
 
   test('what was filled in is still there after a look at another document', async () => {

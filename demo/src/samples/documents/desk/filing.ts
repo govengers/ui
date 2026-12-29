@@ -55,8 +55,7 @@ export function useFiling(document: ShownDocument, given: { customers: () => rea
     checked: (key) => { looked.add(key) },
     filing() {
       const fields = Object.fromEntries(asked.value.filter(({ key }) => key !== 'amount').map(({ key }) => [key, values[key] ?? '']))
-      const money = asked.value.some(({ key }) => key === 'amount') ? amount.value : undefined
-      return { title: answers.title.trim(), type: answers.type!, partner: answers.partner, date: answers.date!, folder: (chosen.value ?? usual.value)!, tags: [...answers.tags], fields, ...(money === undefined ? {} : { amount: money }) }
+      return { title: answers.title.trim(), type: answers.type!, partner: answers.partner, date: answers.date!, folder: (chosen.value ?? usual.value)!, tags: [...answers.tags], fields, amount: asked.value.some(({ key }) => key === 'amount') ? amount.value ?? null : null }
     },
   }
 }

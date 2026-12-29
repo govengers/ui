@@ -23,16 +23,24 @@ export function useCheckText(): (check: Check, names: Record<Id, string>) => str
   }
 }
 
-export interface Finding { text: string; icon: IconName; warns?: true }
+/** What was billed beside what was offered, for one line of the invoice. */
+export function useLineText(): (line: NonNullable<Check['lines']>[number]) => string {
+  const { t } = useI18n()
+  return ({ text, unit, billed, offered }) => t('documents.desk.checks.offerLine', { text, billed: `${billed} ${unit}`, offered: `${offered} ${unit}` })
+}
+
+/** `why`: the place that explains it, so that a phone says it without opening anything. */
+export interface Finding { text: string; why?: string | undefined; icon: IconName; warns?: true }
 
 /** The first thing to know before one decides; undefined for post that was read without a doubt. */
 export function useFinding(item: () => DeskItem): ComputedRef<Finding | undefined> {
   const { t } = useI18n()
   const textOf = useCheckText()
+  const lineOf = useLineText()
   return computed((): Finding | undefined => {
     const { checks, changes, document, names, task } = item()
     const failed = checks.find(({ ok }) => !ok)
-    if (failed) return { text: textOf(failed, names), icon: 'triangle-exclamation-point', warns: true }
+    if (failed) return { text: textOf(failed, names), why: failed.lines?.[0] && lineOf(failed.lines[0]), icon: 'triangle-exclamation-point', warns: true }
     if (changes && changes.list.length > 0) return { text: t('documents.parts.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length), icon: 'file-diff' }
     if (checks.length > 0) return { text: t('documents.desk.checks.allPassed', { n: checks.length }, checks.length), icon: 'check' }
     if (task !== 'file') return { text: t('documents.desk.details'), icon: 'info' }

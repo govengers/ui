@@ -56,8 +56,8 @@ async function arrive(): Promise<void> {
   name?.setAttribute('tabindex', '-1')
   name?.focus({ preventScroll: true })
 }
-const { read, folders, all, half, items, current, row, position, gone, open, close, step, decided, undone, arrived } = useDesk(() => narrow.value, () => void arrive())
-const decisions = useDecisions({ decided, undone })
+const { read, folders, all, half, items, current, row, position, gone, goOn, close, step, decided, undone, arrived } = useDesk(() => narrow.value, () => void arrive())
+const decisions = useDecisions({ decided, undone, open: (id) => current.value?.document.id === id })
 const left = computed(() => t('documents.desk.left', { n: all.value.length }, all.value.length))
 /** On a phone the pile, or what is open from it: the address knows before the rows are here. */
 const pane = computed<PaneName>({ get: () => (current.value === undefined && docOf(route) === undefined ? 'list' : 'main'), set: (to) => { if (narrow.value && to === 'list') close() } })
@@ -137,10 +137,10 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
         >
           <template v-if="room === 'wide' && current" #start><h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2></template>
         </DocumentPages>
-        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" narrow :settled="settled" @early="wait" @next="open(undefined)" />
+        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" narrow :settled="settled" @early="wait" @next="goOn" />
       </template>
       <template v-if="!narrow" #side>
-        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders.data.value ?? []" :gone="gone" :narrow="false" :settled="settled" @early="wait" @next="open(undefined)" />
+        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" :narrow="false" :settled="settled" @early="wait" @next="goOn" />
         <Skeleton v-else :lines="6" />
       </template>
     </Panes>

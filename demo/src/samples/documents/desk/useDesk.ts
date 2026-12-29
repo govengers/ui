@@ -11,7 +11,7 @@ import { addressOf, docOf, halfOf, type Half } from './address'
 
 export interface Desk {
   read: LiveRead<DeskData>
-  /** Where a document can go. Here before one opens, so that whoever presses File at once is not told that no folder is chosen. */
+  /** Where a document can go. Only the filing form needs them: an approval does not wait for them. */
   folders: LiveRead<FolderRow[]>
   /** Everything that waits. */
   all: ComputedRef<DeskItem[]>
@@ -26,6 +26,8 @@ export interface Desk {
   /** What is open was dealt with by somebody else, while it was read. */
   gone: Ref<boolean>
   open(id: Id | undefined): void
+  /** On from the one that somebody else has dealt with. */
+  goOn(): void
   /** Back to the pile, where a document has the screen for itself. */
   close(): void
   /** Goes on by one, or back; stops at both ends. */
@@ -64,8 +66,10 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
     if (here) void router[alone() && current.value === undefined ? 'push' : 'replace'](addressOf(route, { doc: id, show }))
   }
 
-  watch([items, () => docOf(route), alone, folders.loading], ([rows, wanted], before) => {
-    if (!here || route.name !== 'desk' || read.data.value === undefined || folders.loading.value) return
+  /** The one that takes the place of what has left the list. */
+  const following = (rows: readonly DeskItem[]): DeskItem | undefined => rows[Math.min(place, rows.length - 1)]
+  watch([items, () => docOf(route), alone], ([rows, wanted], before) => {
+    if (!here || route.name !== 'desk' || read.data.value === undefined) return
     const found = rows.find(({ document }) => document.id === wanted)
     if (found !== undefined) {
       gone.value = false
@@ -73,13 +77,14 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
       current.value = found
       return
     }
-    // Somebody else took it away while it was being read: it stays until the person goes on.
-    if (wanted !== undefined && wanted === current.value?.document.id && !left.value.has(wanted) && before[1] === wanted && all.value.every(({ document }) => document.id !== wanted)) {
+    // Somebody else took it away while it was being read: it stays until the person goes on, also where it had opened by itself.
+    const shown = current.value?.document.id
+    if (shown !== undefined && (wanted === undefined ? !alone() : wanted === shown) && !left.value.has(shown) && before[1] === wanted && all.value.every(({ document }) => document.id !== shown)) {
       gone.value = true
       return
     }
     gone.value = false
-    const next = alone() && wanted === undefined ? undefined : rows[Math.min(place, rows.length - 1)]
+    const next = alone() && wanted === undefined ? undefined : following(rows)
     current.value = next
     if (next !== undefined) place = rows.indexOf(next)
   }, { immediate: true })
@@ -90,6 +95,13 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
     close() {
       if (cameFromList(route.path, 'doc')) router.back()
       else open(undefined)
+    },
+    goOn() {
+      const next = alone() ? undefined : following(items.value)
+      open(next?.document.id)
+      if (next === undefined) return
+      gone.value = false
+      current.value = next
     },
     step(by) {
       const next = items.value[position.value === 0 ? place : position.value - 1 + by]

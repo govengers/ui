@@ -1,6 +1,10 @@
 // What a person can do with a document on the desk. Every one of them is one call with its way back;
 // each is refused with a sentence the caller shows beside its button.
+import { onScopeDispose } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { errorText } from '../../../../../ui/submit'
+import { toast } from '../../../../../ui/Toast/toast'
 import { folderPlace } from '../library/address'
 import type { FieldKey, DocumentType, Id, Person } from '../model/types'
 import { calls, type DeskItem } from '../world'
@@ -15,7 +19,8 @@ export interface Filing {
   date: string
   folder: Id
   tags: string[]
-  amount?: number
+  /** null: the form asks for none, or it was emptied. */
+  amount?: number | null
   fields?: Partial<Record<FieldKey, string>>
 }
 export interface Decisions {
@@ -27,16 +32,26 @@ export interface Decisions {
   discard: (item: DeskItem) => Promise<boolean>
 }
 
-/** `undone` hears which document came back, `decided` which one left. */
-export function useDecisions({ decided, undone }: { decided: (id: Id) => void; undone: (id: Id) => void }): Decisions {
+/** `undone` hears which document came back, `decided` which one left. `open`: its answer is still on the screen, with the place where a refusal is said. */
+export function useDecisions({ decided, undone, open }: { decided: (id: Id) => void; undone: (id: Id) => void; open: (id: Id) => boolean }): Decisions {
   const { t } = useI18n()
+  const router = useRouter()
+  let here = true
+  onScopeDispose(() => { here = false })
   const words = useWords()
   const { run } = useCommand()
   async function decide<Parameters extends object, Body>(item: DeskItem, command: Omit<Command<Parameters, Body>, 'undone' | 'back' | 'onFailure'>): Promise<boolean> {
     const { id, title } = item.document
-    const done = await run({ ...command, undone: t('documents.desk.again', { title }), onFailure: 'throw', back: () => undone(id) })
-    if (done) decided(id)
-    return done
+    try {
+      const done = await run({ ...command, undone: t('documents.desk.again', { title }), onFailure: 'throw', back: () => undone(id) })
+      if (done) decided(id)
+      return done
+    } catch (failure) {
+      if (here && open(id)) throw failure
+      // The person has gone on and believes it done: it has to be heard where they are now, with the way back to it.
+      toast({ message: t('documents.desk.notDone', { title }), detail: errorText(failure, t), variant: 'danger', action: { label: t('documents.desk.show'), run: () => void router.push({ name: 'desk', query: { doc: id } }) } })
+      return false
+    }
   }
   return {
     approve(item) {
