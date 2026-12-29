@@ -716,6 +716,19 @@ describe('the colleagues', () => {
     expect(snapshot().huddles['seun']).toMatchObject({ file: 'f1', fileBy: 'seun' })
   })
 
+  test('to which nobody came leaves its notes in the field, not to the next talk', () => {
+    startHuddle({ conversation: 'harbour-museum' })
+    saveHuddleNotes({ conversation: 'harbour-museum', text: 'Ask for the lifter' })
+    leaveHuddle()
+    expect([state.notes['harbour-museum'], state.drafts['harbour-museum']?.text]).toEqual([undefined, 'Ask for the lifter'])
+    startHuddle({ conversation: 'harbour-museum' })
+    inviteToHuddle({ person: 'seun' })
+    here!.pass(3)
+    leaveHuddle()
+    const { people, notes } = messagesAt(state, { conversation: 'harbour-museum' }).at(-1)!.call!
+    expect([[...people], notes]).toEqual([['ines', 'seun'], ''])
+  })
+
   test('all that was shown stays with the talk, in its order, and its notes can be put right', () => {
     startHuddle({ conversation: 'seun' })
     here!.pass(20)

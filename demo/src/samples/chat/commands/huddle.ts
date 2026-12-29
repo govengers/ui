@@ -76,9 +76,15 @@ export function leaveHuddle(): Inverse {
   callOff(id)
   return change((rows) => {
     rows.drop('huddles', id)
-    if (startedAt === undefined || people.length < 2) return
-    const at = now()
-    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '', ...(files === undefined ? {} : { files }) }, ...(isOffline() ? { state: 'waiting' as const } : {}) })
+    const notes = state.notes[id]?.text.trim() ?? ''
     if (state.notes[id]) rows.drop('notes', id)
+    if (startedAt === undefined || people.length < 2) {
+      // Nobody came: what was noted waits in the field of the conversation, and does not go out with a later talk.
+      const draft = state.drafts[id]
+      if (notes !== '') rows.put('drafts', { id, text: [notes, draft?.text ?? ''].filter((each) => each.trim() !== '').join('\n\n'), files: draft?.files ?? [] })
+      return
+    }
+    const at = now()
+    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes, ...(files === undefined ? {} : { files }) }, ...(isOffline() ? { state: 'waiting' as const } : {}) })
   })
 }
