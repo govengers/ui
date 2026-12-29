@@ -86,8 +86,8 @@ export interface IssueRow {
   added: Day | null
   /** Cycles it was in and left while they ran, so that the days before still count it. */
   left: { cycle: number; added: Day | null; at: Day }[]
-  /** The cycles it was still open at the end of, and moved on from; the last one last. */
-  rolled: { cycle: number; added: Day | null }[]
+  /** The cycles it was still open at the end of, and moved on from, with the days it was estimated at then; the last one last. */
+  rolled: { cycle: number; added: Day | null; days: number }[]
   reviewer: string | null
   /** Markdown; null while nobody wrote any. */
   text: string | null

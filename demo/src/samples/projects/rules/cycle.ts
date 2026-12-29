@@ -1,5 +1,6 @@
-// How a cycle runs: what it holds on each day, what is done, and where the pace leads. The forecast
-// takes the full working days gone and nothing else: done so far / days gone x days in all.
+// How a cycle runs: what it holds on each day, what is done, and where the pace leads. The pace is that of
+// the full working days gone: done by the end of yesterday / days gone. What is done today is part of what the day is
+// expected to bring, until it is more than that: else a forecast would rise with every issue and fall back overnight.
 import { addDays, mondayOf, workdaysBetween, type Day } from '../days'
 import type { Cycle, IssueRow, Person, Team } from '../model'
 import { daysOf, isOpen } from './issues'
@@ -21,21 +22,23 @@ export interface ScopeChange { issue: string; title: string; at: Day; days: numb
 /** `left` are the days that were still open at the end of a closed cycle and moved on. */
 export interface TeamShare { team: Team | null; issues: number; days: number; done: number; left: number }
 
-/** What is done by the end of each working day at the pace of the full days gone, and never more than is planned. The last one is
- *  the forecast: whole days, and the whole plan only when it is really reached. */
-function paceOf({ done, gone, scope, days }: { done: number; gone: number; scope: number; days: number }): number[] {
+/** What is done by the end of each working day at the pace of the full days gone, and never more than is planned. `before`: by the end
+ *  of yesterday, `done`: by now. */
+function courseOf({ before, done, gone, scope, days }: { before: number; done: number; gone: number; scope: number; days: number }): number[] {
+  const pace = before / gone
+  const today = Math.max(done, before + pace)
   return Array.from({ length: days }, (_, index) => {
-    const sofar = (done / gone) * (index + 1)
-    if (sofar >= scope - 1e-9) return scope
-    return index === days - 1 ? Math.min(Math.round(sofar), scope - 0.5) : Math.round(sofar * 10) / 10
+    const sofar = index < gone ? pace * (index + 1) : today + pace * (index - gone)
+    return sofar >= scope - 1e-9 ? scope : sofar
   })
 }
-/** The working day on which so many days are done; null when the cycle is over before. */
-function reachedOn(scope: number, done: number, days: readonly Day[], today: Day): Day | null {
-  const gone = days.filter((day) => day < today).length
+/** The same as it is drawn and said. The last one is the forecast: whole days, and the whole plan only when it is really reached. */
+const roundedOf = (course: readonly number[], scope: number): number[] =>
+  course.map((sofar, index) => (sofar >= scope ? scope : index === course.length - 1 ? Math.min(Math.round(sofar), scope - 0.5) : Math.round(sofar * 10) / 10))
+/** The working day on which everything is done; null when the cycle is over before. */
+function reachedOn({ scope, done, days, today, course }: { scope: number; done: number; days: readonly Day[]; today: Day; course: readonly number[] | null }): Day | null {
   if (done >= scope && scope > 0) return today <= days.at(-1)! ? today : days.at(-1)!
-  if (gone === 0 || done === 0) return null
-  return days[Math.max(gone, Math.ceil((scope * gone) / done - 1e-9)) - 1] ?? null
+  return course === null || scope === 0 ? null : days[course.findIndex((sofar) => sofar >= scope)] ?? null
 }
 
 export interface CycleReport {
@@ -75,21 +78,24 @@ export function weeksOf(cycle: Pick<Cycle, 'start' | 'end'>): Day[] {
 export const capacityOf = (weeks: readonly Day[], people: readonly Person[], team: Team | null = null): number =>
   makers(people).filter((person) => team === null || person.team === team).reduce((sum, person) => sum + weeks.reduce((days, week) => days + daysIn(person, week), 0), 0)
 
-/** Was it still open at the end of that cycle, and moved on? */
-export const isRolled = (issue: Pick<IssueRow, 'rolled'>, cycle: number): boolean => issue.rolled.some((stay) => stay.cycle === cycle)
-/** From when to when an issue was part of a cycle; `added` null: from its beginning, `at` null: to its end, or still. */
-const staysIn = (issue: IssueRow, cycle: number): { added: Day | null; at: Day | null }[] => [
-  ...issue.left.filter((stay) => stay.cycle === cycle),
-  ...issue.rolled.filter((stay) => stay.cycle === cycle).map(({ added }) => ({ added, at: null })),
-  ...(issue.cycle === cycle ? [{ added: issue.added, at: null }] : []),
+/** The days it had when that cycle ended and it moved on; undefined when it did not. */
+export const rolledDays = (issue: Pick<IssueRow, 'rolled'>, cycle: number): number | undefined => issue.rolled.find((stay) => stay.cycle === cycle)?.days
+/** From when to when an issue was part of a cycle, and with how many days; `added` null: from its beginning, `at` null: to its end, or still. */
+const staysIn = (issue: IssueRow, cycle: number): { added: Day | null; at: Day | null; days: number }[] => [
+  ...issue.left.filter((stay) => stay.cycle === cycle).map(({ added, at }) => ({ added, at, days: issue.estimate ?? 0 })),
+  ...issue.rolled.filter((stay) => stay.cycle === cycle).map(({ added, days }) => ({ added, at: null, days })),
+  ...(issue.cycle === cycle ? [{ added: issue.added, at: null, days: issue.estimate ?? 0 }] : []),
 ]
-const heldOn = (issue: IssueRow, cycle: number, day: Day): boolean => staysIn(issue, cycle).some(({ added, at }) => (added === null || added <= day) && (at === null || at > day))
+const heldOn = (issue: IssueRow, cycle: number, day: Day): number => staysIn(issue, cycle).find(({ added, at }) => (added === null || added <= day) && (at === null || at > day))?.days ?? 0
 /** What it changed in the plan of the cycle, day by day: together with what the cycle began with they are what it holds. */
 function changesOf(issue: IssueRow, cycle: number): ScopeChange[] {
-  const days = new Map<Day, number>()
-  const count = (day: Day | null, by: number): void => { if (day !== null) days.set(day, (days.get(day) ?? 0) + by) }
-  for (const { added, at } of staysIn(issue, cycle)) { count(added, 1); count(at, -1) }
-  return [...days].filter(([, by]) => by !== 0).map(([at, by]) => ({ issue: issue.id, title: issue.title, at, days: by * (issue.estimate ?? 0) }))
+  const found = new Map<Day, { times: number; days: number }>()
+  const count = (day: Day | null, times: 1 | -1, days: number): void => {
+    const { times: before, days: sum } = found.get(day ?? '') ?? { times: 0, days: 0 }
+    if (day !== null) found.set(day, { times: before + times, days: sum + times * days })
+  }
+  for (const { added, at, days } of staysIn(issue, cycle)) { count(added, 1, days); count(at, -1, days) }
+  return [...found].filter(([, { times }]) => times !== 0).map(([at, { days }]) => ({ issue: issue.id, title: issue.title, at, days }))
 }
 
 export function reportCycle({ cycle, issues, people, today, team = null }: { cycle: Cycle; issues: readonly IssueRow[]; people: readonly Person[]; today: Day; team?: Team | null }): CycleReport {
@@ -99,15 +105,16 @@ export function reportCycle({ cycle, issues, people, today, team = null }: { cyc
   const finished = now.filter((issue) => issue.status === 'done')
   const workdays = workdaysBetween(start, end)
   const gone = workdays.filter((day) => day < today).length
-  const scopeOn = (day: Day): number => daysOf(all.filter((issue) => heldOn(issue, number, day)))
+  const scopeOn = (day: Day): number => all.reduce((sum, issue) => sum + heldOn(issue, number, day), 0)
   const doneOn = (day: Day): number => daysOf(finished.filter((issue) => issue.finished !== null && issue.finished <= day))
   // Closed cycles say what was written down when they were closed.
   const scope = (team === null ? cycle.planned : undefined) ?? (state === 'done' ? scopeOn(end) : daysOf(now))
   const done = (team === null ? cycle.done : undefined) ?? daysOf(finished)
 
-  const pace = state === 'current' && gone > 0 ? paceOf({ done, gone, scope, days: workdays.length }) : null
+  const course = state === 'current' && gone > 0 ? courseOf({ before: doneOn(workdays[gone - 1]!), done, gone, scope, days: workdays.length }) : null
+  const pace = course && roundedOf(course, scope)
   const forecast = state === 'done' ? done : pace?.at(-1) ?? null
-  const doneBy = reachedOn(scope, done, workdays, today)
+  const doneBy = reachedOn({ scope, done, days: workdays, today, course })
   const days = workdays.map((day, index): CycleDay => ({
     day, scope: scopeOn(day),
     done: state === 'next' || day > today ? null : doneOn(day),
@@ -116,11 +123,11 @@ export function reportCycle({ cycle, issues, people, today, team = null }: { cyc
   }))
   const share = (only: Team | null): TeamShare => {
     const mine = issues.filter((issue) => issue.cycle === number && (only === null || issue.team === only))
-    return { team: only, issues: mine.length, days: daysOf(mine), done: daysOf(mine.filter((issue) => !isOpen(issue))), left: daysOf(issues.filter((issue) => isRolled(issue, number) && (only === null || issue.team === only))) }
+    return { team: only, issues: mine.length, days: daysOf(mine), done: daysOf(mine.filter((issue) => !isOpen(issue))), left: issues.reduce((sum, issue) => sum + (only === null || issue.team === only ? rolledDays(issue, number) ?? 0 : 0), 0) }
   }
   return {
     number, state, start, end, team, issues: now.length, scope, done, capacity: capacityOf(weeksOf(cycle), people, team), forecast, doneBy, days,
-    planned: days[0] === undefined ? scope : daysOf(all.filter((issue) => staysIn(issue, number).some(({ added }) => added === null))),
+    planned: days[0] === undefined ? scope : all.reduce((sum, issue) => sum + (staysIn(issue, number).find(({ added }) => added === null)?.days ?? 0), 0),
     daysLeft: workdays.length - gone,
     even: Math.round((scope * gone) / Math.max(1, workdays.length)),
     changes: all.flatMap((issue) => changesOf(issue, number)).sort((left, right) => left.at.localeCompare(right.at)),
@@ -134,9 +141,10 @@ export function without(report: CycleReport, days: number, today: Day): CycleRep
   const scope = report.scope - days
   const { done } = report
   const gone = report.days.filter(({ day }) => day < today).length
-  const pace = report.forecast === null ? null : paceOf({ done, gone, scope, days: report.days.length })
+  const course = report.forecast === null ? null : courseOf({ before: report.days[gone - 1]?.done ?? 0, done, gone, scope, days: report.days.length })
+  const pace = course && roundedOf(course, scope)
   return {
-    ...report, scope, even: Math.round((scope * gone) / Math.max(1, report.days.length)), forecast: pace?.at(-1) ?? null, doneBy: reachedOn(scope, done, report.days.map(({ day }) => day), today),
+    ...report, scope, even: Math.round((scope * gone) / Math.max(1, report.days.length)), forecast: pace?.at(-1) ?? null, doneBy: reachedOn({ scope, done, days: report.days.map(({ day }) => day), today, course }),
     days: report.days.map((each, index) => (each.day < today ? each : { ...each, scope: each.scope - days, forecast: pace?.[index] ?? null })),
   }
 }

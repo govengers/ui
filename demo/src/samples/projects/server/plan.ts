@@ -146,7 +146,7 @@ export const planCalls = {
         const back = backlog.includes(issue.id)
         const to = back ? null : next.number
         const week = back ? null : weekFor(issue, context.tables.issues.filter(({ id }) => id !== issue.id), people, weeksOf(next))
-        context.update('issues', issue.id, { cycle: to, week, rolled: [...issue.rolled, { cycle: cycle.number, added: issue.added }], added: null, ...(back ? { status: 'backlog' as const, started: null } : {}) })
+        context.update('issues', issue.id, { cycle: to, week, rolled: [...issue.rolled, { cycle: cycle.number, added: issue.added, days: issue.estimate ?? 0 }], added: null, ...(back ? { status: 'backlog' as const, started: null } : {}) })
         note(context, issue.id, { change: { what: 'cycle', from: cycle.number, to } }, context.user)
       }
       context.update('cycles', id, { state: 'done', planned: scope, done })

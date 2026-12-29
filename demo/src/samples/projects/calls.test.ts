@@ -8,12 +8,13 @@ const planned = (desk: Desk, number: string) => { const { scope, done, forecast 
 const waiting = (desk: Desk) => desk.read('today').requests.map(({ kind }) => kind)
 
 describe('the answers to what waits in Today', () => {
-  test('approving a review finishes the issue: 40 of 70 days, forecast 57', async () => {
+  test('approving a review finishes the issue: 40 of 70 days, and the forecast does not jump with it', async () => {
     const desk = openDesk()
     expect((await desk.send('approveReview', 'FW-209', {})).refused).toBeUndefined()
     expect(desk.issue('FW-209')).toMatchObject({ status: 'done', finished: '2027-02-10' })
     expect(waiting(desk)).toEqual(['dates', 'report', 'question'])
-    expect(planned(desk, '29')).toEqual({ scope: 70, done: 40, forecast: 57 })
+    // 38 days in seven are 5.4 a day: two of them today are what today was to bring.
+    expect(planned(desk, '29')).toEqual({ scope: 70, done: 40, forecast: 54 })
     expect(await desk.send('approveReview', 'FW-209', {})).toMatchObject({ refused: { reason: 'notInReview' } })
   })
   test('asking for changes needs a word and sends the issue back to work', async () => {
@@ -226,7 +227,7 @@ describe('cycles and phases', () => {
     await desk.send('approveReview', 'FW-209', {})
     await desk.send('updateIssue', 'HW-88', { status: 'done' })
     await desk.send('bulkUpdateIssues', undefined, { ids: ['APP-138'], cycle: 30 })
-    expect(planned(desk, '29')).toEqual({ scope: 67, done: 42, forecast: 60 })
+    expect(planned(desk, '29')).toEqual({ scope: 67, done: 42, forecast: 54 })
     expect(desk.read('cycle').days.map(({ scope }) => scope)).toEqual([64, 65, 67, 69, 70, 70, 70, 67, 67, 67])
     expect(desk.read('cycle').changes.at(-1)).toMatchObject({ issue: 'APP-138', days: -3 })
     expect(planned(desk, '30').scope).toBe(37)
@@ -258,6 +259,15 @@ describe('cycles and phases', () => {
     expect([after.planned, after.changes, after.scope]).toEqual([before.planned, before.changes, 70])
     expect(desk.read('cycle', { number: '28' }).teams).toEqual(last.teams)
     expect(last.teams[0]!.left).toBeGreaterThan(0)
+  })
+  test('another estimate for what moved on changes nothing in the cycle it moved on from', async () => {
+    const desk = openDesk()
+    const { teams, days } = desk.read('cycle', { number: '28' })
+    const rolled = () => desk.read('cyclePage', { number: '28' }).rolled.map(({ id, estimate }) => [id, estimate])
+    const then = rolled()
+    await desk.send('updateIssue', 'FW-218', { estimate: 5 })
+    expect([desk.read('cycle', { number: '28' }).teams, desk.read('cycle', { number: '28' }).days, rolled()]).toEqual([teams, days, then])
+    expect(desk.read('cycle').scope).toBe(74)
   })
   test('closing plans what goes on into the week in which its person has room', async () => {
     const desk = openDesk()

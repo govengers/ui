@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { titled } from './parts/text'
 import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
 import { teams } from './model'
-import { headlineOf, isRolled, without } from './rules/cycle'
+import { headlineOf, reportCycle, rolledDays, without } from './rules/cycle'
 import { caughtUp, daysOf, inTurn } from './rules/issues'
 import { crowdedBy, oversIn, roomIn, withChanges } from './rules/load'
 import { makers } from './rules/people'
@@ -82,6 +82,15 @@ describe('cycle 29', () => {
     expect([early.doneBy, early.days.slice(6).map(({ forecast }) => forecast)]).toEqual(['2027-02-11', [38, 43.4, 48, 48]])
     expect(without({ ...report, scope: 54.5 }, 0.1, today)).toMatchObject({ forecast: 53.9, doneBy: null })
   })
+  test('what is done today counts for the forecast once it is more than the day was to bring', () => {
+    const on = (finished: number): number | null => {
+      let left = finished
+      const now = issues.map((issue) => (left > 0 && issue.cycle === 29 && issue.status !== 'done' ? (left -= issue.estimate!, { ...issue, status: 'done' as const, finished: '2027-02-10' }) : issue))
+      return reportCycle({ cycle: cycles.find(({ number }) => number === 29)!, issues: now, people, today: '2027-02-10' }).forecast
+    }
+    // 5.4 days a day: with 3 of them done at nine in the morning it still says what it said, with 10 it says more.
+    expect([on(3), on(10)]).toEqual([54, 59])
+  })
   test('has a headline for where it stands', () => {
     const today = '2027-02-10'
     const said = (number: string) => headlineOf(read('cycle', { number }), today)
@@ -99,7 +108,7 @@ describe('cycle 29', () => {
     expect(read('cycle', { number: '30' })).toMatchObject({ issues: 17, scope: 34, capacity: 67, forecast: null })
     expect(read('cycle', { number: '28' })).toMatchObject({ scope: 69, done: 60, planned: 69, issues: 34 })
     expect(daysOf(inCycle(28))).toBe(60)
-    expect(daysOf(issues.filter((each) => isRolled(each, 28)))).toBe(9)
+    expect(issues.reduce((sum, each) => sum + (rolledDays(each, 28) ?? 0), 0)).toBe(9)
   })
 })
 
