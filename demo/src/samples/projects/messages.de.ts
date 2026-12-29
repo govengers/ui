@@ -96,7 +96,7 @@ export const de: Same<typeof en> = {
     answered: 'Dieser Terminwunsch wurde schon beantwortet.',
     phaseDone: 'Die Phase „{phase}“ ist fertig und behält ihren Termin.',
     phaseBooked: 'Die Phase „{phase}“ ist gebucht und zieht nicht mit.',
-    phaseRuns: 'Die Phase „{phase}“ läuft schon: Ihr erster Tag bleibt, und sie kann nicht vor heute enden.',
+    phaseRuns: 'Die Phase „{phase}“ läuft schon: Der erste Tag bleibt, und sie kann nicht vor heute enden.',
     phaseCircle: 'Die Phase „{other}“ kommt schon nach „{phase}“.',
     gateNotReady: 'Für „{gate}“ ist noch nicht alles erfüllt.',
     notASigner: 'Das Gate „{gate}“ unterschreiben andere.',
