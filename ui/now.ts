@@ -38,11 +38,12 @@ function wait(ticker: Ticker, before?: number): void {
   const { step } = ticker
   const at = read()
   const next = (Math.floor(at / step) + 1) * step
-  ticker.timer = setTimeout(() => {
+  const mine = ticker.timer = setTimeout(() => {
     const late = read() - next
     // The full second itself, not the few milliseconds after it: a running time never skips one.
     if (late >= 0 || late < -early) ticker.time.value = late >= 0 && late < step / 2 ? new Date(next) : now()
-    wait(ticker, at)
+    // Whoever heard it may have been the last one to need it, or have begun the next wait.
+    if (ticker.users > 0 && ticker.timer === mine) wait(ticker, at)
   }, at === before ? step : Math.max(early, next - at))
 }
 

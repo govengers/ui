@@ -1,6 +1,6 @@
 // now: one clock per step for a whole page, driven here by fake timers and a clock of its own.
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { effectScope, ref, type EffectScope, type Ref } from 'vue'
+import { effectScope, ref, watch, type EffectScope, type Ref } from 'vue'
 import { now, setClock, useNow, type NowStep } from './now'
 
 const start = Date.UTC(2027, 0, 19, 7, 52, 0)
@@ -44,6 +44,18 @@ describe('the clock', () => {
     expect([minute.at(), second.at()]).toEqual(['52:00.250', '52:01.000'])
     pass(59_000)
     expect([minute.at(), second.at()]).toEqual(['53:00.000', '53:00.000'])
+  })
+  test('the last one that needs it stops in the very tick: nothing runs on', () => {
+    const running = ref(true)
+    const scope = effectScope()
+    scopes.push(scope)
+    scope.run(() => {
+      const value = useNow('second', running)
+      watch(value, () => (running.value = false), { flush: 'sync' })
+    })
+    expect(jest.getTimerCount()).toBe(1)
+    pass(1000)
+    expect([running.value, jest.getTimerCount()]).toEqual([false, 0])
   })
   test('everything on a page that counts seconds changes together, whenever it came', () => {
     const first = use('second')
