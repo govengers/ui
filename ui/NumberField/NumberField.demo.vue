@@ -109,6 +109,8 @@ const bin = ref<number | null>(120)
 
 <style scoped>
 .order { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 42rem; }
+/* As wide as its box, whatever the Field says under it. */
+.line > .ui-field { width: 10rem; }
 .line { display: grid; grid-template-columns: minmax(0, 1fr) auto 6rem; gap: var(--ui-space-2) var(--ui-space-4); align-items: center; padding-block: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .item { display: grid; }
 .item strong { font-weight: var(--ui-weight-medium); }

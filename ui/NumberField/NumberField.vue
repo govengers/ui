@@ -193,6 +193,8 @@ defineExpose({ focus: () => input.value?.focus() })
   text-align: center;
   font-variant-numeric: tabular-nums lining-nums;
 }
+/* A number is never cut. Words that stand for one give way: they end in dots, and plus stays in the box. */
+.ui-number__box .ui-control__native:placeholder-shown { flex-shrink: 1; }
 .ui-number__box .ui-control__native:has(+ .ui-number__unit) { padding-inline-start: var(--ui-space-2); text-align: end; }
 @supports (field-sizing: content) {
   .ui-number__box .ui-control__native { width: auto; }
