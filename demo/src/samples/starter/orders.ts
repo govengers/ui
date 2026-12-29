@@ -51,7 +51,7 @@ export interface OrderActions {
   /** Opens a mail to the customer of a late order in the person's own mail program, with the words in it: they read it, change it and send it. Nobody is reminded of what was paid meanwhile. */
   remind(order: Order): Promise<void>
   /** The one step that comes next; none once it is shipped or cancelled, nor as long as its customer is on hold and gets nothing. */
-  next(order: Pick<Order, 'id' | 'number' | 'status' | 'held'>): NextStep | undefined
+  next(order: Pick<Order, 'id' | 'number' | 'status' | 'held' | 'total' | 'vat' | 'currency'>): NextStep | undefined
   statusName: ComputedRef<(status: OrderStatus) => string>
 }
 
@@ -95,7 +95,8 @@ export function useOrderActions(): OrderActions {
       run: () => { running.add(id); return act().finally(() => running.delete(id)) },
     })
     if (status === 'draft') return stepOf(t('starter.order.confirm'), 'check', 'confirmOrder', () => confirm(order))
-    if (status === 'open') return stepOf(t('starter.orders.pay'), 'check', 'payOrders', () => pay([id], number))
+    // The list and the customer say what an order is worth, without VAT: what has to be on the account is said where that is confirmed.
+    if (status === 'open') return stepOf(t('starter.order.pay', { amount: formatCurrency(order.total + order.vat, locale.value, order.currency) }), 'check', 'payOrders', () => pay([id], number))
     if (status === 'paid' && !order.held) return stepOf(t('starter.orders.ship'), 'truck', 'shipOrders', () => ship([id], number))
     return undefined
   }

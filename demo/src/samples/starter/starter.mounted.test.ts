@@ -635,7 +635,7 @@ test('nothing in the workspace reads as nothing, not as an error', async () => {
 test('what the server refuses names its order in a toast, also when the next one stands there by then, and nothing has changed', async () => {
   const { root, engine, go } = await open('/orders/ord-0614', { show: 'refuse' })
   const { number } = engine.store.tables.orders.find(({ id }) => id === 'ord-0614')!
-  await press(button(root, 'Mark as paid'))
+  await press(root.querySelector<HTMLElement>('[data-action="payOrders"]'))
   expect(engine.store.tables.orders.find(({ id }) => id === 'ord-0614')?.status).toBe('open')
   await go('/orders/ord-0613')
   const said = [...document.querySelectorAll('.ui-toast')].map((each) => each.textContent).join()
@@ -679,13 +679,15 @@ test('an order that was paid says what has to go back when it is cancelled, and 
   expect([dialog.open, dialog.querySelector('textarea')!.value]).toEqual([true, 'Out of stock.'])
 })
 
-test('beside an open order its next step is the only main button', async () => {
-  const { root, go } = await open('/orders')
+test('beside an open order its next step is the only main button, and it says what has to be on the account: with VAT', async () => {
+  const { root, go, engine } = await open('/orders')
   const main = (): string[] => [...root.querySelectorAll('[data-page] .ui-button[data-variant="primary"]')].filter((each) => !each.closest('dialog:not([open])')).map((each) => each.textContent!.trim())
   expect(main()).toEqual(['New order'])
   await go('/orders?item=ord-0653')
   expect(text(root, 'main')).toContain('Order SO-10653')
-  expect(main()).toEqual(['Mark as paid'])
+  const { total, vat } = engine.context.rows('orders').find(({ id }) => id === 'ord-0653')! as Order
+  expect(vat).toBeGreaterThan(0)
+  expect(main()).toEqual([`Mark ${euro(total + vat)} as paid`])
 })
 
 test('a row that opens a record hands the focus to the record', async () => {
