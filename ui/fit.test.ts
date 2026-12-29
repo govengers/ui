@@ -13,6 +13,8 @@ test('the "More" and its gap take their part, down to none', () => {
   expect(howManyFit({ widths: [100, 100, 100], room: 260, gap: 10, more: 50 })).toBe(1)
   expect(howManyFit({ widths: [100, 100, 100], room: 60, gap: 10, more: 50 })).toBe(0)
   expect(howManyFit({ widths: [], room: 0 })).toBe(0)
+  // Where there is none, nothing is kept free for it.
+  expect(howManyFit({ widths: [100, 100, 100], room: 210, gap: 10 })).toBe(2)
 })
 
 test('half a pixel is rounding: names of 100.2 px fit where the browser gave them their room', () => {

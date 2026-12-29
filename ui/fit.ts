@@ -14,11 +14,12 @@ export interface Room {
 }
 
 /** How many of them fit; all of them only without the "More". */
-export function howManyFit({ widths, room, gap = 0, more = 0 }: Room): number {
+export function howManyFit({ widths, room, gap = 0, more }: Room): number {
   const all = widths.reduce((sum, width) => sum + width, 0) + gap * Math.max(0, widths.length - 1)
   // Half a pixel is rounding, not a lack of room.
   if (all <= room + 0.5) return widths.length
-  let used = more
+  // Without a "More" the first of them has nothing beside it.
+  let used = more ?? -gap
   let count = 0
   for (const width of widths) {
     used += width + gap
