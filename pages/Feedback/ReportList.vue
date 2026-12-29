@@ -30,7 +30,7 @@ function rowOf(report: Feedback): Row {
   const severity = report.severity === null ? undefined : t(`feedback.severity.${report.severity}`)
   return {
     id: report.id, title: report.text.replace(/\s+/g, ' '), end: formatAge(report.createdAt, locale.value, now.value),
-    text: [report.createdByName || t('feedback.nobody'), report.about ?? (report.page && pathOf(report.page))].filter(Boolean).join(', '),
+    text: [report.createdByName || t('feedback.left'), report.about ?? (report.page && pathOf(report.page))].filter(Boolean).join(', '),
     note: status ?? severity, tone: status === undefined && isUrgent(report) ? 'danger' : undefined,
     icon: kindOf[report.type].icon, kind: t(kindOf[report.type].word), priority: report.priority,
   }
