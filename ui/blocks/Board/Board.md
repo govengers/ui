@@ -67,6 +67,7 @@ Do not load:
 | `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }`; without a `rankField` only `column` says something |
 | `takeBack` | `(answer) => Promise<unknown>` | - | the server's own way back, by what it answered to the move: for a move that changes more than column and rank (the day it was begun, who was asked to look). Without it Undo moves the card to where it was |
 | `bars` | `(item, column) => string \| undefined` | - | why a card cannot go into a column, in words, where the page knows it before the server says so. Held over it the column says the reason and takes nothing, the menu has the entry disabled with the reason, the keys leave the card where it is. The server still checks |
+| `hideStale` | `boolean` | `false` | drops "Connection lost, showing the last known data", for an application whose `ConnectionBanner` says it |
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
 | `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus, but not one with `create: false`. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason, Edit, Discard, and Retry where the same may go through a moment later |
 | `createLabel` | `string` | "New card" | "New repair" |

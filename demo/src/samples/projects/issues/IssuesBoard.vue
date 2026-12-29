@@ -80,7 +80,7 @@ const actionsOf = (issue: Issue): MenuEntry[] => [
 <template>
   <div ref="root" class="issues-board" tabindex="-1" :data-fills="!view.asPage || undefined">
     <IssuesBar :total="list.total.value" />
-    <Board :target="live.issues" :filter="filter" :sort="[...sort]" :limit="500" :columns="columns" column-field="status" rank-field="position" :label="t('projects.board.label')"
+    <Board hide-stale :target="live.issues" :filter="filter" :sort="[...sort]" :limit="500" :columns="columns" column-field="status" rank-field="position" :label="t('projects.board.label')"
       :item-label="(issue) => titled(issue.title)" :card-facts="factsOf" :card-to="({ id }) => view.to(id)" :current="view.open ?? undefined" :sum="sumOf" :card-actions="actionsOf" v-model:folded="folded"
       :move="calls.moveIssue" :move-args="({ id }, { column, rank }) => ({ parameters: { id }, body: { status: column as Issue['status'], position: rank } })" :take-back="takeBack" :bars="barOf" :move-error="explain"
       :create="create" :create-label="t('projects.frame.newIssue')">

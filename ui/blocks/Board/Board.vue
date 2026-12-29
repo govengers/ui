@@ -58,6 +58,8 @@ const props = withDefaults(defineProps<{
   takeBack?: ((answer: Item) => Promise<unknown>) | undefined
   /** Why a card cannot go into a column, in words, where that is known before the server says so; undefined: it can. */
   bars?: ((item: Item, column: string) => string | undefined) | undefined
+  /** Without the words about a lost connection over the lower edge: the page says it itself. */
+  hideStale?: boolean | undefined
   /** Why a move was refused, in the words of the application; undefined: the general words (ui/submit.ts). */
   moveError?: ((failure: unknown, item: Item) => string | undefined) | undefined
   /** Makes a card with this title there: every column gets a plus. Rejects when it was refused. */
@@ -531,7 +533,7 @@ const board: BoardContext<Item> = {
         {{ errorText(failure, t) }}
         <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
       </Banner>
-      <div v-else class="ui-board__lost" role="status"><p v-if="stale"><Icon name="clock" size="sm" />{{ t('ui.stale') }}</p></div>
+      <div v-else class="ui-board__lost" role="status"><p v-if="stale && !hideStale"><Icon name="clock" size="sm" />{{ t('ui.stale') }}</p></div>
       <div v-if="cut !== undefined" class="ui-board__cut">
         <p role="status">{{ t('ui.boardCut', { shown: items.length, total: cut }) }}</p>
         <Button v-if="further > 0" size="sm" :loading="list.stale.value && !stale" @click="loadFurther">{{ t('ui.showMore', { n: further }) }}</Button>

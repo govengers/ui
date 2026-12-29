@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { useLiveConnection } from '../../../demo/src/api/vue'
-import { key, mount, pressAway, settle, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, pressAway, settle, wait, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import Toast from '../../Toast/Toast.vue'
 import { toasts } from '../../Toast/toast'
@@ -308,6 +308,16 @@ describe('a lost connection', () => {
     const said = view.root.querySelector('.ui-board__lost')!
     expect([said.getAttribute('role'), said.textContent]).toEqual(['status', ''])
     expect(view.root.querySelector('[data-board-strip]')!.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+  test('is left to the page with hideStale', async () => {
+    const words = async (more: Record<string, unknown>): Promise<string | null> => {
+      await open(more)
+      shop.show('offline')
+      shop.store.dropSockets()
+      await wait(100)
+      return view.root.querySelector('.ui-board__lost')!.textContent
+    }
+    expect([await words({}), await words({ hideStale: true })]).toEqual(['Connection lost, showing the last known data', ''])
   })
 })
 
