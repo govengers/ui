@@ -102,7 +102,7 @@ const path = computed(() => (found.value === undefined ? steps.value : steps.val
 /** The next one before or after the open step, which need not be among them itself. */
 function beside(by: 1 | -1, among: readonly Step[]): Step | undefined {
   const from = chosen.value ? steps.value.indexOf(chosen.value) : by > 0 ? -1 : steps.value.length
-  return by > 0 ? among.find((step) => steps.value.indexOf(step) > from) : among.findLast((step) => steps.value.indexOf(step) < from)
+  return by > 0 ? among.find((step) => steps.value.indexOf(step) > from) : among.filter((step) => steps.value.indexOf(step) < from).at(-1)
 }
 function go(by: 1 | -1): void {
   const next = beside(by, path.value)
