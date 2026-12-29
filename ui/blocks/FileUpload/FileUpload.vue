@@ -14,6 +14,7 @@ import { rememberFocus } from '../../focus'
 import { formatBytes, formatDate } from '../../format'
 import Icon from '../../Icon/Icon.vue'
 import ProgressBar from '../../ProgressBar/ProgressBar.vue'
+import { vWithin } from '../../rows'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { errorText } from '../../submit'
 import { useUndo } from '../../undo'
@@ -230,7 +231,7 @@ defineExpose({ add: take })
       <Button size="sm" @click="readAgain">{{ t('ui.retry') }}</Button>
     </div>
     <Skeleton v-if="waits" shape="row" lead="square" :count="3" />
-    <TransitionGroup v-if="entries.length > 0" tag="ul" class="ui-file-upload__list" :name="moving ? 'ui-list' : 'ui-file-upload-none'" :css="moving" @before-leave="(row) => row.toggleAttribute('inert', true)">
+    <TransitionGroup v-if="entries.length > 0" v-within="moving" tag="ul" class="ui-file-upload__list" :name="moving ? 'ui-list' : 'ui-file-upload-none'" :css="moving" @before-leave="(row) => row.toggleAttribute('inert', true)">
       <li v-for="entry in shown" :key="entry.key" class="ui-file-upload__row" tabindex="-1">
         <FileTile
           bare

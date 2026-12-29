@@ -6,6 +6,7 @@ import Icon from '../Icon/Icon.vue'
 import Sheet from '../Sheet/Sheet.vue'
 import Switch from '../Switch/Switch.vue'
 import { formatBytes, formatCurrency, formatDate } from '../format'
+import { vWithin } from '../rows'
 import { provideUndo } from '../undo'
 import Toast from './Toast.vue'
 import { dismiss, toast, type ToastOptions } from './toast'
@@ -105,7 +106,7 @@ watch(unsent, ({ length }) => { if (length === 0 && reminder !== undefined) dism
       <Button data-action="exportInvoices" :disabled="exporting" @click="exportAll"><template #icon><Icon name="download" /></template>Export</Button>
       <Switch v-model="down" label="The server is down" />
     </div>
-    <TransitionGroup tag="ul" name="ui-list" class="invoices" @before-leave="(row) => row.setAttribute('inert', '')">
+    <TransitionGroup v-within tag="ul" name="ui-list" class="invoices" @before-leave="(row) => row.setAttribute('inert', '')">
       <li v-for="invoice in open" :key="invoice.id" class="invoice">
         <span class="what">{{ invoice.customer }}<span class="muted">{{ invoice.id }}, due {{ formatDate(invoice.due, locale) }}</span></span>
         <span class="amount">{{ formatCurrency(invoice.amount, locale, 'EUR') }}</span>

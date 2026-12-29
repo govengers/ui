@@ -55,7 +55,7 @@ Do not load:
 right), `neutral` (default on the left) or `danger`, and the livewire call name.
 
 ```vue
-<TransitionGroup tag="ul" name="ui-list" class="rows" @before-leave="$event.inert = true">
+<TransitionGroup v-within tag="ul" name="ui-list" class="rows" @before-leave="$event.inert = true">
   <SwipeRow
     v-for="item in waiting" :key="item.id" :label="item.from"
     :right="{ label: t('done'), icon: 'check', action: 'finishItem', run: () => finish(item) }"
@@ -103,7 +103,7 @@ Escape puts them away, with the focus on "...". After either action the focus go
 ## Motion
 
 It goes with the finger, leaves on from where it was let go (`--ui-duration-move`), and the rows below close up over it when the list is
-a `TransitionGroup` named `ui-list`. With reduced motion it is out at once
+a `TransitionGroup` named `ui-list`; with `v-within` of [rows](../rows.md) what stands under the list goes with them. With reduced motion it is out at once
 and the list closes up without sliding. A Button only takes the row away: no ground, no slide. While a server is asked, a ring
 turns in place of the sign, or in the Button, once that takes longer than `--ui-loading-delay`; the other action is off meanwhile.
 A flick does nothing that the ground has not said before: only the way counts, not the speed. It is far enough after 30 percent

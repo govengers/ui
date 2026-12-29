@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: Rows that come, go and travel while the reader keeps the place
 intent: [list animation, flip, reorder animation, row removed, scroll anchoring, live list, insert on top, transition group]
-uses: []
+uses: [tempo]
 livewire: false
 status: ready
 laws: [doherty-threshold, law-of-common-region]
@@ -62,7 +62,8 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 | `reveal(row, glide?)` | scrolls the box around a row until the row is seen whole, clear of its `scroll-margin`; the page stays. `glide` for the eye to follow, never for a key |
 | `useMark(current, foreign?)` | the marked row, `{ marked, mark(id, held) }`: ahead of the model while a key is held, and the model follows when the key is let go, another one is pressed, or after 150 ms. `foreign(id)` when the page marked another one itself |
 | `park(row, on)` | takes the controls in a row out of Tab's way, and with `on` puts them back: in the row Tab goes to |
-| `vWithin` | `v-within` on a `<TransitionGroup tag="ul" name="ui-list">`: its rows slide only to another place in the list. Without it they also slide when the page got shorter and the whole list stands elsewhere |
+| `roomOf(box)` | for a list that moves its rows in another way: call it before they change, and what it gives when they have. What stands under the list goes with them |
+| `vWithin` | `v-within` on a `<TransitionGroup tag="ul" name="ui-list">`: its rows slide only to another place in the list, and what stands under it goes with them; `v-within="false"` while they do not slide. Without it they also slide when the page got shorter and the whole list stands elsewhere |
 | `scrollerOf(element)` | the box that scrolls it, or the page |
 | `follows(before, now)` | whether at least half of the longer list is in both: less than that is another list |
 
@@ -70,7 +71,8 @@ useRows(root, { ids: () => groups.value.flatMap(({ id, items }) => [`head:${id}`
 
 The classes `ui-list-*` of `motion.css`, so a look and reduced motion change them there. A new row fades in; where
 another one is still leaving its place it waits for that (`data-follows`), and both are there at the same time. What is under
-way when the next change comes goes on from where it is seen.
+way when the next change comes goes on from where it is seen. What stands under the list goes with its rows: the place
+of the list grows and shrinks in the same time.
 
 ## Gotchas
 

@@ -6,6 +6,7 @@ import Button from '../../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import Select from '../../../../../../ui/Select/Select.vue'
 import ValuePicker from '../../../../../../ui/ValuePicker/ValuePicker.vue'
+import { vWithin } from '../../../../../../ui/rows'
 import { mine } from '../../derive/places'
 import { placeIcon } from '../../marks'
 import { state } from '../../state'
@@ -45,7 +46,7 @@ function takeAway(id: Id): void {
 <template>
   <div ref="list" class="own">
     <p v-if="rows.length === 0" class="none">{{ t('chat.notifications.ownNone') }}</p>
-    <TransitionGroup v-else tag="ul" name="ui-list" class="rules" @before-leave="(row) => row.setAttribute('inert', '')">
+    <TransitionGroup v-else v-within tag="ul" name="ui-list" class="rules" @before-leave="(row) => row.setAttribute('inert', '')">
       <li v-for="[id, level] in rows" :key="id" :data-channel="id">
         <Icon :name="placeIcon(state.conversations[id]!)" size="sm" />
         <span class="name">{{ words.where(id).replace(/^#/, '') }}</span>

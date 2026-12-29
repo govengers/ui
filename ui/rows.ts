@@ -3,6 +3,7 @@
 // places, one that is gone fades where it stood, a new one comes in, and one that changes its group
 // travels there. Every row is looked at, only what can be seen is moved.
 import { onScopeDispose, ref, watch, type ObjectDirective, type Ref } from 'vue'
+import { tempoOf } from './tempo'
 
 export interface RowsOptions {
   /** The rows in their order, the heads of groups among them. Each has its id in `data-row`. */
@@ -161,7 +162,7 @@ export function travellers(before: readonly string[], now: readonly string[]): S
  * movement is `ui-list` of ui/motion.css. A row that travels has `data-travels` and needs a ground.
  */
 export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () => undefined }: RowsOptions): void {
-  let before: { ids: readonly string[]; of: unknown; places: Map<string, Place>; above: boolean } | undefined
+  let before: { ids: readonly string[]; of: unknown; places: Map<string, Place>; above: boolean; room: () => void } | undefined
   const going = new Set<HTMLElement>()
   let run = 0
 
@@ -189,7 +190,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     const box = root.value
     if (box) {
       const scroller = scrollerOf(box)
-      before = { ids: had, of: was, places: places(scroller), above: scroller.scrollTop > 0 }
+      before = { ids: had, of: was, places: places(scroller), above: scroller.scrollTop > 0, room: roomOf(box) }
       // The columns of such a row are those of the list, and out of the list it has none.
       const next = new Set(ids())
       for (const [id, place] of before.places) if (!next.has(id) && getComputedStyle(place.element).display === 'grid') place.cells = [...place.element.children].map((cell) => cell.getBoundingClientRect())
@@ -253,6 +254,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     }
     for (const { element } of came) element.classList.replace('ui-list-enter-from', 'ui-list-enter-active')
     for (const ghost of going) ghost.classList.add('ui-list-leave-to')
+    old.room()
     const mine = ++run
     const moving = [...came, ...slides].map(({ element }) => element)
     void ended(moving).then(() => { if (mine === run) moving.forEach(rest) })
@@ -287,19 +289,44 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
   }
 }
 
-const stood = new WeakMap<HTMLElement, DOMRect>()
+const rooms = new WeakMap<HTMLElement, Animation>()
 /**
- * `v-within` on a `<TransitionGroup name="ui-list">`: its rows slide only to another place in the list. Vue compares where they are in the
- * window, so when the page got shorter at its foot all of them would slide, though nothing in the list has changed.
+ * What stands under a list goes with its rows: from how high the list was it goes to how high it is, in the time they take. Otherwise the
+ * next heading would lie under rows that are still on their way up. Call it before the rows change, and what it gives when they have,
+ * in the same frame.
  */
-export const vWithin: ObjectDirective<HTMLElement> = {
-  beforeUpdate: (list) => { stood.set(list, list.getBoundingClientRect()) },
-  updated: (list) => {
-    const [was, now] = [stood.get(list)!, list.getBoundingClientRect()]
-    if (was.left === now.left && was.top === now.top) return
+export function roomOf(box: HTMLElement): () => void {
+  const from = box.getBoundingClientRect().height
+  return () => {
+    rooms.get(box)?.cancel()
+    const to = box.getBoundingClientRect().height
+    const tempo = Math.abs(to - from) > 1 ? tempoOf(box) : undefined
+    if (!tempo) return
+    // At the foot of a page or a pane it grows at once: nobody could be scrolled as far down as what is read there.
+    const { scrollHeight, clientHeight, scrollTop } = scrollerOf(box)
+    if (scrollTop > 0 && to - from > scrollHeight - clientHeight - scrollTop) return
+    rooms.set(box, box.animate([{ height: `${from}px`, overflowY: 'clip' }, { height: `${to}px`, overflowY: 'clip' }], tempo))
+  }
+}
+
+const stood = new WeakMap<HTMLElement, { at: DOMRect; room: () => void }>()
+/**
+ * `v-within` on a `<TransitionGroup name="ui-list">`: its rows slide only to another place in the list, and what stands under it goes with
+ * them. Vue compares where they are in the window, so when the page got shorter at its foot all of them would slide, though nothing in the
+ * list has changed. `v-within="false"` while its rows do not slide.
+ */
+export const vWithin: ObjectDirective<HTMLElement, boolean | undefined> = {
+  beforeUpdate: (list) => { stood.set(list, { at: list.getBoundingClientRect(), room: roomOf(list) }) },
+  updated: (list, { value }) => {
+    if (value === false) return
+    const { at: was, room } = stood.get(list)!
+    const now = list.getBoundingClientRect()
     // Vue measures the rows right after this, and before anything is drawn: so long the list stands where it stood.
-    list.style.transform = `translate(${was.left - now.left}px, ${was.top - now.top}px)`
-    void Promise.resolve().then(() => { list.style.transform = '' })
+    if (was.left !== now.left || was.top !== now.top) list.style.transform = `translate(${was.left - now.left}px, ${was.top - now.top}px)`
+    void Promise.resolve().then(() => {
+      list.style.transform = ''
+      room()
+    })
   },
 }
 

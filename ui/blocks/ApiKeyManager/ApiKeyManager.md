@@ -4,7 +4,7 @@ tier: block
 group: Accounts
 line: A person's API keys, a secret shown once, a new one in place of one that ends, and revoke
 intent: [api tokens, personal access tokens, api keys, create api key, revoke key, machine access, agent access, key scopes, key expiry, rotate key, replace key]
-uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Kbd, Select, Skeleton, changed, focus, format, now, submit, failure]
+uses: [Badge, Banner, Button, Checkbox, CopyButton, Dialog, EmptyState, Field, Icon, Input, Kbd, Select, Skeleton, changed, focus, format, now, rows, submit, failure]
 livewire: true
 status: ready
 laws: [peak-end-rule, cognitive-load]

@@ -18,6 +18,7 @@ import { isOwn } from '../../changed'
 import { useFailure } from '../../failure'
 import { formatAge, formatDate, formatDateTime } from '../../format'
 import { useNow } from '../../now'
+import { vWithin } from '../../rows'
 import { errorText, useSubmit } from '../../submit'
 import ApiKeyCreate from './ApiKeyCreate.vue'
 import { forgetWhenGone, inOrder, keyState, nameOf, type ApiKeyRow, type ApiKeyScope, type CreatedApiKey, type NewApiKey } from './apiKeys'
@@ -132,7 +133,7 @@ forgetWhenGone(connection, () => {
         <EmptyState v-if="none" kind="first-use" :title="t('ui.noApiKeys')" :description="t('ui.noApiKeysHint')">
           <template #action><Button variant="primary" @click="make()">{{ t('ui.newApiKey') }}</Button></template>
         </EmptyState>
-        <TransitionGroup v-else tag="ul" name="ui-list" :css="isOwn()" class="ui-api-key-manager__box ui-api-key-manager__list" @before-leave="(row) => row.setAttribute('inert', '')">
+        <TransitionGroup v-else v-within="isOwn()" tag="ul" name="ui-list" :css="isOwn()" class="ui-api-key-manager__box ui-api-key-manager__list" @before-leave="(row) => row.setAttribute('inert', '')">
           <li v-for="key in rows" :key="key.id" class="ui-api-key-manager__key" :class="{ 'ui-api-key-manager__key--fresh': key.id === fresh }">
             <div class="ui-api-key-manager__who">
               <h3 class="ui-api-key-manager__name">{{ key.name }}</h3>

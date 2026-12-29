@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: Drop, paste, choose or photograph files; progress, Cancel and Retry for each
 intent: [drag and drop upload, retry all, attachments, file picker, file upload, upload files, dropzone, upload progress, document upload, image upload, drop overlay, paste screenshot, camera, cancel upload]
-uses: [Button, changed, Dialog, Field, fileDrop, FileTile, focus, format, Icon, modal, ProgressBar, Skeleton, submit, Toast, undo]
+uses: [Button, changed, Dialog, Field, fileDrop, FileTile, focus, format, Icon, modal, ProgressBar, rows, Skeleton, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [doherty-threshold, goal-gradient-effect, paradox-of-the-active-user]
@@ -153,7 +153,7 @@ const send: SendFile<{ id: string }> = async (file, { signal, onProgress }) => {
 ## Motion
 
 While files are over the window the place gets the accent and its sign rises by 4 px; the overlay fades in 120 ms. A row the
-person added or took away comes, goes and lets the others close up (`ui-list`); one that a colleague added is simply there.
+person added or took away comes, goes and lets the others and what stands under them close up (`ui-list`, [rows](../../rows.md)); one that a colleague added is simply there.
 The line above them keeps its place when the last file is up, so nothing moves under the pointer.
 
 ## Agent

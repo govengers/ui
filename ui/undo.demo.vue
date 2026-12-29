@@ -9,6 +9,7 @@ import Switch from './Switch/Switch.vue'
 import Toast from './Toast/Toast.vue'
 import { useChanged } from './changed'
 import { formatCurrency, formatDate } from './format'
+import { vWithin } from './rows'
 import { provideUndo, together } from './undo'
 
 const { t, locale } = useI18n()
@@ -62,7 +63,7 @@ function archive(...these: Receipt[]) {
         <Button variant="ghost" :label="redoable ? t('ui.redoOf', { change: redoable }) : t('ui.redo')" keys="mod+shift+z" :disabled="!redoable" @click="redo"><template #icon><Icon name="redo-2" /></template></Button>
       </span>
     </div>
-    <TransitionGroup tag="ul" name="ui-list" class="receipts" @before-leave="($event as HTMLElement).inert = true">
+    <TransitionGroup v-within tag="ul" name="ui-list" class="receipts" @before-leave="($event as HTMLElement).inert = true">
       <li v-for="receipt in open" :key="receipt.id" class="receipt">
         <Checkbox :model-value="chosen" :value="receipt.id" :label="receipt.shop" hide-label @update:model-value="chosen = $event as string[]" />
         <span class="what">{{ receipt.shop }}<span class="muted">{{ receipt.person }}, <span class="day">{{ formatDate(receipt.date, locale) }}</span></span></span>

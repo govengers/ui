@@ -3,7 +3,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, onUpdated, ref, withDirectives, type Ref } from 'vue'
 import { mount } from '../scripts/test/mount'
-import { follows, reveal, travellers, useMark, useRows, vWithin } from './rows'
+import { follows, reveal, roomOf, travellers, useMark, useRows, vWithin } from './rows'
 
 const letters = [...'abcdefghij']
 
@@ -195,4 +195,42 @@ test('v-within: while Vue measures the rows the list stands where it stood, and 
   at.value = 150
   await nextTick()
   expect([measured, root.querySelector('ul')!.style.transform]).toEqual(['translate(0px, -70px)', ''])
+})
+
+/** An engine that moves things by script: what it was asked for, and how high the element is that asks. */
+function moving(element: HTMLElement, height: () => number): Keyframe[][] {
+  const asked: Keyframe[][] = []
+  for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms']] as const) element.style.setProperty(token, value)
+  Object.assign(element, { animate: (frames: Keyframe[]) => { asked.push(frames); return { cancel: () => undefined } }, getBoundingClientRect: () => ({ left: 0, top: 0, height: height() }) as DOMRect })
+  return asked
+}
+
+test('what stands under a list goes with its rows: from the height it had to the one it has', () => {
+  const box = document.body.appendChild(document.createElement('div'))
+  let high = 200
+  const asked = moving(box, () => high)
+  const down = roomOf(box)
+  high = 150
+  down()
+  expect(asked.splice(0).map((frames) => frames.map(({ height }) => height))).toEqual([['200px', '150px']])
+  // As high as before: nothing below moves.
+  roomOf(box)()
+  expect(asked).toEqual([])
+  box.remove()
+})
+
+test('v-within="false": the rows are there at once, and so is what stands under them', async () => {
+  const [rows, slides] = [ref(4), ref(true)]
+  const { root } = mount(defineComponent(() => () => withDirectives(h('ul', { 'data-rows': rows.value }), [[vWithin, slides.value]])))
+  const list = root.querySelector('ul')!
+  const asked = moving(list, () => Number(list.dataset['rows']) * 50)
+  rows.value = 3
+  await nextTick()
+  await nextTick()
+  expect(asked.splice(0).map((frames) => frames.map(({ height }) => height))).toEqual([['200px', '150px']])
+  slides.value = false
+  rows.value = 2
+  await nextTick()
+  await nextTick()
+  expect(asked).toEqual([])
 })

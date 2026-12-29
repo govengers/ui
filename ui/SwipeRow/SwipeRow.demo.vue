@@ -7,6 +7,7 @@ import Dialog from '../Dialog/Dialog.vue'
 import EmptyState from '../EmptyState/EmptyState.vue'
 import Toast from '../Toast/Toast.vue'
 import { provideUndo } from '../undo'
+import { vWithin } from '../rows'
 
 // What is answered is gone at once and can be taken back, each for itself. The site has a host for toasts already.
 const { change } = provideUndo()
@@ -95,7 +96,7 @@ onMounted(() => {
   <section>
     <h2>Two hours before the doors open</h2>
     <div class="list">
-      <TransitionGroup v-if="waiting.length > 0" tag="ul" name="ui-list" class="rows" aria-label="Waits for you" @before-leave="($event as HTMLElement).inert = true">
+      <TransitionGroup v-if="waiting.length > 0" v-within tag="ul" name="ui-list" class="rows" aria-label="Waits for you" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
           v-for="note in waiting" :key="note.id" :label="note.from"
           :right="{ label: 'Done', icon: 'check', run: () => set(note, 'done') }" :left="{ label: 'Later', icon: 'clock', run: () => set(note, 'later') }"
@@ -120,7 +121,7 @@ onMounted(() => {
   <section>
     <h2>One action, and a server that may say no</h2>
     <div class="list">
-      <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Parcels at the stage door" @before-leave="($event as HTMLElement).inert = true">
+      <TransitionGroup v-within tag="ul" name="ui-list" class="rows" aria-label="Parcels at the stage door" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow v-for="{ what, from } in parcels" :key="what" :label="what" :right="{ label: 'Received', icon: 'package', run: () => book(what) }" @refused="refused[what] = ($event as Error).message"><strong>{{ what }}</strong><p>{{ from }}</p><p v-if="refused[what]" class="why" role="alert">{{ refused[what] }}</p></SwipeRow>
       </TransitionGroup>
     </div>
@@ -128,7 +129,7 @@ onMounted(() => {
   <section>
     <h2>Later, and until when</h2>
     <div class="list">
-      <TransitionGroup v-if="calls.length > 0" tag="ul" name="ui-list" class="rows" aria-label="Calls to make" @before-leave="($event as HTMLElement).inert = true">
+      <TransitionGroup v-if="calls.length > 0" v-within tag="ul" name="ui-list" class="rows" aria-label="Calls to make" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
           v-for="call in calls" :key="call.who" :label="call.who"
           :right="{ label: 'Called', icon: 'check', run: () => settle(call, `${call.who}: called`) }" :left="{ label: 'Later', icon: 'clock', run: () => askWhen(call) }"
@@ -143,7 +144,7 @@ onMounted(() => {
   <section>
     <h2>Yes or no, and no is red</h2>
     <div class="list">
-      <TransitionGroup tag="ul" name="ui-list" class="rows" aria-label="Requests" @before-leave="($event as HTMLElement).inert = true">
+      <TransitionGroup v-within tag="ul" name="ui-list" class="rows" aria-label="Requests" @before-leave="($event as HTMLElement).inert = true">
         <SwipeRow
           v-for="request in requests" :key="request.id" :label="request.who"
           :right="{ label: 'Approve', icon: 'check', run: () => answer(request, 'Approved') }" :left="{ label: 'Decline', icon: 'x', tone: 'danger', run: () => answer(request, 'Declined') }"
