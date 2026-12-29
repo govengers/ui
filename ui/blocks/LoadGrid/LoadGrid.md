@@ -79,12 +79,13 @@ A thing is `{ id, label, amount, row?, period?, text?, number?, state?, fixed?, 
 rem on its `label` stands on it, cut with an ellipsis, so let it begin with what tells it apart; on a shorter one
 stands `text`, a number or a short name. Is it too short even for a number of up to six letters, a longer neighbour
 gives it the few px it lacks, or the free strip behind the line; where there is nothing to give nothing stands on it,
-never half a number: the last one of a cell has its number behind it then, and the sum of the cell, pressed, lists all
-of them by name. Is `text` a key with a part the row says anyway, "FW-214" among the people of the firmware, give the
-rest as `number`, "214": under 3.5 rem, and beside a mark under 5, it stands there alone. `state` is `planned`
-(hollow), `running` (the colour of work in progress) or `done` (filled). `fixed` is true, or why: "The hotel is closed
-only in that week". What is fixed or done cannot be moved. `problem` has a warning sign, or the thing's own `icon`,
-the one it has for this everywhere else. Without a `row` or a `period` it is not planned yet.
+never half a number: the last one of a cell has its number behind it then, several have theirs behind the line in the
+order of the boxes, "412, 416", as far as there is room, and the sum of the cell, pressed, lists all of them by name.
+Is `text` a key with a part the row says anyway, "FW-214" among the people of the firmware, give the rest as `number`,
+"214": under 3.5 rem, and beside a mark under 5, it stands there alone. `state` is `planned` (hollow), `running` (the
+colour of work in progress) or `done` (filled). `fixed` is true, or why: "The hotel is closed only in that week". What
+is fixed or done cannot be moved. `problem` has a warning sign, or the thing's own `icon`, the one it has for this
+everywhere else. Without a `row` or a `period` it is not planned yet.
 
 A move is `{ id, from, to }`, each side `{ row, period }`; `from` is null for what was not planned, `to` is null
 for what goes out of the plan.

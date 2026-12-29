@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { cellKey, cellsOf, due, legible, reachOf, roomWith, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
+import { cellKey, cellsOf, due, legible, nameless, reachOf, roomWith, scaleOf, stepped, stopsOf, sumOf, unplanned, walk, type LoadItem, type LoadPeriod, type LoadRow } from './load'
 
 const periods: LoadPeriod[] = [{ key: 'w6', label: 'This week', now: true }, { key: 'w7', label: 'Next week' }]
 const rows: LoadRow[] = [{ id: 'tom', label: 'Tomasz', capacity: 4 }, { id: 'leyla', label: 'Leyla', capacity: { w6: 4, w7: 0 } }, { id: 'jonas', label: 'Jonas', capacity: 4 }]
@@ -76,6 +76,14 @@ test('a thing too short for its number takes room from its longer neighbour, beh
   expect(near(legible([0, 0.4, 0.95, 1], [need, need, need], 0.35))).toEqual([0, 0.4, 0.95, 1])
   // One nobody has an amount for, or whose name is long, asks for nothing.
   expect(legible([0, 0.4, 0.4], [need, { before: 0, behind: 0 }], 0.6)).toEqual([0, 0.4, 0.4])
+})
+
+test('which are too short for their number is asked of the longer side of the line, and never of one that asks for nothing', () => {
+  const need = { least: 0.1 }
+  expect(nameless([0, 0.05, 0.2, 0.28], [need, need, need], 0.5)).toEqual([0, 2])
+  // The line leaves too little before it, and enough behind it; or on neither side.
+  expect(nameless([0, 0.05, 0.2], [{ least: 0 }, need], 0.08)).toEqual([])
+  expect(nameless([0, 0.16], [need], 0.08)).toEqual([0])
 })
 
 test('sums, and what is left for a thing where it stands and elsewhere', () => {

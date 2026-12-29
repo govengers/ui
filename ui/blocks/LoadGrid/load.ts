@@ -193,6 +193,14 @@ export function legible(ends: readonly number[], needs: readonly { before: numbe
   return out
 }
 
+/** Which of them have no room for their number even so. It stands on the longer side of the line; `least`: what it takes there without any margin. */
+export function nameless(ends: readonly number[], needs: readonly { least: number }[], line: number): number[] {
+  return needs.flatMap(({ least }, at) => {
+    const [from, to] = [ends[at]!, ends[at + 1]!]
+    return Math.max(Math.min(to, line) - from, to - Math.max(from, line)) < least ? [at] : []
+  })
+}
+
 export function sumOf(cells: Iterable<Cell>, belongs: (cell: Cell) => boolean): Sum {
   const sum = { load: 0, capacity: 0 }
   for (const cell of cells) if (belongs(cell)) {

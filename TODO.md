@@ -22,7 +22,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 Lanes, LoadGrid and RecurrenceField go by the width of the screen and not of their own box, so in a narrow pane on a wide screen they keep their wide form. D156 names the others.
 - 29.12.2026 AppShell makes `navList` and `navFooter` anew when a window passes from phone to tablet width: text typed into a field there is lost.
 - 29.12.2026 `useSubmit` and Field: what is found on sending reaches a Field only where the page hands it `errors`. A page that forgets one says nothing at that field. A Field could take it by itself, with a way for `clear()` to take it back.
-- 29.12.2026 LoadGrid: a short thing has no number on it where neither its neighbours nor the free strip has room to give. A press on the sum of the cell lists it by name.
+- 29.12.2026 LoadGrid: a short thing has no number where neither its neighbours nor the free strip has room to give, and those of all of them do not fit behind the line either. A press on the sum of the cell lists it by name.
 - 29.12.2026 Chart: at 320 px some dates under the plot stand under 5 px apart in slate and orchard, and in orchard two of them touch. From 360 px on they do not.
 - 29.12.2026 Toast on a phone: one that stays covers the last controls of a page without a bar at its foot, unless they say `data-toasts-above`. The host could give the page that much room.
 - 29.12.2026 Table, FilterBar and Board make every browser report "ResizeObserver loop completed with undelivered notifications" when the window changes its width. Nothing is drawn wrongly, but a tool that collects errors shows it.

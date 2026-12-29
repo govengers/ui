@@ -75,6 +75,7 @@
   .ui-load__piece[data-behind="m"] > .ui-load__text { visibility: hidden; }
   .ui-load__piece[data-behind="m"] > .ui-load__behind { visibility: visible; }
 }
+.ui-load__piece[data-bare] > .ui-load__text { visibility: hidden; }
 /* Longer, its name stands there, as much of it as there is room for. */
 @container ui-load-text (inline-size >= 4.5rem) {
   .ui-load__words { flex-wrap: nowrap; }

@@ -61,6 +61,18 @@ async function pull(piece: HTMLElement, x: number, y: number): Promise<void> {
   await point(window, 'pointermove', x, y)
 }
 
+test('several too short for their number have theirs behind the line in the order of the boxes; one alone keeps it at itself', async () => {
+  // Two periods of 496 px, the sum beside the strip: 384 px for five days, 77 for one.
+  wide = 1200
+  const day = (id: string, amount: number, row: string): LoadItem => ({ id, label: `${id} Doors`, text: id, amount, row, period: 'w6' })
+  const { cell, piece } = show({ items: [day('412', 0.25, 'tom'), day('416', 0.3, 'tom'), day('419', 0.25, 'leyla'), day('424', 3, 'leyla'), day('427', 3, 'jonas'), day('431', 0.25, 'jonas')] })
+  await settle()
+  const names = (row: string): string | undefined => cell(row).querySelector('.ui-load__names')?.textContent
+  expect([names('tom'), names('leyla'), names('jonas')]).toEqual(['412, 416', undefined, undefined])
+  expect(['412', '416'].map((id) => [piece(id).dataset['bare'], piece(id).dataset['behind']])).toEqual([['true', undefined], ['true', undefined]])
+  expect(piece('431').dataset['behind']).toBe('s')
+})
+
 describe('who has time for it', () => {
   test('every row of that period says what it would have, and who may not have it steps back', async () => {
     const { piece, cell, card } = show({ refuse: ({ to }: LoadMove) => (to?.row === 'leyla' ? 'Leyla has no key.' : undefined) })

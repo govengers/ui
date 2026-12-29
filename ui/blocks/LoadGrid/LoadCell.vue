@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { loadKey } from './context'
-import { legible, scaleOf, type Cell, type LoadItem } from './load'
+import { legible, nameless, scaleOf, type Cell, type LoadItem } from './load'
 import LoadPiece from './LoadPiece.vue'
 
 const props = defineProps<{
@@ -45,20 +45,22 @@ const parts = computed(() => {
 const total = computed(() => Math.max(load.reach.value, parts.value.reduce((sum, part) => sum + part.size, 0) + (props.target ? 0 : props.more ?? 0)))
 const scale = computed(() => scaleOf(load.reach.value, props.cell.capacity, total.value))
 /** What its number needs of the strip, with its sign; behind the line it stands on hatching and needs a ground, too. In px, as in LoadPiece.css. */
-function needs(item: LoadItem): { before: number; behind: number } {
-  const { length } = item.number ?? item.text ?? item.label
-  if (length > 6 || item.amount === 0 || load.strip.value === 0) return { before: 0, behind: 0 }
+function needs(item: LoadItem): { before: number; behind: number; least: number } {
+  const { length } = numberOf(item)
+  if (length > 6 || item.amount === 0 || load.strip.value === 0) return { before: 0, behind: 0, least: 0 }
   const [number, sign] = [length <= 3 ? 30 : 55, item.problem !== undefined || !!item.fixed || item.icon !== undefined]
-  return { before: (number + (sign ? 20 : 0)) / load.strip.value, behind: (number + (sign ? 34 : 4)) / load.strip.value }
+  return { before: (number + (sign ? 20 : 0)) / load.strip.value, behind: (number + (sign ? 34 : 4)) / load.strip.value, least: (length * 7 + (sign ? 24 : 4)) / load.strip.value }
 }
+const numberOf = ({ number, text, label }: LoadItem): string => number ?? text ?? label
+const line = computed(() => scale.value(props.cell.capacity))
+const wanted = computed(() => parts.value.map(({ item }) => needs(item)))
+const ends = computed(() => legible([0, ...parts.value.map((part) => scale.value(part.at + part.size))], wanted.value, line.value))
 const drawn = computed(() => {
   let none = 0
-  const line = scale.value(props.cell.capacity)
-  const ends = legible([0, ...parts.value.map((part) => scale.value(part.at + part.size))], parts.value.map(({ item }) => needs(item)), line)
   return parts.value.map((part, nth) => {
-    const [from, to] = [ends[nth]!, ends[nth + 1]!]
+    const [from, to] = [ends.value[nth]!, ends.value[nth + 1]!]
     // The share of what is seen of it, which behind the line is not to scale.
-    const over = part.over > 0 ? Math.min(1, (to - Math.max(from, line)) / Math.max(to - from, 1e-6)) : 0
+    const over = part.over > 0 ? Math.min(1, (to - Math.max(from, line.value)) / Math.max(to - from, 1e-6)) : 0
     const unknown = part.size === 0
     return { ...part, over, unknown, key: `${part.item.id}${part.as === 'button' ? '' : part.as}`, style: { '--at': from, '--size': to - from, ...(unknown ? { '--nth': none++ } : {}) } }
   })
@@ -76,6 +78,15 @@ const would = computed(() => {
 
 /** The one with nothing behind it: only there a number has room beside its thing. */
 const last = computed(() => (would.value.length > 0 ? -1 : drawn.value.length - 1))
+/** Where not only the last one is too short for its number, the numbers of all that are stand behind the line, in the order of their boxes. */
+const names = computed(() => {
+  if (last.value < 0 || parts.value.some(({ size }) => size === 0)) return undefined
+  const short = nameless(ends.value, wanted.value, line.value).filter((nth) => parts.value[nth]!.as === 'button')
+  const at = Math.max(ends.value.at(-1)!, line.value)
+  const text = short.map((nth) => numberOf(parts.value[nth]!.item)).join(', ')
+  // About 7 px for a letter, and the gap before them.
+  return short.length === 0 || short[0] === last.value || text.length * 7 + 5 > (1 - at) * load.strip.value ? undefined : { short, text, at }
+})
 
 const next = computed(() => (props.more === undefined || props.target ? props.cell.load : exact(props.cell.load + props.more)))
 const over = computed(() => exact(next.value - props.cell.capacity))
@@ -91,8 +102,8 @@ const free = computed(() => {
   if (used >= capacity || props.more !== undefined || props.target || props.cell.goes.length > 0) return undefined
   // As in LoadPiece.css: too short for its number it has that behind it.
   const end = drawn.value.at(-1)
-  const letters = end ? (end.item.number ?? end.item.text ?? end.item.label).length : 0
-  const beside = end && letters <= 6 && end.style['--size'] * load.strip.value < (letters <= 3 ? 26 : 54) ? `${letters + 1}ch` : undefined
+  const letters = end ? numberOf(end.item).length : 0
+  const beside = end && !names.value && letters <= 6 && end.style['--size'] * load.strip.value < (letters <= 3 ? 26 : 54) ? `${letters + 1}ch` : undefined
   return { text: t('ui.loadFree', { n: load.say(exact(capacity - used), true) }), style: { '--at': scale.value(used), '--size': scale.value(capacity) - scale.value(used), paddingInlineStart: beside } }
 })
 const place = computed(() => load.placeName(props.cell))
@@ -118,7 +129,8 @@ const listed = computed(() => [place.value, ...(nobody.value === undefined ? [] 
           <span class="ui-load__room" aria-hidden="true" />
           <span v-if="free" class="ui-load__free" :style="free.style"><span>{{ free.text }}</span></span>
           <span v-for="part in would" :key="`would-${part.over}`" class="ui-load__would" aria-hidden="true" :data-over="part.over || undefined" :style="part.style" />
-          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === last]" class="ui-load__place" :data-unknown="part.unknown || undefined" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :room="nth === last ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
+          <span v-for="(part, nth) in drawn" :key="part.key" v-memo="[part, nth === last, names]" class="ui-load__place" :data-unknown="part.unknown || undefined" :style="part.style"><LoadPiece :item="part.item" :as="part.as" :over="part.over" :comes="part.comes" :bare="names?.short.includes(nth)" :room="nth === last && !names ? 1 - part.style['--at'] - part.style['--size'] : 0" :free="scale(cell.capacity) - part.style['--at'] - part.style['--size']" /></span>
+          <span v-if="names" class="ui-load__names" aria-hidden="true" :style="{ '--at': names.at }">{{ names.text }}</span>
           <span v-if="cell.capacity > 0 || next > 0" class="ui-load__line" aria-hidden="true" />
         </template>
       </div>

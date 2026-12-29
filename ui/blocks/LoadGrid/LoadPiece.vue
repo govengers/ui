@@ -15,6 +15,8 @@ const props = defineProps<{
   comes?: boolean | undefined
   /** The share of the strip that is free behind it: where it is too short for its number, that stands there. */
   room?: number | undefined
+  /** Its number stands with those of others behind the strip. */
+  bare?: boolean | undefined
   /** The share of the strip from its end to the line of the capacity. */
   free?: number | undefined
   /** Its whole name and its amount, where it does not stand to scale. */
@@ -46,7 +48,7 @@ const beyond = computed(() => ((props.over ?? 0) > 0.5 ? 'text' : (props.over ??
     v-if="as === 'button'" type="button" class="ui-load__piece" v-bind="load.bind(item)" :data-load-item="item.id" :aria-label="load.sentence(item)" :tabindex="load.stop.value === item.id ? 0 : -1"
     :aria-pressed="load.selected() === item.id || undefined" :aria-expanded="load.open.value === item.id" aria-haspopup="dialog" :aria-keyshortcuts="whole ? 'P' : load.movable(item) ? 'P L' : 'L'"
     :data-state="item.state ?? 'planned'" :data-problem="item.problem !== undefined || undefined" :data-movable="load.movable(item) || undefined" :data-over="beyond" :data-back="back || undefined"
-    :data-comes="(comes && !lift) || undefined" :data-lifted="lift?.by" :data-refused="lift?.refused || undefined" :data-whole="whole || undefined" :data-behind="behind ? (crossed ? 'm' : long) : undefined" :style="{ '--over': over ?? 0, '--free': free ?? 0, '--letters': least.length }"
+    :data-comes="(comes && !lift) || undefined" :data-lifted="lift?.by" :data-refused="lift?.refused || undefined" :data-whole="whole || undefined" :data-bare="bare || undefined" :data-behind="behind ? (crossed ? 'm' : long) : undefined" :style="{ '--over': over ?? 0, '--free': free ?? 0, '--letters': least.length }"
     @click="load.press(item, $event)" @contextmenu.prevent="load.press(item)"
   >
     <span class="ui-load__text"><span class="ui-load__words"><Icon v-if="icon" :name="icon" size="sm" /><span v-if="!whole && item.number" class="ui-load__number">{{ item.number }}</span><span v-if="!whole" class="ui-load__short">{{ text }}</span><span class="ui-load__long">{{ item.label }}</span></span></span>
