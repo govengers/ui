@@ -81,6 +81,8 @@
 @container (min-width: 42rem) and (max-width: 63.99rem) { .ui-chart__x [data-at~="lg"] { display: block; } }
 @container (min-width: 64rem) { .ui-chart__x [data-at~="xl"] { display: block; } }
 
+.ui-chart__under { grid-column: 2; min-width: 0; margin-block-start: var(--ui-space-3); }
+
 /* The names stand at the lines where there is room, else in the list above the plot. */
 @container (max-width: 29.99rem) { .ui-chart__ends { display: none; } .ui-chart__x span[data-last] { transform: translateX(-100%); } }
 

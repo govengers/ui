@@ -58,6 +58,8 @@ const slots = defineSlots<{
   empty?: () => unknown
   /** After the value that is read and its category: a link to the rows behind it. */
   reading?: (scope: { category: ChartCategory }) => unknown
+  /** Under the axis and exactly as wide as the plot: what lasts from one category to another. `across(2)` is where the third stands, in percent. */
+  under?: (scope: { across: (index: number) => number }) => unknown
 }>()
 
 const { t } = useI18n()
@@ -276,6 +278,7 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
       <div class="ui-chart__x" aria-hidden="true">
         <span v-for="tick in axis" :key="tick.index" :data-at="tick.at" :data-last="closing && tick.index === count - 1 ? (ends.length > 0 ? 'named' : '') : undefined" :data-picked="[picked, highlight].includes(categories[tick.index]!.key) || marked.includes(tick.index) || undefined" :style="{ left: `${across(tick.index)}%` }">{{ categories[tick.index]!.short ?? categories[tick.index]!.label }}</span>
       </div>
+      <div v-if="$slots.under" class="ui-chart__under"><slot name="under" :across="across" /></div>
       <span v-if="hints" :id="hint" hidden>{{ hints }}</span>
     </div>
     <!-- The same rows with nothing in them, so the plot that comes moves nothing. -->

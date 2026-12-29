@@ -60,6 +60,11 @@ test('the plot is one slider that says the category and every value, the latest 
   expect(key(plot, 'ArrowLeft', { altKey: true }).defaultPrevented).toBe(false)
 })
 
+test('what is put under the axis learns where the categories stand', () => {
+  view = mount(Chart as Component, () => ({ label: 'Stock', type: 'bar', format: String, categories: ['a', 'b', 'c', 'd'].map(key => ({ key, label: key })), series: [{ key: 's', label: 'Stock', values: [1, 2, 3, 4] }] }), { under: ({ across }: { across: (index: number) => number }) => h('i', `${across(0)} ${across(3)}`) })
+  expect(view.root.querySelector('.ui-chart__under')!.textContent).toBe('12.5 87.5')
+})
+
 test('the reading rests where the first series ends, not where a plan does', () => {
   const { lead } = chart({ series: [{ ...paid, values: [4, 5, null] }, { ...open, dashed: true }] })
   expect(lead()).toBe('Day 2')
