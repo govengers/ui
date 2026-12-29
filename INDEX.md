@@ -188,6 +188,7 @@ pieces, too). No match here:
 - pages/Dashboard*: Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs (home page)
 - pages/DetailPage*: One record: what counts first, what belongs to it, one next step (record page)
 - pages/Directory*: People and places by face, picture and letter, with a search and tabs (card grid)
+- pages/Feedback*: What users sent with Send feedback: read, planned, done or declined, one after the other (feedback log)
 - pages/FigureDashboard*: Start page around one leading figure, without boxes (revenue page)
 - pages/ListPage*: All records of one kind: views, search, filters, a preview beside the list (table page)
 - pages/LoginPage: Sign-in, forgot, change password and signed out, alone or beside the brand (logout)
@@ -202,6 +203,7 @@ pieces, too). No match here:
 - patterns/building-a-list-page.md: Search, filter and sort records, look into one beside the list, change several at once (list page)
 - patterns/building-a-settings-page.md: What belongs to the person and what to the company, and which setting saves at once (preferences)
 - patterns/choosing-a-look.md: Which look for which product, and the pages and fonts that go with it (theme, brand)
+- patterns/feedback-from-users.md: Every project takes feedback and has a page to work through it; the server side, start to end
 - patterns/file-uploads-and-jobs.md: Uploads, background jobs and how both report back (import)
 - patterns/login-and-session.md: Sign-in, sign-out, the route guard and impersonation, start to end (oidc, sso)
 - patterns/showing-a-change.md: What moves when something changes, for how long, and what never moves (animation)

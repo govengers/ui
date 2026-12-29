@@ -5,9 +5,9 @@
 // these descriptors as props (D5).
 
 import * as runtime from '../api/runtime'
-import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
+import type { ApiKey, Currency, Customer, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, Feedback, FeedbackSeverity, FeedbackStatus, FeedbackType, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Needs, Notification, Order, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueYear, Sales, Settings, Task, TaskStatus, User, UserRole } from './data'
 
-export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
+export type { ApiKey, Currency, Customer, CustomerChange, CustomerEvent, CustomerFacets, CustomerFigures, CustomerStatus, CustomersSum, DayEvent, Feedback, FeedbackSeverity, FeedbackStatus, FeedbackType, FileItem, FileStatus, Job, JobErrorClass, JobStatus, Message, MessageRole, Need, NeedGroup, Needs, Notification, Order, OrderLine, OrderStatus, OrdersMonthSoFar, OrdersSum, OrdersWaiting, PriceListItem, RevenueByCustomer, RevenueMonth, RevenueYear, Sales, SalesWeek, Settings, Task, TaskStatus, User, UserRole } from './data'
 
 // The generic list and filter types live in the runtime; filters.ts re-exports them (livewire D78).
 export type { FilterDocument, FilterNode, ListQuery, SearchableFilterDocument, SortTerm, TimeValue } from '../api/runtime'
@@ -96,8 +96,20 @@ export type NotificationsCondition = TextCondition<'id' | 'title'> | TimeConditi
 export type NotificationsFilter = SearchableFilterDocument<NotificationsCondition>
 export type NotificationsSortTerm = SortTerm<'id' | 'title' | 'readAt' | 'createdAt'>
 
+export type FeedbackCondition =
+  | TextCondition<'id' | 'text' | 'about' | 'page' | 'doneIn' | 'createdBy' | 'createdByName'>
+  | EnumCondition<'type', FeedbackType>
+  | EnumCondition<'severity', FeedbackSeverity>
+  | EnumCondition<'status', FeedbackStatus>
+  | NumberCondition<'priority'>
+  | TimeCondition<'createdAt' | 'updatedAt'>
+export type FeedbackFilter = SearchableFilterDocument<FeedbackCondition>
+export type FeedbackSortTerm = SortTerm<'id' | 'type' | 'severity' | 'status' | 'priority' | 'createdAt' | 'updatedAt'>
+export type FeedbackDistinctField = 'type' | 'severity' | 'status' | 'createdByName'
+
 /** The filter document of every target a stored filter may name (D13). */
 export interface FilterDocuments {
+  feedback: FeedbackFilter
   customers: CustomersFilter
   orders: OrdersFilter
   users: UsersFilter
@@ -119,6 +131,13 @@ export type JobsListQuery = ListQuery<JobsFilter, JobsSortTerm>
 export type FilesListQuery = ListQuery<FilesFilter, FilesSortTerm>
 export type ConversationListQuery = ListQuery<ConversationFilter, ConversationSortTerm>
 export type TasksListQuery = ListQuery<TasksFilter, TasksSortTerm>
+
+export type FeedbackListQuery = ListQuery<FeedbackFilter, FeedbackSortTerm>
+export interface FeedbackDistinctQuery {
+  filter?: FeedbackFilter
+  filterId?: string
+  field: FeedbackDistinctField
+}
 
 export type NotificationsListQuery = ListQuery<NotificationsFilter, NotificationsSortTerm>
 
@@ -218,6 +237,9 @@ export const reads = {
   apiKeys: runtime.liveRead<runtime.NoParameters, runtime.ListResponse<ApiKey>>({ target: 'apiKeys', path: '/api-keys', pathParameters: [], list: true }),
   notifications: runtime.liveRead<NotificationsListQuery, runtime.ListResponse<Notification>>({ target: 'notifications', path: '/notifications', pathParameters: [], list: true }),
   notificationCount: runtime.liveRead<runtime.NoParameters, NotificationCount>({ target: 'notificationCount', path: '/notifications/count', pathParameters: [], list: false }),
+  feedback: runtime.liveRead<FeedbackListQuery, runtime.ListResponse<Feedback>>({ target: 'feedback', path: '/feedback', pathParameters: [], list: true }),
+  'feedback.item': runtime.liveRead<ItemParameters, Feedback>({ target: 'feedback.item', path: '/feedback/{id}', pathParameters: ['id'], list: false }),
+  'feedback.distinct': runtime.liveRead<FeedbackDistinctQuery, runtime.DistinctValue[]>({ target: 'feedback.distinct', path: '/feedback/distinct', pathParameters: [], list: false }),
   settings: runtime.liveRead<runtime.NoParameters, Settings>({ target: 'settings', path: '/settings', pathParameters: [], list: false }),
   billing: runtime.liveRead<runtime.NoParameters, Billing>({ target: 'billing', path: '/billing', pathParameters: [], list: false }),
 } as const
@@ -310,9 +332,9 @@ export interface MoveTask {
 
 /** A feedback report (FeedbackCapture): the block's FeedbackReport is this body. */
 export interface CreateFeedback {
-  type: 'bug' | 'idea' | 'question'
+  type: FeedbackType
   text: string
-  severity: 'low' | 'medium' | 'high' | 'critical' | null
+  severity: FeedbackSeverity | null
   environment: object | null
   entries: object[]
   screenshot: string | null
@@ -322,6 +344,14 @@ export interface CreateFeedback {
 export interface FeedbackReceipt {
   id: string
   createdAt: string
+}
+
+/** What an administrator decides about a report, only what changes. A `doneIn` stands with `done` alone: with another status the server empties it. */
+export interface UpdateFeedback {
+  status?: FeedbackStatus
+  priority?: number
+  note?: string
+  doneIn?: string
 }
 
 /** Every mutation, for LiveConnection.call (the socket, with its optimistic effect, D36) and Client.call. */
@@ -354,6 +384,7 @@ export const calls = {
   markNotificationRead: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationRead', method: 'POST', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),
   markNotificationUnread: runtime.mutation<ItemParameters, undefined, Notification>({ name: 'markNotificationUnread', method: 'DELETE', path: '/notifications/{id}/read', pathParameters: ['id'], body: false, content: true, effect: { kind: 'upserts', target: 'notifications' } }),
   createFeedback: runtime.mutation<runtime.NoParameters, CreateFeedback, FeedbackReceipt>({ name: 'createFeedback', method: 'POST', path: '/feedback', pathParameters: [], body: true, content: true }),
+  updateFeedback: runtime.mutation<ItemParameters, UpdateFeedback, Feedback>({ name: 'updateFeedback', method: 'PATCH', path: '/feedback/{id}', pathParameters: ['id'], body: true, content: true, effect: { kind: 'upserts', target: 'feedback' } }),
   markAllNotificationsRead: runtime.mutation<runtime.NoParameters, undefined, NotificationCount>({ name: 'markAllNotificationsRead', method: 'POST', path: '/notifications/read', pathParameters: [], body: false, content: true }),
 } as const
 

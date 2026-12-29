@@ -82,6 +82,7 @@ An app that was not begun with `start` first gets what a recipe expects of the f
    | preferences | `SettingsPage` |
    | sign-in | `LoginPage` |
    | release notes | `Changelog` |
+   | what users sent as feedback, worked through | `Feedback`; a project begun with `start` has it |
    | anything else: a plan, a conversation, a document beside its fields | the view of a sample application, `apps.md` |
 
 2. Read the recipe's page; "When copying" lists every place that is yours to change. `bun copy.ts <Recipe> --dry` writes nothing and

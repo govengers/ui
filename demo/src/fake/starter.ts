@@ -13,8 +13,9 @@ import { changesOf, daysPast, figuresOf, historyOf } from './customers'
 import { written } from './german'
 import { articles, regulars, type Article } from './people'
 import { Refusal } from './query'
+import { feedbackCalls, feedbackSeverities, feedbackStatuses, feedbackTypes, showFeedback } from './reports'
 import { customersSumOf, ordersSumOf, revenueByCustomerOf, revenueYearOf } from './revenue'
-import { anything, count, email, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, time } from './rules'
+import { count, email, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, time } from './rules'
 import { salesOf } from './sales'
 import { addressOf, orderLine, paymentDays, seedTables } from './seed'
 import { lastDayOf, needsOf } from './watch'
@@ -325,13 +326,7 @@ const calls = {
       if (!context.remove('apiKeys', id)) throw new Refusal('not_found')
     },
   }),
-  createFeedback: call({
-    body: {
-      type: oneOf(['bug', 'idea', 'question']), text: nonEmpty, severity: optional(nullable(oneOf(['low', 'medium', 'high', 'critical']))),
-      environment: optional(anything<object | null>()), entries: optional(anything<object[]>()), screenshot: optional(anything<string | null>()), about: optional(text),
-    },
-    run: (context) => ({ id: context.id(), createdAt: context.now() }), // the demo keeps no feedback table
-  }),
+  ...feedbackCalls,
   markNotificationRead: call({
     run(context, { id }: { id: string }) {
       const notification = context.shown('notifications', id)
@@ -415,6 +410,16 @@ export const starter = define({
       show: showOrder,
       item: ({ lines: _, ...order }) => order,
       facets: ['status', 'country'],
+    },
+    feedback: {
+      fields: {
+        text: { type: 'text', search: true }, about: { type: 'text', search: true }, page: { type: 'text', search: true }, createdByName: { type: 'string', search: true }, createdBy: { type: 'string', sort: false },
+        type: { type: 'enum', enum: feedbackTypes }, severity: { type: 'enum', enum: feedbackSeverities }, status: { type: 'enum', enum: feedbackStatuses }, priority: 'int', doneIn: 'string', createdAt: 'time', updatedAt: 'time',
+      },
+      sort: ['-createdAt'],
+      cursor: true,
+      show: showFeedback,
+      item: ({ environment: _, entries: __, screenshot: ___, ...report }) => report,
     },
     users: { fields: { name: { type: 'string', search: true }, email: { type: 'string', search: true }, role: { type: 'enum', enum: ['admin', 'member'] } }, sort: ['name'] },
     jobs: {

@@ -9,6 +9,7 @@ import { dayOf } from '../../../ui/dates'
 import { seedNotes } from './customers'
 import { articles, company, left, locals, newcomers, occasionals, onHold, people, phoneOf, regulars, type Article, type Client } from './people'
 import { contacts, faceOf, pictureOf } from './pictures'
+import { seedFeedback } from './reports'
 
 /** Days until an order is due. */
 export const paymentDays = 10
@@ -137,11 +138,11 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     return shipped > now ? { ...order, status: 'paid', paidAt: iso(paid) } : { ...order, status: 'shipped', paidAt: iso(paid), shippedAt: iso(shipped), shippedTo: addressOf(customers[customer]!) }
   })
 
-  return { customers, orders, users, customerNotes: seedNotes(customers, orders, users, now), ...everythingElse(now, customers, orders, users) }
+  return { feedback: seedFeedback(users, now), customers, orders, users, customerNotes: seedNotes(customers, orders, users, now), ...everythingElse(now, customers, orders, users) }
 }
 
 /** One table for each block that needs another kind of row. */
-function everythingElse(now: number, customers: readonly CustomerRow[], orders: readonly OrderRow[], users: readonly User[]): Omit<Tables, 'customers' | 'customerNotes' | 'orders' | 'users'> {
+function everythingElse(now: number, customers: readonly CustomerRow[], orders: readonly OrderRow[], users: readonly User[]): Omit<Tables, 'feedback' | 'customers' | 'customerNotes' | 'orders' | 'users'> {
   const at = (daysAgo: number): string => new Date(now - daysAgo * day).toISOString()
   const job = (patch: Partial<Job> & Pick<Job, 'id' | 'kind' | 'status' | 'createdAt'>): Job => ({
     queue: 'default', attempt: 1, maximumAttempts: 10, progress: null, progressMessage: '', result: null,

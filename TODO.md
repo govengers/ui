@@ -40,6 +40,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 The order page of the starter application on a phone: while an order loads, the head keeps no room for its buttons, and what is under them drops 52 px when they come. Which buttons there are depends on the status, which nobody knows yet; the customer's page keeps that room.
 - 29.12.2026 Lathwork, Issues: each tab makes the board or the list anew (`:key`), so it stands empty for about 130 ms at every press. Both read their issues themselves; what they show would have to follow the rows and not the tab, as `of` of SearchTable does it for a table.
 - 29.12.2026 The starter application on a phone: the sentence over the tabs of Orders has two lines on All and one on Unpaid, so the tabs move up under the finger that pressed one.
+- 29.12.2026 `just look`, `just look-distance` and `just touch-probe` hand their flags to a shell a second time (`{{ args }}`), so a selector with quotes or brackets breaks. `[positional-arguments]` with `"$@"` would keep them; until then `bun scripts/look.ts`.
 
 ## Ideas
 

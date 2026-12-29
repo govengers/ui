@@ -33,8 +33,11 @@ route stands in `src/router.ts` and `hasDetail = false` in `clients.list.ts`: a 
 the fields change here and in the copied page:
 
 ```ts
+import { feedbackCalls, feedbackTable, seedFeedback, type Feedback, type StoredFeedback } from './feedback'
 import { email, nonEmpty, oneOf, optional, partial, stringList, text, type Body } from './rules'
 import { worldOf, type Filter } from './world'
+
+export type * from './feedback'
 
 export interface User { id: string; name: string; email: string }
 
@@ -47,10 +50,10 @@ export type ClientsFilter = Filter<Client>
 const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), contact: optional(text), phone: optional(text), city: optional(text), tags: optional(stringList), note: optional(text), reason: optional(text), owner: optional(nonEmpty) }
 export type CreateClient = Body<typeof newClient>
 
-interface Tables { users: User[]; clients: StoredClient[]; invoices: { id: string; clientId: string; net: number; at: string; due: string; paid: boolean }[] }
+interface Tables { users: User[]; feedback: StoredFeedback[]; clients: StoredClient[]; invoices: { id: string; clientId: string; net: number; at: string; due: string; paid: boolean }[] }
 const ago = (now: number, days: number): string => new Date(now - days * 86_400_000).toISOString()
 // The second type names the tables that show more than they store.
-const { call, read, define } = worldOf<Tables, { clients: Client }>()
+const { call, read, define } = worldOf<Tables, { clients: Client; feedback: Feedback }>()
 
 export const world = define({
   name: 'app',
@@ -59,6 +62,7 @@ export const world = define({
   // 2. The first rows, the same after every reload. Dates count back from `now`.
   seed: ({ now }) => ({
     users: [{ id: 'user-1', name: 'Mirela Vuković', email: 'mirela@example.com' }],
+    feedback: seedFeedback(now, [{ id: 'user-1' }]),
     clients: [
       { id: 'client-1', name: 'Papierhandel Söllner', contact: 'Jette Söllner', phone: '+49 30 23125 014', email: 'post@soellner.example', city: 'Kassel', country: 'DE', status: 'active', tags: ['partner'], note: '', reason: '', owner: 'user-1', createdAt: ago(now, 90) },
     ],
@@ -69,6 +73,7 @@ export const world = define({
   }),
   tables: {
     users: { fields: { name: { type: 'string', search: true }, email: 'string' }, sort: ['name'] },
+    feedback: feedbackTable,
     // 3. What a list may filter, sort and search by, and how a row gets what it does not store.
     clients: {
       fields: {
@@ -98,6 +103,7 @@ export const world = define({
   },
   // 4. What changes it. The body is checked by its rules; a broken one comes back at its field.
   calls: {
+    ...feedbackCalls,
     createClient: call({
       upserts: 'clients', body: newClient,
       run: (context, _: object, body) => context.shown('clients', context.insert('clients', { id: context.id(), contact: '', phone: '', city: '', tags: [], note: '', reason: '', owner: context.user, ...body, createdAt: context.now() }).id),
@@ -117,7 +123,7 @@ export const world = define({
 export const { live, calls, uploads, downloads } = world
 ```
 
-`me` belongs to the frame, `users` to every page that shows a person: keep both.
+`me` belongs to the frame, `users` to every page that shows a person, and the five places that say `feedback` to the log every project has: keep them all.
 
 Each table gives five reads and a download by itself: `live.clients` (the list), `live['clients.item']` (one, by
 `{ id }`), `live['clients.distinct']` (values with their counts, for facets and tabs), `live['clients.facets']` when it

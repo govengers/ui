@@ -1795,3 +1795,15 @@ switchable style presets.
   production. The commentary is there on development systems; in production nowhere, or for administrators where the project says so
   in `src/feedback.ts`. It is loaded behind that question, so customers do not even download it. On the site of the collection it is
   there with `just demo`, and on the published one after `?commentary` in the address.
+
+- **D211 Every project takes feedback and works through it in the application.** The form was there (D65) and what it sent went
+  nowhere: each project had to invent the other half, and most did not. Now both are a standard part of
+  what `start` writes, in both shapes: "Send feedback" in the menu of the account for everybody, and
+  the recipe `Feedback` at `/feedback`, where a report is read, planned, done or declined. With a sign-in
+  that page is for the role `admin`, asked for by the route (`meta.role`, `hasRole`) and again by the
+  server. It is switched off only when somebody asks for that, in one place, `src/feedback.ts`, which the
+  entry, the frame and the routes read. Four states and a priority, no assignee and no "in progress":
+  who builds it has a tracker, and "Copy as a task" hands a report over, without the name of its
+  writer. A report never leaves the application by itself. What came along is JSON from a browser, so the
+  page takes each field only as what it should be. The table, the reads and the calls of a server stand in
+  `patterns/feedback-from-users.md`; without one `src/mock/feedback.ts` answers. Extends D65.

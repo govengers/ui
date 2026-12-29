@@ -21,4 +21,10 @@ in, nothing else.
 4. Data comes through `@/api/api`: a piece gets its reads and calls as props, what a page needs beside them it reads with `useLive`, `useLiveList` and
    `useLiveConnection` from `@/api/vue`, never with a `fetch` of its own. Loading is `!error && loading`. While there is `src/mock/`, the data and its calls are written in `src/mock/data.ts`.
 5. Texts stand in the `messages.ts` of the page's folder, those of the pieces in `src/ui/messages.ts`.
-6. Done means: `bun run check`, `bun run lint`, and the page looked at in light and dark at 1280 and 390 pixels.
+6. Feedback is a standard part: everybody sends it from the menu of the account, and what they sent is read and worked through at `/feedback`. It stays unless somebody asks for it to go; then
+   `users: false` in `src/feedback.ts` switches all of it off. Its server side: https://govengers.github.io/ui/patterns/feedback-from-users.md.
+   So is the commentary for whoever builds this: under `bun run dev` a microphone at the side records what they say and what they point at. It lands in
+   `.feedback/`, `bun run commentary` writes it down, `docs/ui/workbooks/work-through-feedback/` works it off. `commentary` in `src/feedback.ts` says who
+   sees it: `'dev'` (nobody in production), `'admins'`, `false`. A deployed development system counts as production until its server writes
+   `<meta name="stage" content="dev">` into `index.html`.
+7. Done means: `bun run check`, `bun run lint`, and the page looked at in light and dark at 1280 and 390 pixels.

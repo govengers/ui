@@ -85,6 +85,22 @@ describe('copy', () => {
     }
   })
 
+  test('both shapes take feedback and have the page to work through it, switched in one place', async () => {
+    for (const flags of [[], ['--livewire']]) {
+      const { copy, read, has } = project()
+      expect((await copy('start', 'ledger', ...flags)).code).toBe(0)
+      for (const path of ['src/pages/Feedback/Feedback.vue', 'src/pages/Feedback/useNewReports.ts', 'src/ui/blocks/FeedbackCapture/FeedbackCapture.vue']) expect(has(path), path).toBe(true)
+      expect(read('src/feedback.ts')).toMatch(/^ {2}users: true,$/m)
+      expect(read('src/router.ts')).toMatch(/\.\.\.\(feedback\.users \? \[\{\s+path: '\/feedback'/)
+      expect(read('src/App.vue')).toContain('<FeedbackCapture v-if="feedback.users"')
+      expect(read('src/main.ts')).toContain('if (feedback.users) installFeedbackBuffer()')
+      // With a sign-in only administrators get there and see the way.
+      expect(read('src/router.ts').includes("role: 'admin'")).toBe(flags.length > 0)
+      expect(has('src/mock/feedback.ts')).toBe(flags.length === 0)
+      expect(read('src/ui/messages.ts')).toContain('feedbackReceived:')
+    }
+  })
+
   test('start beside work that is there: files stay, the new ones lie beside them', async () => {
     const { root, copy, read } = project({ 'package.json': '{ "name": "mine", "dependencies": { "vue": "3.0.0" } }', 'index.html': '<p>mine</p>', 'AGENTS.md': '# Mine\n' })
     const { said } = await copy('start', 'slate')
