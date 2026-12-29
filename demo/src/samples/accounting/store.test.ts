@@ -267,6 +267,10 @@ test('an invoice from the draft to the cancellation', () => {
   expect(snapshot()).toEqual(start)
 })
 
+test('what has been paid and is not confirmed yet is not cancelled either', () => {
+  expect(reason(() => invoices.cancelInvoice('RE-2026-0192'))).toEqual(['moneyCame', { number: 'RE-2026-0192' }])
+})
+
 test('one that was issued without sending it goes out later', () => {
   const start = snapshot()
   expect(reason(() => invoices.sendInvoice('draft-1'))[0]).toBe('notIssued')

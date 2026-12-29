@@ -103,6 +103,7 @@ export function sendInvoice(id: string): Back {
 export function cancelInvoice(id: string): Back {
   const invoice = need('invoices', id)
   if (openOf(invoice) !== invoiceTotals(invoice).gross || invoice.no === '') throw new Refused('hasPayment', { number: invoice.no })
+  if (arrivedFor(invoice)) throw new Refused('moneyCame', { number: invoice.no })
   const no = nextNumber()
   const cancellation: Invoice = { id: no, no, customer: invoice.customer, date: today(), due: today(), sent: today(), cancels: id, lines: invoice.lines.map((line) => ({ ...line, qty: -line.qty })), ...(invoice.to ? { to: invoice.to } : {}) }
   return write((to) => {
