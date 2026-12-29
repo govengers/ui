@@ -8,8 +8,8 @@ const en = {
   none: 'No channel is called “{query}”', noneText: 'Nobody has written it in one either.', noneCreate: 'Create #{name}', noneArchived: 'Nothing is archived here', noneArchivedText: 'A channel that is no longer needed can be archived in its menu. It stays readable.',
   noneIn: 'Nothing here for “{query}”', noneInText: 'Found in {tabs}.', noneYet: 'No channel yet', noneYetText: 'Make one for a project or for something you often talk about.', browse: 'All channels',
   form: {
-    name: 'Name', taken: 'There is a {name} already, with {people} person. | There is a {name} already, with {people} people.', takenClosed: 'There is a {name} already.', open: 'Open #{name}', purpose: 'What belongs here', purposeHint: 'It stands beside the name, so that people know what to ask here.',
-    who: 'Who can find it', everybody: 'Everybody at {workspace}', everybodyText: 'It can be read and joined without an invitation.', invited: 'Only who is invited', invitedText: 'Nobody else sees that it exists.',
+    name: 'Name', taken: 'There is a {name} already, with {people} person. | There is a {name} already, with {people} people.', takenClosed: 'The name {name} is taken.', open: 'Open #{name}', purpose: 'What belongs here', purposeHint: 'It stands beside the name, so that people know what to ask here.',
+    who: 'Who can find it', everybody: 'Everybody at {workspace}', everybodyText: 'It can be read and joined without an invitation.', invited: 'Only who is invited', invitedText: 'Nobody else can find or read it.',
     people: 'People', peopleHint: 'They find it in their list. You are in it anyway.', submit: 'Create channel',
   },
   wasCreated: '#{name} created', wasJoined: 'You joined {name}', wasLeft: 'You left {name}', wasMuted: '{name} is quiet', wasUnmuted: '{name} is no longer quiet', wasFollowed: 'News of {name} stands in Catch up', wasUnfollowed: 'News of {name} no longer stands in Catch up',
@@ -26,8 +26,8 @@ const de: typeof en = {
   none: 'Kein Kanal heißt „{query}“', noneText: 'Und in keinem hat es jemand geschrieben.', noneCreate: '#{name} anlegen', noneArchived: 'Hier ist nichts archiviert', noneArchivedText: 'Ein Kanal, den niemand mehr braucht, lässt sich in seinem Menü archivieren. Er bleibt lesbar.',
   noneIn: 'Hier gibt es nichts zu „{query}“', noneInText: 'Gefunden in {tabs}.', noneYet: 'Noch kein Kanal', noneYetText: 'Lege einen an, für ein Projekt oder für etwas, worüber ihr oft sprecht.', browse: 'Alle Kanäle',
   form: {
-    name: 'Name', taken: 'Es gibt {name} schon, mit {people} Person. | Es gibt {name} schon, mit {people} Personen.', takenClosed: 'Es gibt {name} schon.', open: '#{name} öffnen', purpose: 'Was hierher gehört', purposeHint: 'Es steht neben dem Namen, damit alle wissen, was man hier fragt.',
-    who: 'Wer ihn findet', everybody: 'Alle bei {workspace}', everybodyText: 'Man kann ihn ohne Einladung lesen und ihm beitreten.', invited: 'Nur wer eingeladen ist', invitedText: 'Sonst sieht niemand, dass es ihn gibt.',
+    name: 'Name', taken: 'Es gibt {name} schon, mit {people} Person. | Es gibt {name} schon, mit {people} Personen.', takenClosed: 'Der Name {name} ist vergeben.', open: '#{name} öffnen', purpose: 'Was hierher gehört', purposeHint: 'Es steht neben dem Namen, damit alle wissen, was man hier fragt.',
+    who: 'Wer ihn findet', everybody: 'Alle bei {workspace}', everybodyText: 'Man kann ihn ohne Einladung lesen und ihm beitreten.', invited: 'Nur wer eingeladen ist', invitedText: 'Sonst kann ihn niemand finden oder lesen.',
     people: 'Personen', peopleHint: 'Sie finden ihn in ihrer Liste. Du bist ohnehin dabei.', submit: 'Kanal anlegen',
   },
   wasCreated: '#{name} angelegt', wasJoined: 'Du bist {name} beigetreten', wasLeft: 'Du hast {name} verlassen', wasMuted: '{name} ist stummgeschaltet', wasUnmuted: '{name} ist nicht mehr stummgeschaltet', wasFollowed: 'Neues aus {name} steht in Aufholen', wasUnfollowed: 'Neues aus {name} steht nicht mehr in Aufholen',

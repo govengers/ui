@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A new channel: the name as it will stand, what belongs in it, who finds it, who is in it from the start.
-import { computed, ref, watch } from 'vue'
+import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Button from '../../../../../../ui/Button/Button.vue'
@@ -42,7 +42,11 @@ const readable = computed(() => there.value !== undefined && (!there.value.priva
 /** Said only while nothing is on its way: the new channel has its name before the dialog is gone. */
 const taken = computed(() => (there.value === undefined ? undefined : t(readable.value ? 'chat.channels.form.taken' : 'chat.channels.form.takenClosed', { name: there.value.name, people: memberCount(there.value) }, memberCount(there.value))))
 
+/** Whoever went on to another page meanwhile is not fetched back: the toast says that it is there. */
+let left = false
+onScopeDispose(router.beforeEach((to) => { left ||= to.path !== route.path }))
 const { form, busy, error, errors, clear } = useSubmit(async () => {
+  left = false
   if (taken.value !== undefined) throw Object.assign(new Said(taken.value, 422), { fields: { channelName: taken.value } })
   let id = ''
   // Redo makes the same again, whatever stands in the form by then.
@@ -59,7 +63,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
     // Once somebody has written there it is more than a slip: it can be archived or left.
     over: () => Object.values(state.messages).some((message) => message.in === id),
   })
-  if (!done) return
+  if (!done || left || !open.value) return
   // Back leads to the channels, not into the form again.
   const { new: _, ...rest } = route.query
   await router.replace({ query: rest })

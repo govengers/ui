@@ -16,13 +16,14 @@ const nextRank = (workspace?: Id): number => (seated(workspace).at(-1)?.rank ?? 
 
 /** An id one can read in the address; with a number where somebody or something has that one already: a channel may be called like a person, or like the message a thread hangs on. */
 function idFor(name: string): Id {
-  let id = name
-  for (let n = 2; state.conversations[id] !== undefined || state.messages[id] !== undefined; n++) id = `${name}-${n}`
+  const plain = name.replaceAll('ß', 'ss').normalize('NFD').replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '') || 'channel'
+  let id = plain
+  for (let n = 2; state.conversations[id] !== undefined || state.messages[id] !== undefined; n++) id = `${plain}-${n}`
   return id
 }
 
-/** Lower case, words joined by hyphens: how the name of a channel stands. */
-export const channelName = (typed: string): string => typed.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 60)
+/** Lower case, words joined by hyphens: how the name of a channel stands. Every letter stays as it is written, or nobody would find #hafenstraße again. */
+export const channelName = (typed: string): string => typed.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, '-').replace(/^-/, '').slice(0, 60)
 
 function sit(rows: Writer, channel: Channel, section: string): void {
   rows.put('seats', { id: channel.id, section, rank: nextRank(channel.workspace), followed: false })

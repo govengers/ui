@@ -5,7 +5,7 @@ import { mentioned } from '../derive/text'
 import { state } from '../state'
 import type { Id } from '../types'
 
-const pattern = /(?<![\p{L}\d])(@\p{L}+(?: \p{Lu}\p{L}+)?|#[a-z0-9]+(?:-[a-z0-9]+)*)/gu
+const pattern = /(?<![\p{L}\d])(@\p{L}+(?: \p{Lu}\p{L}+)?|#[\p{L}\p{N}\p{M}]+(?:-[\p{L}\p{N}\p{M}]+)*)/gu
 
 /** What a piece of text names: you, somebody else, or a channel you can open. */
 export type Name = { kind: 'you' } | { kind: 'person'; id: Id } | { kind: 'channel'; id: Id }

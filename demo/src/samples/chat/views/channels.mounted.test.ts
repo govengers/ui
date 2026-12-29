@@ -97,6 +97,8 @@ describe('the search', () => {
     // What was said leads to the message, the name to the channel.
     expect(row(root, 'glass-and-light').querySelector('a')!.getAttribute('href')).toEndWith('/c/glass-and-light')
     expect(row(root, 'drawings').querySelector('a')!.getAttribute('href')).toContain('m=')
+    // How many more there are leads to them.
+    expect(row(root, 'harbour-museum').querySelector('a.more')?.getAttribute('href')).toEndWith('/search?q=glass&kind=messages&in=harbour-museum')
     await key('ArrowDown', search(root))
     expect(document.activeElement).toBe(row(root, 'glass-and-light').querySelector('a'))
   })
@@ -182,6 +184,30 @@ describe('a new channel', () => {
     await press(labelled(document, 'Undo'))
     expect(router.currentRoute.value.path).toBe('/catch-up')
     expect(state.conversations['kelder-street-site-crew']).toBeUndefined()
+  })
+
+  test('keeps the letters of its name, so that it is found as it is called', async () => {
+    const { root, router } = await open('/channels?new=')
+    await type(field('channelName'), 'Hafenstraße  Süd')
+    await submit()
+    expect(router.currentRoute.value.path).toBe('/c/hafenstrasse-sud')
+    expect(state.conversations['hafenstrasse-sud']).toMatchObject({ name: 'hafenstraße-süd' })
+    sendMessage({ place: { conversation: 'seun' }, text: 'Write it in #hafenstraße-süd, please.' })
+    await router.push('/d/seun')
+    await answered()
+    expect(root.querySelector('a[data-kind="channel"][data-name="hafenstrasse-sud"]')).toBeTruthy()
+    await router.push('/channels?q=hafenstraße')
+    await answered()
+    expect(rows(root)).toEqual(['hafenstrasse-sud'])
+  })
+
+  test('fetches nobody back who went on while it was made', async () => {
+    const { router } = await open('/channels?new=night-shift')
+    document.querySelector<HTMLFormElement>('dialog[open] form')!.requestSubmit()
+    await router.push('/files')
+    await answered()
+    expect(state.conversations['night-shift']).toBeTruthy()
+    expect(router.currentRoute.value.path).toBe('/files')
   })
 
   test('stays with what was written in it: then Undo is no longer offered', async () => {

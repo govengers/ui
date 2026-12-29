@@ -85,14 +85,14 @@ async function enter(event: KeyboardEvent): Promise<void> {
       >
         <template #cell-name="{ row }">
           <span class="room">
-            <Icon :name="placeIcon(row.channel)" class="sign" />
+            <Icon :name="placeIcon(row.channel)" class="sign" /><span v-if="row.channel.private" class="ui-visually-hidden">{{ t('chat.list.closed') }}</span>
             <span class="lines"><span class="name"><Marked :text="row.name" :query="looked" /><span v-if="muted(row)" class="muted" :title="t('chat.list.muted')"><Icon :name="listIcons.muted" size="sm" /><span class="ui-visually-hidden">{{ t('chat.list.muted') }}</span></span></span><span v-if="row.channel.purpose" class="about" :data-found="looked !== '' || undefined"><Marked :text="row.channel.purpose" :query="looked" /></span></span>
           </span>
         </template>
         <template #cell-text="{ row }">
           <RouterLink v-if="messageOf(row)" :to="messageLink(messageOf(row)!)" class="said" :data-found="looked !== '' || undefined" :data-joined="row.joined || undefined"><Marked :text="saidBy(row)" :query="looked" /></RouterLink>
           <span v-else class="said" :data-joined="row.joined || undefined">{{ t('chat.channels.silent') }}</span>
-          <span v-if="(row.times ?? 0) > 1" class="more">{{ t('chat.channels.more', row.times! - 1) }}</span>
+          <component :is="row.joined ? RouterLink : 'span'" v-if="(row.times ?? 0) > 1" class="more" v-bind="row.joined ? { to: { name: 'search', query: { q: looked, kind: 'messages', in: row.id } } } : {}">{{ t('chat.channels.more', row.times! - 1) }}</component>
         </template>
         <template #cell-people="{ row }"><span class="people" :aria-label="t('chat.channels.people', row.people)">{{ row.people }}</span></template>
         <template #cell-when="{ row }"><time v-if="row.when" :datetime="row.when" :title="words.at(row.when)">{{ words.when(row.when) }}</time></template>
@@ -134,10 +134,10 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* The word one looked for is never the part that is cut. */
 :is(.said, .about)[data-found] { -webkit-line-clamp: 3; line-clamp: 3; }
-a.said { text-decoration: none; }
-@media (hover: hover) { a.said:hover { color: var(--ui-link); text-decoration: underline; } }
+a:is(.said, .more) { text-decoration: none; }
+@media (hover: hover) { a:is(.said, .more):hover { color: var(--ui-link); text-decoration: underline; } }
 /* A finger has the whole row, which leads to the channel. */
-@media (pointer: coarse) { a.said { pointer-events: none; } }
+@media (pointer: coarse) { a:is(.said, .more) { pointer-events: none; } }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The purpose takes the room its column has and asks for none, or it would push the actions out of a narrow table. */
 @container (min-width: 34.01rem) { .lines { flex: 1; } .about { width: 0; min-width: 100%; } }
