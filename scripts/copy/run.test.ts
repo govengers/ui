@@ -55,7 +55,7 @@ describe('copy', () => {
   test('with a server: the client comes before anything is started, and the texts of the frame come along', async () => {
     const { copy, read } = project()
     const { said } = await copy('start', 'ledger', '--livewire')
-    expect(said.indexOf('src/api/ first')).toBeLessThan(said.indexOf('bun install'))
+    expect(said).toMatch(/src\/api\/ first[\s\S]*bun install/)
     expect(read('src/ui/messages.ts')).toContain('signOutSlow:')
     expect((await checkout().item('project-livewire'))!.meta.messages).toHaveProperty(['ui.signOutSlow'])
   })
