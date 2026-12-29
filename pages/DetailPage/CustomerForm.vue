@@ -1,12 +1,13 @@
 <script setup lang="ts">
 // CustomerForm: the details of a customer as fields, over useLiveForm: only what was changed is sent, what a
-// colleague changes meanwhile shows at its field, and leaving with something unsaved asks.
+// colleague changes meanwhile shows at its field, and leaving or cancelling with something unsaved asks.
 import { computed, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 // In a project: import { calls, live, type Customer, type UpdateCustomer, type User } from '@/api/api'
 import { calls, live, type Customer, type UpdateCustomer, type User } from '@/fake/api'
 import ActionBar from '../../ui/ActionBar/ActionBar.vue'
 import Button from '../../ui/Button/Button.vue'
+import { useConfirm } from '../../ui/Dialog/confirm'
 import Field from '../../ui/Field/Field.vue'
 import Input from '../../ui/Input/Input.vue'
 import Select from '../../ui/Select/Select.vue'
@@ -46,7 +47,10 @@ async function save(): Promise<boolean> {
   if (saved && !state.dirty.value) emit('done', changed)
   return saved
 }
-function cancel(): void {
+const confirm = useConfirm()
+/** As a Dialog with something typed in it: nothing goes without a question. */
+async function cancel(): Promise<void> {
+  if (state.dirty.value && !await confirm({ title: t('ui.discardAsk'), action: t('ui.discard'), cancel: t('ui.keepEditing') })) return
   state.reset()
   emit('done', false)
 }

@@ -95,9 +95,11 @@ async function remove(): Promise<void> {
 const actions = computed((): PageAction[] => {
   const { status } = customer.value ?? {}
   if (status === undefined || missing.value) return []
+  // While the details are open, their Save is the one main Button.
+  const primary = !editing.value
   const next: PageAction = status === 'active'
-    ? { label: t('customers.detail.order.new'), icon: 'plus', primary: true, action: 'createOrder', run: () => { ordering.value = true } }
-    : { label: t(`customers.detail.to.${status === 'onHold' ? 'active' : 'again'}`), icon: 'play', primary: true, action: 'updateCustomer', run: () => void become('active') }
+    ? { label: t('customers.detail.order.new'), icon: 'plus', primary, action: 'createOrder', run: () => { ordering.value = true } }
+    : { label: t(`customers.detail.to.${status === 'onHold' ? 'active' : 'again'}`), icon: 'play', primary, action: 'updateCustomer', run: () => void become('active') }
   return [
     next,
     ...(status === 'active' ? [{ label: t('customers.detail.to.onHold'), icon: 'pause' as const, folded: true, run: () => ask('onHold') }] : []),

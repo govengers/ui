@@ -117,6 +117,27 @@ test('whoever has left says at the top why, and the reason is changed in the for
   expect(view.field('reason')).toBeNull()
 })
 
+test('Cancel asks before it throws away what was typed, and closes at once when there is nothing', async () => {
+  const view = await open('/customers/cus-006')
+  const { name } = view.customer('cus-006')!
+  expect(view.root.querySelector('.ui-page-header [data-variant="primary"]')).not.toBeNull()
+  await press(view.button('Edit'))
+  // Save is the one main Button now.
+  expect(view.root.querySelector('.ui-page-header [data-variant="primary"]')).toBeNull()
+  await press(view.button('Cancel'))
+  expect([view.field('name'), view.dialog()]).toEqual([null, undefined])
+  await press(view.button('Edit'))
+  await type(view.field('name'), 'Another name')
+  await press(view.button('Cancel'))
+  await press(view.button('Keep editing', view.dialog()))
+  expect(view.field('name')!.value).toBe('Another name')
+  await until(() => !view.dialog())
+  await press(view.button('Cancel'))
+  await press(view.button('Discard', view.dialog()))
+  await until(() => !view.field('name'))
+  expect([view.title(), view.customer('cus-006')!.name]).toEqual([name, name])
+})
+
 test('a note that was begun waits at its customer, and one that is on its way takes nothing along that was written after it', async () => {
   const view = await open('/customers/cus-006')
   const note = () => view.root.querySelector<HTMLTextAreaElement>('textarea[name="text"]')
