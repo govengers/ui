@@ -622,7 +622,8 @@ describe('what stays', () => {
     Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => 700 })
     Element.prototype.scrollTo = function (this: Element, to?: number | ScrollToOptions) { lefts.push(Math.round((to as ScrollToOptions).left!)); this.scrollLeft = (to as ScrollToOptions).left!; this.dispatchEvent(new Event('scroll')) } as Element['scrollTo']
     try {
-      const { props } = show({ selected: undefined, scale: 'days' })
+      // Without the day it is: in March 2027 the plan would open at that one.
+      const { props } = show({ selected: undefined, scale: 'days', now: false })
       await settle(2)
       props['selected'] = 'slab'
       await new Promise((resolve) => setTimeout(resolve, 40))
