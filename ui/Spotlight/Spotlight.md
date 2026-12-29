@@ -78,8 +78,8 @@ Do not load:
 |-------|---------|------|
 | `next` | none | the primary button, Arrow Right in the card |
 | `back` | none | Back, Arrow Left in the card |
-| `close` | none | the X, or Escape anywhere |
-| `acted` | none | the person used the target: pressed it, or gave its field a value |
+| `close` | none | the X, or Escape anywhere; not where the X of a dialog is the target |
+| `acted` | none | the person used the target: pressed it, gave its field a value, or closed the dialog with Escape where its X is the target |
 | `found` | `there: boolean` | the target is there, or has not come for 400 ms |
 
 ## Exposes
@@ -91,7 +91,7 @@ a press does. `arrived()` resolves once ring and pointer stand at the target.
 
 | Keys | What it does |
 |------|--------------|
-| Escape | closes it, from anywhere; a dialog under it stays open and keeps what was typed. A list or a menu that has been opened since closes first |
+| Escape | closes it, from anywhere; a dialog under it stays open and keeps what was typed. A list or a menu that has been opened since closes first. Where the X of a dialog (`data-modal-close`) is the target, Escape closes that dialog, and it counts as the press |
 | Tab | from the last button of the card into the target; behind it where the target holds no control |
 | Shift+Tab | from the target back to the card |
 | Arrow Right, Arrow Left | in the card: next, back; mirrored in a right-to-left page |

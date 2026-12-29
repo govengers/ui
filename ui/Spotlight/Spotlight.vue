@@ -218,7 +218,10 @@ function onUse(event: Event): void {
   if (event.type === 'click' ? field !== null || !(from.closest('a[href], button, summary, [role="button"], [role="option"], [role="menuitem"], [role="tab"], [role="switch"], [tabindex]') || from.matches('input') || target === from) : field === null) return
   // To another tab or window: this page stays where it was, and so does the step.
   if (event instanceof MouseEvent && (event.ctrlKey || event.metaKey || event.shiftKey) && from.closest('a[href]')) return
-  // Leaving a field for Next says so a moment after Next has gone on: that is about the step before.
+  used()
+}
+/** Leaving a field for Next says so a moment after Next has gone on: that is about the step before. */
+function used(): void {
   const said = place.value
   byKey = keys.value
   setTimeout(() => { if (wanted.value && place.value === said) emit('acted') })
@@ -238,6 +241,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     // Of two that stand open the later one goes first; an agent at work is stopped before anything else.
     if ((stack.at(-1) !== bubble || listOpen()) && !props.pointer) return
+    // The X of a dialog is what is asked for, and Escape is its key: the dialog hears it, and what was asked for is done.
+    if (!props.acting && stage.element()?.matches('[data-modal-close]')) return used()
     // The first Escape ends this; a dialog under it keeps what was typed and waits for the second.
     // A line that only tells how it went ends with whatever Escape means to the page.
     if (!props.acting || props.pointer) {

@@ -87,7 +87,7 @@ bike goes on the list". A tour of one stop is a hint: no count, and "Got it" in 
 | Arrow Right, Arrow Left | in the card: the button, Back |
 | Enter | in a field that is asked for: on to the next one, and nothing while it is empty. It sends a form only from its last field |
 | Tab, Shift+Tab | from the card into the target and back |
-| Escape | leaves the tour; an open dialog stays open |
+| Escape | leaves the tour; an open dialog stays open. At a stop that asks to close a dialog (its target is the X, `data-modal-close`) it closes the dialog and goes on |
 
 ## Motion
 

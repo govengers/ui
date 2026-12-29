@@ -122,6 +122,18 @@ test('the first Escape is the bubble\'s: nothing under it hears the key', async 
   end()
 })
 
+test('where the X of a dialog is asked for, Escape is its key: the dialog hears it, and the step is done', async () => {
+  const { heard, by, end } = stage('<button id="x" type="button" data-modal-close>Close</button>', { target: target('x') })
+  const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })
+  let under = 0
+  by('x').addEventListener('keydown', () => { under += 1 })
+  await wait(30)
+  by('x').dispatchEvent(escape)
+  await wait(5)
+  expect([under, escape.defaultPrevented, heard]).toEqual([1, false, ['found true', 'acted']])
+  end()
+})
+
 test('Tab goes from the bubble to the target and Shift+Tab back; the arrows are Next and Back', async () => {
   const { heard, by, end } = stage('<a href="#a" id="first">First</a><button id="save" type="button">Save</button>', { target: target('save'), canNext: true, canBack: true, closable: false })
   await wait(30)
