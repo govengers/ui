@@ -76,6 +76,15 @@ describe('copy', () => {
     expect(read('src/LoginRoute.vue')).toContain('<LoginPage name="Strazze"')
   })
 
+  test('both shapes have what an application has once: the history, the toasts, and the list of keys with the switch for single letters', async () => {
+    for (const flags of [[], ['--livewire']]) {
+      const { copy, read, has } = project()
+      expect((await copy('start', 'ledger', ...flags)).code).toBe(0)
+      for (const once of ['provideUndo()', '<Toast />', '<ShortcutSheet v-model="keysOpen" />']) expect(read('src/App.vue').split(once), once).toHaveLength(2)
+      expect(has('src/ui/ShortcutSheet/ShortcutSheet.vue')).toBe(true)
+    }
+  })
+
   test('start beside work that is there: files stay, the new ones lie beside them', async () => {
     const { root, copy, read } = project({ 'package.json': '{ "name": "mine", "dependencies": { "vue": "3.0.0" } }', 'index.html': '<p>mine</p>', 'AGENTS.md': '# Mine\n' })
     const { said } = await copy('start', 'slate')

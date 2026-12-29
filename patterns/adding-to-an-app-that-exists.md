@@ -87,7 +87,8 @@ imports a type from `@/api/` needs the files, not the plugin.
 ## A whole page
 
 A recipe expects what the frame of a started project has once: `provideUndo()` from `./ui/undo` in the setup of `App.vue` (`ListPage` and `DetailPage`
-throw without it), `<Toast />` beside the `<RouterView />`, and Vue Router with the route its page names. `AppShell` is not needed.
+throw without it), `<Toast />` and `<ShortcutSheet />` beside the `<RouterView />`, and Vue Router with the route its page names. `AppShell` is not needed.
+The recipes have single letters as keys (C, E, J, K): ShortcutSheet lists them behind `?` and has the switch that turns them off, which WCAG 2.1.4 asks for.
 The pieces that offer Undo (`restore` of a `FileUpload`) need the first two as well.
 
 ## The two styles side by side

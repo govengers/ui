@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The shell of a target project. Public routes (login, signed out) bring their
-// own bare shell; every other route gets the app shell with banners, the top-bar actions and
-// Toast once. Each product piece below is one marked block (import, state, tag): delete the block
+// own bare shell; every other route gets the app shell with banners, the top-bar actions, the list
+// of keys and Toast once. Each product piece below is one marked block (import, state, tag): delete the block
 // to drop it, or keep it and declare its server side.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -11,6 +11,7 @@ import { releases } from './changelog'
 import AppShell, { type Account, type NavEntry } from './ui/AppShell/AppShell.vue'
 import Button from './ui/Button/Button.vue'
 import Icon from './ui/Icon/Icon.vue'
+import ShortcutSheet from './ui/ShortcutSheet/ShortcutSheet.vue'
 import Toast from './ui/Toast/Toast.vue'
 import CommandPalette from './ui/blocks/CommandPalette/CommandPalette.vue'
 import type { PaletteGroup } from './ui/blocks/CommandPalette/palette'
@@ -62,6 +63,8 @@ const account = computed<Account | undefined>(() => {
       { label: t('ui.feedback'), icon: 'message-square', action: 'openFeedback', run: () => { feedbackOpen.value = true } },
       // WhatsNew: the way back to the release notes.
       { label: t('ui.whatsNew'), icon: 'info', run: () => { allChanges.value = true } },
+      // Where there is no keyboard nobody misses it.
+      ...(phone.value ? [] : [{ label: t('ui.shortcuts'), icon: 'command' as const, run: () => { keysOpen.value = true } }]),
       { label: '-' },
       { label: t('ui.signOut'), icon: 'log-out', action: 'logout', run: () => void logout(t) },
     ],
@@ -71,6 +74,8 @@ const account = computed<Account | undefined>(() => {
 const version: string = import.meta.env.VITE_APP_VERSION ?? 'development'
 
 const allChanges = ref(false)
+/** ShortcutSheet: every key the pages registered, and the switch that turns single letters off (WCAG 2.2 SC 2.1.4). Also behind `?`. */
+const keysOpen = ref(false)
 
 // UpdateHint: the server's version from an endpoint answering { version } (or `:latest` from a live read).
 const checkVersion = async (): Promise<string | undefined> => ((await (await fetch('/version', { cache: 'no-store' })).json()) as { version?: string }).version
@@ -120,6 +125,7 @@ const paletteOpen = ref(false)
     <WhatsNew v-model:open="allChanges" :version="version" :releases="releases" />
     <FeedbackCapture v-model="feedbackOpen" :send="calls.createFeedback" :version="version" />
     <CommandPalette v-model:open="paletteOpen" :groups="paletteGroups" :nav="nav" />
+    <ShortcutSheet v-model="keysOpen" />
   </template>
   <Toast />
 </template>
