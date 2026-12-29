@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { apart, drawnSeries, labelled, segmentsOf, spanOf, stacksOf, stepOf, sumsOf, ticks, type ChartSeries } from './chart'
+import { apart, drawnSeries, fitting, labelled, segmentsOf, spanOf, stacksOf, stepOf, sumsOf, ticks, type ChartSeries } from './chart'
 import { moved } from './glide'
 
 const series = (key: string, values: (number | null)[], more: Partial<ChartSeries> = {}): ChartSeries => ({ key, label: key, values, ...more })
@@ -60,6 +60,8 @@ test('a marked category has its label, and the neighbours it would touch lose th
   expect(labelled(12, 12, [8])).toEqual(labelled(12, 12))
   // Today and the last day of a cycle both have it where both have room: on a phone about four labels fit.
   expect(labelled(12, 4.24, [8, 11])).toEqual([0, 4, 8, 11])
+  // "Wed 10" two days before "Fri 12": on a phone of 390 px beside each other, on one of 320 px today alone.
+  expect([labelled(10, fitting(18, 6), [7, 9]), labelled(10, fitting(15, 6), [7, 9])]).toEqual([[0, 3, 7, 9], [0, 3, 7]])
   // Of two that touch the first one named has it; what is no category marks nothing.
   expect(labelled(30, 8, [15, 16, -1, 30])).toEqual(labelled(30, 8))
 })

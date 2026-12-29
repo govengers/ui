@@ -112,7 +112,7 @@ const about = computed(() => [...marked.value, ...[props.gap?.at, props.picked, 
 /** The last label ends with the plot: on a line, whose last point is there, and on steps whose bands are narrower than a label. */
 const closing = computed(() => edges.value || (bars.value.length === 0 && count.value > fitting(24, long.value)))
 const axis = computed(() => {
-  const sets = ([['xl', 56], ['lg', 36], ['md', 24], ['sm', 15]] as const).map(([name, rem]) => [name, labelled(count.value, fitting(rem, long.value), about.value)] as const)
+  const sets = ([['xl', 56], ['lg', 36], ['md', 24], ['sm', 18], ['xs', 15]] as const).map(([name, rem]) => [name, labelled(count.value, fitting(rem, long.value), about.value)] as const)
   return [...new Set(sets.flatMap(([, indices]) => indices))].map(index => ({ index, at: sets.filter(([, indices]) => indices.includes(index)).map(([name]) => name).join(' ') }))
 })
 const moments = computed(() => (props.marks ?? []).flatMap((mark) => {

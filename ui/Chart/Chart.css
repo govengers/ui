@@ -76,7 +76,8 @@
 /* The last one ends where the plot ends. Under the names at the lines there is room for it to stand on its middle. */
 .ui-chart__x span[data-last=""] { transform: translateX(-100%); }
 .ui-chart__x span[data-picked] { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-@container (max-width: 29.99rem) { .ui-chart__x [data-at~="sm"] { display: block; } }
+@container (max-width: 19.99rem) { .ui-chart__x [data-at~="xs"] { display: block; } }
+@container (min-width: 20rem) and (max-width: 29.99rem) { .ui-chart__x [data-at~="sm"] { display: block; } }
 @container (min-width: 30rem) and (max-width: 41.99rem) { .ui-chart__x [data-at~="md"] { display: block; } }
 @container (min-width: 42rem) and (max-width: 63.99rem) { .ui-chart__x [data-at~="lg"] { display: block; } }
 @container (min-width: 64rem) { .ui-chart__x [data-at~="xl"] { display: block; } }
