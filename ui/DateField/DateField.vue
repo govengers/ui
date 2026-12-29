@@ -127,18 +127,19 @@ const made = ref(false)
 const root = ref<HTMLElement | null>(null)
 /** In a form on a phone the calendar has the edges of the field; under a long field it keeps its size. */
 const fits = ref(false)
-async function open(): Promise<void> {
+/** A press on its button closes it as well; `open()` of the page only opens it. */
+async function open(by: 'open' | 'toggle' = 'open'): Promise<void> {
   if (!props.calendar || props.readonly || props.disabled) return
   made.value = true
   fits.value = (root.value?.offsetWidth ?? 0) < 400
   await nextTick()
-  popover.value?.toggle()
+  popover.value?.[by]()
 }
 
 defineExpose({
   focus: () => control.value?.focus(),
   /** Opens the calendar. */
-  open,
+  open: () => open(),
 })
 </script>
 
@@ -166,7 +167,7 @@ defineExpose({
           @blur="commit"
         >
           <template v-if="(calendar && !readonly) || reading" #suffix>
-            <button v-if="calendar && !readonly" type="button" class="ui-date-field__open" v-bind="expanded" :aria-label="about(t('ui.openCalendar'))" :disabled="disabled" @click="open"><Icon name="calendar" /></button>
+            <button v-if="calendar && !readonly" type="button" class="ui-date-field__open" v-bind="expanded" :aria-label="about(t('ui.openCalendar'))" :disabled="disabled" @click="open('toggle')"><Icon name="calendar" /></button>
             <!-- The month as a word: who is not sure whether the 3 is the day is not helped by another 3. -->
             <span v-if="reading" class="ui-date-field__reading" aria-hidden="true">{{ formatDay(reading, locale, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) }}</span>
           </template>

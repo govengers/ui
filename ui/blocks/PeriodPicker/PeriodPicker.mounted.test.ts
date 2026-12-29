@@ -1,8 +1,9 @@
 // PeriodPicker mounted: the arrows and their limits, what a closed month says, the keys in the panel
 // over the edge of a year, a year that begins in April, and what it is compared with.
-import { afterEach, beforeEach, expect, test } from 'bun:test'
-import { ref } from 'vue'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { defineComponent, h, ref } from 'vue'
 import { key, mount, settle } from '../../../scripts/test/mount'
+import { isShown, usePopovers } from '../../../scripts/test/popover'
 import { setClock } from '../../now'
 import type { Comparison, Period, PeriodMark } from './period'
 import PeriodPicker from './PeriodPicker.vue'
@@ -201,4 +202,20 @@ test('under a chosen quarter a closed month keeps its lock, and one before the b
   value.value = '2026-10'
   await drawn()
   expect(trigger.getAttribute('aria-label')).toBe('Period: October 2026, Filed on 09.11.2026, Closed')
+})
+
+describe('with a panel that opens', () => {
+  usePopovers()
+  test('open() of the page opens it and never closes it, a press on the button does both', async () => {
+    const field = ref<InstanceType<typeof PeriodPicker> | null>(null)
+    const view = mount(defineComponent(() => () => h(PeriodPicker, { ref: field, modelValue: '2026-12' })))
+    const press = () => view.root.querySelector<HTMLButtonElement>('.ui-period-picker__trigger')!.click()
+    const seen = []
+    for (const act of [() => field.value!.open(), () => field.value!.open(), press, press]) {
+      void act()
+      await drawn()
+      seen.push(isShown(view.root.querySelector('[popover]')!))
+    }
+    expect(seen).toEqual([true, true, false, true])
+  })
 })

@@ -1,9 +1,10 @@
 // DateField and TimeField mounted: what was typed is read on leaving, stays when it cannot be taken and
 // says why, and keeps the form from being sent. The clock stands on Monday, 28.12.2026.
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
+import { isShown, usePopovers } from '../../scripts/test/popover'
 import type { Day } from '../dates'
 import Field from '../Field/Field.vue'
 import { setClock } from '../now'
@@ -409,4 +410,20 @@ test('the arrows of a time keep to what can be taken, and to their steps over mi
   expect(await press({ modelValue: '23:30' }, 'PageUp')).toBe('00:30')
   expect(await press({ modelValue: '00:30' }, 'PageDown')).toBe('23:30')
   expect(await press({}, 'ArrowDown')).toBe('09:00')
+})
+
+describe('with a panel that opens', () => {
+  usePopovers()
+  test('open() of the page opens it and never closes it, a press on the button does both', async () => {
+    const field = ref<InstanceType<typeof DateField> | null>(null)
+    const view = mount(defineComponent(() => () => h(DateField, { ref: field, modelValue: '2026-12-01', label: 'Due' })))
+    const press = () => view.root.querySelector<HTMLButtonElement>('.ui-date-field__open')!.click()
+    const seen = []
+    for (const act of [() => field.value!.open(), () => field.value!.open(), press, press]) {
+      void act()
+      await settle(3)
+      seen.push(isShown(view.root.querySelector('[popover]')!))
+    }
+    expect(seen).toEqual([true, true, false, true])
+  })
 })

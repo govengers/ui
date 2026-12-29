@@ -76,10 +76,11 @@ function step(by: -1 | 1): void {
   emit('update:modelValue', period)
   void nextTick(() => (told.value = said.value))
 }
-async function open(): Promise<void> {
+/** A press on its button closes it as well; `open()` of the page only opens it. */
+async function open(by: 'open' | 'toggle' = 'open'): Promise<void> {
   made.value = true
   await nextTick()
-  popover.value?.toggle()
+  popover.value?.[by]()
 }
 function choose(period: Period): void {
   turn.value = undefined
@@ -90,7 +91,7 @@ function choose(period: Period): void {
 defineExpose({
   /** One period back (-1) or on (1), as far as `min` and `max` allow: for the page's own keys. */
   step,
-  open,
+  open: () => open(),
 })
 </script>
 
@@ -99,7 +100,7 @@ defineExpose({
     <Button variant="ghost" :label="t(arrows[0])" :disabled="!beside[0]" @click="step(-1)"><template #icon><Icon name="chevron-left" /></template></Button>
     <Popover ref="popover" :label="name" whole @open="panel?.focus()">
       <template #trigger="{ expanded }">
-        <Button v-bind="expanded" class="ui-period-picker__trigger" :aria-label="`${name}: ${said}`" @click="open">
+        <Button v-bind="expanded" class="ui-period-picker__trigger" :aria-label="`${name}: ${said}`" @click="open('toggle')">
           <template #icon><Icon v-if="mark?.closed" name="lock" /><Icon v-else name="calendar" class="ui-period-picker__sign" /></template>
           <span class="ui-period-picker__text">
             <span class="ui-period-picker__names" :data-longest="room">
