@@ -127,6 +127,28 @@ test('deleting names what goes, wants the name typed, and drops what was not sav
   expect(asks()).toBe(false)
 })
 
+test('while the workspace is being deleted Back waits: the application leaves it by itself', async () => {
+  let gone = 0
+  const { root } = await open({ onDeleted: () => { gone += 1 } })
+  const { router, engine } = view!
+  await router.push('/?tab=profile')
+  await router.push('/')
+  at(root, '.company__delete [data-action="deleteWorkspace"]').click()
+  await settle()
+  const dialog = at(document, 'dialog[open]')
+  await type(at<HTMLInputElement>(dialog, 'input'), company.name)
+  engine.show('slow')
+  at(dialog, '[data-action="deleteWorkspace"]').click()
+  await settle(2)
+  router.back()
+  await settle(4)
+  expect([router.currentRoute.value.fullPath, gone]).toEqual(['/', 0])
+  engine.show('normal')
+  await until(() => gone === 1)
+  await router.push('/?tab=profile')
+  expect(router.currentRoute.value.fullPath).toBe('/?tab=profile')
+})
+
 test('on the first day there is a preview, too, and the way out speaks of what is there', async () => {
   const { root } = await open({}, ({ store }) => {
     for (const table of ['orders', 'customers'] as const) for (const { id } of [...store.tables[table]]) store.remove(table, id)
@@ -240,8 +262,29 @@ test('of two pictures dropped one after the other the last one counts, and one t
   expect(me().avatar).not.toBe('/files/first.png')
   answer()
   await until(() => me().avatar === '/files/second.png')
-  drop('third.png')
+  // One that is no picture leaves the one on its way alone, and says so.
+  drop('fine.png')
   await until(() => sent.length === 3)
+  at(root, '.picture').dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } }))
+  await settle(2)
+  expect(text(root, '.picture [role="alert"]')).toContain('JPG')
+  answer()
+  await until(() => me().avatar === '/files/fine.png')
+  // The one that waits its turn goes out also when this part is left before.
+  drop('first.png')
+  await until(() => sent.length === 4)
+  drop('second.png')
+  await settle(2)
+  props['tab'] = 'mails'
+  await settle(2)
+  answer()
+  await until(() => sent.length === 5)
+  answer()
+  await until(() => me().avatar === '/files/second.png')
+  props['tab'] = 'profile'
+  await settle(6)
+  drop('third.png')
+  await until(() => sent.length === 6)
   props['tab'] = 'mails'
   await settle(2)
   answer(true)

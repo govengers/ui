@@ -26,47 +26,45 @@ const most = 2 * 1024 * 1024
 /** The file just chosen, until the server's own address of it is here. */
 const shown = ref<string>()
 const over = ref(false)
-let wanted: File | null = null
+/** What was chosen and has not gone out yet: one that is dropped while another is on its way goes after it, also when this part is left by then. */
+let next: { file: File | null; mine: number } | undefined
+/** That file was none; the one before it still counts. */
+const wrong = ref('')
 const { submit, busy, error } = useSubmit(async (signal) => {
-  if (wanted !== null && (!accept.includes(wanted.type) || wanted.size > most)) throw Object.assign(new Error(t('settings.profile.pictureWrong')), { status: 422 })
-  const mine = ++latest
-  forget()
-  if (wanted !== null) shown.value = URL.createObjectURL(wanted)
-  try {
-    // REPLACE: your upload answers with the address the picture is shown from.
-    const avatar = wanted === null ? null : (await pair.value.client.upload(uploads.uploadFile, {}, wanted, { multipart: true, filename: wanted.name })).url
-    if (mine === latest) await pair.value.connection.call(calls.updateMe, {}, { avatar })
-  } catch (failure) {
-    forget()
-    // Whoever has gone on to another part does not see that the old one is back; about one that was replaced meanwhile there is nothing to say.
-    if (signal.aborted && mine === latest) toast({ message: t('settings.profile.pictureLost'), detail: errorText(failure, t), variant: 'danger' })
-    if (waiting === undefined) throw failure
+  while (next) {
+    const { file, mine } = next
+    next = undefined
+    try {
+      // REPLACE: your upload answers with the address the picture is shown from.
+      const avatar = file === null ? null : (await pair.value.client.upload(uploads.uploadFile, {}, file, { multipart: true, filename: file.name })).url
+      if (mine === latest) await pair.value.connection.call(calls.updateMe, {}, { avatar })
+    } catch (failure) {
+      // About one that was replaced meanwhile there is nothing to say.
+      if (mine !== latest) continue
+      forget()
+      // Whoever has gone on to another part does not see that the old one is back.
+      if (signal.aborted) toast({ message: t('settings.profile.pictureLost'), detail: errorText(failure, t), variant: 'danger' })
+      throw failure
+    }
   }
 })
-/** Dropped while another one is still on its way: it goes next. */
-let waiting: File | undefined
-async function send(file: File | null | undefined): Promise<void> {
+function send(file: File | null | undefined): void {
   if (file === undefined) return
-  if (busy.value) {
-    waiting = file ?? undefined
-    // The one on its way is not wanted any more.
-    if (waiting) latest++
-    return
-  }
-  wanted = file
-  await submit()
-  const next = waiting
-  waiting = undefined
-  if (next) await send(next)
+  wrong.value = file !== null && (!accept.includes(file.type) || file.size > most) ? t('settings.profile.pictureWrong') : ''
+  if (wrong.value) return
+  next = { file, mine: ++latest }
+  forget()
+  if (file !== null) shown.value = URL.createObjectURL(file)
+  if (!busy.value) void submit()
 }
 function choose(event: Event): void {
   const field = event.target as HTMLInputElement
-  void send(field.files?.[0])
+  send(field.files?.[0])
   field.value = '' // the same file again is a new choice
 }
 function drop(event: DragEvent): void {
   over.value = false
-  void send(event.dataTransfer?.files[0])
+  send(event.dataTransfer?.files[0])
 }
 function forget(): void {
   if (shown.value) URL.revokeObjectURL(shown.value)
@@ -83,7 +81,7 @@ onBeforeUnmount(forget)
       <Button v-if="src && !busy" variant="ghost" data-action="updateMe" @click="send(null)">{{ t('ui.remove') }}</Button>
     </div>
     <input ref="input" type="file" name="avatar" hidden :accept="accept.join(',')" @change="choose">
-    <p v-if="error" class="picture__error" role="alert">{{ error }}</p>
+    <p v-if="wrong || error" class="picture__error" role="alert">{{ wrong || error }}</p>
   </div>
 </template>
 

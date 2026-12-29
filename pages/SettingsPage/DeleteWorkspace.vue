@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The way to delete everything: what goes, by name and number, the way to take it along first, and a
 // question that wants the name of the company typed. Whoever may not do it reads who can.
-import { computed } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { useLive, useLivePair } from '@/api/vue'
 // In a project: import { calls, downloads, live } from '@/api/api'
 import { calls, downloads, live } from '@/fake/api'
@@ -45,11 +46,18 @@ const { submit: save, busy: saving, done: saved, error: failed } = useSubmit(asy
 })
 
 const confirm = useConfirm()
+/** While it runs Back waits: whoever has left would sit in an application whose workspace is gone. */
+let deleting = false
+onScopeDispose(useRouter().beforeEach(() => !deleting))
+async function run(): Promise<void> {
+  deleting = true
+  await pair.value.connection.call(calls.deleteWorkspace, {}, undefined).finally(() => { deleting = false })
+}
 async function ask(): Promise<void> {
   if (!mine.value) throw new Error(others.value)
   const gone = await confirm({
     title: t('settings.delete.title', { name: props.name }), text: what.value, action: t('settings.delete.action'),
-    danger: true, call: 'deleteWorkspace', type: props.name, run: () => pair.value.connection.call(calls.deleteWorkspace, {}, undefined),
+    danger: true, call: 'deleteWorkspace', type: props.name, run,
   })
   if (gone) emit('deleted')
 }

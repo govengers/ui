@@ -108,7 +108,8 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
 - The two forms live in the page and not in their parts: a part that is not shown is not mounted, and its
   edits would go with it.
 - The last choice of a picture counts: an upload that arrives after it, also from before a look at another part, changes nothing.
-  One that is dropped while another is on its way goes next, and one that is refused after somebody has gone on says so in a toast.
+  One that is dropped while another is on its way goes next, also after this part was left. A file that is no picture leaves the one on its way alone.
+  What is refused after somebody has gone on says so in a toast.
 - A Switch that is refused after its part was left says so in a toast.
 - The preview speaks the language and the time zone of the emails, not those of the page: that is what is
   being chosen. It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.
@@ -116,7 +117,7 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
   shell in the same moment.
 - `Intl.supportedValuesOf('timeZone')` lacks `UTC` in Chrome; `choices.ts` adds it, and puts the zone of
   this computer first.
-- Delete is never disabled (D95): a wrong name says so under the field.
+- Delete is never disabled (D95): a wrong name says so under the field. While it runs Back waits.
 - The counts in the danger text are live reads with `limit: 1`; until all are here the text says
   "everything" and not a number that is wrong. What there is none of is not named, and there is no file of it.
 - The title of a part names whom it counts for and not the part: the tab over it has said that already.
