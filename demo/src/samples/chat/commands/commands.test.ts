@@ -491,6 +491,7 @@ describe('a talk', () => {
 
   test('leaves its files in the conversation, and Seun shows the plan that counts', () => {
     state.files['x-rev-e'] = { ...state.files['f1']!, id: 'x-rev-e', name: 'HM-204_floor-plan_rev-E.pdf', replaces: 'f1' }
+    state.messages['x-rev-e'] = { id: 'x-rev-e', in: 'drawings', from: 'seun', at: now(), text: '', files: ['x-rev-e'] }
     begin()
     here!.pass(15)
     expect(state.huddles['seun']!.file).toBe('x-rev-e')
