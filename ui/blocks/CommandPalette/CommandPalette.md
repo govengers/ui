@@ -122,7 +122,7 @@ useShortcuts('Go to', () => ways.value.flatMap(({ keys, label, to }) => (keys &&
 | `Enter` | opens the marked row. Pressed before the answer is there, it opens what the answer brings, also when that is a slow group; another letter, an arrow or closing takes it back. After an arrow only the row it chose, if the answer still has it |
 | `Escape` | closes it; one level down it goes back up, to what was typed there; a row that asks for the second Enter it lets go |
 | `Backspace` | in an empty field one level down: back up |
-| `Tab` | round inside, never out of it: what is typed always has a field |
+| `Tab` | round inside, never out of it: what is typed always has a field. From a Button in it an arrow leads back there, on the next row |
 
 ## Motion
 

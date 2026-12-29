@@ -260,6 +260,8 @@ function onKeydown(event: KeyboardEvent): void {
     if ((event.key === 'Home' || event.key === 'End') && text.value !== '') return
     const next = moveActive(active.value, rows.value.length, event.key)
     if (next === undefined) return
+    // From a Button back into the list: Enter means the marked row again.
+    if (event.target !== input.value) input.value?.focus()
     chosen.value = rows.value[next]?.id
     pressed = false
     reveal(next)

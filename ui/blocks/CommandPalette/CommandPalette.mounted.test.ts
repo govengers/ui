@@ -283,6 +283,18 @@ describe('Enter', () => {
     expect(ran).toBe(2)
   })
 
+  test('an arrow on Clear leads back into the field: Enter then means the row, not the Button', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ commands: ['invoice', 'reminder'].map((what) => ({ id: what, label: `Send ${what}`, run: () => ran++ })) })
+    await type(root, 'send', 0)
+    const clear = root.querySelector<HTMLElement>('.ui-command-palette__clear')!
+    clear.focus()
+    clear.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await flush()
+    expect(document.activeElement).toBe(field(root))
+    expect(marked(root)).toBe('Send reminder')
+  })
+
   test('two that change data begin alike: neither is marked until one was chosen', async () => {
     jest.useFakeTimers()
     const { root } = show({ commands: ['invoice', 'reminder'].map((what) => ({ id: what, label: `Send ${what}`, mutating: true, run: () => ran++ })) })
