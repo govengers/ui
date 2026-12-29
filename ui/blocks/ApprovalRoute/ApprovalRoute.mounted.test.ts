@@ -152,3 +152,17 @@ test('a press on the faces opens the whole route, for a finger and the keyboard,
   expect(text(card)).toContain('It is in the budget.')
   expect(text(card?.querySelector('[data-turn]'))).toContain('Mira Hoffmann')
 })
+
+test('taken back, the answers stay and it is nobody\'s turn, in the cell as well', async () => {
+  const given = { steps: before, askedBy: { name: 'Bo Li' }, askedAt: hours(50), due: day(-1), withdrawnAt: hours(0) }
+  const view = mount(ApprovalRoute as Component, () => given)
+  await settle()
+  expect(view.root.querySelector('[aria-current], [data-turn], [data-late]')).toBeNull()
+  expect(text(view.root)).toContain('It is in the budget.')
+  expect(text(view.root)).not.toContain('due')
+  expect(text(view.root.querySelector('.ui-approval-route__withdrawn'))).toStartWith('Withdrawn ')
+  const cell = mount(ApprovalRoute as Component, () => ({ ...given, compact: true }))
+  await settle()
+  expect(cell.root.querySelector('button')!.getAttribute('aria-label')).toStartWith('Withdrawn ')
+  expect(cell.root.querySelectorAll('[data-state="waiting"], [data-state="late"]')).toHaveLength(0)
+})

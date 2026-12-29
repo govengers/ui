@@ -21,6 +21,8 @@ const props = defineProps<{
   askedAt?: string | undefined
   /** Until when: a date, or an ISO time. It stands until the route is finished, also while it is back with the one who asked. */
   due?: string | undefined
+  /** ISO time: somebody took the question back before all had answered. What was said stays, and it is nobody's turn any more. */
+  withdrawnAt?: string | undefined
   /** One row of faces, for a table cell; a press opens the whole route. */
   compact?: boolean | undefined
 }>()
@@ -31,9 +33,12 @@ defineSlots<{
 
 const { t, locale } = useI18n()
 const now = useNow()
-const standing = computed(() => standingOf(props.steps, props.askedAt))
+const standing = computed(() => {
+  const stands = standingOf(props.steps, props.askedAt)
+  return props.withdrawnAt ? { ...stands, states: stands.states.map((state): StepState => (state === 'done' ? state : 'next')) } : stands
+})
 const finished = computed(() => props.steps.length > 0 && standing.value.at === props.steps.length)
-const until = computed(() => (props.due && !finished.value ? dueIn(props.due, locale.value, now.value) : undefined))
+const until = computed(() => (props.due && !finished.value && !props.withdrawnAt ? dueIn(props.due, locale.value, now.value) : undefined))
 const back = computed(() => standing.value.states[standing.value.at] === 'back')
 
 /** Without steps nobody was chosen either: that stands where the first one would. */
@@ -73,6 +78,7 @@ function apartOf(person: RoutePerson): string {
 
 /** The whole route in one sentence: the name of the compact form, and what is said when it moves on. */
 const sentence = computed(() => {
+  if (props.withdrawnAt) return t('ui.routeWithdrawn', { when: moment(props.withdrawnAt) })
   if (finished.value) return t('ui.routeDone')
   const step = props.steps.length > 0 && t('ui.stepOf', { n: standing.value.at + 1, total: props.steps.length })
   const last = rows.value[standing.value.at]!
@@ -102,7 +108,7 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
       <span v-if="steps.length === 0" class="ui-approval-route__state">{{ sentence }}</span>
     </button>
     <template #card>
-      <ApprovalRoute class="ui-approval-route__card" :steps="steps" :asked-by="askedBy" :asked-at="askedAt" :due="due"><template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template></ApprovalRoute>
+      <ApprovalRoute class="ui-approval-route__card" :steps="steps" :asked-by="askedBy" :asked-at="askedAt" :due="due" :withdrawn-at="withdrawnAt"><template v-if="$slots.actions" #actions="scope"><slot name="actions" v-bind="scope" /></template></ApprovalRoute>
     </template>
   </HoverCard>
 
@@ -137,6 +143,7 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
         </div>
       </li>
     </ol>
+    <p v-if="withdrawnAt" class="ui-approval-route__withdrawn" aria-hidden="true">{{ sentence }}</p>
     <p class="ui-visually-hidden" role="status">{{ sentence }}</p>
   </div>
 </template>
@@ -180,6 +187,7 @@ const ahead = computed(() => props.steps.length - hidden.value - inCell.value.le
 .ui-approval-route__comment { max-width: var(--ui-measure); margin-block-start: var(--ui-space-1); color: var(--ui-ink); white-space: pre-line; text-wrap: pretty; }
 .ui-approval-route__rule { position: relative; margin-block-end: calc(-1 * var(--ui-space-1)); padding-inline-start: calc(1.75rem + var(--ui-space-3)); color: var(--ui-muted); }
 .ui-approval-route__title { color: var(--ui-muted); }
+.ui-approval-route__withdrawn { margin-block-start: var(--ui-space-3); }
 .ui-approval-route__actions { display: flex; gap: var(--ui-space-2); }
 
 /* On the card, which is as wide as what is in it. */

@@ -51,6 +51,7 @@ Do not load:
 | `askedBy` | `{ name, src? }` | - | who asked: the first line, and who has it once it was sent back; with `compact` their face stands first then |
 | `askedAt` | `string` | - | ISO time |
 | `due` | `string` | - | until when: a date (`2027-01-15`) or an ISO time. It stands until the route is finished, also while it was sent back |
+| `withdrawnAt` | `string` | - | ISO time: the question was taken back before all had answered. The answers stay, nobody has it any more, nothing is due, and a line says when |
 | `compact` | `boolean` | `false` | one row of faces, a button: resting on it shows the whole route on a [HoverCard](../../HoverCard/HoverCard.md), a press keeps it open |
 
 `RouteStep`: `people` is `{ name, src?, answer?, at?, comment?, handedFrom?, remindedAt? }[]`, with `answer` `'approved'` or
