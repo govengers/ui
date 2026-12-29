@@ -87,6 +87,16 @@ describe('whether a folder is complete', () => {
     const { id } = documents.find(({ title }) => title === 'Electricity November 2026')!
     expect(missingIn(strayed, '2027-01-12')).toEqual([{ title: 'Electricity November 2026', folder: 'invoices-2026', waiting: null, lies: { document: id, folder: 'offers' } }, { title: 'Electricity December 2026', folder: 'invoices-2026', waiting: 'DOC-1189' }])
   })
+  test('two that went astray together are both said, and the one that is missing is looked for where most are', () => {
+    const names = ['Electricity October 2026', 'Electricity November 2026']
+    const strayed = documents.map((document) => (names.includes(document.title) ? { ...document, folder: 'offers' } : document))
+    expect(missingIn(strayed, '2027-01-12').map(({ title, folder, lies }) => [title, folder, lies?.folder])).toEqual([...names.map((title) => [title, 'invoices-2026', 'offers']), ['Electricity December 2026', 'invoices-2026', undefined]] as never)
+  })
+  test('where no folder has most of a year, none is the wrong one', () => {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June']
+    const papers = months.map((month, index) => ({ id: `DOC-${index}`, title: `Log ${month} 2026`, partner: null, folder: index < 3 ? 'one' : 'other', trashedAt: null }))
+    expect(missingIn(papers, '2026-07-02')).toEqual([])
+  })
   test('a month that is not over yet has nothing to miss; a letter that came once does not come again', () => expect(missingIn(documents, '2026-06-15')).toEqual([]))
   const logs = (...months: string[]) => months.map((month, index) => ({ id: `DOC-${index}`, title: `Log ${month}`, partner: null, folder: 'logs', trashedAt: null }))
   const half = ['January 2026', 'February 2026', 'March 2026', 'April 2026', 'May 2026', 'June 2026']

@@ -18,13 +18,14 @@ const none = computed(() => props.missing.filter(({ lies }) => lies === undefine
 const strayed = computed(() => props.missing.find(({ lies }) => lies !== undefined))
 const titles = computed(() => new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(none.value.map(({ title }) => title)))
 const words = computed(() => (none.value.length > most ? t('documents.library.missing.many', { n: none.value.length, title: none.value[0]!.title }) : t('documents.library.missing.these', { titles: titles.value }, none.value.length)))
-const waiting = computed(() => none.value.find((each) => each.waiting !== null)?.waiting)
+/** The oldest that has come. Where more than one is missing it is called by its name, for the sentence before was about another. */
+const waiting = computed(() => none.value.find((each) => each.waiting !== null))
 </script>
 
 <template>
   <span>
     <template v-if="none.length > 0">{{ words }}{{ ' ' }}</template>
-    <template v-if="waiting"><RouterLink :to="{ name: 'desk', query: { doc: waiting } }">{{ t('documents.library.missing.onDesk') }}</RouterLink>.{{ ' ' }}</template>
+    <template v-if="waiting"><RouterLink :to="{ name: 'desk', query: { doc: waiting.waiting } }">{{ none.length === 1 ? t('documents.library.missing.onDesk') : t('documents.library.missing.namedOnDesk', { title: waiting.title }) }}</RouterLink>.{{ ' ' }}</template>
     <template v-if="strayed">{{ t('documents.library.missing.elsewhere', { title: strayed.title }) }} <RouterLink :to="folderPlace(strayed.lies!.folder, {}, strayed.lies!.document)">{{ pathText(folders, strayed.lies!.folder) }}</RouterLink>.</template>
   </span>
 </template>

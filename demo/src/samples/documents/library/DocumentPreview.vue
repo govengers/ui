@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The document beside the list: its first page, what is known of it, and the way in.
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
@@ -24,12 +24,13 @@ import PreviewWait from './PreviewWait.vue'
 import Standing from './Standing.vue'
 
 const props = defineProps<{ id: Id; /** The row of the list, until the document itself is here. */ known?: ShownDocument | undefined; actions: (document: ShownDocument) => MenuItem[] }>()
-defineEmits<{ open: [document: ShownDocument]; restore: [document: ShownDocument] }>()
+const emit = defineEmits<{ /** It is here: a link can open one that is no row of the list. */ read: [document: ShownDocument]; open: [document: ShownDocument]; restore: [document: ShownDocument] }>()
 const { t } = useI18n()
 const words = useWords()
 const route = useRoute()
 const read = useLive(live['documents.item'], () => ({ id: props.id }))
 const document = computed(() => (read.data.value?.id === props.id ? read.data.value : props.known))
+watch(document, (now) => { if (now) emit('read', now) }, { immediate: true })
 
 const facts = computed((): Description[] => {
   const shown = document.value

@@ -2,7 +2,7 @@
 // away and brought back, a folder made and named, and one that stays closed.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { all, button, key, openView, press, said as toast, submit, text, wide, write as fill, type Open } from '../acting'
+import { all, button, key, openView, press, pushed, said as toast, submit, text, wide, write as fill, type Open } from '../acting'
 
 const open = (path = '/library', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 const rows = (): string[] => all('.ui-table__row .words').map(text)
@@ -110,6 +110,12 @@ describe('the way through the folders', () => {
     await settle(12)
     expect(head()).toBe('')
   })
+  test('of several that are missing the one on the desk is called by its name', async () => {
+    const { engine } = await open('/library/invoices-2026')
+    for (const month of ['July 2026', 'August 2026']) engine.context.update('documents', engine.context.tables.documents.find(({ title: name }) => name === `Electricity ${month}`)!.id, { title: `Current ${month}` })
+    await pushed(engine)
+    expect(text(document.querySelector('.ui-page-header__subtitle'))).toBe('3 papers are still missing, the oldest is Electricity July 2026. Electricity December 2026 lies on your desk.')
+  })
   test('one that was filed in the wrong folder is not simply there: the folder of its year says where it lies', async () => {
     const { engine } = await open('/library/invoices-2026')
     const november = engine.context.tables.documents.find(({ title: name }) => name === 'Electricity November 2026')!.id
@@ -195,6 +201,42 @@ describe('putting in order', () => {
     await press(button('Undo'))
     expect(rows()).toEqual(before)
     expect(engine.context.shown('documents', row(first!).dataset['key']!).folder).toBe('offers')
+  })
+  test('what lies in the folder already is not counted as moved', async () => {
+    const { engine } = await open()
+    const { rows: listed } = { rows: engine.context.rows('documents') }
+    const [here, there] = ['offers', 'contracts-suppliers'].map((id) => rows().find((name) => listed.some(({ title: named, folder: where }) => named === name && where === id)))
+    for (const name of [here!, there!]) await press(row(name).querySelector('input'))
+    await key('m')
+    await press(option('Suppliers'))
+    expect(toast()).toContain(`${here} moved to Contracts / Suppliers, the rest was there already`)
+    await press(row(there!).querySelector('input'))
+    await key('m')
+    await press(option('Suppliers'))
+    expect(toast()).toContain(`${there} is in Contracts / Suppliers already`)
+    // That of the first one is still there.
+    expect(toast().match(/Undo/g)).toHaveLength(1)
+  })
+  test('what a link has opened beside the list is what is shared and tagged, though it is no row of it', async () => {
+    const { engine, go } = await open()
+    const far = engine.context.rows('documents').find(({ title: name, tags, folder: where, trashedAt }) => where !== null && trashedAt === null && tags.length > 0 && !rows().includes(name))!
+    await go('/desk')
+    await go(`/library?item=${far.id}`)
+    expect(beside()).toBe(far.title)
+    await press(button(`Actions for ${far.title}`))
+    await press(button('Share', document.querySelector('[data-pane="side"]')!))
+    expect(text(document.querySelector('dialog[open]'))).toContain(`Share ${far.title}`)
+    await press(button('Cancel', document.querySelector('dialog[open]')!))
+    await key('t')
+    expect(all('[role="option"]:is([aria-selected="true"], [aria-checked="true"])').map(text)).toEqual([...far.tags])
+  })
+  test('Down in the search leads to the first row, and with it what the keys are meant for', async () => {
+    await open('/library/offers')
+    const [first, second] = rows()
+    await press(row(second!))
+    document.querySelector<HTMLElement>('input[type="search"]')!.focus()
+    await key('ArrowDown')
+    expect(beside()).toBe(first!)
   })
   test('T opens the tags, those of all are ticked, and closing it changes them in one step', async () => {
     const { engine } = await open('/library/offers')

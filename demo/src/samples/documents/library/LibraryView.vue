@@ -130,8 +130,8 @@ const chosen = (): Id[] => (selected.value.length > 0 ? [...selected.value] : cu
 const rowOf = (document: Id | undefined): HTMLElement | null => window.document.querySelector(`[data-page="library"] :is([data-key="${CSS.escape(document ?? '')}"] .ui-table__cell, .ui-pane-foot)`)
 function askWhere(documents: Id[], at: HTMLElement | null = rowOf(documents[0])): void {
   about.value = [...documents]
-  const [from] = [...new Set(documents.map((each) => known(each)?.folder))]
-  mover.value?.show(at, { all: from == null ? [] : [from] })
+  const [from, other] = [...new Set(documents.map((each) => known(each)?.folder))]
+  mover.value?.show(at, { all: from == null || other !== undefined ? [] : [from] })
 }
 const sharing = ref(false)
 const shared = ref<ShownDocument[]>([])
@@ -177,6 +177,8 @@ const { uploads, coming, pick } = useFiles(() => (id.value === null || trash.val
 const shown = computed(() => !gone.value && folder.value?.locked !== true)
 /** Files and folders can go into it. */
 const accepting = computed(() => !trash.value && shown.value)
+/** The name of a new folder is written in the tree: before that is here, or without it, there is no line for it. */
+const growing = computed(() => accepting.value && library.read.data.value !== undefined)
 function addFolder(): void {
   if (narrow.value) jumping.value = true
   // Folded away its name could not be typed.
@@ -187,7 +189,8 @@ function addFolder(): void {
 
 const view = computed({ get: () => (textIn(query.value, 'view') === 'pages' ? 'pages' : 'list'), set: (to) => write({ view: to === 'pages' ? to : undefined }) })
 const actions = computed<PageAction[]>(() => [
-  ...(accepting.value ? [{ label: t('documents.library.upload'), icon: 'upload', action: 'uploadDocument', loading: uploads.busy.value, run: pick } satisfies PageAction, { label: t('documents.library.newFolder'), icon: 'plus', action: 'createFolder', run: addFolder } satisfies PageAction] : []),
+  ...(accepting.value ? [{ label: t('documents.library.upload'), icon: 'upload', action: 'uploadDocument', loading: uploads.busy.value, run: pick } satisfies PageAction] : []),
+  ...(growing.value ? [{ label: t('documents.library.newFolder'), icon: 'plus', action: 'createFolder', run: addFolder } satisfies PageAction] : []),
   ...(narrow.value ? [{ label: t('documents.library.folders'), icon: 'folder', run: () => { jumping.value = true } } satisfies PageAction] : []),
 ])
 
@@ -202,7 +205,7 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
   { keys: 't', label: t('documents.library.keys.tag'), run: () => askTags(chosen()), when: answers.value },
   { keys: ['delete', 'backspace'], label: t('documents.library.keys.trash'), run: () => void shelf.trash(chosen()), when: answers.value },
   { keys: 'v', label: t('documents.library.keys.pages'), run: () => { view.value = view.value === 'list' ? 'pages' : 'list' }, when: !trash.value },
-  { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: accepting.value },
+  { keys: 'n', label: t('documents.library.keys.newFolder'), run: addFolder, when: growing.value },
   { keys: 'u', label: t('documents.library.keys.upload'), run: pick, when: accepting.value },
 ])
 </script>
@@ -235,7 +238,7 @@ useShortcuts(() => t('documents.library.keys.group'), () => [
       </template>
       <template v-if="(current !== null || waiting) && shown" #side>
         <PreviewWait v-if="waiting" />
-        <DocumentPreview v-else :id="beside" :known="known(beside)" :actions="(document) => actionsOf(document).slice(1)" @open="read($event)" @restore="shelf.restore([$event.id])" />
+        <DocumentPreview v-else :id="beside" :known="known(beside)" :actions="(document) => actionsOf(document).slice(1)" @read="(document) => seen.set(document.id, document)" @open="read($event)" @restore="shelf.restore([$event.id])" />
       </template>
     </Panes>
   </Page>
