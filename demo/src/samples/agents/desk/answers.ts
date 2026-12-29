@@ -1,5 +1,5 @@
-// What the decision bar offers for each kind of request: the yes with what it does, and the ways between
-// yes and no. A question has its answers in the body, so its bar holds only the no.
+// What the decision bar offers for each kind of request: the yes with what it does, the ways between yes and
+// no, and the no with the reasons one can have here. A question has its answers in the body and needs no third way out.
 import type { Request } from '../model'
 import { amountOf } from '../rules/desk'
 import { kept } from '../rules/fares'
@@ -27,4 +27,24 @@ export function offersOf(request: Request, euro: (cents: number) => string): Off
   if (body.kind === 'restart') return [{ answer: 'approve', label: 'restart', params: { what: body.what } }]
   if (body.kind === 'send') return [{ answer: 'approve', label: 'send', params: { n: body.count } }]
   return []
+}
+
+export interface No {
+  /** What it does, on the button that asks why and on the one that says it. */
+  label: 'decline' | 'keepAccount' | 'leaveTrailer' | 'stopPayments'
+  reasons: readonly string[]
+}
+/** The agent learns from the reason, so it has to be one that fits: nobody finds a "wrong amount" in a scan that is cut. */
+export function noOf({ body }: Request): No | undefined {
+  switch (body.kind) {
+    case 'payments': return { label: 'decline', reasons: ['amount', 'guest', 'later', 'other'] }
+    case 'difference': return { label: 'decline', reasons: ['amount', 'notOrdered', 'later', 'other'] }
+    case 'account': return { label: 'keepAccount', reasons: ['notTheirs', 'unreached', 'other'] }
+    case 'scan': return { label: 'leaveTrailer', reasons: ['tooLate', 'noAnswer', 'other'] }
+    case 'review': return { label: 'decline', reasons: ['notTheCause', 'otherWay', 'later', 'other'] }
+    case 'restart': return { label: 'decline', reasons: ['later', 'handled', 'other'] }
+    case 'send': return { label: 'decline', reasons: ['wording', 'guest', 'later', 'other'] }
+    // Payments that stopped at one line can also be ended there.
+    case 'question': return body.stopped === undefined ? undefined : { label: 'stopPayments', reasons: ['checkList', 'later', 'other'] }
+  }
 }

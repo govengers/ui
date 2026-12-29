@@ -4,7 +4,6 @@
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
-import Icon from '../../../../../ui/Icon/Icon.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import { useAct, type Refused } from '../act'
@@ -25,6 +24,8 @@ import ReviewBody from './bodies/ReviewBody.vue'
 import ScanBody from './bodies/ScanBody.vue'
 import SendBody from './bodies/SendBody.vue'
 import AskBox from './AskBox.vue'
+import AskButton from './AskButton.vue'
+import { noOf, offersOf } from './answers'
 import ChangeRule from './ChangeRule.vue'
 import DecidedLine from './DecidedLine.vue'
 import DecisionBar from './DecisionBar.vue'
@@ -64,14 +65,17 @@ async function decide(answer: string, given: { reason?: string; text?: string } 
 }
 async function choose(line: string, pay: boolean): Promise<void> {
   error.value = await act('setRefundLine', { request: request.value.id, line, pay })
+  await nextTick()
+  // The button that was pressed is gone: on to the next open line, else to the place the line went to, where one more press takes it back.
+  if (document.activeElement === document.body) pane.value?.querySelector<HTMLElement>(`.first button, [name="pay-${CSS.escape(line)}"]`)?.focus()
 }
 </script>
 
 <template>
-  <PaneHead :title="row.agent.name" :subtitle="t('agents.desk.askedOn', { time: when(request.askedAt) })" :level="single ? 1 : 2">
+  <PaneHead :title="row.agent.name" :subtitle="single ? when(request.askedAt) : t('agents.desk.askedOn', { time: when(request.askedAt) })" :level="single ? 1 : 2">
     <template #lead><AgentMark :agent="row.agent" framed /></template>
     <template #actions>
-      <Button v-if="!closed && single" variant="ghost" :label="t('agents.desk.act.ask')" @click="asking = true"><template #icon><Icon name="message-square" /></template></Button>
+      <AskButton v-if="!closed" :single="single" @click="asking = true" />
       <Button size="sm" :to="linkTo('runs.detail', { id: row.run.id })!">{{ t('agents.desk.openRun') }}</Button>
     </template>
   </PaneHead>
@@ -103,7 +107,8 @@ async function choose(line: string, pay: boolean): Promise<void> {
     </div>
     <AskBox v-if="asking" :run="row.run" :agent="row.agent" @close="asking = false" />
   </article>
-  <PaneFoot v-if="!closed"><DecisionBar :request="request" :busy="busy" :error="error" :single="single" @decide="decide" @mail="mailing = true" @ask="asking = true" /></PaneFoot>
+  <!-- A question is answered where it stands: then there is no foot. -->
+  <PaneFoot v-if="!closed && (noOf(request) || offersOf(request, euro).length > 0)"><DecisionBar :request="request" :busy="busy" :error="error" @decide="decide" @mail="mailing = true" /></PaneFoot>
   <MailSheet v-if="request.body.kind === 'scan'" v-model="mailing" :mail="request.body.mail" :haulier="request.body.haulier" :busy="busy" :error="error" @send="(mail) => decide('mail', { text: mail })" />
 </template>
 

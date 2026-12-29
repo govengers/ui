@@ -9,17 +9,17 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import RadioGroup from '../../../../../ui/RadioGroup/RadioGroup.vue'
 import Textarea from '../../../../../ui/Textarea/Textarea.vue'
-import { reasons } from '../commands/desk'
 import type { Request } from '../model'
 import { useWords } from '../parts/words'
-import { offersOf, type Offer } from './answers'
+import { noOf, offersOf, type Offer } from './answers'
 
-const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null; /** On a phone it holds the decision alone; the question stands in the head. */ single: boolean }>()
-const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: []; ask: [] }>()
+const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null }>()
+const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: [] }>()
 const { t } = useI18n()
 const { euro } = useWords()
 
 const offers = computed(() => offersOf(props.request, euro))
+const no = computed(() => noOf(props.request))
 /** What stands open over the buttons: the reason for a no, or the comment for a review. */
 const open = ref<'reason' | 'comment' | null>(null)
 const reason = ref<string>('')
@@ -49,13 +49,13 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
 
 <template>
   <div class="bar">
-    <form v-if="open === 'reason'" ref="panel" class="panel" novalidate @submit.prevent="decline">
+    <form v-if="open === 'reason' && no" ref="panel" class="panel" novalidate @submit.prevent="decline">
       <Field :label="t('agents.desk.reasons.title')" group :error="error?.at === 'reason' ? error.text : undefined">
-        <RadioGroup v-model="reason" class="reasons" name="reason" :options="reasons.map((value) => ({ value, label: t(`agents.desk.reasons.${value}`) }))" />
+        <RadioGroup v-model="reason" class="reasons" name="reason" :options="no.reasons.map((value) => ({ value, label: t(`agents.desk.reasons.${value}`) }))" />
       </Field>
       <Field v-if="reason === 'other'" :label="t('agents.desk.reasons.own')" hide-label><Input v-model="own" name="own" :placeholder="t('agents.desk.reasons.own')" /></Field>
       <div class="buttons">
-        <Button type="submit" data-action="decideRequest" :loading="busy">{{ t('agents.desk.act.decline') }}</Button>
+        <Button type="submit" data-action="decideRequest" :loading="busy">{{ t(`agents.desk.act.${no.label}`) }}</Button>
         <Button variant="ghost" @click="open = null">{{ t('agents.desk.act.cancel') }}</Button>
       </div>
     </form>
@@ -73,8 +73,7 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
           v-for="(offer, place) in offers" :key="offer.answer" data-action="decideRequest" :loading="busy && place === 0"
           :variant="place > 0 ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
         >{{ t(`agents.desk.act.${offer.label}`, offer.params ?? {}, offer.n ?? 1) }}</Button>
-        <Button @click="show('reason')">{{ t('agents.desk.act.decline') }}</Button>
-        <Button v-if="!single" class="ask" variant="ghost" @click="emit('ask')"><template #icon><Icon name="message-square" /></template>{{ t('agents.desk.act.ask') }}</Button>
+        <Button v-if="no" data-no @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
       </div>
       <input ref="file" type="file" accept="image/*,application/pdf" hidden @change="emit('decide', 'upload', {})">
     </template>
@@ -84,7 +83,6 @@ const said = computed(() => (props.error !== null && (props.error.at === undefin
 <style scoped>
 .bar { flex: 1; min-inline-size: 0; }
 .buttons { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
-.ask { margin-inline-start: auto; }
 .panel { display: grid; gap: var(--ui-space-3); max-inline-size: 40rem; padding-block: var(--ui-space-1); }
 .error { margin: 0 0 var(--ui-space-2); display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 @container (max-width: 34rem) {

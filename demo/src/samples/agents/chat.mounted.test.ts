@@ -224,7 +224,7 @@ describe('the chat', () => {
 test('asked beside a request, the conversation goes on in the chat', async () => {
   const here = await open('/?item=A-322')
   const { root, router } = here
-  await press(named(root.querySelector('.ui-pane-foot')!, 'Ask about it'))
+  await press(named(root.querySelector('[data-pane="main"]')!, 'Ask about it'))
   await press(named(root, 'Why is 58213 on the list?'))
   await pass(here, 20)
   const box = root.querySelector('[aria-label="Ask Refund clerk"]')!

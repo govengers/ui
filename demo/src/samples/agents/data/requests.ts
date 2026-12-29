@@ -31,7 +31,7 @@ export const requests: Request[] = [
   request({
     id: 'A-317', run: 'R-2410', askedAt: nov(18, '10:14'), due: nov(20, '12:00'), tool: 'pay',
     short: 'Pay Nordkai Marine Fuel', title: 'Pay invoice 88417 of Nordkai Marine Fuel',
-    lead: 'It is €483.00 over the order. Nordkai holds the price until tomorrow noon.',
+    lead: 'It is €483.00 over the order. Nordkai wants it settled by tomorrow noon, before it delivers again.',
     rule: 'It asks when an invoice is more than €5.00 off its order.',
     did: 'Compared the invoice with order 3306 and the delivery note of 16 Nov. The litres agree, the price does not.',
     body: {
@@ -44,9 +44,12 @@ export const requests: Request[] = [
     short: 'New bank account of Brandt Lift Service', title: 'Change the bank account of Brandt Lift Service',
     lead: 'Their next invoice, €1,284.60, goes out with the payments of tomorrow, 15:00.',
     rule: 'It never changes a bank account by itself.',
-    did: 'Compared the letter with 14 earlier ones: same paper, another signature. Nobody has called the supplier yet.',
+    did: 'Compared the letter with the 14 before it and looked up who was called about it: nobody yet.',
     body: {
       kind: 'account', supplier: 'Brandt Lift Service', before: 'DK76 0040 0440 1144 17', after: 'DK93 7230 0008 2209 26', invoice: 128460,
+      odd: 'The paper and the address are those of the 14 letters before it. The signature is not.',
+      // No Danish number begins with a 0.
+      onFile: { phone: '+45 08 14 62 30', name: 'Jens Brandt', since: 2019 },
       letter: 'Dear customer, we have changed our bank. From 17 Nov 2026 please pay all invoices to our new account DK93 7230 0008 2209 26. Kind regards, J. Brandt',
     },
   }),

@@ -23,6 +23,7 @@ import { useTimes } from '../run/times'
 import { useEntries } from '../run/useEntries'
 import { useStore } from '../store'
 import AskBox from './AskBox.vue'
+import AskButton from './AskButton.vue'
 import ChangeRule from './ChangeRule.vue'
 import DecidedLine from './DecidedLine.vue'
 
@@ -55,7 +56,7 @@ async function press(command: 'stopRun' | 'continueRun'): Promise<void> { error.
     <template #lead><AgentMark :agent="row.agent" framed /></template>
     <template #subtitle><StateMark :mark="runMarks[run.state]" word /></template>
     <template #actions>
-      <Button v-if="single" variant="ghost" :label="t('agents.desk.act.ask')" @click="asking = true"><template #icon><Icon name="message-square" /></template></Button>
+      <AskButton :single="single" @click="asking = true" />
       <Button size="sm" :to="linkTo('runs.detail', { id: run.id })!">{{ t('agents.desk.openRun') }}</Button>
     </template>
   </PaneHead>
@@ -87,7 +88,6 @@ async function press(command: 'stopRun' | 'continueRun'): Promise<void> { error.
     <p v-if="error" class="refused" role="alert">{{ error.text }}</p>
     <Button v-if="works" data-action="stopRun" :loading="busy" @click="press('stopRun')"><template #icon><Icon name="circle-stop" /></template>{{ t('agents.desk.act.stop') }}</Button>
     <Button v-else variant="primary" data-action="continueRun" :loading="busy" @click="press('continueRun')"><template #icon><Icon name="play" /></template>{{ t('agents.desk.act.continue') }}</Button>
-    <Button v-if="!single" class="ask" variant="ghost" @click="asking = true"><template #icon><Icon name="message-square" /></template>{{ t('agents.desk.act.ask') }}</Button>
   </PaneFoot>
 </template>
 
@@ -102,7 +102,6 @@ aside { display: grid; align-content: start; gap: var(--ui-space-6); }
 aside p { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-sm); }
 .rule, .back { color: var(--ui-muted); overflow-wrap: anywhere; }
 .refused { flex: 1 1 100%; margin: 0; color: var(--ui-danger); font-size: var(--ui-text-sm); }
-.ask { margin-inline-start: auto; }
 @container (min-width: 46rem) { .body { grid-template-columns: minmax(0, 1fr) 18rem; } }
 @container (max-width: 45.99rem) { aside { order: -1; } }
 </style>

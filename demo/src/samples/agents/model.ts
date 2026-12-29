@@ -149,7 +149,7 @@ export interface Cite { n: number; source: Id; quote: string }
 export type Body =
   | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number }
   | { kind: 'difference'; supplier: string; invoice: string; order: string; fields: { label: string; ordered: number; invoiced: number; unit: 'litres' | 'perLitre' }[] }
-  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; invoice: Cents }
+  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: string; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number }; invoice: Cents }
   | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id } }
   | { kind: 'review'; cause: string; checks: string; files: ReviewFile[]; comments: { file: string; line: number; text: string }[] }
   | { kind: 'scan'; trailer: string; haulier: string; fine: number; of: number; mail: { to: string; subject: string; text: string } }

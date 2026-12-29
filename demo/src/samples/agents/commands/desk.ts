@@ -12,7 +12,6 @@ import { done, log, refuse, type Command, type Outcome, type Refused } from './c
 
 /** So long everything can be taken back. */
 export const grace = 10 * second
-export const reasons = ['amount', 'guest', 'later', 'other'] as const
 
 /** Somebody else was faster, or the request is gone. */
 function open(state: State, id: Id): Request | Refused {
@@ -37,7 +36,7 @@ export interface Decision {
   request: Id
   /** `approve`, `decline`, or what the request itself offers: an option, `ask`, `mail`, `upload`, `byHand`. */
   answer: string
-  /** Why not, for a decline; one of `reasons`, or words of one's own. */
+  /** Why not, for a decline: one of the reasons the Desk offers for this kind (desk/answers.ts), or words of one's own. */
   reason?: string
   /** What was typed: the digits, a comment, an own answer, the letter. */
   text?: string
@@ -68,7 +67,7 @@ const decline: Answering = (state, request, { reason = '' }, at) => {
 }
 const declinedLine: Record<Request['body']['kind'], string> = {
   payments: 'Declined, nothing was paid', difference: 'Declined, the invoice stays open', account: 'Declined, the old account stays', question: 'No answer, the sailing stays as planned',
-  review: 'Declined, nothing was merged', scan: 'Closed without a declaration', restart: 'Not restarted, it goes on watching server 2', send: 'Declined, nothing was sent',
+  review: 'Declined, nothing was merged', scan: 'No declaration, the trailer stays on the quay', restart: 'Not restarted, it goes on watching server 2', send: 'Declined, nothing was sent',
 }
 
 /** The run goes on: its line at once, what it does when the ten seconds are over. */

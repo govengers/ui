@@ -9,6 +9,7 @@ import Icon from '../../../../../../ui/Icon/Icon.vue'
 import type { Body, Party, RefundLine } from '../../model'
 import { fareOf, sumOf } from '../../rules/fares'
 import { useWords } from '../../parts/words'
+import LookFirst from '../LookFirst.vue'
 
 const props = defineProps<{ body: Extract<Body, { kind: 'payments' }>; closed: boolean; error?: { text: string; at?: string | undefined } | null }>()
 const emit = defineEmits<{ choose: [line: string, pay: boolean] }>()
@@ -17,7 +18,11 @@ const { euro } = useWords()
 
 const open = computed(() => props.body.lines.filter((line) => line.choice === 'open'))
 const settled = computed(() => props.body.lines.filter((line) => line.choice !== 'open'))
-const heading = computed(() => t(open.value.length > 0 ? 'agents.desk.others' : 'agents.desk.all', { n: settled.value.length }))
+/** The sum beside it is that of the ticked ones, so the head counts those. */
+const heading = computed(() => {
+  const [of, n] = [settled.value.length, settled.value.filter((line) => line.choice === 'pay').length]
+  return t(`agents.desk.${open.value.length > 0 ? 'others' : 'all'}${n < of ? 'Kept' : ''}`, { n, of })
+})
 const travelling = (party: Party): string => (Object.entries(party) as [keyof Party, number][]).map(([who, n]) => t(`agents.desk.party.${who}`, { n }, n)).join(', ')
 /** The payments go out from top to bottom. */
 const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.value.filter((each) => each.choice === 'pay').indexOf(line) < props.body.paid
@@ -25,8 +30,7 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
 
 <template>
   <div class="payments">
-    <section v-for="line in open" :key="line.id" class="first" :data-booking="line.id">
-      <h3><Icon name="triangle-exclamation-point" size="sm" />{{ t('agents.desk.first') }}</h3>
+    <LookFirst v-for="line in open" :key="line.id" class="first" :title="t('agents.desk.first')" :data-booking="line.id">
       <div class="who"><span class="id">{{ line.id }}</span> <strong>{{ line.guest }}</strong> <span>{{ travelling(line.party) }}</span><span class="amount">{{ euro(fareOf(line.party)) }}</span></div>
       <p>{{ line.doubt }}</p>
       <p v-if="error?.at === line.id" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error.text }}</p>
@@ -34,7 +38,7 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
         <Button :id="`line-${line.id}`" data-action="setRefundLine" @click="emit('choose', line.id, false)">{{ t('agents.desk.leaveOut') }}</Button>
         <Button data-action="setRefundLine" @click="emit('choose', line.id, true)">{{ t('agents.desk.payAnyway') }}</Button>
       </div>
-    </section>
+    </LookFirst>
 
     <section>
       <h3 class="sum">{{ heading }}<span class="amount">{{ euro(sumOf(settled)) }}</span></h3>
@@ -56,12 +60,9 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
 
 <style scoped>
 .payments { display: grid; gap: var(--ui-space-6); }
-h3 { margin: 0 0 var(--ui-space-2); display: flex; align-items: center; gap: var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
-.sum { justify-content: space-between; align-items: baseline; font-size: var(--ui-text-sm); }
+.sum { margin: 0 0 var(--ui-space-2); display: flex; justify-content: space-between; align-items: baseline; gap: var(--ui-space-2); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
 .id, .amount { font-family: var(--ui-font-figures); font-variant-numeric: tabular-nums lining-nums; }
 
-.first { padding: var(--ui-space-4); border-radius: var(--ui-radius-card); background: var(--ui-surface-2); }
-.first h3 { font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-warning-ink); }
 .first p { margin: var(--ui-space-1) 0 0; max-inline-size: var(--ui-measure); }
 .who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--ui-space-3); }
 .who .amount { margin-inline-start: auto; font-weight: var(--ui-weight-semibold); }

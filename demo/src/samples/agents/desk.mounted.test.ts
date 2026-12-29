@@ -4,6 +4,9 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
 import type { Showing } from '../sample'
+import { requests, restart, refusedRefund, refundLines } from './data/requests'
+import { noOf } from './desk/answers'
+import { desk as words } from './messages/desk'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
@@ -85,6 +88,32 @@ describe('the Desk', () => {
     expect(groups(root)[0]).toBe('Your turn 5')
   })
 
+  test('what was left out hands the focus to its place in the list, and head and sum count the same bookings', async () => {
+    const { root } = await open()
+    const out = named(root, 'Leave out')
+    out.focus()
+    await press(out)
+    expect(document.activeElement).toBe(root.querySelector('input[name="pay-58213"]'))
+    expect(text(root.querySelector('article h3.sum'))).toBe('13 of 14 bookings€702.60')
+    await press(root.querySelector<HTMLElement>('input[name="pay-58213"]'))
+    expect(text(root.querySelector('article h3.sum'))).toBe('All 14 bookings€763.90')
+  })
+
+  test('a no is what it does here, with reasons one can have here; a question is answered, not declined', async () => {
+    const scan = await open('/?item=A-321')
+    await press(named(scan.root, 'Leave the trailer here'))
+    expect(all(scan.root, '.reasons label').map(text)).toEqual(['Too late for this sailing', 'The haulier does not answer', 'Another reason'])
+    expect(text(scan.root.querySelector('.ui-pane-foot button[type="submit"]'))).toBe('Leave the trailer here')
+    const question = await open('/?item=A-319')
+    expect(question.root.querySelector('.ui-pane-foot')).toBeNull()
+  })
+
+  test('the call that has to be made can be made: the number from before the letter stands beside the field', async () => {
+    const { root } = await open('/?item=A-318')
+    expect(root.querySelector('article a[href^="tel:"]')?.getAttribute('href')).toBe('tel:+4508146230')
+    expect(text(root.querySelector('article'))).toContain('The signature is not.')
+  })
+
   test('the list is one stop for Tab, and the arrow keys choose', async () => {
     const { root, router } = await open()
     const stops = (): (string | undefined)[] => all(root, '[data-item]').filter((row) => row.querySelector('a')!.tabIndex === 0).map((row) => row.dataset['item'])
@@ -119,4 +148,17 @@ describe('the Desk', () => {
     expect(text(offline.root.querySelector('[data-booking="58213"], .ui-pane-foot [role="alert"]'))).toBeTruthy()
     expect(text(offline.root.querySelector('[data-pane="main"]'))).toContain('No connection since 09:42')
   })
+})
+
+test('every no and every reason has its words in both languages', () => {
+  const given = [...requests, restart('A-1', 0), refusedRefund({ id: 'A-2', run: 'R-2418', at: 0, of: 'A-322', line: refundLines[5]!, paid: 5, left: '7' })]
+  for (const no of given.map(noOf)) {
+    for (const language of [words.en, words.de]) {
+      if (no === undefined) continue
+      expect(language.act).toHaveProperty(no.label)
+      for (const reason of no.reasons) expect(language.reasons).toHaveProperty(reason)
+      expect(no.reasons.at(-1)).toBe('other')
+    }
+  }
+  expect(given.filter((request) => noOf(request) === undefined).map(({ id }) => id)).toEqual(['A-319'])
 })
