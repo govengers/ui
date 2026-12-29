@@ -207,6 +207,7 @@ describe('the one that is open in Catch up', () => {
     expect(state.items['m7']!.state).toBe('waiting')
     // It is still before the person who has just taken it back, among those that wait.
     expect(router.currentRoute.value.query).toEqual({ open: 'm7' })
+    expect(said(root.querySelector('.ui-item[data-current] .ui-item__title'))).toBe('Petra Halloran')
     expect(said(main(root).querySelector('.ui-decision-card'))).toContain('Approve 1,840.00 EUR')
   })
 })

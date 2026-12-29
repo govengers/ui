@@ -1,6 +1,6 @@
 // Working through what waits: which list is on the screen, which conversation is open, and what Done,
 // Later and Mark unread do to both. CatchUp.vue draws it; the address holds the tab and what is open.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useNow } from '../../../../../../ui/now'
@@ -27,7 +27,9 @@ export function useTriage(alone: () => boolean) {
   const minute = useNow('minute')
   const now = (): Moment => momentOf(minute.value)
 
-  const tab = computed<Tab>(() => (route.query['tab'] === 'later' || route.query['tab'] === 'done' ? route.query['tab'] : 'waiting'))
+  /** Where somebody is taken along to, until the address says it, too. */
+  const along = shallowRef<{ tab: Tab; open: Id }>()
+  const tab = computed<Tab>(() => along.value?.tab ?? (route.query['tab'] === 'later' || route.query['tab'] === 'done' ? route.query['tab'] : 'waiting'))
   const go = async (query: { tab?: Tab; open?: Id | undefined }, back = false): Promise<void> => {
     const next = { tab: tab.value, open: undefined, ...query }
     await router[back ? 'push' : 'replace']({ query: { ...(next.tab === 'waiting' ? {} : { tab: next.tab }), ...(next.open === undefined ? {} : { open: next.open }) } })
@@ -55,7 +57,7 @@ export function useTriage(alone: () => boolean) {
   const some = computed(() => entries.value.length > 0 || (tab.value === 'waiting' && followed.value.length + rest.value.length > 0))
 
   // ---- what is open ----
-  const asked = computed(() => (typeof route.query['open'] === 'string' ? route.query['open'] : undefined))
+  const asked = computed(() => along.value?.open ?? (typeof route.query['open'] === 'string' ? route.query['open'] : undefined))
   /** The one that is open without having been chosen: the first when the list came. It stays that one when another comes in above it, or somebody would lose the field they are writing in. */
   const first = ref<Id>()
   watch([tab, () => entries.value[0]?.id, () => state.workspace], ([now, id, workspace], [before, , was]) => {
@@ -81,13 +83,13 @@ export function useTriage(alone: () => boolean) {
   /** While a row leaves, this file says which one is next, not the list: after the last one that waits, none. */
   let leaving = false
   const choose = (id: Id | undefined): void => { if (!leaving) void go({ open: id }, alone() && id !== undefined) }
-  // What was put aside or done waits again: its time has come, somebody has written, an approval was taken back. Whoever has it open goes along with it.
+  // What was put aside or done waits again: its time has come, somebody has written, an approval was taken back. Whoever has it open goes along with it,
+  // at once: a list that has lost its row and is still the same one would open the next.
   watch(() => tab.value !== 'waiting' && forYou.value.some(({ id }) => id === open.value), async (again) => {
     if (!again || leaving) return
-    leaving = true
-    await go({ tab: 'waiting', open: open.value })
-    await nextTick()
-    leaving = false
+    along.value = { tab: 'waiting', open: open.value! }
+    await go(along.value)
+    along.value = undefined
   }, { flush: 'sync' })
   /** The row under it, or above when it was the last. */
   function neighbour(id: Id): Id | undefined {
