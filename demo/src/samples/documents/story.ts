@@ -56,7 +56,8 @@ function read(width: number): StoryStep[] {
     ...(listed
       ? [step(change(4), 'rent', { path: lease }), step(change(5), 'option'), step('[data-page="compare"] [data-action="approveDocument"]', 'approve')]
       : [step('[data-page="compare"] .ui-diff-steps > :last-child', 'rentPhone', { path: lease }), step('[data-page="compare"] [data-action="approveDocument"]', 'approvePhone')]),
-    ...(place === 'medium' ? [step(desk('.ui-pane-head__actions [aria-haspopup]'), 'pile', { path: '/desk' }), step(desk('[data-row="DOC-1192"] .ui-item__press'), 'receiver')] : [step(desk('[data-row="DOC-1192"] .ui-item__press'), 'marta', { path: '/desk' })]),
+    // On a phone the message lies where the next document stands: it is read first, and gone when the guide goes on.
+    ...(place === 'medium' ? [step(desk('.ui-pane-head__actions [aria-haspopup]'), 'pile', { path: '/desk' }), step(desk('[data-row="DOC-1192"] .ui-item__press'), 'receiver')] : [...(phone ? [step('[data-toast]', 'approved', { path: '/desk', look: true })] : []), step(desk('[data-row="DOC-1192"] .ui-item__press'), phone ? 'scanned' : 'marta', { path: '/desk' })]),
     ...(phone ? [step(desk('.documents-bar [data-action="fileDocument"]'), 'scan')] : []),
     step(about('DOC-1192', phone ? 'dialog [data-action="fileDocument"]' : '[data-action="fileDocument"]'), 'file'),
     // Nobody has to press the link in the message: it is gone after ten seconds. On a phone the next form lies over the areas.

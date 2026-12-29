@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick } from 'vue'
 import { mount, settle, wait, type Mounted } from '../../../scripts/test/mount'
 import RealTour from '../../../ui/blocks/Tour/Tour.vue'
-import { toasts } from '../../../ui/Toast/toast'
+import { toast, toasts } from '../../../ui/Toast/toast'
 import type { StoryRun } from './story'
 import { createStory } from './story'
 import StoryRunner from './StoryRunner.vue'
@@ -78,4 +78,39 @@ test('a step that is over when something is there leaves its page once, when the
   document.querySelector<HTMLElement>('#card')!.dataset['moved'] = ''
   await wait(200)
   expect([went, run.current.value?.number]).toEqual([[], 1])
+})
+
+test('what the application said of the step before the last is put away when the next begins, a failure is not', async () => {
+  document.body.append(Object.assign(document.createElement('main'), { innerHTML: '<button data-action="pay">Pay</button>' }))
+  const pay = { target: { action: 'pay' }, say: 'Pay it' }
+  const story = { goal: 'Pay', steps: [pay, pay, { ...pay, wait: true }, pay, pay] }
+  const run: StoryRun = createStory(story, { router: { currentRoute: { value: { fullPath: '/' } }, push: async () => undefined } as never, clock: { now: Date.now, set: () => undefined }, tour: true })
+  let begins!: (name: 'step', index: number) => void
+  const Tour = defineComponent({ props: ['plan', 'acts'], emits: ['step'], setup: (_, { emit }) => { begins = emit; return () => h('p', 'Tour') } })
+  view = mount(StoryRunner, () => ({ run, story, tour: Tour }))
+  await run.start()
+  await nextTick()
+  toasts.splice(0)
+  const undo = { label: 'Undo', run: () => undefined }
+  const said = (): string[] => toasts.map(({ message }) => message)
+  begins('step', 0)
+  await wait(2)
+  toast({ message: 'Sent back', action: undo })
+  toast({ message: 'Not saved', variant: 'danger' })
+  await wait(2)
+  // The answer to the press that led here stands with this step.
+  begins('step', 1)
+  expect(said()).toEqual(['Sent back', 'Not saved'])
+  await wait(2)
+  toast({ message: 'Approved', action: undo })
+  await wait(2)
+  // Waiting is no step of theirs: what it waited for is not taken away again at once.
+  begins('step', 2)
+  await wait(2)
+  begins('step', 3)
+  expect(said()).toEqual(['Not saved', 'Approved'])
+  await wait(2)
+  begins('step', 4)
+  expect(said()).toEqual(['Not saved'])
+  toasts.splice(0)
 })

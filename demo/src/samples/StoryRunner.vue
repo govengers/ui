@@ -6,7 +6,7 @@ import { computed, onBeforeUnmount, onMounted, watch, type Component } from 'vue
 import { useI18n } from 'vue-i18n'
 import { resolveTarget } from '../../../ui/agent/types'
 import Spotlight from '../../../ui/Spotlight/Spotlight.vue'
-import { toast, toasts } from '../../../ui/Toast/toast'
+import { dismiss, toast, toasts } from '../../../ui/Toast/toast'
 import type { Story } from './sample'
 import { planOf, type StoryRun } from './story'
 
@@ -35,12 +35,25 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', heard, true)
   document.removeEventListener('change', heard, true)
 })
+/** When the step that is told began. */
+let began = 0
+/**
+ * What the application said of the step before the last one goes: with its way back in it, it would stay for good and lie on
+ * what is shown now. What was said since belongs to the press just made, a wait is no step of the person's, and a failure or
+ * something still running is news.
+ */
+function goOn(index: number): void {
+  if (props.run.steps[index]?.wait) return
+  for (const { id, since, busy, variant } of [...toasts]) if (since < began && !busy && variant !== 'danger') dismiss(id)
+  began = performance.now()
+}
+watch(step, (now) => { if (now && !Tour.value) goOn(now.number - 1) })
 /** What the application says of the last press, with its way back, is worth more than the end of the round. */
 watch(() => props.run.done.value, (done) => { if (done && toasts.length === 0) toast({ message: t('sample.storyDone') }) })
 </script>
 
 <template>
-  <component :is="Tour" v-if="Tour && step" :plan="planOf(story, run.steps)" acts @done="run.finish()" @close="run.stop()" />
+  <component :is="Tour" v-if="Tour && step" :plan="planOf(story, run.steps)" acts @step="goOn" @done="run.finish()" @close="run.stop()" />
   <Spotlight
     v-else
     :target="step?.target ?? null"

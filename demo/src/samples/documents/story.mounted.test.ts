@@ -6,7 +6,8 @@ import { all, openView, text, wide, type Open } from './acting'
 let restore: (() => void) | undefined
 afterEach(() => restore?.())
 
-const said = (): string => text(document.querySelector('.ui-toast__message'))
+/** What was said last: the one before may still be on its way out. */
+const said = (): string => text([...document.querySelectorAll('.ui-toast__message')].at(-1))
 /** The number beside an area of the frame. */
 const count = (root: ParentNode, name: string): string => text(all('nav a', root).find((each) => text(each).startsWith(name)))
 
