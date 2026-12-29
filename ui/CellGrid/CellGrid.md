@@ -56,7 +56,7 @@ Do not load:
 | `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet"; one that is not among `states` counts as none |
 | `found` | `readonly string[] \| null` | `null` | the keys a search found: marked, the others lose their ground. With a `state` only what fits both is lit and counted. `null`: nobody searches |
 | `size` | `sm \| md \| lg` | `md` | 24, 40 or 72 px wide; `lg` has room for an amount |
-| `names` | `boolean` | `true` | `false` where a list beside the grid names the few already: the line below then speaks only for the pointer and the focus |
+| `names` | `boolean` | `true` | `false` where a list beside the grid names the few already: the line below then speaks only for the pointer and the focus, over the gap under the grid, which wants `--ui-space-6` |
 | `cellAttrs` | `(cell) => attributes` | none | on the element of a cell: what [`useDrag`](../drag.md) binds, `item(cell.key, { keys: true })`. While something is in the hand, `found` with the cells that have room lets the others fade |
 | `target` | `string` | none | the key of the cell something would land in |
 | `show` | `all \| cells` | `all` | `cells`: one row of small marks for a table, named by its counts |
