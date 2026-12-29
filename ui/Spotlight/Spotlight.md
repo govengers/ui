@@ -4,7 +4,7 @@ tier: primitive
 group: Agents
 line: Points at one thing on the page, with a sentence
 intent: [coach mark, walkthrough, onboarding, spotlight, guide mode, show me where to click, highlight element, point at a field]
-uses: [Button, Icon, agent, focus, format]
+uses: [Button, Icon, agent, focus, format, tempo]
 livewire: false
 status: ready
 laws: [goal-gradient-effect, law-of-uniform-connectedness, paradox-of-the-active-user]

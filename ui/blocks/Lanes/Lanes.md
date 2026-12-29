@@ -4,7 +4,7 @@ tier: block
 group: Figures
 line: Bars on a time axis and their links
 intent: [gantt chart, timeline, project plan, schedule, production plan, resource planning, day plan, trace, waterfall, roadmap, planning board, booking plan]
-uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, TokenField, Tooltip, changed, dates, drag, format, now, place, submit]
+uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, TokenField, Tooltip, changed, dates, drag, format, now, place, submit, tempo]
 livewire: false
 status: ready
 laws: [law-of-common-region, fittss-law, postels-law]

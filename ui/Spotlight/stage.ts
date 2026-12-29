@@ -7,6 +7,7 @@ import { moves, useGlide } from '../agent/glide'
 import { useLayer } from '../agent/layer'
 import { resolveTarget, type DriveTarget } from '../agent/types'
 import { controlsIn } from '../focus'
+import { msOf } from '../tempo'
 import { along, between, dockBubble, narrow, placeBubble, ringOf, ringRadius, scrollFor, sharedCorners, tipOf, type Box, type Corners, type Point, type Side } from './spotlight'
 
 /** Px between the target and its ring: where a focus ring runs, so that a focused field has one line around it, not two. */
@@ -400,7 +401,7 @@ const shaped = ({ top, left, width, height }: Box): Record<string, string> => ({
 /** The time and the curve an element carries in its style, for a movement that a script starts. */
 export function timing(element: HTMLElement): { duration: number; easing: string } {
   const { transitionDuration, transitionTimingFunction } = getComputedStyle(element)
-  return { duration: Number.parseFloat(transitionDuration) * 1000 || 0, easing: transitionTimingFunction }
+  return { duration: msOf(transitionDuration), easing: transitionTimingFunction }
 }
 
 /** Writes only what changed. */

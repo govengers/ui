@@ -3,7 +3,7 @@
 // the size changes, the column that folds, and what the page is told about bars and banners. jsdom lays nothing out: widths
 // are given here, how it looks is a browser check.
 import { afterEach, expect, test } from 'bun:test'
-import { defineComponent, h, reactive, type Component, type WritableComputedRef } from 'vue'
+import { defineComponent, h, onUpdated, reactive, type Component, type WritableComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter, type Router } from 'vue-router'
 import { key, mount, settle, type Mounted } from '../../scripts/test/mount'
@@ -433,6 +433,28 @@ test('the person folds the column by its knob or by Ctrl B; it stays so, and the
   expect(shellOf(root).dataset['size']).toBe('wide')
 })
 
+test('the page goes with its edge, also where a minifier has written the time in seconds, and before a table on it measures its rows', async () => {
+  const { style } = document.documentElement
+  for (const [name, value] of [['--ui-motion', '1'], ['--ui-duration', '.2s'], ['--ui-ease', 'linear']]) style.setProperty(name!, value!)
+  const seen: unknown[] = []
+  let drawn = 0
+  // As wide as a desktop, then with a page that has something on it.
+  await shell(areas(3))
+  view!.unmount()
+  const Rows = defineComponent({ props: ['drawn'], setup: (props) => (onUpdated(() => seen.push('rows')), () => h('p', String(props.drawn))) })
+  view = mount(defineComponent(() => () => h(AppShell as Component, { title: 'Harlow Freight', nav: areas(3) }, { default: () => h('div', { class: 'page' }, h(Rows, { drawn: ++drawn })) })))
+  await settle()
+  const page = view.root.querySelector<HTMLElement>('.page')!
+  page.getBoundingClientRect = () => ({ left: view!.root.querySelector('[data-size="rail"]') ? 80 : 240, top: 0 }) as DOMRect
+  page.animate = ((frames: Keyframe[], tempo: unknown) => seen.push(frames[0]!['translate'], tempo)) as never
+  knob(view.root)!.click()
+  await settle()
+  expect(seen).toEqual(['160px 0px', { duration: 200, easing: 'linear' }, 'rows'])
+  style.setProperty('--ui-motion', '0')
+  knob(view.root)!.click()
+  await settle()
+  expect(seen.slice(3)).toEqual(['rows'])
+})
 test('only a column with names can be folded: not a bar, large icons, a tablet or a page without areas', async () => {
   localStorage.setItem('ui.nav.column', 'yes')
   for (const [props, form] of [[{ layout: 'top' }, 'wide'], [{ layout: 'tiles' }, 'wide'], [{ bare: true }, 'wide'], [{ at: tablet }, 'rail'], [{ at: phone }, 'phone']] as const) {

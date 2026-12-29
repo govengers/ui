@@ -9,6 +9,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import FileFace from '../../FileTile/FileFace.vue'
 import { useShortcuts, type Shortcut } from '../../shortcuts'
+import { tempoOf } from '../../tempo'
 import { useZoom, type Scale } from '../../zoom'
 import { find, type Hit } from './find'
 import PageBar from './PageBar.vue'
@@ -16,7 +17,7 @@ import PagePaper from './PagePaper.vue'
 import PageSheet from './PageSheet.vue'
 import PageThumbs from './PageThumbs.vue'
 import { usePrinting } from './printing'
-import { moveOf, pageInView, sizeOf, useMarkLink, type MarkLink, type PageInfo, type PageMark } from './pages'
+import { pageInView, sizeOf, useMarkLink, type MarkLink, type PageInfo, type PageMark } from './pages'
 
 const props = withDefaults(defineProps<{
   /** How many, when the slot draws them, or one entry each: with a picture, a size of its own, a label. */
@@ -236,8 +237,8 @@ async function near(element: Element | null | undefined): Promise<void> {
   grown = zoomed.value
   bring(element)
   // It grows out of the place: where on the page that is stays plain.
-  const [now, outer, move] = [element.getBoundingClientRect(), sheet.getBoundingClientRect(), moveOf(sheet)]
-  if (move) sheet.animate?.([{ scale: was / scale }, { scale: 1 }].map((frame) => ({ ...frame, transformOrigin: `${now.left + now.width / 2 - outer.left}px ${now.top + now.height / 2 - outer.top}px` })), move)
+  const [now, outer, tempo] = [element.getBoundingClientRect(), sheet.getBoundingClientRect(), tempoOf(sheet, '--ui-duration', '--ui-ease-out')]
+  if (tempo) sheet.animate([{ scale: was / scale }, { scale: 1 }].map((frame) => ({ ...frame, transformOrigin: `${now.left + now.width / 2 - outer.left}px ${now.top + now.height / 2 - outer.top}px` })), tempo)
 }
 /** A place on a page that is not drawn yet, for the slot waits until it is near: it is gone to as soon as it is there. */
 let awaited: string | undefined

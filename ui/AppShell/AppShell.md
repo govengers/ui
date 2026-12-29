@@ -4,7 +4,7 @@ tier: layout
 group: Frame
 line: The frame of an application: brand, areas, its own list, the person, banners, the page and a dock
 intent: [sidebar, collapsible sidebar, navbar, app layout, bottom tabs, navigation rail, app shell, layout, navigation, top bar, main menu, dock, more tab, account menu, user menu]
-uses: [Avatar, beyond, fit, focus, Icon, Menu, NavList, Sheet, shortcuts, Tooltip]
+uses: [Avatar, beyond, fit, focus, Icon, Menu, NavList, Sheet, shortcuts, tempo, Tooltip]
 livewire: false
 status: ready
 laws: [millers-law, serial-position-effect, jakobs-law]
@@ -145,7 +145,7 @@ the tabs leaves the page where it was scrolled to.
 
 The mark travels to the new entry in `--ui-duration`; nothing moves on the first paint. The page makes
 room for the dock at once and the dock slides in over that room. When the column folds the page slides to
-its new edge. The phone's tabs slide out and in with
+its new edge with all that is on it. The phone's tabs slide out and in with
 `tabs`. With reduced motion things fade.
 
 ## Texts

@@ -7,6 +7,7 @@ import Icon from '../../Icon/Icon.vue'
 import Menu from '../../Menu/Menu.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import { formatNumber } from '../../format'
+import { tempoOf } from '../../tempo'
 import { lanesKey } from './context'
 import { drawnOf, stand, type Drawn } from './drawn'
 import type { Line, Margin, Shown } from './lanes'
@@ -178,17 +179,14 @@ watch(drawn, (now, before) => {
   }
 }, { flush: 'post' })
 function glide(bar: HTMLElement | null, by: number, delay: number): void {
-  if (!bar?.animate) return
+  const tempo = bar && tempoOf(bar)
+  if (!tempo) return
   const style = getComputedStyle(bar)
-  const read = (name: string): string => style.getPropertyValue(name).trim()
-  // A token that is a calc() comes back as text; this one is a time in every look.
-  const ms = (name: string): number => parseFloat(read(name)) * (/\ds$/.test(read(name)) && !read(name).endsWith('ms') ? 1000 : 1) || 0
-  if (Number(read('--ui-motion')) === 0) return
   // From where it is seen now: a second push on its way does not jump.
   const rest = parseFloat(style.translate) || 0
   for (const animation of bar.getAnimations()) if (animation.id === 'lane') animation.cancel()
   const side = style.direction === 'rtl' ? -1 : 1
-  bar.animate({ translate: [`${rest + side * by}px 0`, '0 0'] }, { id: 'lane', duration: ms('--ui-duration'), delay, easing: read('--ui-ease') || 'ease', fill: 'backwards' })
+  bar.animate({ translate: [`${rest + side * by}px 0`, '0 0'] }, { ...tempo, id: 'lane', delay, fill: 'backwards' })
 }
 
 /** Px of what is written behind a bar: its menu comes after it. */

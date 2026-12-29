@@ -4,7 +4,8 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Tooltip from '../../Tooltip/Tooltip.vue'
-import { cornerOf, moveOf, type Box, type PageMark, type PlacedMark } from './pages'
+import { tempoOf } from '../../tempo'
+import { cornerOf, type Box, type PageMark, type PlacedMark } from './pages'
 
 const props = defineProps<{
   marks: readonly PlacedMark[]
@@ -24,8 +25,8 @@ const at = (box: Box): Record<string, string> => ({ left: percent(box.x), top: p
 const ring = ref<HTMLElement | null>(null)
 const litBox = computed(() => props.marks.find(({ mark }) => mark.id === props.lit)?.box)
 watch(litBox, (now, before) => {
-  const move = ring.value?.animate && now && before && moveOf(ring.value)
-  if (move) ring.value!.animate([at(before), at(now)], move)
+  const tempo = ring.value && now && before && tempoOf(ring.value, '--ui-duration', '--ui-ease-out')
+  if (tempo) ring.value!.animate([at(before), at(now)], tempo)
 }, { flush: 'post' })
 </script>
 

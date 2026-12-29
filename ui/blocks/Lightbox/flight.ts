@@ -1,5 +1,6 @@
 // The picture that grows out of its tile and goes back into it, by transform and by what is cut off:
 // a tile shows the middle of a picture, the Lightbox all of it.
+import { tempoOf } from '../../tempo'
 
 export interface Frame { left: number; top: number; width: number; height: number }
 
@@ -35,15 +36,12 @@ export function tileOf(id: string, from?: Element | null): { box: DOMRect; image
 
 /** Plays it. `from`: where the picture is seen now, when a finger has pulled it out of its place. */
 export function fly(picture: HTMLElement, tile: { box: DOMRect; round: number }, way: 'in' | 'out', from?: Frame): void {
-  if (!picture.animate) return
-  const style = getComputedStyle(picture)
-  const read = (name: string): string => style.getPropertyValue(name).trim()
-  if (Number(read('--ui-motion')) === 0) return
+  const tempo = tempoOf(picture, way === 'in' ? '--ui-duration' : '--ui-duration-fast', '--ui-ease-out')
+  if (!tempo) return
   const large = picture.getBoundingClientRect()
   if (large.width === 0) return
   const { x, y, scale, cut } = covering(tile.box, large)
   const small: Keyframe = { transform: `translate(${x}px, ${y}px) scale(${scale})`, clipPath: `inset(${cut.y}px ${cut.x}px round ${tile.round / scale}px)` }
   const rest: Keyframe = { transform: from ? `translate(${from.left - large.left}px, ${from.top - large.top}px)` : 'none', clipPath: 'inset(0px 0px round 0px)' }
-  const time = read(way === 'in' ? '--ui-duration' : '--ui-duration-fast')
-  picture.animate(way === 'in' ? [small, rest] : [rest, small], { duration: parseFloat(time) * (time.endsWith('ms') ? 1 : 1000) || 0, easing: read('--ui-ease-out') || 'ease-out', fill: way === 'out' ? 'forwards' : 'none' })
+  picture.animate(way === 'in' ? [small, rest] : [rest, small], { ...tempo, fill: way === 'out' ? 'forwards' : 'none' })
 }

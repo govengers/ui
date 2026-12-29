@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: A picture, a page or a file large over the page, and the way to the next
 intent: [lightbox, image viewer, photo viewer, gallery, image gallery, picture preview, quick look, file preview, attachments viewer, enlarge image]
-uses: [Button, FileTile, focus, format, Icon, modal, shortcuts, swipe, zoom]
+uses: [Button, FileTile, focus, format, Icon, modal, shortcuts, swipe, tempo, zoom]
 livewire: false
 status: ready
 laws: [jakobs-law, law-of-proximity, doherty-threshold]

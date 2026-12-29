@@ -7,13 +7,14 @@ export type { Account } from './ShellAccount.vue'
 // AppShell: the frame around every page (D25, D92, D128): brand, areas, the application's own list,
 // the person, banners, the page and a dock. Its own width decides the form: a column of areas, names
 // under icons, tabs at the bottom. The grounds are those of the layout at every width.
-import { computed, nextTick, onUpdated, ref } from 'vue'
+import { computed, nextTick, onUpdated, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../Icon/Icon.vue'
 import { goOnAt, rememberFocus } from '../focus'
 import NavList from '../NavList/NavList.vue'
 import { itemsOf, type NavEntry } from '../NavList/nav'
 import { ariaKeys, useShortcuts } from '../shortcuts'
+import { tempoOf } from '../tempo'
 import Tooltip from '../Tooltip/Tooltip.vue'
 import ShellAccount, { type Account } from './ShellAccount.vue'
 import ShellAreas from './ShellAreas.vue'
@@ -97,17 +98,22 @@ function onDockLeave(dock: Element): void {
   })
 }
 
-/** The page takes its new place at once and slides there from the old one. */
-async function foldColumn(): Promise<void> {
-  const content = main.value?.firstElementChild
-  const before = content?.getBoundingClientRect().left ?? 0
+/**
+ * The page takes its new place at once and slides there from the old one, down as well where a bar comes over it. It sets off
+ * before the pieces on it are told of the change: rows that measure where they stand now would slide there by themselves, too.
+ */
+let stood: DOMRect | undefined
+function foldColumn(): void {
+  stood = main.value?.firstElementChild?.getBoundingClientRect()
   fold()
-  await nextTick()
-  if (!content?.animate) return
-  const way = before - content.getBoundingClientRect().left
-  const style = getComputedStyle(content)
-  content.animate([{ translate: `calc(var(--ui-moves) * ${way}px)` }, { translate: '0px' }], { duration: parseFloat(style.getPropertyValue('--ui-duration')), easing: style.getPropertyValue('--ui-ease').trim() })
 }
+watch(folded, () => {
+  const content = main.value?.firstElementChild
+  const tempo = content && stood && tempoOf(content)
+  if (!tempo) return
+  const { left, top } = content.getBoundingClientRect()
+  content.animate([{ translate: `${stood!.left - left}px ${stood!.top - top}px` }, { translate: '0px 0px' }], tempo)
+}, { flush: 'post' })
 
 /** Not by the address: that leaves a step in the history that goes nowhere, and in a hash router it is a route. */
 function skip(): void {

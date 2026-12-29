@@ -67,14 +67,6 @@ export function markAt<T extends { box: Box }>(marks: readonly T[], x: number, y
 /** The corner of a pin that stands on its point. The pin lies above and beside what it is about, and at the edges of the page it turns back into it. */
 export const cornerOf = ({ x, y }: { x: number; y: number }): 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' => `${y < 0.05 ? 'top' : 'bottom'}-${x > 0.88 ? 'right' : 'left'}`
 
-/** The time and the way of a move, from the tokens where the element stands; undefined for somebody who wants nothing to move. */
-export function moveOf(element: Element): KeyframeAnimationOptions | undefined {
-  const style = getComputedStyle(element)
-  if (Number(style.getPropertyValue('--ui-motion')) === 0) return undefined
-  const time = style.getPropertyValue('--ui-duration').trim()
-  return { duration: parseFloat(time) * (time.endsWith('ms') ? 1 : 1000) || 0, easing: style.getPropertyValue('--ui-ease-out').trim() || 'ease-out' }
-}
-
 /** The page the eye is on: the last one whose upper edge has passed the upper third of the box. */
 export function pageInView(tops: readonly number[], third: number): number {
   return Math.max(1, tops.filter((top) => top <= third).length)

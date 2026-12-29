@@ -4,7 +4,7 @@ tier: primitive
 group: Agents
 line: Names the actions of a page, finds a target on screen and acts on it
 intent: [action registry, app map, useAgentAction, agent actions, drive plan, drive step, agent surface]
-uses: [modal, shortcuts]
+uses: [modal, shortcuts, tempo]
 livewire: false
 status: ready
 laws: [mental-model]

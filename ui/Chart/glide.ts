@@ -3,6 +3,7 @@
 // paint. The browser itself works out the curve: an animation without keyframes is read each frame, so
 // lines, bars and labels keep step whatever `--ui-ease` is.
 import { onBeforeUnmount, shallowRef, watch, type Ref, type ShallowRef } from 'vue'
+import { tempoOf } from '../tempo'
 
 export interface Scene {
   /** The categories by key, in order. */
@@ -50,14 +51,13 @@ export function useGlide(target: () => Scene, host: () => HTMLElement | null | u
 
   function start(from: ReadonlyMap<string, number>, to: ReadonlyMap<string, number>, bands: number): void {
     const element = host()
-    const style = element && getComputedStyle(element)
-    const ms = style ? parseFloat(style.getPropertyValue('--ui-duration-slow')) * (style.getPropertyValue('--ui-duration-slow').trim().endsWith('ms') ? 1 : 1000) : 0
-    if (!element?.animate || !(ms > 0) || style!.getPropertyValue('--ui-motion').trim() === '0' || document.hidden) {
+    const tempo = element && tempoOf(element, '--ui-duration-slow')
+    if (!tempo?.duration || document.hidden) {
       places.value = to
       behind.value = 0
       return
     }
-    clock = element.animate([], { duration: ms, easing: style!.getPropertyValue('--ui-ease').trim() || 'ease' })
+    clock = element!.animate([], tempo)
     const tick = (): void => {
       const done = clock?.effect?.getComputedTiming().progress ?? 1
       if (done >= 1) {
