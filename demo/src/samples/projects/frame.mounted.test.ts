@@ -79,3 +79,15 @@ test('on a phone the assistant makes way for what the search or the bell leads t
   await settle(6)
   expect(root.querySelector('[data-agent-open]')!.getAttribute('aria-expanded')).toBe('false')
 })
+
+test('in another language the news are read again, not left in the one before', async () => {
+  const { root } = await openSample<Tables, Shown>('projects', '/')
+  const news = async (): Promise<string> => { await press(root.querySelector<HTMLElement>('.ui-inbox button')); return said(document.querySelector('.ui-inbox__panel')) }
+  expect(await news()).toContain('Björn Ekdahl finished HW-87')
+  try {
+    // As start.ts sets it when the language changes.
+    document.documentElement.lang = 'de'
+    await press([...root.querySelectorAll<HTMLElement>('[role="menuitem"], button')].find((each) => said(each) === 'Deutsch'))
+    expect(await news()).toContain('Björn Ekdahl hat HW-87')
+  } finally { document.documentElement.lang = '' }
+})

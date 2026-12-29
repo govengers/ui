@@ -97,8 +97,8 @@ useActions(useCommands(directory), create)
       <Button variant="ghost" :label="t('projects.frame.search')" keys="mod+k" @click="searching = true"><template #icon><Icon name="search" /></template></Button>
       <Button variant="ghost" :label="t('projects.frame.newIssue')" keys="c" @click="create()"><template #icon><Icon name="plus" /></template></Button>
       <Button variant="ghost" data-agent-open :label="t(assisting ? 'projects.agent.close' : 'projects.agent.open')" :aria-expanded="assisting" @click="assisting = !assisting"><template #icon><Icon name="bot" /></template></Button>
-      <!-- News only: what needs an answer is in Today. -->
-      <NotificationInbox :target="live.notifications" :count="live.notificationCount" :signs="({ byName }) => ({ by: { name: byName } })" :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread" :mark-all-read="calls.markAllNotificationsRead" />
+      <!-- News only: what needs an answer is in Today. The server writes its sentences: in another language they are read again. -->
+      <NotificationInbox :key="locale" :target="live.notifications" :count="live.notificationCount" :signs="({ byName }) => ({ by: { name: byName } })" :mark-read="calls.markNotificationRead" :mark-unread="calls.markNotificationUnread" :mark-all-read="calls.markAllNotificationsRead" />
     </template>
     <template #banners><ConnectionBanner /></template>
     <slot />
