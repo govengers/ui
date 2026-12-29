@@ -41,10 +41,10 @@ export interface User { id: string; name: string; email: string }
 // 1. The record as it is stored, and as the pages see it: with what other rows say about it.
 const clientStates = ['active', 'onHold', 'churned'] as const
 export type ClientStatus = (typeof clientStates)[number]
-interface StoredClient { id: string; name: string; contact: string; phone: string; email: string; city: string; country: string; status: ClientStatus; tags: string[]; note: string; owner: string; createdAt: string }
+interface StoredClient { id: string; name: string; contact: string; phone: string; email: string; city: string; country: string; status: ClientStatus; tags: string[]; note: string; reason: string; owner: string; createdAt: string }
 export interface Client extends StoredClient { revenue: number; waiting: number; late: boolean; lateDays: number; lastOrderAt: string | null; activeAt: string }
 export type ClientsFilter = Filter<Client>
-const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), contact: optional(text), phone: optional(text), city: optional(text), tags: optional(stringList), note: optional(text), owner: optional(nonEmpty) }
+const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), contact: optional(text), phone: optional(text), city: optional(text), tags: optional(stringList), note: optional(text), reason: optional(text), owner: optional(nonEmpty) }
 export type CreateClient = Body<typeof newClient>
 
 interface Tables { users: User[]; clients: StoredClient[]; invoices: { id: string; clientId: string; net: number; at: string; due: string; paid: boolean }[] }
@@ -60,7 +60,7 @@ export const world = define({
   seed: ({ now }) => ({
     users: [{ id: 'user-1', name: 'Mirela Vuković', email: 'mirela@example.com' }],
     clients: [
-      { id: 'client-1', name: 'Papierhandel Söllner', contact: 'Jette Söllner', phone: '+49 30 23125 014', email: 'post@soellner.example', city: 'Kassel', country: 'DE', status: 'active', tags: ['partner'], note: '', owner: 'user-1', createdAt: ago(now, 90) },
+      { id: 'client-1', name: 'Papierhandel Söllner', contact: 'Jette Söllner', phone: '+49 30 23125 014', email: 'post@soellner.example', city: 'Kassel', country: 'DE', status: 'active', tags: ['partner'], note: '', reason: '', owner: 'user-1', createdAt: ago(now, 90) },
     ],
     invoices: [
       { id: 'invoice-1', clientId: 'client-1', net: 18_240.55, at: ago(now, 40), due: ago(now, 26), paid: true },
@@ -98,7 +98,7 @@ export const world = define({
   calls: {
     createClient: call({
       upserts: 'clients', body: newClient,
-      run: (context, _: object, body) => context.shown('clients', context.insert('clients', { id: context.id(), contact: '', phone: '', city: '', tags: [], note: '', owner: context.user, ...body, createdAt: context.now() }).id),
+      run: (context, _: object, body) => context.shown('clients', context.insert('clients', { id: context.id(), contact: '', phone: '', city: '', tags: [], note: '', reason: '', owner: context.user, ...body, createdAt: context.now() }).id),
     }),
     updateClient: call({
       upserts: 'clients', body: partial(newClient),
