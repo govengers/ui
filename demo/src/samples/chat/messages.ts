@@ -7,7 +7,7 @@ import { notifications } from './messages/notifications'
 
 const en = {
   nav: { catchUp: 'Catch up', chats: 'Chats', files: 'Files', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
-  workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} conversation waits | {n} conversations wait' },
+  workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waiting | {n} waiting | {n} waiting' },
   account: { paused: 'Paused until {time}', pause: 'Pause notifications', until: 'Until {time}', resume: 'Resume notifications', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
   results: results.en,
   huddle: huddle.en,
@@ -108,7 +108,7 @@ const en = {
 
 const de: typeof en = {
   nav: { catchUp: 'Aufholen', chats: 'Chats', files: 'Dateien', channels: 'Kanäle', conversations: 'Unterhaltungen', directs: 'Direktnachrichten' },
-  workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts wartet | {n} Unterhaltung wartet | {n} Unterhaltungen warten' },
+  workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts offen | {n} offen | {n} offen' },
   account: { paused: 'Pause bis {time}', pause: 'Benachrichtigungen pausieren', until: 'Bis {time}', resume: 'Pause beenden', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
   results: results.de,
   huddle: huddle.de,

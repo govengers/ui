@@ -23,7 +23,7 @@ describe('the frame', () => {
     const trigger = root.querySelector<HTMLElement>('.workspace')!
     await press(trigger)
     const items = entries(root, trigger)
-    expect(items.map(said)).toEqual(['Norrholt4 conversations wait', 'Harbour Museum partners1 conversation waits'])
+    expect(items.map(said)).toEqual(['Norrholt4 waiting', 'Harbour Museum partners1 waiting'])
     expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual(['true', 'false'])
     await press(items[1])
     expect(state.workspaces[state.workspace]!.name).toBe('Harbour Museum partners')
