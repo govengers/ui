@@ -236,6 +236,14 @@ function goOn(notice?: Element): void {
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }
 .ui-connection__notice[data-tone="success"] > :first-child { color: var(--ui-success-ink); }
 
+/* Panes begin with their heads right under the bar, where another page has its margin: nothing reaches into them. */
+:global(.ui-app-shell:has(.ui-panes) .ui-connection__place) { --_past: 0px; }
+/* On a phone the pane that is open covers the bars, and its head has the way back and the name: the notice hangs under it.
+   As high as Panes makes it. */
+:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) .ui-connection__place) { top: calc(env(safe-area-inset-top, 0px) + max(var(--ui-control-h) + 2 * var(--ui-space-2), 3.25rem) - var(--ui-sticky-top, 0px)); height: auto; padding: 0; }
+/* The sign lies on the edge of that head, between its second line and the first of the page. */
+:global(.ui-app-shell:has(.ui-panes[data-covers~="in"]) .ui-connection__notice[data-small]) { inset-block-start: -0.375rem; }
+
 .ui-connection-enter-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-connection-leave-active { transition: translate var(--ui-duration-fast) var(--ui-ease-out), opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-connection-enter-from, .ui-connection-leave-to { translate: 0 calc(-1 * var(--ui-travel)); opacity: 0; }

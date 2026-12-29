@@ -111,6 +111,7 @@ once per cause; a try that failed is said in one of its own. The Button carries 
   the plugin's ref, lead to the sign-in, or reload the page.
 - What is on the screen stays readable, livewire keeps it. An application whose pages load on every visit
   says in `still` that they do not.
+- Over [Panes](../../Panes/Panes.md) it keeps to the bar, and under the head of the pane that covers a phone: its name and its way back stay in reach.
 - Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title, for the 8 s.
 - Each cause has its own time: when the network went, when the server was first lost. That is the time of the last answer; from the next day on it has its weekday.
 - When it will be tried next is not said: livewire does not tell.

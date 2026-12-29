@@ -321,3 +321,11 @@ test('when it is over the keyboard that was in it goes on in the page', async ()
   await swapped()
   expect([said(), document.activeElement?.tagName]).toEqual(['Connected again', 'MAIN'])
 })
+
+test('the head of a pane, with its name and the way back, is never covered', async () => {
+  const [css, panes] = await Promise.all([Bun.file(new URL('ConnectionBanner.vue', import.meta.url)).text(), Bun.file(new URL('../../Panes/Panes.css', import.meta.url)).text()])
+  expect(css).toContain(':global(.ui-app-shell:has(.ui-panes) .ui-connection__place) { --_past: 0px; }')
+  // The height of that head is Panes' own; here it is written once more.
+  const height = /--ui-pane-head-h: (.+);/.exec(panes)![1]!
+  expect(css).toContain(`+ ${height} - var(--ui-sticky-top, 0px))`)
+})
