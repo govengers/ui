@@ -229,7 +229,7 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
   .ui-segmented__marker { inset-block: 0.1875rem; margin-inline: 0.1875rem; width: calc(100% / var(--ui-segmented-n) - 0.375rem); translate: calc(var(--ui-segmented-at) * (100% + 0.375rem)) 0; background: var(--ui-tab-ground); border-color: transparent; box-shadow: var(--ui-tab-shadow); }
   [dir="rtl"] .ui-segmented__marker { translate: calc(var(--ui-segmented-at) * (-100% - 0.375rem)) 0; }
   .ui-segmented__segment { color: var(--ui-muted); }
-  .ui-segmented__segment:has(:checked) { --_count: var(--ui-muted); color: var(--ui-on-tab); }
+  .ui-segmented__segment:has(:checked) { --_count: var(--ui-ink-2); color: var(--ui-on-tab); }
 }
 
 /* Windows contrast themes replace every ground: the state is drawn in the system's own colours. */
