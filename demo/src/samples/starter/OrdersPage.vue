@@ -156,7 +156,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['orders.distinct']" :base-filter="only(tab)" :search="search" sync-query /></template>
           <!-- On a phone the customer is what one looks for: the name stands in the first line and the number in the second. -->
           <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name">{{ row.customerName }}</span> <span :class="{ wide: !oneCustomer }">{{ row.number }}</span></template>
-          <template #cell-customerName="{ row }"><span class="wide long" :title="row.customerName">{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
+          <template #cell-customerName="{ row }"><span class="wide long">{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
           <template #cell-createdAt="{ row }"><OrderDay :at="row.createdAt" /></template>
           <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusName(row.status) }}</span></template>
           <template #cell-dueAt="{ row }"><span :class="{ wide: row.late }"><span class="narrow">{{ t('starter.orders.dueAt') }}&nbsp;</span><OrderDay :at="row.dueAt" /></span><span v-if="row.late" class="late">{{ lateText(row) }}</span></template>
@@ -180,11 +180,10 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 <style scoped>
 .narrow { display: none; }
 .usual { color: var(--ui-muted); }
-/* It takes a second line before a column has to go: beside an open order one line cut more than half of the names. */
-.long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 14ch; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+/* It takes a second line before a column has to go, and is never cut: beside an open order one line cut more than half of the names. */
+.long { display: block; min-width: 14ch; white-space: normal; overflow-wrap: anywhere; }
 .late { margin-inline-start: var(--ui-space-2); }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
-@media print { .long { display: inline; } }
 @container (max-width: 34rem) {
   .narrow { display: inline; }
   .wide.wide { display: none; }
