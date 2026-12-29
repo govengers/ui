@@ -119,6 +119,9 @@ button.ui-cell-grid__cell { cursor: pointer; }
 .ui-cell-grid__reading b { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
 
 .ui-cell-grid__instead { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); font-size: var(--ui-text-sm); color: var(--ui-muted); }
+.ui-cell-grid__instead[role="alert"] { color: var(--ui-ink); }
+.ui-cell-grid__instead > p { display: flex; gap: var(--ui-space-2); margin: 0; }
+.ui-cell-grid__instead > p > .ui-icon { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-danger); }
 .ui-cell-grid__failed { margin-block-start: var(--ui-space-1); font-size: var(--ui-text-sm); color: var(--ui-danger); }
 /* What is read again pales, what is wrong does not, and every text can still be read. */
 .ui-cell-grid[data-state="refreshing"] .ui-cell-grid__cell:not([data-tone="danger"]) { background: color-mix(in srgb, var(--ui-ink) 3%, transparent); transition: background-color var(--ui-duration) var(--ui-ease) var(--ui-loading-delay); }

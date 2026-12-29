@@ -219,6 +219,8 @@ test('loading has its places, nothing says so, an error can be tried again', asy
   await settle()
   root.querySelector('button')!.click()
   expect([root.querySelector('[role=alert]')!.textContent!.includes('The server did not answer.'), tries]).toEqual([true, 1])
+  // The same sign before the sentence as in a Table that could not be read.
+  expect(root.querySelector('[role=alert] > p > svg')).not.toBeNull()
 })
 
 test('a place that is empty has a state of its own, said once; the legend shows which state holds something', () => {

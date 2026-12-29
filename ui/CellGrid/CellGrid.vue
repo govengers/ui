@@ -187,7 +187,7 @@ const partAt = (index: number): string | undefined => (props.groups[index]!.part
     <Tooltip kind="label" :text="summary" />
   </div>
   <div v-else ref="root" class="ui-cell-grid" :data-size="size" :data-opens="opens || undefined" :data-levels="cells.some(({ level }) => level !== undefined) || undefined" :data-noted="(size === 'lg' && cells.some(({ note }) => note !== undefined)) || undefined" :data-ready="ready || undefined" :data-state="loading && cells.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined">
-    <div v-if="error && cells.length === 0" class="ui-cell-grid__instead" role="alert">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
+    <div v-if="error && cells.length === 0" class="ui-cell-grid__instead" role="alert"><p><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p><Button data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
     <div v-else-if="loading && cells.length === 0" class="ui-cell-grid__waiting" aria-hidden="true"><span v-for="cell in loadingCells" :key="cell" /></div>
     <p v-else-if="cells.length === 0" class="ui-cell-grid__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
     <template v-else>
