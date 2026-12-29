@@ -145,7 +145,7 @@ dd:has(> .ui-description-editor) { --_over: min(0px, (2rem - var(--ui-control-h-
 
 /* Beside their names the values stand 2rem apart, and two targets of a finger would lie over each other. */
 @media (pointer: coarse) {
-  .ui-description-list:is([data-actions], :has(dd a)) .ui-description-list__row > * { --_most-more: calc((var(--ui-touch-min) - 2rem) / 2); --_more: clamp(0px, var(--_most-more) - var(--_narrow), var(--_most-more)); }
+  .ui-description-list:is([data-actions], :has(dd a)) .ui-description-list__row > :is(dt, dd) { --_most-more: calc((var(--ui-touch-min) - 2rem) / 2); --_more: clamp(0px, var(--_most-more) - var(--_narrow), var(--_most-more)); }
 }
 
 dd[data-arrived] { animation: ui-description-seen var(--ui-duration) var(--ui-ease-out); }

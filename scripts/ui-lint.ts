@@ -29,6 +29,10 @@
 //          inset shadow in its place, in any colour but a line token (--ui-divider, --ui-border and their kind)
 //   UL-021 no glass and no gradient text: backdrop-filter, background-clip: text
 //   UL-022 no literal curve: cubic-bezier() and linear() with points stand in the tokens (--ui-ease, --ui-ease-out, --ui-ease-spring)
+//   UL-024 below an element with :has() the last part names what it is about: a class, an attribute or an element, no `*` and no :not()
+//          alone (`+` and `~` are free, and so is paper). Chromium keeps one list for all such rules, of what to work out anew when something comes, goes or changes in the
+//          page; one that names nothing makes it everything, at every press. Name it, or turn it round: `.b > :not(.c):has(~ .d)`
+//          instead of `.b:has(> .d) > :not(.c)`; or set a property on the element with :has() and read it in what stands in it
 // Rule on every .vue and .css file, tokens.css, base.css and the presets among them (comments are not read):
 //   UL-008 no var(--ui-x) without a fallback when no file under the linted directories declares or
 //          names --ui-x: CSS drops such a declaration without a word; off when none of them holds a tokens.css
@@ -69,7 +73,7 @@ export function lintSource(file: string, source: string, options: LintOptions): 
     // A comment or a quoted string is prose ("16 px on touch", content: "{"), not a value: blank it, keep the line numbers.
     const css = content.replace(/\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, prose => prose.startsWith('/*') ? blank(prose) : prose[0] + ' '.repeat(prose.length - 2) + prose[0])
     const rules = rulesOf(css)
-    for (const { offset, rule, message } of [...literals(rules), ...unguardedHover(rules), ...geometryOfStates(rules), ...motion(rules), ...travels(rules), ...pressed(rules), ...looks(rules)]) say(first + lineOf(css, offset) - 1, rule, message)
+    for (const { offset, rule, message } of [...literals(rules), ...unguardedHover(rules), ...geometryOfStates(rules), ...motion(rules), ...travels(rules), ...pressed(rules), ...looks(rules), ...everything(rules)]) say(first + lineOf(css, offset) - 1, rule, message)
   }
   if (descriptor.template?.ast) findings.push(...markup(file, source, descriptor.template.ast as unknown as Node, options.page))
   return findings.sort((one, other) => one.line - other.line)
@@ -346,6 +350,26 @@ function looks(rules: Rule[]): Said[] {
     if (/\bcubic-bezier\(|\blinear\(/.test(value)) say('UL-022', 'a literal curve: use var(--ui-ease), var(--ui-ease-out) or var(--ui-ease-spring)')
     return found
   }))
+}
+
+/** UL-024: a rule for which the browser works out the whole page again and again. */
+function everything(rules: Rule[]): Said[] {
+  const named = (part: string): boolean => {
+    let inside = false
+    const own = replaceCalls(part, /:[\w-]+$/, (inner, name) => {
+      if (/^:(is|where)$/.test(name) && split(inner, /,/).every(branch => named(split(branch.trim(), /[\s>+~]/).at(-1) ?? ''))) inside = true
+      return ''
+    })
+    return inside || /[.#[\w]/.test(own.replace(/::?[\w-]+/g, ''))
+  }
+  const all = (selector: string): boolean => split(replaceCalls(selector, /:(deep|slotted|global)$/, inner => ` ${inner}`), /,/).some(branch => {
+    // `.a:has(.b) + *` is about one beside it: what is joined by + and ~ to the last part counts as that part.
+    const parts = split(branch.trim().replace(/\s*([>+~])\s*/g, '$1'), /[\s>]/)
+    return !named(split(parts.at(-1) ?? '', /[+~]/).at(-1) ?? '') && parts.slice(0, -1).some(part => part.includes(':has('))
+  })
+  // What is for paper alone is not looked at on the screen.
+  return rules.filter(({ selector, around, declarations }) => declarations.length > 0 && !around.some(outer => /^@media\s+print\b/.test(outer)) && all(selector))
+    .map(({ head, offset }) => ({ offset: offset + head.search(/\S/), rule: 'UL-024', message: ':has() before a part that names nothing: the browser works out the whole page at every change; name the class or the element, or put :has() on the last part' }))
 }
 
 /** True when the element a selector ends in (any comma branch) carries `state` itself; :not() and :has() do not count, :is() and :where() are looked into. */

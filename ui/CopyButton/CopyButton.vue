@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
 /* The refusal lies over the label, which keeps its room: the button may grow, it never shrinks. */
 .ui-copy-button__words { display: inline-grid; vertical-align: top; }
 .ui-copy-button__words > span { grid-area: 1 / 1; text-align: start; }
-.ui-copy-button__words:has(.ui-copy-button__failed) > :not(.ui-copy-button__failed) { opacity: 0; }
+.ui-copy-button[data-state="failed"] .ui-copy-button__words > :not(.ui-copy-button__failed) { opacity: 0; }
 /* On what stands in the Button, so that it holds while the pointer is still on it. On the accent the words say it. */
 .ui-copy-button[data-state="failed"] > :deep(.ui-button:not([data-variant="primary"]) > *) { color: var(--ui-on-danger-soft); }
 </style>

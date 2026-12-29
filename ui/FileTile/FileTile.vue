@@ -142,7 +142,7 @@ const id = useId()
 
 /* The focus on an action, too: which of two long names it takes away has to be read first. */
 .ui-file:has(:focus-visible) :deep(.ui-file-name[data-lines="2"]) { display: block; white-space: normal; overflow-wrap: anywhere; }
-.ui-file:has(:focus-visible) :deep(.ui-file-name[data-lines="2"] > :not(.ui-visually-hidden)) { overflow: visible; }
+.ui-file:has(:focus-visible) :deep(.ui-file-name[data-lines="2"] > :is(.ui-file-name__start, .ui-file-name__end)) { overflow: visible; }
 
 .ui-file__detail { display: flex; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); min-width: 0; color: var(--ui-muted); font-size: var(--ui-text-xs); line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; overflow-wrap: anywhere; }
 .ui-file__detail[data-kind="error"] { align-items: start; color: var(--ui-danger); }

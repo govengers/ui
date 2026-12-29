@@ -74,9 +74,9 @@
   .ui-table__cell[data-phone="detail"][data-edit]::before { display: block; margin-block-end: var(--ui-space-1); font-size: var(--ui-text-xs); }
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { flex: 1 1 6rem; }
   .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { text-align: end; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
+  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] { --_field: 0 1 8rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex-basis: 100%; }
   .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"]::before { flex: 1 0 auto; margin: 0; font-size: inherit; text-align: start; }
-  .ui-table__row:not(:has(> [data-edit] ~ [data-edit])) > .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] > :deep(*) { flex: 0 1 8rem; }
+  .ui-table__cell[data-phone="detail"][data-edit][data-align="end"] > :deep(*) { flex: var(--_field, initial); }
 
   .ui-table__row > .ui-table__select, .ui-table__row > .ui-table__opener, .ui-table__row > .ui-table__actions,
   .ui-table__waiting > .ui-table__select, .ui-table__waiting > .ui-table__opener, .ui-table__waiting > .ui-table__actions { position: absolute; inset-block: 0; display: flex; align-items: center; height: auto; padding: 0; border: 0; }

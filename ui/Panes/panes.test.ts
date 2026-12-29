@@ -34,8 +34,9 @@ test('a size outside the usual limits moves them', () => {
 
 test('what a pane covers is out of reach, a dialog of the page is not: it would be modal and unseen', async () => {
   const css = await Bun.file(new URL('./Panes.css', import.meta.url)).text()
-  const hidden = /:global\((\.ui-page:has\([^{]*?)\) \{ visibility: hidden/.exec(css)?.[1]
-  expect(hidden).toEndWith('> :not(.ui-panes, dialog)')
+  const [, hidden] = /^([^\n]*\.ui-page [^\n]*) \{ visibility: hidden/m.exec(css)!
+  expect(hidden).toContain('.ui-page > :not(.ui-panes, dialog):has(~ .ui-panes[data-covers~="in"])')
+  expect(hidden).toContain('.ui-panes[data-covers~="in"] ~ :not(.ui-panes, dialog)')
 })
 
 test('what sticks in a pane cannot rise over the pane that lies over it: every pane is a stacking context', async () => {

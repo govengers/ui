@@ -2,7 +2,7 @@
 .ui-table__cell, .ui-table__name, .ui-table__select, .ui-table__opener, .ui-table__actions {
   height: var(--ui-table-row-min);
   padding: var(--ui-row-py) var(--ui-space-3);
-  border-block-end: var(--ui-border-width) solid var(--ui-table-rule);
+  border-block-end: var(--ui-border-width) solid var(--_rule);
   text-align: start;
   vertical-align: middle;
 }
@@ -102,10 +102,10 @@
 .ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
 [data-open] > * > * > .ui-table__chevron { rotate: 90deg; }
 @media (hover: hover) { .ui-table__open:hover { background: var(--ui-surface-3); } }
-.ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
+.ui-table__inside > td { padding-block: var(--ui-space-2) var(--ui-space-5); padding-inline: calc(var(--_select) + var(--_open) + var(--_name) + var(--_level, 0) * var(--ui-space-5)) var(--ui-table-inset); background: var(--ui-table-ground); border-block-end: var(--ui-border-width) solid var(--_rule); }
 /* It stays in sight while the columns pass by over it. */
 :where(.ui-table__box)[data-wide] .ui-table__within { --_in: calc(var(--_select) + var(--_open) + var(--_name)); position: sticky; inset-inline-start: var(--_in); width: calc(var(--_room) - var(--_in) - var(--ui-table-inset)); }
-.ui-table__row[data-open]:has(+ .ui-table__inside) > * { border-block-end-color: transparent; border-image-source: none; }
+.ui-table__row[data-open]:has(+ .ui-table__inside) { --_rule: transparent; }
 .ui-table__inside > td { animation: ui-table-open var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes ui-table-open { from { opacity: 0; } }
 
@@ -114,7 +114,6 @@
 :where(.ui-table__row, .ui-table__inside) { --_rule: var(--ui-table-rule); }
 /* The line that rules off a sum ends the rows of the one before. */
 .ui-table__row:has(+ .ui-table__group), .ui-table__inside:has(+ .ui-table__group) { --_rule: var(--ui-table-total-ink); }
-.ui-table__row:has(+ .ui-table__group) > *, .ui-table__inside:has(+ .ui-table__group) > * { border-block-end-color: var(--ui-table-total-ink); }
 .ui-table__group { position: sticky; top: calc(var(--_top) + var(--_under) + var(--_head)); z-index: 2; background: var(--ui-table-group); }
 .ui-table__group > * { padding-block: 0; background: var(--ui-table-group); font-weight: var(--ui-weight-semibold); }
 .ui-table__group > .ui-table__name { padding-inline-start: 0; }

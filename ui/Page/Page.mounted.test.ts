@@ -45,8 +45,7 @@ test('a pane has the ring as its only line, and keeps the one of the card where 
 test('what stands over or instead of a table in a list has the edge of the page once', async () => {
   const css = await Bun.file(join(import.meta.dir, 'panes.css')).text()
   const rules = [...css.matchAll(/__list > :not\([^{]*\) \{([^}]*)\}/g)].map(([, rule]) => rule!.trim())
-  expect(rules.filter((rule) => rule.includes('margin-inline: var(--ui-page-p)'))).toHaveLength(1)
-  expect(rules.filter((rule) => rule.startsWith('padding'))).toEqual(['padding: 0 0 var(--ui-page-p);'])
+  expect(rules).toEqual(['max-width: calc(100% - 2 * var(--_tools)); margin-inline: var(--_tools); padding: 0 0 var(--ui-page-p);'])
 })
 
 // The Table keeps a line for the ear in the place of its bar, so that place is never empty: two lines stood there again, with a strip between them.
@@ -67,7 +66,7 @@ test('what a page sets on its children is made of names no other piece uses for 
   const own = new Set([...(await Bun.file(join(import.meta.dir, 'Page.vue')).text()).matchAll(/> \* \{([^}]*)\}/g)].flatMap(([, rule]) => [...rule!.matchAll(/var\((--_[\w-]+)/g)].map(([, name]) => name!)))
   // The line of a pane is read by the cards themselves: they had a --_line of their own, and drew none.
   for (const [, name] of (await Bun.file(join(import.meta.dir, 'panes.css')).text()).matchAll(/box-shadow: var\((--_[\w-]+)/g)) own.add(name!)
-  expect([...own]).toEqual(['--_page-top', '--_pane-ring', '--_pane-below'])
+  expect([...own]).toEqual(['--_page-stop', '--_pane-ring', '--_pane-below'])
   const clashes: string[] = []
   for await (const file of new Glob('**/*.{vue,css}').scan(ui)) {
     if (file === 'Page/Page.vue' || file === 'Page/panes.css') continue

@@ -105,6 +105,7 @@ const wordy = computed(() => (props.name?.length ?? 0) > 24)
   padding: var(--ui-brand-p);
   overflow-wrap: anywhere;
 }
+.ui-brand-panel__words > * { grid-column: var(--_column, auto); }
 /* Whose product it is leads; what it is stands under it as text. */
 .ui-brand-panel__name { font-size: clamp(var(--ui-text-xl), 9cqi, var(--ui-text-3xl)); line-height: 1.1; text-wrap: balance; }
 .ui-brand-panel__name[data-long] { font-size: clamp(var(--ui-text-xl), 5cqi, var(--ui-text-2xl)); line-height: var(--ui-leading-tight); }
@@ -154,7 +155,7 @@ const wordy = computed(() => (props.name?.length ?? 0) > 24)
     column-gap: var(--ui-brand-p);
     align-items: baseline;
     max-width: none;
-    & > * { grid-column: 1; }
+    --_column: 1;
     & > .ui-brand-panel__note { grid-area: 1 / 2; margin: 0; }
   }
 }

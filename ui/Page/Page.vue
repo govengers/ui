@@ -52,8 +52,9 @@ onMounted(() => setTimeout(() => { seen = true }))
 .ui-page[data-width="fill"] > :nth-last-child(1 of :not(dialog, [popover], [hidden])) { flex: 1; min-height: min(14rem, 100%); }
 
 /* What sticks in the page stops under PageHeader's bar. */
-.ui-page > * { --ui-sticky-top: var(--_page-top); }
-.ui-page:has(> .ui-page-bar) > * { --ui-sticky-top: max(var(--_page-top), calc(var(--ui-pagebar-top, var(--_page-top)) + var(--ui-pagebar-h))); }
+.ui-page { --_page-stop: var(--_page-top); }
+.ui-page > * { --ui-sticky-top: var(--_page-stop); }
+.ui-page:has(> .ui-page-bar) { --_page-stop: max(var(--_page-top), calc(var(--ui-pagebar-top, var(--_page-top)) + var(--ui-pagebar-h))); }
 
 /* The head of a page in its margin, in a look that wishes it there (--ui-header-place) and a shell with the room
    (AppShell.css): the page keeps the margin free. PageHeader.vue has the other half of this. */

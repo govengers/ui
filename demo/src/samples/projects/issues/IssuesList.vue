@@ -220,7 +220,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
 /* What support wrote. A box in the line, so that the line under a hovered title does not go on below it. */
 .report { display: -webkit-inline-box; width: 100%; vertical-align: top; overflow: hidden; white-space: normal; color: var(--ui-muted); font-weight: var(--ui-weight-normal); -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* The group that would take the rows in the hand. */
-.issues-list :deep(:is(tr:has([data-over]), tr.over) > *) { background: var(--ui-selected); }
+.issues-list :deep(:is(tr:has([data-over]), tr.over) > :is(td, th)) { background: var(--ui-selected); }
 @container (max-width: 34rem) {
   .issue { flex-wrap: wrap; row-gap: 0; }
   .title { display: block; flex-basis: 100%; min-width: 0; word-break: normal; text-wrap: pretty; }

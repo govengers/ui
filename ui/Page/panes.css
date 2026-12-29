@@ -38,18 +38,26 @@
       align-items: stretch;
 
       /* A pane is a box, also where the cards of this place are sections under a rule. */
-      & > *, & > :not(.ui-detail-form) > .ui-card { --ui-card-box: 1; border-color: transparent; border-radius: 0; box-shadow: var(--_pane-ring); }
+      & > :is(.ui-card, .ui-detail-form, section, li), & > :not(.ui-detail-form) > .ui-card { --ui-card-box: 1; border-color: transparent; border-radius: 0; box-shadow: var(--_pane-ring); }
       /* A column of cards in it; the last one goes down to the end of the row, so no line ends in the air. */
-      & > :has(> .ui-card):not(li, .ui-detail-form, [data-panes]) { display: flex; flex-direction: column; align-items: stretch; gap: var(--ui-border-width); & > .ui-card:last-child { flex: 1 0 auto; } }
+      & > section:has(> .ui-card) { display: flex; flex-direction: column; align-items: stretch; gap: var(--ui-border-width); & > .ui-card:last-child { flex: 1 0 auto; } }
     }
-    /* What is neither a card nor holds any has no room of its own. */
-    &[data-panes] > *, & [data-panes] > * { &:not(.ui-card, .ui-brand-panel, .ui-detail-form, :has(> .ui-card, > .ui-brand-panel, > [data-panes])) { padding: var(--ui-card-p); } }
 
     /* A form that is a pane: its card and its bar are parts of it. */
     &.ui-detail-form, &:not(.ui-card) > .ui-detail-form, & [data-panes] > .ui-detail-form {
       & > .ui-card.ui-card { border-color: transparent; border-radius: 0; box-shadow: none; }
       & > .ui-action-bar { margin-inline: 0; }
     }
+  }
+
+  /* In a box that says so anything is a pane. On its own, for the rule above has :has() in it (UL-024), and with its weight. */
+  .ui-page.ui-page > [data-panes], .ui-page.ui-page > :is(.ui-card, .ui-detail-form, [data-panes]) [data-panes] {
+    & > * {
+      --ui-card-box: 1; border-color: transparent; border-radius: 0; box-shadow: var(--_pane-ring);
+      /* What is neither a card nor holds any has no room of its own. */
+      &:not(.ui-card, .ui-brand-panel, .ui-detail-form, :has(> .ui-card, > .ui-brand-panel, > [data-panes])) { padding: var(--ui-card-p); }
+    }
+    & > :has(> .ui-card):not(li, .ui-detail-form, [data-panes]) { display: flex; flex-direction: column; align-items: stretch; gap: var(--ui-border-width); & > .ui-card:last-child { flex: 1 0 auto; } }
   }
 
   /* A table reaches the edges with its lines and grounds, its first and last text stand on the edge of the page's. */
@@ -71,14 +79,10 @@
 
     &[data-list] { column-gap: 0; }
     .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
-    & > .ui-detail-drawer__list { align-self: stretch; padding-block-start: var(--ui-page-p); }
+    & > .ui-detail-drawer__list { --_tools: var(--ui-page-p); align-self: stretch; padding-block-start: var(--ui-page-p); }
     /* A list that is a table and nothing over it begins with the line of its head: one line there, not two with a strip between them. */
     &:has(> .ui-detail-drawer__list > .ui-table:first-child > .ui-table__top:first-child > [role="status"]:only-child) { border-block-start: 0; & > .ui-detail-drawer__list { padding-block-start: 0; } }
-    /* Tabs, a search, a bar over the table. */
-    & > .ui-detail-drawer__list > :not(.ui-table, .ui-search-table) { max-width: calc(100% - 2 * var(--ui-page-p)); margin-inline: var(--ui-page-p); }
     & > .ui-detail-drawer__list > .ui-search-table > .ui-pagination { padding-inline: var(--ui-page-p); }
-    /* What is no table, a map or cards, keeps the room under it that it has on a page; the edge beside it is the margin above. */
-    & > .ui-detail-drawer__list > :not(.ui-search-table, .ui-table) { padding: 0 0 var(--ui-page-p); }
     &:has(> .ui-detail-beside) > .ui-detail-drawer__list { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
     & > .ui-detail-beside {
       --_top: var(--ui-sticky-top);
@@ -89,9 +93,9 @@
     }
     /* Panes where a table would stand: as wide as the list, from its first line on. */
     & > .ui-detail-drawer__list:has([data-panes]) {
+      --_tools: 0px;
       padding-block-start: 0;
 
-      & > :not(.ui-table, .ui-search-table) { max-width: none; margin-inline: 0; }
       & [data-panes] { gap: var(--ui-border-width); align-items: stretch; }
       & [data-panes] > .ui-card {
         --ui-card-box: 1;
@@ -102,6 +106,9 @@
       }
     }
   }
+  /* Tabs, a search, a bar over the table. What is no table, a map or cards, keeps the room under it that it has on a page;
+     the edge beside it is the margin. */
+  .ui-page.ui-page > .ui-detail-drawer > .ui-detail-drawer__list > :not(.ui-table, .ui-search-table) { max-width: calc(100% - 2 * var(--_tools)); margin-inline: var(--_tools); padding: 0 0 var(--ui-page-p); }
   /* A page that stands as high as the screen: the record ends where the list ends. */
   .ui-page[data-width="fill"] > .ui-detail-drawer:has(> .ui-detail-drawer__list) > .ui-detail-beside {
     align-self: stretch;
