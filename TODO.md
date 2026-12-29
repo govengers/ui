@@ -20,6 +20,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 LiveForm: of two people who save in the same moment the later one wins, and nobody is asked. It needs a revision in the call, which livewire does not have.
 - 29.12.2026 `ui/changed.ts`: what somebody else changes while a call of one's own runs, 10 s at most, is tinted as one's own. livewire does not say whose change a push is.
 - 29.12.2026 Lanes, LoadGrid and RecurrenceField go by the width of the screen and not of their own box, so in a narrow pane on a wide screen they keep their wide form. D156 names the others.
+- 29.12.2026 PageHeader in the margin of a wide page (paper): while the page loads, the line under the title has room for one line. A sentence of two moves the button and the tabs down by 24 px when it comes, as in Aktenried's Approvals and Sharing.
 - 29.12.2026 AppShell makes `navList` and `navFooter` anew when a window passes from phone to tablet width: text typed into a field there is lost.
 - 29.12.2026 `useSubmit` and Field: what is found on sending reaches a Field only where the page hands it `errors`. A page that forgets one says nothing at that field. A Field could take it by itself, with a way for `clear()` to take it back.
 - 29.12.2026 LoadGrid: a short thing has no number where neither its neighbours nor the free strip has room to give, and those of all of them do not fit behind the line either. A press on the sum of the cell lists it by name.
