@@ -16,6 +16,8 @@ beforeEach(() => {
 afterEach(() => {
   document.hasFocus = hasFocus
   HTMLElement.prototype.showPopover = showPopover
+  // jsdom moves nothing by itself; a test may have lent it.
+  delete (Element.prototype as Partial<Element>).animate
 })
 
 function stage(html: string, props: Record<string, unknown>) {
@@ -193,6 +195,22 @@ test('the same target in a new object, and other words, do not start the step ov
   await wait(30)
   expect(heard).toEqual(['found true'])
   expect(bubble()?.textContent).toContain('Hier entlang')
+  end()
+})
+
+test('a card that leaves keeps what it said, and the next one says the next thing', async () => {
+  const ends: (() => void)[] = []
+  Element.prototype.animate = (() => ({ finished: new Promise<void>((resolve) => ends.push(resolve)), cancel: () => undefined, effect: null })) as never
+  const { more, end } = stage('<button id="save" type="button">Save</button><button id="send" type="button">Send</button>', { target: target('save'), step: 1, total: 2, canNext: true })
+  await wait(30)
+  const said = () => [...document.querySelectorAll<HTMLElement>('.ui-spotlight__bubble')].map((card) => [card.querySelector('.ui-spotlight__text')?.textContent, card.textContent?.includes('Step 1 of 2'), card.style.opacity, card.hasAttribute('inert') || card.inert === true])
+  expect(said()).toEqual([['Look here', true, '', false]])
+  more.value = { target: target('send'), text: 'Then send it', step: 2, total: 2, canNext: true, canBack: true }
+  await settle()
+  expect(said()).toEqual([['Then send it', false, '0', true], ['Look here', true, '', true]])
+  ends.forEach((over) => over())
+  await wait(30)
+  expect(said()).toEqual([['Then send it', false, '', false]])
   end()
 })
 

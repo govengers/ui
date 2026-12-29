@@ -82,12 +82,10 @@ const pressed = ref(false)
 let met = false
 /** It can be read right now, and is not on its way to the next place: only then it takes the focus, a press or a key. */
 const ready = ref(false)
-/** What the bubble says. It changes while the bubble is out of sight. */
-const words = ref({ text: props.text, step: props.step, total: props.total })
-const swap = (): void => { words.value = { text: missing.value ? props.missingText ?? t('ui.notHereYet') : props.text, step: props.step, total: props.total } }
+const words = computed(() => (missing.value ? props.missingText ?? t('ui.notHereYet') : props.text))
 
 const stage = useStage({
-  layer, ring, light, bubble, pointer: pointerElement, swap,
+  layer, ring, light, bubble, pointer: pointerElement,
   target: () => props.target,
   side: () => props.placement,
   speed: () => props.speed,
@@ -116,14 +114,14 @@ const stage = useStage({
 
 /** A target by what it says, not by the object it came in: a page that renders again passes a new one. */
 const place = computed(() => JSON.stringify([props.target, props.step]))
+// Before the page draws the next step: what the bubble says goes with the bubble.
+watch(place, stage.freeze)
 watch(place, () => {
   if (!wanted.value) return
   missing.value = false
   ready.value = false
   stage.turn()
 }, { flush: 'post' })
-// Other words about the same thing: they change where they stand.
-watch(() => [props.text, props.missingText, props.total], swap)
 
 /** Somebody goes by keys: the card, which takes the focus where it has no button to go on, shows that it has it. */
 const keys = ref(false)
@@ -326,14 +324,14 @@ defineExpose({ focus, press, arrived: stage.arrived })
         :role="acting ? 'group' : 'dialog'" :aria-labelledby="textId"
       >
         <div class="ui-spotlight__words">
-          <p :id="textId" class="ui-spotlight__text" aria-live="polite"><template v-for="(part, at) in aroundNumbers(words.text)" :key="at"><span v-if="at % 2" class="ui-spotlight__number">{{ part }}</span><template v-else>{{ part }}</template></template></p>
+          <p :id="textId" class="ui-spotlight__text" aria-live="polite"><template v-for="(part, at) in aroundNumbers(words)" :key="at"><span v-if="at % 2" class="ui-spotlight__number">{{ part }}</span><template v-else>{{ part }}</template></template></p>
           <slot />
         </div>
         <div class="ui-spotlight__foot">
-          <span v-if="words.step && words.total" class="ui-spotlight__count">{{ t(acting ? 'ui.positionOf' : 'ui.stepOf', { n: words.step, total: words.total }) }}</span>
+          <span v-if="props.step && total" class="ui-spotlight__count">{{ t(acting ? 'ui.positionOf' : 'ui.stepOf', { n: props.step, total }) }}</span>
           <slot name="actions">
             <Button v-if="canBack" size="sm" variant="ghost" @click="answer('back')">{{ t('ui.back') }}</Button>
-            <Button v-if="canNext" size="sm" variant="primary" @click="answer('next')">{{ nextLabel ?? t(words.step && words.step === words.total ? 'ui.done' : 'ui.next') }}</Button>
+            <Button v-if="canNext" size="sm" variant="primary" @click="answer('next')">{{ nextLabel ?? t(props.step && props.step === total ? 'ui.done' : 'ui.next') }}</Button>
           </slot>
         </div>
         <Button v-if="!acting && closable" class="ui-spotlight__close" size="sm" variant="ghost" :label="closeLabel ?? t('ui.close')" @click="emit('close')">

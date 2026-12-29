@@ -44,8 +44,6 @@ export interface StageOptions {
   edge: () => boolean
   /** The bubbles that were opened before this one, the earliest first. */
   others: () => readonly HTMLElement[]
-  /** The bubble is out of sight for a moment: now its words may change. */
-  swap: () => void
   /** The bubble stands at its place and can be read. */
   entered: () => void
   /** It goes out of sight, there or on the way to another place. */
@@ -78,6 +76,8 @@ export function useStage(options: StageOptions) {
   let brought = { until: 0, top: 0, since: 0 }
   let side: Side | undefined
   let bubbleIs: 'out' | 'in' | 'leaving' = 'out'
+  /** What the bubble said last, on its way out: the bubble itself has the words of the next step by then. */
+  let picture: HTMLElement | undefined
 
   /** The part of the screen that can be seen: less while an on-screen keyboard is up. */
   function screen(): Box {
@@ -228,14 +228,36 @@ export function useStage(options: StageOptions) {
     options.found(there)
   }
 
+  /** The page is about to say something else: a picture of the bubble takes its place, so that what leaves keeps its words. */
+  function freeze(): void {
+    const bubble = options.bubble.value
+    if (bubbleIs !== 'in' || !bubble || !('animate' in bubble) || picture) return
+    picture = bubble.cloneNode(true) as HTMLElement
+    for (const part of [picture, ...picture.querySelectorAll('*')]) for (const name of ['id', 'role', 'data-action', 'data-answer']) part.removeAttribute(name)
+    picture.inert = true
+    picture.setAttribute('aria-hidden', 'true')
+    bubble.after(picture)
+    bubble.style.opacity = '0'
+  }
+  function thaw(): void {
+    picture?.remove()
+    picture = undefined
+  }
+
   /** The bubble fades where it stands. */
   function leave(): void {
     const bubble = options.bubble.value
     if (bubbleIs !== 'in' || !bubble) return
+    freeze()
     bubble.style.opacity = '0'
     options.left()
-    bubbleIs = 'animate' in bubble ? 'leaving' : 'out'
-    if (bubbleIs === 'leaving') bubble.animate([{ opacity: 1 }, { opacity: 0 }], timing(bubble)).finished.then(() => { if (bubbleIs === 'leaving') bubbleIs = 'out' }, () => undefined)
+    bubbleIs = picture ? 'leaving' : 'out'
+    const own = picture
+    own?.animate([{ opacity: 1 }, { opacity: 0 }], timing(bubble)).finished.catch(() => undefined).then(() => {
+      if (own !== picture) return
+      thaw()
+      if (bubbleIs === 'leaving') bubbleIs = 'out'
+    })
   }
 
   function place(bubble: HTMLElement, view: Box): void {
@@ -266,7 +288,6 @@ export function useStage(options: StageOptions) {
   /** It fades and grows out of its target; the first time and at every new place. */
   async function enter(bubble: HTMLElement): Promise<void> {
     bubbleIs = 'in'
-    options.swap()
     await nextTick()
     place(bubble, screen())
     bubble.style.opacity = ''
@@ -294,6 +315,7 @@ export function useStage(options: StageOptions) {
   /** `origin`: ring and pointer set off from there, the button that began it. */
   function start(origin?: Element | null): void {
     stop()
+    thaw()
     bubbleIs = 'out'
     told = undefined
     element = null
@@ -319,7 +341,7 @@ export function useStage(options: StageOptions) {
   }
 
   onBeforeUnmount(stop)
-  return { start, stop, turn, arrived, element: () => element }
+  return { start, stop, freeze, turn, arrived, element: () => element }
 }
 
 /** All of it is on the screen, from top to bottom. */

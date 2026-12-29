@@ -172,6 +172,7 @@ pieces, too). No match here:
 - ui/steady.ts: A second press never runs what took the first one's place (double click)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (submit form)
 - ui/swipe.ts: Something a finger pushes away, a sheet down, a toast to the side, or lets go so that it comes back (pull down)
+- ui/tempo.ts: The look's time and curve for what a script moves, and nothing where motion is reduced (animate)
 - ui/theme.ts: Light, dark or the system's theme, density and motion, chosen by a person and remembered (dark mode)
 - ui/tokens.css: What each design token is for, what a look must set, and the shared movements (colour, font)
 - ui/undo.ts: A history of what people did, taken back from a toast or with Ctrl or Cmd and Z, a bulk change in one step (redo, ctrl z)
