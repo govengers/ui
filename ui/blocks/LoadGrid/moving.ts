@@ -90,18 +90,18 @@ export function useMoving(options: MovingOptions) {
     return [nameOf(to), t('ui.amountOf', { value: say(load), limit: say(limit, true) }), ...(load > limit ? [t('ui.amountOver', { n: say(exact(load - limit), true) })] : [])].join(', ')
   }
 
-  /** What did not go, and why. */
-  const refusal = shallowRef<{ id: string; text: string }>()
+  /** What did not go, and why; its name, for by then it may not be among the items any more. */
+  const refusal = shallowRef<{ id: string; name: string; text: string }>()
   /** False: it stays, and the reason stands at it. */
   function commit(id: string, to: LoadPlace | null): Promise<unknown> | false | void {
     const item = itemOf.value.get(id)
     if (!item) return false
     const reason = reasonFor(id, to)
-    refusal.value = reason === undefined ? undefined : { id, text: reason }
+    refusal.value = reason === undefined ? undefined : { id, name: item.label, text: reason }
     if (reason !== undefined) return false
     const answer = options.move()?.({ id, from: placeOf(item), to })
     if (!(answer instanceof Promise)) return answer === false ? false : undefined
-    send(new Map([[id, to]]), answer, (failure) => { refusal.value = { id, text: errorText(failure, t) } })
+    send(new Map([[id, to]]), answer, (failure) => { refusal.value = { id, name: item.label, text: errorText(failure, t) } })
     return answer
   }
 

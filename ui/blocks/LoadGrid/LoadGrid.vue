@@ -179,7 +179,9 @@ watch(lifted, (now, last) => {
 })
 watch(() => (lifted.value?.by === 'keyboard' ? draft.value?.to?.period : undefined), show)
 // What was refused is back where it was, however late the answer: there stands the reason, too.
-watch(refusal, (now) => { if (now) show(placeOf(itemOf.value.get(now.id)!)?.period) }, { flush: 'sync' })
+watch(refusal, (now) => { const item = now && itemOf.value.get(now.id); if (item) show(placeOf(item)?.period) }, { flush: 'sync' })
+/** Its rows went meanwhile, to those of another team: then the reason stands over the grid. */
+const lost = computed(() => (refusal.value && !itemOf.value.has(refusal.value.id) ? `${refusal.value.name}: ${refusal.value.text}` : ''))
 function show(key: string | undefined): void {
   if (narrow.value && key !== undefined && key !== seen.value[0]?.key) period.value = key
 }
@@ -385,6 +387,7 @@ const blank = (row: LoadRow, key: string) => ({ row: row.id, period: key, capaci
 <template>
   <section ref="root" class="ui-load" :data-narrow="narrow || undefined" :data-roomy="roomy || undefined" :data-state="byPointer ? 'moving' : lifted ? 'lifted' : undefined" :data-scrolls="height !== undefined || undefined" :style="{ maxBlockSize: height, '--periods': seen.length }" :aria-busy="loading || undefined" @keydown="onKeydown" @focusin="onFocusin" @focusout="hide" @pointerover="onOver" @pointerleave="hide">
     <p v-if="error" class="ui-load__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
+    <p v-if="lost" class="ui-load__failed" role="alert"><Icon name="circle-exclamation-point" />{{ lost }}<Button size="sm" variant="ghost" :label="t('ui.close')" @click="refusal = undefined"><template #icon><Icon name="x" /></template></Button></p>
     <slot v-if="!loading && !error && rows.length === 0" name="empty"><EmptyState kind="first-use" :title="t('ui.loadEmpty')" /></slot>
     <div v-else-if="drawn.length > 0" class="ui-load__box">
       <table role="grid" :aria-label="label">

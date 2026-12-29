@@ -234,6 +234,22 @@ describe('a no that comes late', () => {
     await settle(3)
     expect([seen(), document.activeElement === piece('b'), card().includes('Something went wrong')]).toEqual(['This week', true, true])
   })
+  test('refused when its rows are gone: the reason stands over the grid, with its name, until it is closed', async () => {
+    let fail: (() => void) | undefined
+    const { root, props, piece } = show({ move: () => new Promise((_, reject) => { fail = () => reject(new Error('500')) }) })
+    await settle(1)
+    piece('b').focus()
+    for (const name of [' ', 'ArrowDown', ' ']) { key(document.activeElement!, name); await settle(1) }
+    Object.assign(props, { rows: [{ id: 'ruth', label: 'Ruth', capacity: 4 }], items: [] })
+    await settle(1)
+    fail!()
+    await settle(2)
+    const said = () => root.querySelector('.ui-load__failed')?.textContent ?? ''
+    expect(said()).toStartWith('219 Table: ')
+    root.querySelector<HTMLElement>('.ui-load__failed button')!.click()
+    await settle(1)
+    expect(said()).toBe('')
+  })
   test('of two moves the second one is refused: it falls back to where the first one put it', async () => {
     const answers: ((went: boolean) => void)[] = []
     const { piece, order } = show({ move: () => new Promise<void>((went, fail) => answers.push((yes) => (yes ? went() : fail(new Error('no'))))) })
