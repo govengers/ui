@@ -18,7 +18,7 @@ export interface Sent {
   /** A reply that stands in the channel, too. */
   alsoInChannel?: boolean | undefined
   decision?: Decision | undefined
-  /** It does not come from the field, but was written earlier: what stands there now stays there. */
+  /** It does not come from the field, but was written earlier or elsewhere: what stands there now stays there, and what is new there is still unread. */
   keepsDraft?: boolean | undefined
 }
 

@@ -30,7 +30,7 @@ export async function uploadFile({ name, bytes }: { name: string; bytes: number 
 export function shareFile({ files, place, text = '' }: { files: readonly Id[]; place: Place; text?: string }): Inverse {
   mayChange()
   if (files.some((id) => state.files[id] === undefined)) throw new Refused('gone')
-  return sendMessage({ place, text, files })
+  return sendMessage({ place, text, files, keepsDraft: true })
 }
 
 /** "HM-204_floor-plan_rev-E.pdf" after rev D; a name without a revision stays as it is. */
@@ -53,7 +53,7 @@ export async function addVersion({ file, place, picked, bytes, text = '' }: { fi
   const id = newId()
   const { shows: _, pages: __, ...same } = old
   const back = change((rows) => rows.put('files', { ...same, id, name: nextName(old), from: state.me, at: now(), replaces: old.id, tenths }))
-  return Object.assign(all(back, sendMessage({ place, text, files: [id] })), { id })
+  return Object.assign(all(back, sendMessage({ place, text, files: [id], keepsDraft: true })), { id })
 }
 
 /** Takes a file away, from every message that carries it. */

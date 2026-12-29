@@ -152,6 +152,16 @@ describe('rooms', () => {
 })
 
 describe('files', () => {
+  test('sent on from elsewhere leaves what one was writing there, and what is new there stays new', async () => {
+    const place = { conversation: 'seun' }
+    saveDraft({ place, text: 'About the floor' })
+    const fresh = newsOf(state, 'seun').messages
+    expect(fresh).toBeGreaterThan(0)
+    shareFile({ files: ['f1'], place, text: 'The valid plan' })
+    await addVersion({ file: 'f1', place })
+    expect(state.drafts['seun']?.text).toBe('About the floor')
+    expect(newsOf(state, 'seun').messages).toBe(fresh)
+  })
   test('a new version is a file of the same type', async () => {
     const files = Object.keys(state.files).length
     expect(await reason(() => addVersion({ file: 'f1', place: { conversation: 'drawings' }, picked: 'holiday.png', bytes: 1000 }))).toBe('otherType')
