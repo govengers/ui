@@ -110,15 +110,15 @@ const selected = ref<TableKey[]>([])
 const sums = useLive(live.customersSum, () => ({ filter: selected.value.length > 0 ? ticked(selected.value) : searched(view.value) }))
 /** Never under rows it does not belong to: after another filter there is none until its own has come. Offline the last rows stay, and so does their sum. */
 const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') ? undefined : sums.data.value))
-const earned = computed(() => columnChoice.shown.value.some(({ key }) => key === 'revenue'))
+const owing = computed(() => columnChoice.shown.value.some(({ key }) => key === 'waiting'))
 /** What the foot adds up. In two lines the figures have no heads: there (`alone`) it names the one across from it. */
 function footText(old: boolean, alone = false): string {
   const n = selected.value.length
   if (n > 0) return t('customers.list.totalTicked', { n }, n)
   // With all of them on one page the sum is that of the rows over it, and the pager says how many.
   const all = old ? 0 : sum.value?.customers ?? 0
-  if (alone ? all > 0 : all > customers.value.length) return t(alone ? 'customers.list.revenueOf' : 'customers.list.total', { n: formatNumber(all, locale.value) }, all)
-  return t('customers.list.net', { what: t(alone ? 'customers.list.fields.revenue' : 'ui.tableTotal') })
+  if (alone ? all > 0 : all > customers.value.length) return t(alone ? 'customers.list.waitingOf' : 'customers.list.total', { n: formatNumber(all, locale.value) }, all)
+  return t('customers.list.net', { what: t(alone ? 'customers.list.fields.waiting' : 'ui.tableTotal') })
 }
 
 const exporting = ref(false)
@@ -241,10 +241,10 @@ function onRows(rows: Customer[]): void {
           <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
           <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder', { age: names.age(row.activeAt) }) }}</span></template>
           <!-- Nothing to pay is an empty cell: a text without letters, for with no text at all the table would write 0. -->
-          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t('customers.list.late') }}</span>{{ names.owed(row.waiting) }}</span><template v-else>{{ '' }}</template></template>
+          <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t(row.overdue < row.waiting ? 'customers.list.partlyLate' : 'customers.list.late') }}</span>{{ names.owed(row.waiting) }}<span class="narrow unit">{{ t('customers.list.toPay') }}</span></span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.owed(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
-          <template #total-name="{ old }"><span :class="{ wide: earned }">{{ footText(old) }}</span><span v-if="earned" class="narrow">{{ footText(old, true) }}</span></template>
+          <template #total-name="{ old }"><span :class="{ wide: owing }">{{ footText(old) }}</span><span v-if="owing" class="narrow">{{ footText(old, true) }}</span></template>
           <template #total-waiting="{ old }">{{ sum && !old && names.owed(sum.waiting) }}</template>
           <template #total-revenue="{ old }">{{ sum && !old && names.owed(sum.revenue) }}</template>
           <template #bulk="{ selected: keys }">
@@ -273,7 +273,8 @@ function onRows(rows: Customer[]): void {
 @container (max-width: 34rem) {
   .usual, .wide { display: none; }
   .narrow { display: inline; }
-  .waiting { flex-direction: row-reverse; }
+  /* The name of the figure stands behind it, for the column has no head there. */
+  .unit { color: var(--ui-muted); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 }
 .late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 @container (max-width: 34rem) { .late { font-size: inherit; } }

@@ -37,22 +37,25 @@ const vatOf = (order: Pick<OrderRow, 'lines'>): number => [7, 19].reduce((sum, r
 const earned = (status: OrderStatus): boolean => status === 'paid' || status === 'shipped'
 
 function showCustomer(context: Context): (row: CustomerRow) => Customer {
-  const none = { cents: 0, waiting: 0, due: null, last: null }
-  const sums = new Map<string, { cents: number; waiting: number; due: string | null; last: string | null }>()
+  const none = { cents: 0, waiting: 0, overdue: 0, due: null, last: null }
+  const sums = new Map<string, { cents: number; waiting: number; overdue: number; due: string | null; last: string | null }>()
   const now = context.now()
   for (const order of context.tables.orders) {
     const sum = sums.get(order.customerId) ?? { ...none }
     if (earned(order.status)) sum.cents += cents(totalOf(order))
     if (order.status === 'open') sum.waiting += cents(totalOf(order))
-    if (order.status === 'open' && order.dueAt !== null && order.dueAt < now && (sum.due === null || order.dueAt < sum.due)) sum.due = order.dueAt
+    if (order.status === 'open' && order.dueAt !== null && order.dueAt < now) {
+      sum.overdue += cents(totalOf(order))
+      if (sum.due === null || order.dueAt < sum.due) sum.due = order.dueAt
+    }
     if (order.status !== 'draft' && order.status !== 'cancelled' && (sum.last === null || order.createdAt > sum.last)) sum.last = order.createdAt
     sums.set(order.customerId, sum)
   }
   const names = new Map(context.tables.users.map(({ id, name }) => [id, name]))
   const changed = new Map(context.tables.customerNotes.filter(({ kind }) => kind === 'changed').map(({ customerId, by }) => [customerId, names.get(by) ?? null]))
   return (row) => {
-    const { cents: revenue, waiting, due, last } = sums.get(row.id) ?? none
-    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, late: due !== null, lateDays: due === null ? 0 : daysPast(due, Date.parse(now)), lastOrderAt: last, activeAt: last ?? row.createdAt }
+    const { cents: revenue, waiting, overdue, due, last } = sums.get(row.id) ?? none
+    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, late: due !== null, overdue: overdue / 100, lateDays: due === null ? 0 : daysPast(due, Date.parse(now)), lastOrderAt: last, activeAt: last ?? row.createdAt }
   }
 }
 

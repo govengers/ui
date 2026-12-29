@@ -87,7 +87,7 @@ The other pages of the area go into the same folder; the second recipe's texts a
 - **Order**: whom one had to do with last comes first, and somebody new counts as had to do with (`activeAt`): without an order the cell says since when, "New, 2 days ago".
 - **The sum** at the foot is that of every row the view, the filters and the search leave, on the other pages too: the server adds up
   (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). While rows are ticked it is the sum of those. It says that the amounts are net,
-  and in the two lines of a phone, where the figures have no heads, what it adds up: "Revenue of 90 customers, net". It goes with its columns when they are switched off.
+  and in the two lines of a phone, where the figures have no heads, what it adds up: "To be paid by 90 customers, net". It goes with its columns when they are switched off.
 - **Preview**: with room for both (56rem) a customer stands beside the list, else a press leads to its page. A link with `item`
   shows it over the list on a phone, too, also when another page of the list holds it. What can be changed there is saved at once.
 - **The way through the list** (`way="customers"`): the page of a customer has "3 of 90", the one before and after, and its Back leads
@@ -121,8 +121,8 @@ No filter may be keyed like one of the others.
 | no customer at all | FirstCustomer alone: what will stand here and one Button. Tabs, tools and the other actions come with the first row. It is known only once the counts have answered for no filter |
 | the read failed | a sentence and Retry under the head; rows that were there stay (SearchTable) |
 
-On a phone a row has two lines: the name and what they brought in, and under it the last order, the status if it is not as usual,
-and what is to be paid. In a view of one status that column goes, and beside an open preview the menus of the rows go: the names get the room.
+On a phone a row has two lines: the name and what they have to pay, and under it what they brought in, the last order and the status if it is not as usual.
+In a view of one status that column goes, and beside an open preview the menus of the rows go: the names get the room.
 
 ## Keys
 
