@@ -4,7 +4,7 @@ tier: block
 group: Files
 line: The pages of a document: size, thumbnails, words, notes, marks tied to fields
 intent: [document viewer, pdf viewer, invoice preview, page preview, annotate document, highlight field, scan, receipt beside form, document capture, page thumbnails, search in document, print preview, comment pin]
-uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, modal, Popover, shortcuts, Skeleton, tempo, Tooltip, zoom]
+uses: [Button, EmptyState, FileTile, focus, format, Icon, Input, Menu, modal, Popover, scroll, shortcuts, Skeleton, tempo, Tooltip, zoom]
 livewire: false
 status: ready
 laws: [law-of-proximity, doherty-threshold, jakobs-law, working-memory]
@@ -162,8 +162,8 @@ They work while the focus is inside, with `main` everywhere on the page.
 
 ## Motion
 
-The ring goes from mark to mark in `--ui-duration`, so the eye goes with it. A page up to two screens away is scrolled to,
-further is simply there. A page that comes nearer grows out of the place that was asked for. Another document fades in on
+The ring goes from mark to mark in `--ui-duration`, so the eye goes with it. A page up to two screens away is scrolled to in
+the same time ([scroll](../../scroll.md)), further is simply there. A page that comes nearer grows out of the place that was asked for. Another document fades in on
 the paper that stays. A new pin grows by half.
 
 ## Agent

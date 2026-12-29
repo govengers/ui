@@ -4,6 +4,7 @@ import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, ref, type Component, type Ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { useModal } from '../../modal'
+import { onTheWay } from '../../scroll'
 import PageViewer from './PageViewer.vue'
 import { useMarkLink, type MarkLink, type PageMark } from './pages'
 import { copyOf } from './printing'
@@ -79,13 +80,15 @@ test('on the way to one place a second one is in sight already: there it stays',
     box.getBoundingClientRect = () => rect(0, 0, 800, 400)
     find('[data-mark-box=far]').getBoundingClientRect = () => rect(10, 1000, 50, 10)
     find('[data-mark-box=near]').getBoundingClientRect = () => rect(10, 100, 50, 10)
-    const ways: (number | undefined)[] = []
-    box.scrollTo = ((to: ScrollToOptions) => { ways.push(to.top) }) as typeof box.scrollTo
+    // It is on its way: the clock of the browser stands at a tenth.
+    for (const [token, value] of [['--ui-motion', '1'], ['--ui-duration', '200ms']] as const) box.style.setProperty(token, value)
+    Object.assign(box, { scrollTo: () => undefined, animate: () => ({ effect: { getComputedTiming: () => ({ progress: 0.1 }) }, cancel: () => undefined }) })
     link.show('far')
     await settle()
+    expect(onTheWay(box)).toBe(true)
     link.show('near')
     await settle()
-    expect(ways).toEqual([805, 0])
+    expect(onTheWay(box)).toBe(false)
   } finally {
     Object.defineProperty(Element.prototype, 'clientHeight', clientHeight)
     Object.defineProperty(Element.prototype, 'scrollHeight', scrollHeight)

@@ -9,6 +9,7 @@ import EmptyState from '../../EmptyState/EmptyState.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import FileFace from '../../FileTile/FileFace.vue'
 import { useShortcuts, type Shortcut } from '../../shortcuts'
+import { glideTo, halt, onTheWay } from '../../scroll'
 import { tempoOf } from '../../tempo'
 import { useZoom, type Scale } from '../../zoom'
 import { find, type Hit } from './find'
@@ -102,7 +103,6 @@ const zoom = useZoom(box, {
 /** Set while it goes to a page by itself: what passes on the way is not "the page one is on". */
 let heading: ReturnType<typeof setTimeout> | undefined
 const current = ref(page.value)
-const still = (): boolean => !box.value || Number(getComputedStyle(box.value).getPropertyValue('--ui-motion')) === 0
 function glide(top: number, left: number): void {
   const view = box.value
   if (!view) return
@@ -112,10 +112,11 @@ function glide(top: number, left: number): void {
   heading = setTimeout(() => { heading = undefined }, 700)
   // Further than a page or two a scroll is a blur: it is simply there.
   // It ends with the scroll, or with the first touch of somebody who goes somewhere else meanwhile; the time is for browsers that tell neither.
-  view.scrollTo?.({ ...to, behavior: still() || Math.abs(to.top - view.scrollTop) > view.clientHeight * 2.5 ? 'instant' : 'smooth' })
+  glideTo(view, to, { glides: Math.abs(to.top - view.scrollTop) <= view.clientHeight * 2.5 })
 }
 /** From here on a scroll is somebody's own. */
 function arrived(): void {
+  halt(box.value)
   clearTimeout(heading)
   heading = undefined
 }
@@ -213,10 +214,7 @@ function bring(element: Element | null | undefined): void {
   const across = inner.left >= outer.left && inner.right <= outer.right
   if (across && inner.top >= outer.top + edge && inner.bottom <= outer.bottom - edge) {
     // The way to another place would carry it out of sight again: it ends here.
-    if (heading !== undefined && goal !== element) {
-      arrived()
-      view.scrollTo?.({ top: view.scrollTop, left: view.scrollLeft, behavior: 'instant' })
-    }
+    if (goal !== element) arrived()
     return
   }
   goal = element
@@ -403,7 +401,7 @@ defineExpose({ go, zoomTo: zoom.to, print })
         <template #default="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
       </PageThumbs>
 
-      <div ref="box" class="ui-pages__box" :data-many="list.length > 6 || undefined" tabindex="0" role="region" :aria-label="state === 'text' ? t('ui.asText') : t('ui.pages')" v-on="state === 'pages' ? zoom.on : {}" @scroll.passive="scrolled" @scrollend.passive="arrived" @wheel.passive="takeOver" @touchstart.passive="takeOver" @pointerdown="takeOver" @keydown="takeOver">
+      <div ref="box" class="ui-pages__box" :data-many="list.length > 6 || undefined" tabindex="0" role="region" :aria-label="state === 'text' ? t('ui.asText') : t('ui.pages')" v-on="state === 'pages' ? zoom.on : {}" @scroll.passive="scrolled" @scrollend.passive="onTheWay(box) || arrived()" @wheel.passive="takeOver" @touchstart.passive="takeOver" @pointerdown="takeOver" @keydown="takeOver">
         <template v-if="state === 'pages'">
           <PageSheet
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
