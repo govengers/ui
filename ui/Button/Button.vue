@@ -186,7 +186,7 @@ function once(event: KeyboardEvent): void {
 }
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
-  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) { background: var(--ui-button-hover); color: var(--_touched, var(--ui-ink)); }
+  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]):not(:where([aria-haspopup][aria-expanded="true"])) { background: var(--ui-button-hover); color: var(--_touched, var(--ui-ink)); }
   .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-current) 90%, var(--ui-on-current)); }
   .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-hover); }
   .ui-button[data-variant="danger-quiet"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
@@ -198,6 +198,7 @@ function once(event: KeyboardEvent): void {
 .ui-button:active:not(:disabled, [aria-disabled]) { transition: none; }
 .ui-button[data-variant="primary"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-primary-active); }
 .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):active:not(:disabled, [aria-disabled]) { background: var(--ui-button-press); color: var(--_touched, var(--ui-ink)); }
+.ui-button[aria-pressed="true"]:not([data-variant="primary"]):active:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-current) 80%, var(--ui-on-current)); color: var(--ui-on-current); }
 .ui-button[data-variant="danger"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-active); }
 .ui-button[data-variant="danger-quiet"]:active:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); border-color: var(--ui-danger); }
 
