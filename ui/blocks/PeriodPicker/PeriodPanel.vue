@@ -190,7 +190,7 @@ defineExpose({
     <div ref="root" class="ui-period-panel__year" role="group" :aria-label="t('ui.choosePeriod')" @keydown="onKeydown" @pointermove="onPoint" @pointerleave="pointed = undefined" @focusin="focused = under($event)" @focusout="focused = undefined">
       <div class="ui-period-panel__head">
         <span class="ui-period-panel__title" aria-live="polite">{{ title }}</span>
-        <span v-if="shuts" class="ui-period-panel__legend" aria-hidden="true">{{ t('ui.periodClosed') }}</span>
+        <span v-if="shuts" class="ui-period-panel__legend" aria-hidden="true"><Icon name="lock" size="sm" />{{ t('ui.periodClosed') }}</span>
         <Button size="sm" variant="ghost" :label="turns[0]" :disabled="!reaches(-1)" @click="show(-1, true)"><template #icon><Icon name="chevron-left" /></template></Button>
         <Button size="sm" variant="ghost" :label="turns[1]" :disabled="!reaches(1)" @click="show(1, true)"><template #icon><Icon name="chevron-right" /></template></Button>
       </div>
@@ -233,8 +233,10 @@ defineExpose({
 .ui-period-panel__rows { display: grid; gap: var(--ui-border-width); }
 .ui-period-panel__row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 
-/* What is closed lies on one ground, so the eye finds what is open. */
-.ui-period-panel__cell[data-closed] { background: var(--ui-sunk); }
+/* What is closed lies on one ground, so the eye finds what is open; the key beside the year is a piece of it. Mixed from the ink: it can
+   be seen in every look, where the ground of a sunken part is nearly that of the panel. */
+.ui-period-panel { --_shut: color-mix(in srgb, var(--ui-ink) 9%, transparent); }
+.ui-period-panel__cell[data-closed] { background: var(--_shut); }
 .ui-period-panel__cell[data-begins] { border-start-start-radius: var(--ui-radius-control); border-end-start-radius: var(--ui-radius-control); }
 .ui-period-panel__cell[data-ends] { border-start-end-radius: var(--ui-radius-control); border-end-end-radius: var(--ui-radius-control); }
 /* The months of a quarter are one strip that runs into it. */
@@ -268,6 +270,7 @@ defineExpose({
 .ui-period-panel__period[aria-pressed="true"][data-current] { border-color: var(--ui-primary); box-shadow: inset 0 0 0 var(--ui-border-width) var(--ui-on-primary); }
 @media (hover: hover) {
   .ui-period-panel__period:hover:not([aria-pressed="true"], [aria-disabled]) { background: var(--ui-surface-3); color: var(--ui-ink); }
+  [data-closed] > .ui-period-panel__period:hover:not([aria-pressed="true"], [aria-disabled]) { background: var(--_shut); }
 }
 .ui-period-panel__period:active:not([aria-disabled]) { background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-period-panel__period:focus-visible { z-index: 1; outline-offset: 1px; }
@@ -287,9 +290,9 @@ defineExpose({
 /* There from the start, so nothing jumps when a period has something to say. */
 .ui-period-panel__line { display: flex; align-items: center; gap: var(--ui-space-1); min-height: 1lh; margin-block-start: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .ui-period-panel__line > :is(.ui-icon, .ui-period-panel__dot) { flex: none; margin-inline-end: var(--ui-space-1); color: var(--ui-muted); }
-/* A piece of the ground with its word. */
+/* A piece of the ground with a lock on it, and its word. An empty square was taken for a box to tick. */
 .ui-period-panel__legend { display: flex; align-items: center; gap: var(--ui-space-2); margin-inline-end: var(--ui-space-2); color: var(--ui-ink-2); font-size: var(--ui-text-xs); }
-.ui-period-panel__legend::before { width: 0.875rem; height: 0.875rem; background: var(--ui-sunk); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-sm); content: ""; }
+.ui-period-panel__legend > .ui-icon { box-sizing: content-box; padding: 0.125rem var(--ui-space-2); background: var(--_shut); border-radius: var(--ui-radius-sm); }
 .ui-period-panel__which { margin-inline-end: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 @media (forced-colors: active) {
   .ui-period-panel__period[aria-pressed="true"][aria-pressed] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
