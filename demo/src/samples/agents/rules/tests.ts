@@ -78,12 +78,19 @@ export const liveOn = (state: State, set: TestSet): Compared[] => {
     return { case: each, live: result, draft: null, fresh, change: fresh ? 'open' : result.right ? 'same' : 'wrong' }
   })
 }
-/** The last time a whole set was run: what is known of it, for the list of the sets. */
+/** The last time a whole set was run here; without one it is known from before the version went live. */
+const lastDone = (state: State, set: TestSet): Test | undefined => state.tests.filter((each) => each.set === set.id && each.state === 'done').at(-1)
+/** How often it was right the last time, for the list of the sets. */
 export function lastResult(state: State, set: TestSet): { version: number; right: number; of: number; at: Moment } {
-  const test = state.tests.filter((each) => each.set === set.id && each.state === 'done').at(-1)
+  const test = lastDone(state, set)
   if (test !== undefined) { const verdict = verdictOf(compare(state, test)); return { version: test.version, right: verdict.right, of: verdict.tested, at: test.startedAt } }
   const { liveRight, of } = verdictOf(liveOn(state, set))
   return { version: get(state, 'agents', set.agent).live, right: liveRight, of, at: testedAt[set.id]! }
+}
+/** What it answered that time, case by case; null where nobody knows yet, or no answer came. */
+export function lastAnswers(state: State, set: TestSet): { case: Case; answer: Result | null }[] {
+  const test = lastDone(state, set)
+  return test === undefined ? liveOn(state, set).map((each) => ({ case: each.case, answer: each.fresh ? null : each.live })) : compare(state, test).map((each) => ({ case: each.case, answer: each.draft }))
 }
 
 /** It was about a draft that was changed and tested again before it went live, or has not gone live at all. */

@@ -54,13 +54,14 @@ const actions = computed<PageAction[]>(() => {
   const draft = agent.value?.draft ?? null
   const may = stand.value === 'tested' && current.value
   const key = draft === null ? 'live' : current.value ? 'again' : 'draft'
+  // The one step: publish what is better; test what has not been; else repair, which stands with what is wrong.
+  // Publishing always stands last: it does not change places with the test when there is something to repair.
   return [
-    // The one step: publish what is better; test what has not been; else repair, which stands with what is wrong.
-    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, primary: verdict.value.worse === 0 && !unknown.value, run: () => { publishing.value = true } }] : []),
     { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: (draft !== null && !current.value) || (unknown.value && shown.suggestion.value === null), loading: busy.value, run: () => void run() },
+    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, primary: verdict.value.worse === 0 && !unknown.value, run: () => { publishing.value = true } }] : []),
   ]
 })
-/** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them. */
+/** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them, on a phone under the cases. */
 const [cell, score] = [44, 272]
 const overview = useTemplateRef<HTMLElement>('overview')
 const width = ref(0)
@@ -99,13 +100,14 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
             <TestVerdict v-if="!loading" :shown="shown" />
             <!-- On a phone what to do next comes before the cells, beside them it stands under what it is about. -->
             <Suggestion v-if="!loading && narrow" :shown="shown" />
-            <div ref="overview" class="overview" :style="perRow ? { gridTemplateColumns: `${perRow * cell}px minmax(${score}px, 26rem)` } : undefined">
+            <div ref="overview" class="overview" :style="perRow ? { gridTemplateColumns: `${perRow * cell}px minmax(${score}px, 1fr)` } : undefined">
               <TestGrid :shown="shown" :loading="loading" :columns="perRow ?? (width >= 10 * cell ? 10 : undefined)" />
-              <TestScore v-if="!loading" :shown="shown" />
+              <TestScore v-if="!loading && !narrow" :shown="shown" />
             </div>
             <template v-if="!loading">
               <Suggestion v-if="!narrow" :shown="shown" />
               <TestCases :shown="shown" />
+              <TestScore v-if="narrow" :shown="shown" />
               <TestsBefore v-if="!running" :shown="shown" />
             </template>
             <PublishDialog v-if="agent" v-model="publishing" :agent="agent.id" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The sets of cases: how each agent did the last time, every case as a mark, and which draft waits for its test.
+// The sets of cases: how each agent did the last time, every case as a mark, which draft waits for its test, and
+// by name what is still answered wrong.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -15,9 +16,10 @@ import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { get } from '../rules/tables'
-import { caseCount, compare, costOfTest, lastResult, liveOn, setupOf, workingOf } from '../rules/tests'
+import { caseCount, costOfTest, lastAnswers, lastResult, setupOf, workingOf } from '../rules/tests'
 import { startOfDay } from '../rules/time'
 import { useReading, useStore } from '../store'
+import WrongCases from './WrongCases.vue'
 import { useTesting } from './useTesting'
 
 const { t } = useI18n()
@@ -39,14 +41,12 @@ const moment = (at: number): string => (startOfDay(at) === startOfDay(now.value.
 const rows = computed(() => state.value.sets.map((set) => {
   const agent = get(state.value, 'agents', set.agent)
   const result = lastResult(state.value, set)
-  const test = state.value.tests.filter((each) => each.set === set.id && each.state === 'done').at(-1)
-  const cases = test ? compare(state.value, test).map((each) => ({ ...each, right: each.draft?.right })) : liveOn(state.value, set).map((each) => ({ ...each, right: each.fresh ? undefined : each.live.right }))
   const untested = agent.draft !== null && agent.draft.tested === null
   return {
     id: set.id, set, agent, result, name: set.name,
     right: t('agents.desk.of', { done: number(result.right), of: number(result.of) }), share: percent(result.right / result.of, 0),
     version: t(result.version > agent.live ? 'agents.test.list.draft' : 'agents.test.list.version', { n: result.version, time: moment(result.at) }),
-    cells: [{ key: 'all', cells: cases.map((each) => ({ key: each.case.id, label: `${each.case.n} ${each.case.title}`, state: each.right === undefined ? undefined : each.right ? 'right' : 'wrong' })) }],
+    cells: [{ key: 'all', cells: lastAnswers(state.value, set).map(({ case: { id, n, title }, answer }) => ({ key: id, label: `${n} ${title}`, state: answer === null ? undefined : answer.right ? 'right' : 'wrong' })) }],
     draft: agent.draft?.version ?? agent.live, untested, price: euro(costOfTest(workingOf(setupOf(agent)), caseCount(state.value, set.id)).cost),
   }
 }))
@@ -73,6 +73,7 @@ async function run(row: Row): Promise<void> {
         <template #cell-version="{ row }"><AgentCell :under="row.version" /></template>
         <template #actions="{ row }"><Button size="sm" :variant="row.untested ? 'primary' : 'secondary'" data-action="runTest" @click="run(row)">{{ t(row.untested ? 'agents.test.run.draft' : 'agents.test.run.now', { n: row.draft, cost: row.price }) }}</Button></template>
       </Table>
+      <WrongCases v-if="!loading" />
       <section v-if="!loading && without.length > 0" class="without">
         <h2>{{ t('agents.test.without.title', { n: without.length }, without.length) }}</h2>
         <p>{{ t('agents.test.without.text') }}</p>

@@ -131,6 +131,8 @@ describe('the tests', () => {
     await press(bar(root)!.querySelector('[data-action="runTest"]'))
     await wait(5)
     expect(verdict()).toBe('Better overall, but 2 cases are newly wrong.')
+    const steps = (): string[] => all(root, '.ui-page-header__actions .ui-button').map(text).filter((each) => /Test|Publish/.test(each))
+    expect(steps()).toEqual(['Test again, €0.64', 'Publish version 15'])
     for (const n of ['12', '31', '12']) {
       root.querySelector('main')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', bubbles: true }))
       await settle(4)
@@ -140,6 +142,7 @@ describe('the tests', () => {
     await press(root.querySelector('[data-action="addSuggestion"]'))
     await wait(5)
     expect(verdict()).toBe('Better, and nothing is newly wrong.')
+    expect(steps()).toEqual(['Test again, €0.68', 'Publish version 15'])
     const before = all(root, 'section').find((each) => text(each.querySelector(':scope > h3')) === 'Earlier tests')!
     expect(all(before, 'tbody .ui-table__cell').map(text)).toEqual(['Draft 15', expect.stringMatching(/^\d\d:\d\d$/), '2', '€0.64', '37 of 40'])
   })
@@ -182,6 +185,25 @@ describe('the tests', () => {
     const { root } = await open('/tests')
     expect(text(root)).toContain('36 of 40')
     expect(text(root)).toContain('5 agents have no cases')
+  })
+
+  test('what is still answered wrong stands under the sets by name, with both answers, and opens the case', async () => {
+    const { root, router } = await open('/tests')
+    const wrong = root.querySelector('.wrong')!
+    expect(text(wrong.querySelector('h2'))).toBe('10 cases are still answered wrong')
+    const rows = all(wrong, '.ui-table__row')
+    expect(rows.length).toBe(10)
+    expect(text(rows[0]!)).toMatch(/Guest also claims a taxi.*€14\.80.*€52\.80/)
+    await press(rows[0]!.querySelector('a'))
+    expect([router.currentRoute.value.path, router.currentRoute.value.query['case']]).toEqual(['/tests/refund-cases', '4'])
+  })
+
+  test('a case is named once: the cells beside the list are silent at rest, and the live version by itself has no second "36 of 40"', async () => {
+    const { root } = await open('/tests/refund-cases')
+    expect(text(root.querySelector('.verdict h2'))).toBe('Version 14 gets 36 of 40 right.')
+    expect(all(root, '.score tbody th').map(text)).toEqual(['Asks a person', 'Time for a case', 'Cost of this test'])
+    expect(root.querySelector('.ui-cell-grid__rest')).toBeNull()
+    expect(text(root.querySelector('.cases'))).toContain('Guest also claims a taxi')
   })
 })
 

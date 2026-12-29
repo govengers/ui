@@ -6,19 +6,20 @@ import type { TestSet } from '../model'
 import { useWords } from '../parts/words'
 import type { Result } from '../rules/tests'
 
-export function useResultWords(measure: () => TestSet['measure']) {
+type Measure = TestSet['measure']
+
+export function useResultWords() {
   const { t } = useI18n()
   const { euro } = useWords()
   const section = (value: number): string => t(isTerms(value) ? 'agents.test.section.terms' : 'agents.test.section.manual', { n: numberOf(value) })
-  /** What it comes to: the amount, the section, or that a person has to say. */
-  function amount(value: number): string {
-    if (measure() === 'section') return value === 0 ? t('agents.test.nobody.section') : section(value)
-    return measure() === 'released' && value === 0 ? t('agents.test.nobody.released') : euro(value)
-  }
   return {
-    amount,
+    /** What it comes to: the amount, the section, or that a person has to say. */
+    amount(measure: Measure, value: number): string {
+      if (measure === 'section') return value === 0 ? t('agents.test.nobody.section') : section(value)
+      return measure === 'released' && value === 0 ? t('agents.test.nobody.released') : euro(value)
+    },
     /** How it came about, where the amount does not say it. */
-    how: (result: Result): string => (measure() !== 'paid' ? '' : t(result.asked ? 'agents.test.asked' : 'agents.test.alone')),
+    how: (measure: Measure, result: Result): string => (measure !== 'paid' ? '' : t(result.asked ? 'agents.test.asked' : 'agents.test.alone')),
     sections: () => [{ value: 0, label: t('agents.test.nobody.section') }, ...Object.entries(sections).map(([value, name]) => ({ value: Number(value), label: `${section(Number(value))}, ${name}` }))],
   }
 }

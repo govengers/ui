@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Every case as a cell, in the order of its number, ten or twenty in a row where there is room, so that a case is
-// found by its number and stands in the same place in every test.
+// found by its number and stands in the same place in every test. The names stand in the list under it; only while
+// the test runs, when there is no list yet, the grid says itself what went wrong.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CellGrid from '../../../../../ui/CellGrid/CellGrid.vue'
@@ -11,7 +12,7 @@ import type { OpenTest } from './useTest'
 
 const props = defineProps<{ shown: OpenTest; loading: boolean; columns: number | undefined }>()
 const { t } = useI18n()
-const { alone, compared, outcome, open, set, verdict } = props.shown
+const { alone, compared, outcome, open, says, set, verdict } = props.shown
 
 const missed = computed(() => (verdict.value.missed > 0 ? (['missed'] as const) : []))
 const states = computed<CellState[]>(() => [...(alone.value ? (['wrong', 'same'] as const) : (['worse', 'wrong', 'better', 'same'] as const)), ...missed.value].map((key) => ({
@@ -32,6 +33,7 @@ const cells = computed(() => compared.value.map((each): Cell => {
 <template>
   <CellGrid
     :model-value="open" :state="outcome === 'open' ? '' : outcome" :label="set?.name ?? ''" :groups="[{ key: 'all', cells: loading ? [] : cells, columns }]" :states="states" :loading="loading" :loading-cells="compared.length || 40"
+    :names="says === 'running'"
     @update:model-value="open = $event" @update:state="outcome = $event === '' ? 'open' : $event as Change | null"
   />
 </template>

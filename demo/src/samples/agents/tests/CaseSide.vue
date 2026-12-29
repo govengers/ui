@@ -28,7 +28,7 @@ const { act, busy } = useAct()
 const { state } = useStore()
 const { alone, set, test, agent: owner, published } = props.shown
 const measure = computed(() => set.value!.measure)
-const { amount, how, sections } = useResultWords(() => measure.value)
+const { amount, how, sections } = useResultWords()
 
 const versions = computed(() => {
   if (props.each.fresh || (alone.value && props.each.change === 'missed')) return []
@@ -81,13 +81,13 @@ async function send(): Promise<void> {
     <p class="mark"><StateMark :mark="mark" word /></p>
     <p v-if="each.case.story !== `${each.case.title}.`">{{ each.case.story }}</p>
     <p v-if="origin" class="origin">{{ t('agents.test.cases.from') }} <RouterLink :to="origin.to">{{ origin.title }}</RouterLink></p>
-    <p class="right"><span>{{ t('agents.test.cases.right') }}</span><strong>{{ amount(each.case.right) }}</strong></p>
+    <p class="right"><span>{{ t('agents.test.cases.right') }}</span><strong>{{ amount(measure, each.case.right) }}</strong></p>
     <div v-if="versions.length > 0" class="both" :data-one="versions.length === 1 || undefined">
       <section v-for="version in versions" :key="version.name">
         <h3>{{ version.name }}</h3>
-        <p class="answer" :data-wrong="version.result.right ? undefined : each.change">{{ amount(version.result.amount) }} <span>{{ how(version.result) }}</span></p>
+        <p class="answer" :data-wrong="version.result.right ? undefined : each.change">{{ amount(measure, version.result.amount) }} <span>{{ how(measure, version.result) }}</span></p>
         <ol>
-          <li v-for="(step, at) in version.steps" :key="step" >{{ t(`agents.test.step.${step}`, { amount: amount(version.result.amount) }) }}<template v-if="at === lateAt(version.steps)">, <strong class="late">{{ t('agents.test.late') }}</strong></template></li>
+          <li v-for="(step, at) in version.steps" :key="step" >{{ t(`agents.test.step.${step}`, { amount: amount(measure, version.result.amount) }) }}<template v-if="at === lateAt(version.steps)">, <strong class="late">{{ t('agents.test.late') }}</strong></template></li>
         </ol>
       </section>
     </div>

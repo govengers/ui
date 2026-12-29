@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// The draft beside the version that is live, in the four numbers one weighs: right, asked, time, money.
+// The draft beside the version that is live, in the four numbers one weighs: right, asked, time, money. How many
+// the live version by itself gets right is the sentence above and not said again.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -23,7 +24,7 @@ const rows = computed<Row[]>(() => {
   const judged = done && says.value !== 'partial'
   const row = (key: string, before: number, after: number, words: (value: number) => string, more: boolean): Row => ({ key, before: words(before), after: done ? words(after) : '', better: !judged || before === after ? undefined : after > before === more })
   return [
-    row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(answered) }), true),
+    ...(says.value === 'live' ? [] : [row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(answered) }), true)]),
     ...(set.value?.measure === 'paid' ? [row('asks', value.liveAsked, value.asked, number, false)] : []),
     row('seconds', then.seconds, now.seconds, (n) => t('agents.test.score.unit', { n: number(n) }), false),
     row('cost', then.cost, now.cost, euro, false),
