@@ -73,6 +73,7 @@ const waiting = computed(() => read.data.value === undefined && !read.error.valu
 
 // ---- what the application has found lies marked on the page from the first moment ----
 const link = useMarkLink()
+const decision = useTemplateRef<{ follow(block: string): void }>('decision')
 providePlace(link)
 watch(() => current.value?.document.id, () => { link.lit.value = undefined })
 const marks = computed(() => (current.value ? marksOf({ fields: current.value.document.fields, changes: current.value.changes, checks: current.value.checks }, t) : []))
@@ -132,12 +133,12 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
           <template #actions><PileStep v-model="row" :items="items" :of="half" :position="position" @step="step" /></template>
         </PaneHead>
         <DocumentPages
-          v-if="current || !narrow" class="pages" :class="{ headed: room === 'wide' }" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main
+          v-if="current || !narrow" class="pages" :class="{ headed: room === 'wide' }" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main @mark="(block) => decision?.follow(block)"
           @focusin="inPages = ($event.target as HTMLElement).matches('[role=region]')" @focusout="inPages = false"
         >
           <template v-if="room === 'wide' && current" #start><h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2></template>
         </DocumentPages>
-        <DecisionPane v-if="narrow && current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" narrow :settled="settled" @early="wait" @next="goOn" />
+        <DecisionPane v-if="narrow && current" ref="decision" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" narrow :settled="settled" @early="wait" @next="goOn" />
       </template>
       <template v-if="!narrow" #side>
         <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" :narrow="false" :settled="settled" @early="wait" @next="goOn" />

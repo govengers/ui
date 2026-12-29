@@ -9,6 +9,8 @@ export interface Place {
   of(block: string | null): Record<string, unknown>
   /** Lights the block and brings it into sight. */
   show(block: string | null): void
+  /** The other way round: what belongs to the block has the focus. False where nothing beside the page does. */
+  follow(block: string): boolean
   /** Which one is lit. */
   lit(): string | undefined
 }
@@ -22,7 +24,7 @@ export function providePlace(link: MarkLink, first: () => Promise<unknown> | und
     if (ready === undefined) link.show(block)
     else void ready.then(() => link.show(block))
   }
-  const place: Place = { of: (block) => (block === null ? {} : link.of(block)), show, lit: () => link.lit.value }
+  const place: Place = { of: (block) => (block === null ? {} : link.of(block)), show, follow: link.follow, lit: () => link.lit.value }
   provide(key, place)
   return place
 }

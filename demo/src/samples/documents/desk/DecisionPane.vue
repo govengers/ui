@@ -49,7 +49,16 @@ const approval = useSubmit(() => props.decisions.approve(props.item))
 const discarding = useSubmit(() => props.decisions.discard(props.item))
 const [details, sendingBack, handingOver, beside] = [ref(false), ref(false), ref(false), ref(false)]
 /** The panel covers the page a place is on. */
-const { toPage, arrived } = useWayToPage(usePlace(), details)
+const place = usePlace()
+const { toPage, arrived } = useWayToPage(place, details)
+/** A place on the page was pressed: what was read or found there lies in the panel of a phone, which opens for it. */
+async function follow(block: string): Promise<void> {
+  if (!props.narrow || kind.value === 'reading' || kind.value === 'duplicate') return
+  details.value = true
+  await nextTick()
+  place.follow(block)
+}
+defineExpose({ follow })
 const other = ref<{ id: Id; title: string; marked: string[] }>()
 function openOther(id: Id, marked: string[] = []): void {
   other.value = { id, marked, title: props.item.names[id] ?? '' }

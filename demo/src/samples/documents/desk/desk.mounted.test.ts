@@ -149,6 +149,16 @@ test('on a phone the refusal stands on the panel that was answered in, not behin
   expect(text(document.querySelector('dialog[open]'))).toContain('Lease Ostertor cold hall has a version 5 by now. Look at it before you answer.')
 })
 
+test('on a phone a press on what is marked opens the panel at what was found there', async () => {
+  const restore = wide(390)
+  const { root } = await open('/desk?doc=DOC-1187')
+  root.querySelector('.ui-page-sheet')!.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 400, clientY: 500 }))
+  await settle(8)
+  restore()
+  expect(document.querySelector('dialog[open]')?.contains(document.activeElement)).toBe(true)
+  expect(document.activeElement!.hasAttribute('data-mark-of')).toBe(true)
+})
+
 describe('the post', () => {
   test('a field shows its place on the page, the doubtful one says why; filed it is in the folder', async () => {
     const { root, engine } = await open('/desk?doc=DOC-1192')

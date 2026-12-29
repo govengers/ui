@@ -97,10 +97,11 @@ function open(which: DocumentTab): void {
   panel.value = narrow.value
 }
 const { toPage, arrived } = useWayToPage(place, panel)
-/** A pin was pressed: its entry beside the page has the focus. */
-async function toNote(id: string): Promise<void> {
-  if (!data.value?.notes.some((note) => note.id === id)) return
-  open('activity')
+/** A pin was pressed, or a place that was read or changed: its entry has the focus, on a phone in the panel over the page. */
+async function toEntry(id: string): Promise<void> {
+  if (data.value?.notes.some((note) => note.id === id)) open('activity')
+  else if (narrow.value) open(tab.value)
+  else return
   await nextTick()
   link.follow(id)
 }
@@ -149,7 +150,7 @@ onBeforeUnmount(() => { covered.value = false })
       <div v-if="data || !read.error.value" ref="box" class="document" :data-narrow="narrow || undefined">
         <Panes :main="{ label: t('documents.parts.pages', { title: data?.document.title ?? '' }), bare: true }" :side="narrow ? undefined : { label: t('documents.document.panel'), size: 22, min: 18, max: 34, bare: true }" remember="aktenried.document">
           <template #main>
-            <DocumentPages v-model:placing="placing" v-model:query="find" v-model:page="page" :title="data?.document.title ?? ''" :version="version" :marks="marks" :link="link" :from="of.address.block.value" :unread="data?.document.type === null" main :loading="!data" @mark="toNote" @place="put">
+            <DocumentPages v-model:placing="placing" v-model:query="find" v-model:page="page" :title="data?.document.title ?? ''" :version="version" :marks="marks" :link="link" :from="of.address.block.value" :unread="data?.document.type === null" main :loading="!data" @mark="toEntry" @place="put">
               <template v-if="data && version && (data.document.trashedAt || version.number !== data.document.version)" #lead>
                 <Banner v-if="data.document.trashedAt" variant="warning">{{ t('documents.document.trashed', { when: words.since(data.document.trashedAt) }) }}<template #action><Button size="sm" data-action="restoreDocuments" @click="actions.restore()">{{ t('documents.document.restore') }}</Button></template></Banner>
                 <Banner v-else variant="info">
