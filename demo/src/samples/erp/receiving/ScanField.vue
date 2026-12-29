@@ -27,7 +27,15 @@ function enter(): void {
 }
 /** The field has the focus as soon as a delivery opens. The keyboard of a phone comes only when somebody taps it: a scanner needs none. */
 const typing = ref(false)
-defineExpose({ focus: () => field.value?.focus() })
+defineExpose({
+  focus: () => field.value?.focus(),
+  /** What stands in it and was not entered yet is entered now; answers whether there was anything. */
+  enterRest(): boolean {
+    if (text.value.trim() === '') return false
+    enter()
+    return true
+  },
+})
 </script>
 
 <template>

@@ -64,12 +64,51 @@ describe('the count', () => {
     expect(engine.context.shown('purchases', 'PO-3312').status).toBe('arrived')
     await readIt()
     await enter(field(root, 'count-FK-8'), '80')
-    expect(text(root, '.rest legend, .rest .ui-field__label')).toBe('20 pcs are missing')
+    expect(text(root, '.rest legend, .rest .ui-field__label')).toBe('20 pcs Fixing kit M8 are missing')
     expect(read(go(root))).toStartWith('Book in 2 items')
     await press(go(root))
     expect(engine.store.tables.purchases.find((each) => each.id === 'PO-3312')).toMatchObject({ status: 'ordered', lines: [{ received: 200 }, { received: 80 }] })
     expect(text(root, '.done')).toBe('What came is in the racks.')
     expect(text(root, '.rest')).toStartWith('20 pcs Fixing kit M8 still to come')
+  })
+
+  test('two items that are short are asked for one by one: the feet come later, the kits do not come', async () => {
+    const { root, engine } = await open('/receiving/PO-3312')
+    await enter(field(root, 'count-LF-M10'), '190')
+    await press(go(root))
+    await readIt()
+    await enter(field(root, 'count-FK-8'), '99')
+    expect(texts(root, '.rest legend, .rest .ui-field__label')).toEqual(['10 pcs Levelling foot M10 are missing', '1 pc Fixing kit M8 is missing'])
+    await press(root.querySelector<HTMLElement>('[name="rest-FK-8"][value="close"]'))
+    // The order stays open for the feet.
+    expect(texts(root, '.rest > *')[1]).toEndWith('They do not comeNettbrook Fasteners does not bill them.')
+    await press(go(root))
+    expect(engine.store.tables.purchases.find((each) => each.id === 'PO-3312')).toMatchObject({ status: 'ordered', lines: [{ item: 'LF-M10', quantity: 200, received: 190 }, { item: 'FK-8', quantity: 99, received: 99 }] })
+  })
+
+  test('folded, a line says where the damaged ones go, too', async () => {
+    const { root } = await open('/receiving/PO-3312')
+    await press(field(root, 'damaged-LF-M10'))
+    await press(go(root))
+    expect(text(root, '[data-line="LF-M10"] .summary')).toMatch(/^199 pcs, A-01-1\s?1 pc damaged, A-0\d-\d$/)
+  })
+
+  test('damaged ones that need two places have two that are chosen one by one', async () => {
+    const { root, engine } = await open('/receiving/PO-3309')
+    await press(root.querySelector<HTMLElement>('[data-action="registerArrival"]'))
+    await press(field(root, 'damaged-TP-1500'))
+    await enter(field(root, 'bad-TP-1500'), '20')
+    expect(texts(root, '.damage label').filter((label) => label.endsWith('apart in'))).toEqual(['16 pcs apart in', '4 pcs apart in'])
+    const first = field(root, 'apart-TP-1500').value
+    const second = field(root, 'apart-TP-1500-2')
+    second.focus()
+    second.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await settle(8)
+    const other = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => !option.textContent!.includes(second.value))!
+    const chosen = /[A-Z]-\d\d-\d/.exec(other.textContent!)![0]
+    await press(other)
+    expect([field(root, 'apart-TP-1500').value, field(root, 'apart-TP-1500-2').value]).toEqual([first, chosen])
+    expect(engine.context.shown('purchases', 'PO-3309').status).toBe('arrived')
   })
 
   test('more than ordered is kept only on purpose', async () => {
@@ -167,6 +206,33 @@ describe('nothing is booked that nobody has seen', () => {
     await send()
     expect(engine.context.shown('purchases', 'PO-3318').status).toBe('arrived')
     expect(text(root, '.ui-pane-foot [role="alert"]')).toBe('Enter how many Castor 125 mm, with brake came.')
+  })
+})
+
+describe('a scan', () => {
+  test('that was typed and not entered is taken first, and nothing is booked with that press', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    const scanned = root.querySelectorAll<HTMLInputElement>('[name="scan"]')[1]!
+    for (const send of [() => key('Enter', { ctrlKey: true }), () => press(go(root))]) {
+      await enter(scanned, '50')
+      await send()
+      // Also not with the second half of a double press.
+      await send()
+      expect([field(root, 'count-CS-125').value, scanned.value, engine.context.shown('purchases', 'PO-3318').status]).toEqual(['50', '', 'arrived'])
+      expect(text(root, '.rest legend, .rest .ui-field__label')).toBe('10 pcs are missing')
+      await enter(field(root, 'count-CS-125'), '60')
+      await readIt()
+    }
+  })
+
+  test('of a place is for the damaged ones when all of them are', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    await press(field(root, 'damaged-CS-125'))
+    await enter(field(root, 'bad-CS-125'), '60')
+    await scan(root, 'A-03-1')
+    expect(field(root, 'apart-CS-125').value).toBe('A-03-1')
+    await press(go(root))
+    expect(engine.store.tables.bins.filter((bin) => bin.lot === 'PO-3318').map(({ id, state, quantity }) => [id, state, quantity])).toEqual([['A-03-1', 'inspection', 60]])
   })
 })
 

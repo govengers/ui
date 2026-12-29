@@ -17,7 +17,7 @@ import type { Op } from './data/model'
 /** The calls made with the hands full and away from a desk, and what each carries. */
 export interface Counts {
   reportPieces: { op: Op; good: number; scrap: number; reason: string }
-  bookReceipt: { counted: Counted[]; rest: 'later' | 'close' }
+  bookReceipt: { counted: Counted[]; /** What of it is missing and does not come any more. */ closed?: { item: string }[] }
 }
 type Name = keyof Counts
 export interface Kept<N extends Name = Name> {

@@ -49,8 +49,8 @@ const commands: [name: string, body: object | undefined, id: string | undefined,
   ['returnPurchase', { reason: 'Two weeks is early enough.' }, 'PO-3325', ['returned']],
   ['askEarlierDate', undefined, 'PO-3321', ['askedEarlier']],
   ['askEarlierDate', undefined, 'PO-3303', ['askedWhen']],
-  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }, 'PO-3318', ['booked']],
-  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }], rest: 'later' }, 'PO-3318', ['booked', 'damaged']],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }] }, 'PO-3318', ['booked']],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }] }, 'PO-3318', ['booked', 'damaged']],
   ['registerArrival', { dock: 3 }, 'PO-3309', ['arrived']],
   ['releaseInspection', { bin: 'C-03-1' }, undefined, ['fix.release']],
   ['moveStock', { from: 'E-01-1', to: 'A-03-3', quantity: 10 }, undefined, ['fix.transfer']],
@@ -105,8 +105,8 @@ test.each([
   // The day it would ship is another one than when somebody chose the new date.
   ['promiseNewDates', { orders: [{ id: 'SO-4121', promised: day('01-29'), ships: day('01-27') }] }, undefined, { reason: 'offerGone' }],
   ['placePurchase', { supplier: 'vestrup', lines: [{ item: 'AC-650', quantity: 23 }] }, undefined, { reason: 'pack', quantity: '10', least: '20' }],
-  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 95, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'noRoom', bin: 'A-05-1', quantity: '90' }],
-  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }], rest: 'close' }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 95, damaged: false }] }, 'PO-3318', { reason: 'noRoom', bin: 'A-05-1', quantity: '90' }],
+  ['bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-03-2', quantity: 5, damaged: false }] }, 'PO-3318', { reason: 'otherItem', item: 'AC-650' }],
   ['moveStock', { from: 'C-03-1', to: 'E-04-1', quantity: 5 }, undefined, { reason: 'notReleased', bin: 'C-03-1' }],
   ['correctStock', { bin: 'A-04-2', item: 'CS-125', quantity: 5, before: 0, reason: 'Found' }, undefined, { reason: 'otherItem' }],
   ['correctStock', { bin: 'A-05-3', quantity: 5, reason: 'Found' }, undefined, { reason: 'gone' }],
@@ -220,14 +220,14 @@ describe('what a change does to the others', () => {
   })
 
   test('castors booked in free the test tables, and the last late order is on time', async () => {
-    const { body } = await call('bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }, 'PO-3318')
+    const { body } = await call('bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }] }, 'PO-3318')
     expect(body.effect).toMatchObject({ onTime: ['SO-4124'], covered: ['CS-125'] })
     expect(engine.context.shown('bins', 'A-05-1').quantity).toBe(90)
     expect(await read<Overview>('overview')).toMatchObject({ atGate: 1 })
   })
 
   test('the rest of a delivery is expected again, and stays in the list of what was booked in', async () => {
-    await call('bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }], rest: 'later' }, 'PO-3318')
+    await call('bookReceipt', { counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 44, damaged: false }, { item: 'CS-125', bin: 'A-05-2', quantity: 4, damaged: true }] }, 'PO-3318')
     const all = await read<Delivery[]>('deliveries')
     const castors = all.find((each) => each.id === 'PO-3318')!
     expect(castors).toMatchObject({ stage: 'later', dock: null, arrivedAt: null, lines: [{ received: 48, open: 12 }], booked: [{ quantity: 44, damaged: false }, { bin: 'A-05-2', quantity: 4, damaged: true }] })
@@ -243,16 +243,16 @@ describe('what a change does to the others', () => {
     // One line for each item, with what this truck brings.
     expect((await columns()).lines).toEqual([expect.objectContaining({ item: 'AC-650', ordered: 40, open: 30, received: 0, later: { quantity: 10, day: day('01-26') } })])
     const before = state()
-    await call('bookReceipt', { ...truck(30), rest: 'close' }, 'PO-3307')
+    await call('bookReceipt', { ...truck(30) }, 'PO-3307')
     expect(order()).toMatchObject({ status: 'ordered', lines: [{ quantity: 30, received: 30, due: 4 }, { quantity: 10, received: 0, due: 10 }] })
     expect(await columns()).toMatchObject({ stage: 'later', lines: [{ open: 10, received: 30 }] })
     // Three are missing and never come: the other ten still do.
     Object.assign(engine.store.tables, structuredClone(before))
-    await call('bookReceipt', { ...truck(27), rest: 'close' }, 'PO-3307')
+    await call('bookReceipt', { ...truck(27), closed: [{ item: 'AC-650' }] }, 'PO-3307')
     expect(order()).toMatchObject({ status: 'ordered', lines: [{ quantity: 27, received: 27 }, { quantity: 10, received: 0, due: 10 }] })
     // All of it on the first truck.
     Object.assign(engine.store.tables, structuredClone(before))
-    await call('bookReceipt', { ...truck(40), rest: 'close' }, 'PO-3307')
+    await call('bookReceipt', { ...truck(40) }, 'PO-3307')
     expect(order()).toMatchObject({ status: 'received', lines: [{ received: 30 }, { received: 10 }] })
   })
 

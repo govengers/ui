@@ -13,7 +13,7 @@ export interface Words {
   weekday: (date: string) => string
   time: (moment: string) => string
   money: (amount: number) => string
-  /** "96 m", "40 pcs". */
+  /** "96 m", "40 pcs", "1 pc". */
   quantity: (amount: number, unit: string) => string
   /** The unit alone, for a field that has the number: "pcs". */
   unit: (unit: string) => string
@@ -49,7 +49,7 @@ export function wordsIn(t: Say, locale: string): Words {
     weekday: format({ weekday: 'short', day: 'numeric', month: 'short' }),
     time: (moment) => formatTime(moment, locale),
     money: (amount) => formatCurrency(amount, locale, 'EUR'),
-    quantity: (amount, unit) => t(`erp.unit.${unit as Unit}`, { n: formatNumber(amount, locale) }),
+    quantity: (amount, unit) => t(`erp.unit.${unit === 'pcs' && amount === 1 ? 'pc' : unit as Unit}`, { n: formatNumber(amount, locale) }),
     unit: (unit) => t(`erp.unit.${unit as Unit}`, { n: '' }).trim(),
     list: (all) => new Intl.ListFormat(locale, { type: 'conjunction' }).format(all),
     fact(name, value, unit) {

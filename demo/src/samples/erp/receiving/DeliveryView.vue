@@ -67,7 +67,7 @@ defineExpose({ focus: () => { form.value?.focus(); return form.value !== null } 
   <PaneHead :title="delivery.supplierName">
     <template #subtitle><RecordLink :id="delivery.id" />, {{ where }}</template>
   </PaneHead>
-  <div ref="body" class="delivery">
+  <div ref="body" class="delivery" :data-delivery="delivery.id">
     <p v-if="hurry && state !== 'booked'" class="hurry" :data-late="hurry.late || undefined"><RecordText :text="hurry.text" /></p>
     <CountForm v-if="state === 'count'" ref="form" :key="delivery.id" :delivery="delivery" :bins="bins" :find="find" :covered="covered"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></CountForm>
     <ExpectedDelivery v-else-if="state === 'expected'" :key="delivery.id" :delivery="delivery" :taken="taken"><template v-if="delivery.hangs.length > 0"><h3>{{ t('erp.hangs.title') }}</h3><HangList :hangs="delivery.hangs" /></template></ExpectedDelivery>

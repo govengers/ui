@@ -34,8 +34,8 @@ function creditOf(order: PurchaseOrder, counted: readonly Counted[]): Map<Purcha
 }
 
 export interface Counted { item: string; bin: string; quantity: number; damaged: boolean }
-/** What was counted goes into the racks. `rest`: what is missing comes later, or never. */
-export function bookReceipt(state: State, { id, counted, rest }: { id: string; counted: readonly Counted[]; rest: 'later' | 'close' }): Draft {
+/** What was counted goes into the racks. What is missing comes with another truck, but for the items in `closed`: of those nothing more comes. */
+export function bookReceipt(state: State, { id, counted, closed }: { id: string; counted: readonly Counted[]; closed: readonly string[] }): Draft {
   const order = state.purchases.find((each) => each.id === id)
   if (order === undefined) throw new Refused('gone', { order: id })
   if (order.status !== 'arrived' && order.status !== 'ordered') throw new Refused('notHere', { order: id })
@@ -49,11 +49,11 @@ export function bookReceipt(state: State, { id, counted, rest }: { id: string; c
   }
   const here = nextPart(order)
   const credit = creditOf(order, lines)
-  // `rest` is about this truck: a part that was to come on another day still does.
+  // `closed` is about this truck: a part that was to come on another day still does.
   const after = order.lines.map((line) => {
     const booked: PurchaseLine = { ...line, received: round((line.received ?? 0) + credit.get(line)!) }
     if (openOf(booked) === 0 || !here.includes(line)) return { line: booked, comes: openOf(booked) > 0 }
-    return rest === 'later' ? { line: { ...booked, due: itemOf(line.item).lead ?? 1 }, comes: true } : { line: booked, comes: false }
+    return closed.includes(line.item) ? { line: booked, comes: false } : { line: { ...booked, due: itemOf(line.item).lead ?? 1 }, comes: true }
   })
   const later = after.some(({ comes }) => comes)
   // While another part is still to come, what never does is taken off the order.

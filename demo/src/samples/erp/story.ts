@@ -14,8 +14,9 @@ export const story: Story = {
     { target: { selector: '[data-page="shortages"] [data-action="applyFixes"]' }, say: told('apply') },
     { path: '/', target: { selector: '[data-row="CS-125"] .ui-item__press' }, say: told('castor') },
     { target: { selector: '[data-page="shortages"] .ui-pane-foot a[data-next]' }, say: told('delivery') },
-    { target: { selector: '[data-page="receiving"] [data-action="bookReceipt"]' }, say: told('bookIn') },
-    { target: { selector: '[data-page="receiving"] .goes' }, say: told('booked'), look: true },
+    // This delivery and no other, and what it was for: whoever counts another truck, or too few of them, is not told that the order can start.
+    { target: { selector: '[data-delivery="PO-3318"] [data-action="bookReceipt"]' }, say: told('bookIn') },
+    { target: { selector: '[data-delivery="PO-3318"] [data-frees~="MO-2211"]' }, say: told('booked'), look: true },
     // The day says where a phone begins; the board has all of them.
     { path: '/production?day=2027-01-26', target: { selector: '[data-page="production.board"] .ui-action-bar [data-action="moveOperation"]' }, say: told('hall') },
     { path: '/sales/SO-4140', target: { selector: '[data-page="sales.detail"] [data-action="confirmSalesOrder"]' }, say: told('order') },

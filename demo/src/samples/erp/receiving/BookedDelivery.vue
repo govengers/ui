@@ -27,7 +27,7 @@ const ships = ({ sale }: ShownHang): string => (sale === null || sale.daysLate >
 </script>
 
 <template>
-  <div class="goes">
+  <div class="goes" :data-frees="goes.map((hang) => hang.order).join(' ') || undefined">
     <p class="done" role="status" tabindex="-1"><Icon name="circle-check" size="lg" /><span><RecordText :text="goes[0] ? starts(goes[0]) : t('erp.receive.inRacks')" /></span></p>
     <p v-if="goes[0] && ships(goes[0])"><RecordText :text="ships(goes[0])" /></p>
     <p v-for="hang in goes.slice(1)" :key="hang.order"><RecordText :text="[starts(hang), ships(hang)].join(' ')" /></p>

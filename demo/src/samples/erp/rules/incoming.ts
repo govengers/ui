@@ -134,16 +134,16 @@ export function filled(bins: readonly Held[], item: string, puts: readonly Put[]
 }
 
 /** One counted item: how many are good, how many are not, and the places somebody chose for each. */
-export interface ToLay { item: string; good: number; bad: number; chosen: readonly string[]; blocked?: string | undefined }
+export interface ToLay { item: string; good: number; bad: number; chosen: readonly string[]; apart?: readonly string[] }
 export interface Laid { item: string; good: Put[]; bad: Put[]; /** How many find no room at all. */ over: number }
 /** A whole delivery put away, line by line: what one of them took the next one does not get. */
 export function layOut(bins: readonly Held[], lines: readonly ToLay[]): Laid[] {
   let now = [...bins]
-  return lines.map(({ item, good, bad, chosen, blocked }) => {
+  return lines.map(({ item, good, bad, chosen, apart: chosenApart = [] }) => {
     const free = spread(now, item, good, chosen)
     now = filled(now, item, free.puts)
     // What is damaged lies apart, never on top of the good ones.
-    const apart = spread(now, item, bad, blocked === undefined ? [] : [blocked], 'inspection')
+    const apart = spread(now, item, bad, chosenApart, 'inspection')
     now = filled(now, item, apart.puts, 'inspection')
     return { item, good: free.puts, bad: apart.puts, over: round(free.over + apart.over) }
   })

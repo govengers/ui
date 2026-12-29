@@ -25,9 +25,9 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   const count: ComputedRef<Count> = computed(() => store.counts[delivery().id]!)
   const lines = computed((): OpenLine[] => {
     const open = delivery().lines.filter((line) => line.open > 0).map((line) => ({ ...line, count: count.value.lines[line.item]! }))
-    const laid = layOut(bins(), open.map(({ item, count: { quantity, damaged, bad, chosen, blocked } }) => {
-      const apart = damaged ? Math.min(bad ?? 0, quantity ?? 0) : 0
-      return { item, good: round((quantity ?? 0) - apart), bad: apart, chosen, blocked }
+    const laid = layOut(bins(), open.map(({ item, count: { quantity, damaged, bad, chosen, apart } }) => {
+      const broken = damaged ? Math.min(bad ?? 0, quantity ?? 0) : 0
+      return { item, good: round((quantity ?? 0) - broken), bad: broken, chosen, apart }
     }))
     return open.map((line, index) => ({ ...line, laid: laid[index]! }))
   })
@@ -44,8 +44,9 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   function goTo(item: string): void {
     count.value.open = item
   }
+  const closed = computed(() => missing.value.filter((line) => line.count.rest === 'close').map(({ item }) => ({ item })))
   const booking = computed((): Counts['bookReceipt'] => ({
-    rest: missing.value.length > 0 ? count.value.rest : 'close',
+    ...(closed.value.length > 0 ? { closed: closed.value } : {}),
     counted: lines.value.flatMap(({ item, laid }) => [...laid.good.map((put) => ({ ...put, item, damaged: false })), ...laid.bad.map((put) => ({ ...put, item, damaged: true }))]),
   }))
 
@@ -78,13 +79,14 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   /** Also when it was sent from here, and this page has been left and opened again since. */
   const busy = computed(() => sends.value || outbox.isOut('bookReceipt', delivery().id))
   const stopped = ref<string>()
-  watch(() => JSON.stringify([count.value.rest, lines.value.map(({ count: { checked: _, ...line } }) => line)]), () => {
+  watch(() => JSON.stringify(lines.value.map(({ count: { checked: _, ...line } }) => line)), () => {
     stopped.value = undefined
     // On its way it stays one booking: let go of, a second press would book the delivery twice.
     if (!busy.value) clear()
   }, { flush: 'sync' })
-  /** When the button became the one of the next line. */
+  /** When the button became the one of the next line, or its number another one. */
   let turned = -Infinity
+  const turn = (): void => { turned = performance.now() }
   /** The one button: this line is right and on to the next, or all of it into the racks. */
   async function go(): Promise<void> {
     stopped.value = undefined
@@ -95,7 +97,7 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
     if (isUnsaid(line)) return void (stopped.value = ofThem(line))
     line.count.checked = true
     if (next.value !== undefined) {
-      turned = performance.now()
+      turn()
       return goTo(next.value.item)
     }
     const why = wrong()
@@ -107,6 +109,6 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   /** Not sent yet, or refused: the count is there again, to be put right. */
   const takeBack = (): void => { if (waiting.value !== undefined) outbox.drop(waiting.value.key) }
   const again = (): void => { if (waiting.value !== undefined) void outbox.again(waiting.value.key) }
-  return { count, lines, current, next, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, waiting, takeBack, again }
+  return { lines, current, next, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, turn, waiting, takeBack, again }
 }
 export type BookingOf = ReturnType<typeof useBooking>

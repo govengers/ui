@@ -2,12 +2,14 @@
 // specification promises, and Undo leads back to the morning it began with.
 import { expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
+import { resolveTarget } from '../../../../ui/agent/types'
 import { openSample } from '../testing'
 import type { Tables } from './data/model'
 import { messages } from './messages'
 import { loadOf, plan } from './rules/plan'
 import { shortages } from './rules/shortages'
 import { story } from './story'
+import { enter, press } from './testing'
 import type { Shown } from './world/calls'
 
 const read = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -65,3 +67,20 @@ test('from five late orders to none, with the figures that were promised, and ba
   expect(rows()).toBe(morning)
   expect(read(root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))).toBe('4')
 }, 30_000)
+
+test('the tour books the delivery it speaks of and no other, and says that an order can start only when it can', async () => {
+  const [bookIn, booked] = [story.steps[5]!.target, story.steps[6]!.target]
+  const { root, go } = await openSample<Tables, Shown>('erp', '/receiving/PO-3312')
+  await settle(8)
+  // Another truck, on its last item: its button books, too, and is not the one.
+  await press(root.querySelector<HTMLElement>('.ui-pane-foot .go'))
+  expect(root.querySelector('[data-action="bookReceipt"]')).not.toBeNull()
+  expect(resolveTarget(bookIn)).toBeNull()
+  await go('/receiving/PO-3318')
+  expect(resolveTarget(bookIn)).not.toBeNull()
+  // One castor of 60 frees nobody.
+  await enter(root.querySelector<HTMLInputElement>('[name="count-CS-125"]')!, '1')
+  await press(root.querySelector<HTMLElement>('[data-action="bookReceipt"]'))
+  expect(root.querySelector('.goes')).not.toBeNull()
+  expect(resolveTarget(booked)).toBeNull()
+})

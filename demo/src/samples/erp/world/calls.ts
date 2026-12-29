@@ -110,8 +110,8 @@ export const calls = {
 
   registerArrival: call({ body: { dock: count }, run: (context, { id }: Id, { dock }) => carryOut(context, () => store.registerArrival(context.tables, { id, dock }, context.now())) }),
   bookReceipt: call({
-    body: { counted: listOf({ item: itemRule, bin: nonEmpty, quantity: amount, damaged: flag }), rest: oneOf(['later', 'close']), at: optional(time) },
-    run: (context, { id }: Id, { counted, rest, at }) => carryOut(context, () => store.bookReceipt(context.tables, { id, counted, rest }), context.user, doneAt(context, at)),
+    body: { counted: listOf({ item: itemRule, bin: nonEmpty, quantity: amount, damaged: flag }), closed: optional(listOf({ item: itemRule })), at: optional(time) },
+    run: (context, { id }: Id, { counted, closed = [], at }) => carryOut(context, () => store.bookReceipt(context.tables, { id, counted, closed: closed.map(({ item }) => item) }), context.user, doneAt(context, at)),
   }),
   releaseInspection: call({ body: { bin: nonEmpty }, run: (context, _, { bin }) => carryOut(context, () => store.releaseInspection(context.tables, { bin })) }),
   moveStock: call({ body: { from: nonEmpty, to: nonEmpty, quantity: amount }, run: (context, _, body) => carryOut(context, () => store.moveStock(context.tables, body)) }),

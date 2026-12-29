@@ -118,7 +118,7 @@ test('the story ends with no late order', () => {
   expect(offersFor(state, draft.lines, draft.wanted).waitsFor.slice(0, 3)).toEqual([{ part: 'AC-650', day: 15, open: true }, { part: 'CB-2', day: 12, open: true }, { part: 'TU-6060', day: 8, open: false }])
 
   state = withFixes(state, fixesFor(state, 'AC-650').filter((fix) => fix.key !== 'second')).state
-  state = bookReceipt(state, { id: 'PO-3318', counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], rest: 'close' }).state
+  state = bookReceipt(state, { id: 'PO-3318', counted: [{ item: 'CS-125', bin: 'A-05-1', quantity: 60, damaged: false }], closed: [] }).state
   expect(orders(state)).toEqual([])
   const over = (): string[] => plan(state).load.filter((cell) => cell.hours > cell.capacity).map((cell) => `${cell.op} ${short(cell.day)} ${cell.hours}`)
   expect(over()).toEqual(['assemble 26.01. 26.8', 'pack 27.01. 9'])

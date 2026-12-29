@@ -51,7 +51,8 @@ const inIt = (delivery: Delivery): { quantity: number; unit: string; name: strin
   delivery.lines.map(({ open, received, unit, name }) => ({ unit, name, quantity: groupOf(delivery) === 'done' ? received : open })).filter(({ quantity }) => quantity > 0)
 const row = (delivery: Delivery): ListItem => ({
   id: delivery.id, title: delivery.supplierName, end: end(delivery), ...note(delivery),
-  text: [...(text.value === '' ? [] : [delivery.id]), ...inIt(delivery).map(({ quantity, unit, name }) => `${words.value.quantity(quantity, unit)} ${name}`)].join(', '),
+  // Its number is what stands on the paper in the hand.
+  text: [delivery.id, ...inIt(delivery).map(({ quantity, unit, name }) => `${words.value.quantity(quantity, unit)} ${name}`)].join(', '),
 })
 const groups = computed((): ItemGroup[] => (['gate', 'today', 'overdue', 'later', 'done'] as const satisfies readonly Stage[]).map((stage) => ({
   id: stage, label: t(`erp.receive.stage.${stage}`), items: shown.value.filter((each) => groupOf(each) === stage).map(row),
