@@ -91,7 +91,7 @@ One way for all of them. The Field says what the browser finds; `error` says wha
 | a field is left | it says so when its value was changed and is wrong. One that was only passed through stays quiet |
 | while typing | none ever comes. One that stands there keeps up: "12 characters too many" counts down, and it goes as soon as the value is right |
 | another field makes it wrong | a control that knows its own rule says so at once with `useField()?.judge(control)`, as a due date before the invoice date |
-| a press on something else | a line comes or goes only after the click has landed, also that of a finger, which is up before the field loses the focus: nothing moves away from under it |
+| a press on something else | a line comes or goes only after the click has landed, also that of a finger, which is up before the field loses the focus: nothing moves away from under it. A piece of your own that folds or grows when it is left waits with `afterPress` of `validity.ts`, and looks then whether the focus is back in it: the click may have opened it anew |
 
 `error` only says something. It does not hold the form back: whether a refused value is right by now, only
 the server knows. A rule of the page that must hold it back belongs to the control as well:

@@ -6,6 +6,7 @@ import { inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Field from '../Field/Field.vue'
+import { afterPress } from '../Field/validity'
 import Icon from '../Icon/Icon.vue'
 import Input from '../Input/Input.vue'
 import { validityText } from '../submit'
@@ -59,7 +60,7 @@ async function save(): Promise<void> {
   over = before
   const now = sent = draft.value
   if (!await send(now)) return
-  if (draft.value === now) return close()
+  if (draft.value === now) return afterPress(close)
   // Something else was typed meanwhile, into a control of the page's own: that is what counts.
   before = now
   if (!form.value?.contains(document.activeElement)) void save()
@@ -68,7 +69,8 @@ function leave(event: FocusEvent): void {
   if (closed || form.value?.contains(event.relatedTarget as Node | null)) return
   // The window lost the focus, not the field.
   if (event.target === document.activeElement || busy.value) return
-  if (draft.value === before) close()
+  // The rows below move up when it goes: the press that left it lands first.
+  if (draft.value === before) afterPress(() => { if (draft.value === before && !form.value?.contains(document.activeElement)) close() })
   // Refused, and nothing was changed since, or changed by somebody else: it stays open and says so.
   else if (!newer.value && draft.value !== sent && form.value!.matches(':valid')) void save()
 }

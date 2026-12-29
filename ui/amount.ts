@@ -5,6 +5,7 @@
 // (Apache-2.0, https://github.com/adobe/react-spectrum); written anew, no code taken.
 // In a field every language has the figures 0 to 9: the ones that every keyboard can type.
 import { computed, nextTick, onBeforeUnmount, onMounted, readonly, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { afterPress } from './Field/validity'
 
 /** How many decimals a currency has: 2 for EUR, 0 for JPY, 3 for KWD. */
 export function currencyDigits(currency: string): number {
@@ -281,8 +282,10 @@ export function useTypedAmount(options: {
   function say(): void {
     clearTimeout(pause)
     if (!changed.value) return
-    const other = unclear.value && digits() < 3 && meant.value === read.value ? Math.sign(meant.value!) * Number(typed.value!.replace(/\D/g, '')) * 10 ** digits() : undefined
-    options.say(meant.value!, other)
+    const made = meant.value!
+    const other = unclear.value && digits() < 3 && made === read.value ? Math.sign(made) * Number(typed.value!.replace(/\D/g, '')) * 10 ** digits() : undefined
+    // A line under the field: the press that left it, on Save, lands first.
+    afterPress(() => options.say(made, other))
   }
   function quiet(): void {
     clearTimeout(pause)

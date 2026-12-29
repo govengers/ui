@@ -1,7 +1,7 @@
 // NumberField, mounted: typing, buttons, keys, packs and limits, alone and in a Field.
 import { expect, jest, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { key, mount, pressAway, settle } from '../../scripts/test/mount'
 import { fill } from '../agent/act'
 import Field from '../Field/Field.vue'
 import NumberField from './NumberField.vue'
@@ -191,6 +191,13 @@ test('half a piece is rounded, and said', async () => {
   expect([value.value, root.querySelector('.ui-field__note')!.textContent]).toEqual([3, 'Rounded to 3.'])
   await type('7')
   expect(root.querySelector('.ui-field__note')).toBeNull()
+})
+
+test('the line that says so comes once the press that left the field has landed', async () => {
+  const { root, value, type } = show({}, 'Castors')
+  await type('2.5', false)
+  await pressAway(root, () => expect([value.value, root.querySelector('.ui-field__note')]).toEqual([3, null]))
+  expect(root.querySelector('.ui-field__note')!.textContent).toBe('Rounded to 3.')
 })
 
 test('whole pieces by button, a part of one by hand', async () => {

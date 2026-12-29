@@ -2,7 +2,7 @@
 // and stays open with a sentence when that was refused.
 import { expect, test } from 'bun:test'
 import { h, reactive, ref } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { key, mount, pressAway, settle } from '../../scripts/test/mount'
 import { toasts } from '../Toast/toast'
 import DescriptionList, { type Description } from './DescriptionList.vue'
 
@@ -95,6 +95,17 @@ test('the field holds the bare value, leaving it saves', async () => {
   await type('6000'); field()!.blur(); await settle()
   expect(saved).toEqual(['limit=6000'])
   expect(record['limit']).toBe('6000')
+})
+
+test('left by a press, the field goes when the press has landed: the rows below move up; what was typed is sent at once', async () => {
+  const { items, save, saved } = customer()
+  const { root, press, field, type } = show(items, { save })
+  await press('Change Phone')
+  await pressAway(root, () => expect(field()).not.toBeNull())
+  expect([field(), saved]).toEqual([null, []])
+  await press('Change Phone'); await type('143')
+  await pressAway(root, () => expect([field() !== null, saved]).toEqual([true, ['phone=143']]))
+  expect(field()).toBeNull()
 })
 
 test('refused, it stays open with what was typed and says why; emptied, it is not sent', async () => {

@@ -7,6 +7,7 @@ import { onMounted, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Input from '../../../../../ui/Input/Input.vue'
+import { afterPress } from '../../../../../ui/Field/validity'
 import { errorText } from '../../../../../ui/submit'
 import type { IssuePatch } from '../commands'
 import type { Issue } from '../model'
@@ -71,10 +72,14 @@ function escape(): void {
 function leave(): void {
   if (title.value.trim() === '') end()
 }
+/** By a press: the rows below move up into its place, so that lands first. */
+function left(event: FocusEvent): void {
+  if (!root.value?.contains(event.relatedTarget as Node | null)) afterPress(() => { if (root.value && !root.value.contains(document.activeElement)) leave() })
+}
 </script>
 
 <template>
-  <span ref="root" class="new" @focusout="!root?.contains($event.relatedTarget as Node | null) && leave()">
+  <span ref="root" class="new" @focusout="left">
     <Input v-model="title" name="new-title" size="sm" :aria-label="t('projects.board.newTitle')" :placeholder="t('projects.board.newTitle')" :aria-invalid="refused !== '' || undefined" data-action="createIssue" @keydown.enter="add" @keydown.esc.stop.prevent="escape" />
     <span v-if="refused" class="refused" role="alert">{{ refused }}</span>
     <span v-for="(one, at) in missed" :key="one.title" class="missed">

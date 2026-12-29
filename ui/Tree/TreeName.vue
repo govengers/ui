@@ -35,7 +35,8 @@ const reason = useTemplateRef<HTMLElement>('reason')
 watch(reason, (element) => element?.scrollIntoView?.({ block: 'nearest' }))
 let left = false
 
-onMounted(() => {
+function begin(): void {
+  left = false
   const input = field.value?.input
   // Shown again with its folder, it waits: the focus is on the folder.
   if (!input || props.draft.begun) return
@@ -44,7 +45,10 @@ onMounted(() => {
   // The ending of a file stays: "Rent 2026.pdf" is renamed up to the dot.
   const stem = /^(.+)\.[a-z0-9]{2,4}$/i.exec(props.value)?.[1] ?? props.value
   input.setSelectionRange(0, stem.length)
-})
+}
+onMounted(begin)
+// Asked for again by the press that left it: the tree has another draft by the time that press has landed, and it goes on in the same field.
+watch(() => props.draft, begin, { flush: 'post' })
 
 function leave(byKey: boolean): void {
   if (left) return
@@ -74,7 +78,10 @@ async function finish(byKey: boolean): Promise<void> {
 const mine = (): boolean => document.activeElement === document.body || document.activeElement === field.value?.input
 /** Gone on, not only to another window. */
 function onBlur(): void {
-  if (document.activeElement !== field.value?.input) void finish(false)
+  if (document.activeElement === field.value?.input) return
+  // Without a new name its row goes, or gets lower: the press that went on lands first.
+  if (['', props.value].includes(props.draft.name.trim())) return afterPress(() => { if (document.activeElement !== field.value?.input) void finish(false) })
+  void finish(false)
 }
 function onKeydown(event: KeyboardEvent): void {
   // Every key is the field's own here, none the tree's or the page's.

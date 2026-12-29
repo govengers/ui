@@ -404,9 +404,9 @@ function onFocusin(event: FocusEvent): void {
 function asked(row: Row<Node>): unknown[] {
   const { key, kind, level, parent } = row
   const same = [kind, level, parent, stop.value === key, signed.value, props.columns, slotted.value, props.press, locale.value]
-  if (row.kind !== 'node') return [...same, nameOf(parent)]
+  if (row.kind !== 'node') return [...same, nameOf(parent), row.kind === 'new' && draft.value]
   const { lift } = drag
-  return [...same, row.node, row.place, row.of, row.opens, row.open, marked.value === key, holder.value === key, lands.value === key, renaming.value === key, lift.value?.ids.includes(key) ? lift.value.by : undefined, props.move !== undefined, row.node.locked === undefined, reading.get(key) === 'wait']
+  return [...same, row.node, row.place, row.of, row.opens, row.open, marked.value === key, holder.value === key, lands.value === key, renaming.value === key && draft.value, lift.value?.ids.includes(key) ? lift.value.by : undefined, props.move !== undefined, row.node.locked === undefined, reading.get(key) === 'wait']
 }
 void asked // Only the v-memo below reads it, where the type check does not look.
 

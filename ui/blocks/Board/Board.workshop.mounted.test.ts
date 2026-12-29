@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { useLiveConnection } from '../../../demo/src/api/vue'
-import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { key, mount, pressAway, settle, type Mounted } from '../../../scripts/test/mount'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import Toast from '../../Toast/Toast.vue'
 import { toasts } from '../../Toast/toast'
@@ -294,6 +294,13 @@ describe('a new card', () => {
     await nextTick()
     expect(lane('parts').querySelector('textarea')).toBeNull()
     expect(focused()).toBe('parts New repair in Waiting for parts')
+  })
+  test('left empty it closes when the press on a card below has landed: the card moves up', async () => {
+    await open()
+    button(lane('parts'), 'New repair in Waiting for parts').click()
+    await settle(1)
+    await pressAway(lane('parts').querySelector('[data-board-card]')!, () => expect(lane('parts').querySelector('textarea')).not.toBeNull())
+    expect(lane('parts').querySelector('textarea')).toBeNull()
   })
   test('a column nothing begins in has no plus', async () => {
     await open({ columns: columns.map((column) => (column.key === 'ready' ? { ...column, create: false } : column)) })

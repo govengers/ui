@@ -2,7 +2,7 @@
 // may go where, and who has the mark and the focus after something is gone. Dragging itself is drag.test.ts.
 import { expect, test } from 'bun:test'
 import { defineComponent, h, reactive, type Component } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { key, mount, pressAway, settle } from '../../scripts/test/mount'
 import Tree, { type TreeNode } from './Tree.vue'
 
 interface Folder extends TreeNode { children?: Folder[] | undefined }
@@ -162,6 +162,40 @@ test('a new one is typed in its folder and chosen when it is there; left empty i
   exposed().add('contracts'); await settle()
   await press('Enter')
   expect(keys()).not.toContain('new')
+  // Left by a press, its row goes when that has landed: the ones below move up.
+  exposed().add('contracts'); await settle()
+  await pressAway(document.body, () => expect(keys()).toContain('new'))
+  expect(keys()).not.toContain('new')
+})
+
+test('the press that leaves a name and asks for one again finds an empty field with the focus, in its folder', async () => {
+  const { root, row, field, keys, at, type, tree: exposed } = await tree({ create: () => 'fresh', rename: () => undefined }, { open: [] })
+  const asks = root.appendChild(document.createElement('button'))
+  for (const [ask, stands] of [[() => exposed().add('books'), ['books', 'new']], [() => exposed().add('books'), ['books', 'new']], [() => exposed().add(null), ['new', 'books']]] as const) {
+    asks.onclick = ask
+    await pressAway(asks, () => undefined)
+    expect([keys().slice(0, 2), at(), field()!.value]).toEqual([[...stands], 'new', ''])
+  }
+  for (const id of ['books', 'books', 'old']) {
+    asks.onclick = () => exposed().rename(id)
+    await pressAway(asks, () => undefined)
+    expect([row(id).contains(field()), at()]).toEqual([true, id])
+  }
+  // It is the name of the last one that is typed, and not of one before.
+  await type('Before 2025')
+  expect(field()!.value).toBe('Before 2025')
+})
+
+test('one asked for while the last is on its way to the server can be named like it', async () => {
+  const [made, answers] = [[] as string[], [] as (() => void)[]]
+  const { press, type, at, field, tree: exposed } = await tree({ create: (_: string | null, name: string) => new Promise<void>((resolve) => { made.push(name); answers.push(resolve) }) }, { open: [] })
+  exposed().add('books'); await settle()
+  await type('Prizes'); await press('Enter')
+  exposed().add('books')
+  answers[0]!(); await settle()
+  expect([at(), field()!.value]).toEqual(['new', ''])
+  await type('Stamps'); await press('Enter')
+  expect(made).toEqual(['Prizes', 'Stamps'])
 })
 
 test('a new one that the list brings only later has the focus when it comes', async () => {

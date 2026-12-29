@@ -5,6 +5,7 @@ import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Combobox from '../../../../../ui/Combobox/Combobox.vue'
+import { afterPress } from '../../../../../ui/Field/validity'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useCommands } from '../commands'
 import { addDays, countWorkdays, type Day } from '../days'
@@ -60,7 +61,7 @@ async function add(id: string | number | null): Promise<void> {
         <Button size="sm" variant="ghost" :label="t('projects.phase.unlink', { phase: nameOf(step.id) })" data-action="linkPhases" @click="linkPhases(phase, { id: step.id, name: nameOf(step.id) }, true)"><template #icon><Icon name="x" /></template></Button>
       </li>
     </ul>
-    <Combobox v-if="adding" ref="field" :model-value="null" :options="options" name="after" :aria-label="t('projects.phase.addAfter')" :placeholder="t('projects.phase.find')" @update:model-value="add" @focusout="adding = false" />
+    <Combobox v-if="adding" ref="field" :model-value="null" :options="options" name="after" :aria-label="t('projects.phase.addAfter')" :placeholder="t('projects.phase.find')" @update:model-value="add" @focusout="afterPress(() => { adding = false })" />
     <p v-else-if="before.length === 0" class="none">{{ t('projects.phase.afterNone') }}</p>
   </section>
   <section class="links">

@@ -2,7 +2,7 @@
 // The same issues as a list, in groups with their days: for planning, where many are changed a little.
 // Every value is changed in its cell, by its letter, for all that are ticked, or by dragging rows into
 // another group. All of it goes through the same commands.
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLiveList } from '@/api/vue'
 import ColumnsPicker from '../../../../../ui/blocks/ColumnsPicker/ColumnsPicker.vue'
@@ -117,6 +117,8 @@ const groupFor = (issue: Issue): TableKey => (issue.id === '' ? draft.value! : g
 function begin(group: TableGroup): void {
   folded.value = folded.value.filter((key) => key !== group.key)
   draft.value = group.key
+  // It may stand there already, or in another group: then the press that left it goes on in it.
+  void nextTick(() => root.value?.querySelector<HTMLInputElement>('[name="new-title"]')?.focus())
 }
 
 // ---- Rows into another group ----

@@ -5,6 +5,7 @@ import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import Field from '../../Field/Field.vue'
+import { afterPress } from '../../Field/validity'
 import Textarea from '../../Textarea/Textarea.vue'
 
 defineProps<{
@@ -35,7 +36,8 @@ function onFocusout(event: FocusEvent): void {
   const next = event.relatedTarget as Element | null
   // The window lost the focus, not the field; and the plus closes it by itself.
   if (title.value.trim() !== '' || !document.hasFocus() || form.value?.contains(next) || next?.closest('[data-board-new]')) return
-  emit('close', false)
+  // The cards below move up into its place: the press on one of them lands first.
+  afterPress(() => { if (title.value.trim() === '' && !form.value?.contains(document.activeElement)) emit('close', false) })
 }
 </script>
 

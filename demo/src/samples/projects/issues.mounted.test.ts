@@ -1,7 +1,7 @@
 // Board and list of the issues: the same ones under the same address, changed on a card, in a cell and
 // for all that are ticked.
 import { describe, expect, test } from 'bun:test'
-import { onUnmountAll, settle } from '../../../../scripts/test/mount'
+import { onUnmountAll, pressAway, settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
 import { havingRead, unanswered } from './testing'
@@ -406,6 +406,20 @@ describe('the list', () => {
     expect(field().value).toBe('')
     await key('Escape', field())
     expect(field()).toBeNull()
+  })
+
+  test('the plus of a group opens the field there, also while it stands empty in another one or in its own', async () => {
+    const app = await open('/issues?tab=open')
+    for (const group of ['To do', 'Backlog', 'Backlog', 'To do']) {
+      await pressAway(button(`New issue in ${group}`, app.root)!, () => undefined)
+      await settle(10)
+      const field = app.root.querySelector<HTMLInputElement>('[name="new-title"]')
+      let head = field?.closest('tr')?.previousElementSibling
+      while (head && !head.querySelector('.group')) head = head.previousElementSibling
+      expect([said(head?.querySelector('.group')), document.activeElement === field]).toEqual([group, true])
+    }
+    await pressAway(document.body, () => undefined)
+    expect(app.root.querySelector('[name="new-title"]')).toBeNull()
   })
 
   test('a title that was refused is not lost while the next one is written', async () => {

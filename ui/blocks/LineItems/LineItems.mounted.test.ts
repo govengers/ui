@@ -2,11 +2,12 @@
 // wrong stands at its field and stays with its line.
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, reactive, ref, type Component } from 'vue'
-import { key, mount, settle } from '../../../scripts/test/mount'
+import { key, mount, pressAway, settle } from '../../../scripts/test/mount'
 import { usePopovers } from '../../../scripts/test/popover'
 import { TestResizeObserver } from '../../../scripts/test/resize'
 import { toasts } from '../../Toast/toast'
 import { provideUndo } from '../../undo'
+import { labelOf } from '../LiveForm/controls'
 import LineItems, { type Line, type LineOption, type Tax } from './LineItems.vue'
 
 usePopovers()
@@ -621,4 +622,18 @@ test('where there is no room a line is a card: read at rest, its fields at a pre
   } finally {
     Object.defineProperty(Element.prototype, 'clientWidth', own)
   }
+})
+
+test('what the total lacks is said once the press that left the lines has landed: under it Save would move away', async () => {
+  const { root, blank, type, lines } = show()
+  const missing = () => root.querySelector('.ui-line-totals__missing')?.textContent
+  await type(blank(), 'Bell')
+  expect([lines.value.length, missing()]).toEqual([3, undefined])
+  await pressAway(root, () => expect(missing()).toBeUndefined())
+  expect(missing()).toBe('Not in the total: 1 line without an amount')
+})
+
+test('a form finds the lines by their name, and they are called what the page calls them', () => {
+  const { root } = show({ label: 'Lines of the invoice' })
+  expect(labelOf(root, 'lines')).toBe('Lines of the invoice')
 })

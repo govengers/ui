@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useLiveConnection } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Combobox from '../../../../../ui/Combobox/Combobox.vue'
+import { afterPress } from '../../../../../ui/Field/validity'
 import type { OptionSearch } from '../../../../../ui/OptionList/options'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useCommands } from '../commands'
@@ -50,7 +51,7 @@ const remove = (id: string): unknown => linkIssue(props.record.issue, id, true)
         <Button size="sm" variant="ghost" :label="t('projects.issue.removeLink', { id: issue.id })" data-action="linkIssue" @click="remove(issue.id)"><template #icon><Icon name="x" /></template></Button>
       </IssueRow>
     </ul>
-    <Combobox v-if="adding" ref="field" :model-value="null" :search="search" name="blockedBy" :aria-label="t('projects.issue.addLink')" :placeholder="t('projects.issue.findIssue')" @update:model-value="add" @focusout="adding = false" />
+    <Combobox v-if="adding" ref="field" :model-value="null" :search="search" name="blockedBy" :aria-label="t('projects.issue.addLink')" :placeholder="t('projects.issue.findIssue')" @update:model-value="add" @focusout="afterPress(() => { adding = false })" />
     <p v-else-if="record.waits.length === 0 && record.issue.blockedBy.length > 0 && isOpen(record.issue)" class="none">{{ t('projects.issue.waitsForNone') }}</p>
   </section>
   <section v-if="record.holds.length > 0" class="links">

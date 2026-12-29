@@ -95,6 +95,20 @@ export function key(target: Element, name: string, init: KeyboardEventInit = {})
 }
 
 /**
+ * A press on something else while a field has the focus: the pointer goes down and takes the focus, `during` looks at the page
+ * while it is down, then it comes up and clicks. What moves in between has the click land elsewhere.
+ */
+export async function pressAway(target: Element, during: () => void): Promise<void> {
+  target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }))
+  ;(document.activeElement as HTMLElement | null)?.blur()
+  await settle()
+  during()
+  target.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }))
+  target.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  await settle()
+}
+
+/**
  * Lets time pass in small steps: after a stall of a loaded machine everything that came due meanwhile, and
  * what follows from it, has its turn before the test looks. One long timer would look first.
  */

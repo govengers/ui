@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: Numbers read the way people write them, "1.234,5", "1234.5" or "45+44,25", as exact whole units
 intent: [parse number, parse amount, locale number, decimal comma, cents, minor units, currency digits, paste from spreadsheet, calculator]
-uses: []
+uses: [Field]
 livewire: false
 status: ready
 laws: [postels-law]

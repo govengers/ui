@@ -84,7 +84,7 @@ Do not load:
 | `defaults` | `Partial<Line>` | none | what a first line starts with; the next goes on with unit and tax of the one before |
 | `errors` | `Record<string, string>` | none | by the name of the field, `lines.0.price`: the `errors` of `useSubmit` or `useLiveForm` |
 | `name` | `string` | `lines` | the start of the names of all fields. Two of these in one form need two names |
-| `label` | `string` | `Lines` | what these are the lines of, for assistive technology and the list of shortcuts |
+| `label` | `string` | `Lines` | what these are the lines of, for assistive technology and the list of shortcuts. In a DetailForm the bar calls them by it, "Changed: Lines of the invoice", when `name` is the key in the patch |
 | `readonly` | `boolean` | `false` | a table without fields. On paper it is that in any case |
 | `frameless` | `boolean` | `false` | no box of its own: in a Card, in a pane |
 | `loading` | `boolean` | `false` | the head stands, three lines wait |

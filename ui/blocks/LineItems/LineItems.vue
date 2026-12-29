@@ -13,6 +13,7 @@ import { currencyDigits, formatAmount } from '../../amount'
 import Button from '../../Button/Button.vue'
 import { useChanged } from '../../changed'
 import { inOrder, useDrag, withGap } from '../../drag'
+import { afterPress } from '../../Field/validity'
 import Icon from '../../Icon/Icon.vue'
 import type { ListOption } from '../../listbox'
 import type { MenuItem } from '../../Menu/menu'
@@ -130,10 +131,12 @@ function onFocusin(event: FocusEvent): void {
   }
 }
 function onFocusout(event: FocusEvent): void {
-  if (!root.value?.contains(event.relatedTarget as Node | null)) {
+  // What is missing is said under the total then, and columns may become cards: both move what stands below, and the press on Save lands first.
+  if (!root.value?.contains(event.relatedTarget as Node | null)) afterPress(() => {
+    if (root.value?.contains(document.activeElement)) return
     begun.value = undefined
     void nextTick(measure)
-  }
+  })
   keys.onFocusout(event)
 }
 /** What the total does not hold, but for the line that is being written. */
@@ -328,7 +331,7 @@ useShortcuts(() => props.label ?? t('ui.lines'), () => (props.readonly ? [] : me
 
 <template>
   <LinesRead v-if="readonly" v-bind="read" />
-  <div v-else ref="root" class="ui-lines" role="group" tabindex="-1" :aria-label="label ?? t('ui.lines')" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
+  <div v-else ref="root" class="ui-lines" role="group" tabindex="-1" :aria-label="label ?? t('ui.lines')" :data-field="name" :data-narrow="narrow || undefined" :data-frameless="frameless || undefined" :data-pointing="(pointing && !drag.lift.value) || undefined" :style="columns" :aria-busy="loading || undefined"
     @pointermove.passive="pointing = true" @focusin="onFocusin" @focusout="onFocusout" @keydown="keys.onKeydown" @keydown.capture="onKeydownFirst" @paste.capture="onPaste" @invalid.capture="onInvalid">
     <div class="ui-lines__table" :role="narrow ? undefined : 'table'" :aria-label="narrow ? undefined : label ?? t('ui.lines')" :aria-description="help">
       <div v-if="!narrow" class="ui-lines__top" role="rowgroup">
