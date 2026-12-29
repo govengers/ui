@@ -1,4 +1,5 @@
 // What a Tree shows: nodes that hold others, as the rows that stand under each other, and the way to one.
+import type { RouteLocationRaw } from 'vue-router'
 import type { IconName } from '../Icon/icons'
 
 export interface TreeNode {
@@ -13,6 +14,8 @@ export interface TreeNode {
   late?: boolean | undefined
   /** Why it stays as and where it is, as a sentence. */
   locked?: string | undefined
+  /** Where it leads, when choosing it goes to a page: its name is a link then, for a new tab. */
+  to?: RouteLocationRaw | undefined
   /** What stands in the columns, by their key. */
   cells?: Readonly<Record<string, string>> | undefined
 }

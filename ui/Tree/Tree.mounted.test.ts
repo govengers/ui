@@ -41,6 +41,19 @@ test('it is a tree: levels, places, what is open and what is chosen, and one sto
   expect([row('lights').getAttribute('aria-label'), row('contracts').getAttribute('aria-description')]).toEqual(['Lights, 4', 'Only Ruth may change this.'])
 })
 
+test('one that leads to a page has a link for a new tab: with a key held down the tree stays as it is', async () => {
+  const { now, row } = await tree({}, { nodes: [{ id: 'books', label: 'Books', to: '/books' }, { id: 'old', label: 'Old' }] })
+  const link = row('books').querySelector('a')!
+  expect([link.getAttribute('href'), link.tabIndex, row('old').querySelector('a')]).toEqual(['/books', -1, null])
+  const click = (init: MouseEventInit = {}): boolean => link.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...init }))
+  expect(click({ metaKey: true })).toBe(true)
+  await settle()
+  expect([now.current, now.opened]).toEqual([null, []])
+  expect(click()).toBe(false)
+  await settle()
+  expect([now.current, now.opened]).toEqual(['books', ['books']])
+})
+
 test('up and down go over what is seen, right goes in, left goes out, and typed letters find a name', async () => {
   const { now, row, at, press, keys } = await tree()
   row('books').focus()

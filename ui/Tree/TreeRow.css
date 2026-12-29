@@ -31,7 +31,7 @@
 .ui-tree-row[aria-expanded="true"] .ui-tree-row__fold > .ui-icon { rotate: 90deg; }
 .ui-tree-row__lead, .ui-tree-row__lock { height: var(--_h); }
 :is(.ui-tree-row__label, .ui-tree-row__count, .ui-tree-row__cell) { padding-block: calc((var(--_h) - 1lh) / 2); }
-.ui-tree-row__label { min-width: 0; overflow-wrap: anywhere; }
+.ui-tree-row__label { min-width: 0; overflow-wrap: anywhere; color: inherit; text-decoration: none; }
 .ui-tree-row__count { flex: none; margin-inline-start: auto; color: var(--ui-muted); }
 .ui-tree-row__lock { position: relative; flex: none; display: grid; place-items: center; color: var(--ui-muted); }
 

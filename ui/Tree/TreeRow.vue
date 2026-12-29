@@ -2,6 +2,7 @@
 // One node of a Tree: how deep it is, what opens it, its name, its count, its columns, its own controls.
 import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import Icon from '../Icon/Icon.vue'
 import Tooltip from '../Tooltip/Tooltip.vue'
 import { useChanged } from '../changed'
@@ -47,6 +48,11 @@ function onLock(event: MouseEvent): void {
   if (event.type === 'pointerup') finger = (event as PointerEvent).pointerType === 'touch'
   else if (finger) event.stopPropagation()
 }
+/** With a key held down the browser opens it elsewhere, and here all stays as it is; else the row is chosen, and that goes there. */
+function onLink(event: MouseEvent): void {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) event.stopPropagation()
+  else event.preventDefault()
+}
 const end = useTemplateRef<HTMLElement>('end')
 const met = ref(!props.many)
 let blink: (() => void) | undefined
@@ -68,6 +74,8 @@ onUpdated(() => park(end.value, props.stop))
       <span v-else class="ui-tree-row__fold" />
       <span v-if="icon || slots.lead" class="ui-tree-row__lead"><slot name="lead" :node="row.node" :open="row.open"><Icon :name="icon!" /></slot></span>
       <slot v-if="naming" name="name" />
+      <!-- For the pointer, too: the keys and assistive technology choose the row, which goes to the same place. -->
+      <RouterLink v-else-if="row.node.to" v-slot="{ href }" custom :to="row.node.to"><a class="ui-tree-row__label" :href="href" tabindex="-1" :aria-hidden="grid ? undefined : true" draggable="false" @click="onLink">{{ row.node.label }}</a></RouterLink>
       <span v-else class="ui-tree-row__label">{{ row.node.label }}</span>
       <span v-if="row.node.locked && !naming" class="ui-tree-row__lock" @pointerup="onLock" @click="onLock"><Icon name="lock" size="sm" /><Tooltip :text="row.node.locked" kind="label" press="show" /></span>
       <span v-if="count !== undefined && !naming" class="ui-tree-row__count"><span :class="{ 'ui-changed': changed }">{{ count }}</span></span>

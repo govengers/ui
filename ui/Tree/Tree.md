@@ -72,6 +72,7 @@ Do not load:
 | `id`, `label` | |
 | `children` | what is in it. An empty list is a folder with nothing in it; without a list it is no folder |
 | `late` | there is something in it that is not here yet |
+| `to` | where it leads, when choosing it goes to a page: its name is a link then, so that it opens in a new tab. Going there on a plain press stays with the page, by `v-model` or `open` |
 | `locked` | why it stays as and where it is, as a sentence. It gets a lock that says so |
 | `icon`, `count`, `cells` | a sign (`folder` opens with it); how many things are in it; the columns by their key |
 
