@@ -26,8 +26,14 @@ afterEach(() => {
   else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['clientWidth']
   HTMLElement.prototype.scrollIntoView = scroll
 })
-/** Long enough for a change to count as looked at. */
-const looked = async (): Promise<void> => { await new Promise((resolve) => setTimeout(resolve, 620)); await settle() }
+/** Long enough for a change to count as looked at, with it in sight: nothing is laid out here. */
+async function looked(there = (): Element | null => document.querySelector('[data-change][data-current]')): Promise<void> {
+  const under = document.elementFromPoint
+  document.elementFromPoint = there
+  await new Promise((resolve) => setTimeout(resolve, 620))
+  document.elementFromPoint = under
+  await settle()
+}
 const press = (root: HTMLElement, name: string): void => root.querySelector<HTMLElement>(`[aria-label="${name}"]`)!.click()
 const current = (root: HTMLElement): string | null | undefined => root.querySelector('[data-current]')?.getAttribute('aria-label')
 
@@ -55,6 +61,17 @@ test('next goes from change to change and around the end, and each one it showed
   expect(seen.value.map((id) => id.split('~')[0])).toEqual(['rent.1', 'option'])
   expect(root.textContent).toContain('2 of 3 seen')
   expect(root.querySelector('[role="status"]')!.textContent).toBe('1 of 3: Rent, Reworded')
+})
+
+test('who has scrolled past a change has not seen it, until it is back before the eyes', async () => {
+  const seen = ref<readonly string[]>([])
+  const { root } = mount(Diff, () => ({ before, after, seen: seen.value, 'onUpdate:seen': (now: string[]) => { seen.value = now } }))
+  await settle()
+  press(root, 'Next change')
+  await looked(() => root.querySelector('.ui-diff__rows'))
+  expect(seen.value).toEqual([])
+  await looked()
+  expect(seen.value).toHaveLength(1)
 })
 
 test('who only passes a change has not seen it, and comes to it first the next time', async () => {

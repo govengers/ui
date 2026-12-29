@@ -130,10 +130,15 @@ function readable(): boolean {
   const [from, to] = [Math.max(0, top), Math.min(window.innerHeight, bottom)]
   return [.02, .25, .5, .75, .98].some((share) => element.contains(document.elementFromPoint((left + right) / 2, from + (to - from) * share)))
 }
-function look({ id }: DiffChange): void {
+/** It counts once it stands before the eyes: who has scrolled past it, or has the page behind another one, has not looked at it yet. */
+function look({ id }: Pick<DiffChange, 'id'>): void {
   clearTimeout(looking)
   if (seen.value.includes(id)) return
-  looking = setTimeout(() => { if (current()?.id === id && !seen.value.includes(id)) seen.value = [...seen.value, id] }, glance)
+  looking = setTimeout(() => {
+    if (current()?.id !== id || seen.value.includes(id)) return
+    if (document.hidden || !readable()) return look({ id })
+    seen.value = [...seen.value, id]
+  }, glance)
 }
 /** Without an index the one that is looked at once more, else the first that nobody has looked at. */
 function show(index = at.value ?? Math.max(0, changes.value.findIndex(({ id }) => !seen.value.includes(id)))): void {
