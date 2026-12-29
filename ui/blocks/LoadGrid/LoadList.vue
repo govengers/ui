@@ -7,7 +7,7 @@ import Icon from '../../Icon/Icon.vue'
 import { follow } from '../../place'
 import type { Cell, LoadItem } from './load'
 
-const props = defineProps<{ cell: Cell; /** The sum that was pressed. */ anchor: HTMLElement; title: string; line: string; over?: string | undefined; say: (amount: number, unit?: boolean) => string }>()
+const props = defineProps<{ cell: Cell; /** The sum that was pressed. */ anchor: HTMLElement; title: string; line: string; over?: string | undefined; say: (item: LoadItem) => string }>()
 const emit = defineEmits<{ close: []; choose: [item: LoadItem] }>()
 const { t } = useI18n()
 const panel = ref<HTMLElement | null>(null)
@@ -40,7 +40,7 @@ const sign = (item: LoadItem) => (item.problem !== undefined ? item.icon ?? 'tri
     <ul>
       <li v-for="{ item } in cell.parts" :key="item.id">
         <button type="button" @click="choose(item)">
-          <span class="ui-load__list-name"><Icon v-if="sign(item)" :name="sign(item)!" size="sm" :label="item.state === 'done' && !item.fixed ? t('ui.lanesDone') : undefined" />{{ item.label }}</span><span class="ui-load__list-amount">{{ say(item.amount, true) }}</span>
+          <span class="ui-load__list-name"><Icon v-if="sign(item)" :name="sign(item)!" size="sm" :label="item.state === 'done' && !item.fixed ? t('ui.lanesDone') : undefined" />{{ item.label }}</span><span class="ui-load__list-amount">{{ say(item) }}</span>
         </button>
       </li>
     </ul>

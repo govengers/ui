@@ -163,7 +163,7 @@ step of a move and its outcome are said in an assertive live region.
 ## Gotchas
 
 - An `amount` of 0 is one nobody has given yet: it takes no room, and stands dashed and 1 rem wide behind the others, so that
-  it can be seen and pressed. The sums do not count it.
+  it can be seen and pressed. The sums do not count it, and where its amount would stand it says "no estimate yet".
 - Capacity and amounts have the same unit. Nothing is converted: 1 d is not 8 h here.
 - Under 40 rem of its own width there is one period at a time, with two buttons in the head. A finger moves
   things between rows there; into another period they go with the card, or with the arrow keys, which turn the page.

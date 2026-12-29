@@ -10,6 +10,8 @@ export interface LoadContext {
   strip: Ref<number>
   /** An amount as text, with its unit where `unit`. */
   say: (amount: number, unit?: boolean) => string
+  /** What a thing takes, or that nobody has said it yet. */
+  sayOf: (item: LoadItem) => string
   /** "Lena Aldermann, This week". */
   placeName: (place: LoadPlace) => string
   /** All of it in one sentence, for who cannot see how long it is. */

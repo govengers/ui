@@ -50,12 +50,12 @@ const beyond = computed(() => ((props.over ?? 0) > 0.5 ? 'text' : (props.over ??
     @click="load.press(item, $event)" @contextmenu.prevent="load.press(item)"
   >
     <span class="ui-load__text"><span class="ui-load__words"><Icon v-if="icon" :name="icon" size="sm" /><span v-if="!whole && item.number" class="ui-load__number">{{ item.number }}</span><span v-if="!whole" class="ui-load__short">{{ text }}</span><span class="ui-load__long">{{ item.label }}</span></span></span>
-    <span v-if="whole" class="ui-load__amount">{{ load.say(item.amount, true) }}</span>
+    <span v-if="whole" class="ui-load__amount">{{ load.sayOf(item) }}</span>
     <span v-else-if="behind" class="ui-load__behind">{{ least }}</span>
   </button>
   <span v-else class="ui-load__piece" aria-hidden="true" :data-way="as" :data-refused="lift?.refused || undefined" :data-over="beyond" :data-whole="whole || undefined" :style="{ '--over': over ?? 0 }">
     <span class="ui-load__text"><span class="ui-load__words"><span v-if="!whole && item.number" class="ui-load__number">{{ item.number }}</span><span v-if="!whole" class="ui-load__short">{{ text }}</span><span class="ui-load__long">{{ item.label }}</span></span></span>
-    <span v-if="whole" class="ui-load__amount">{{ load.say(item.amount, true) }}</span>
+    <span v-if="whole" class="ui-load__amount">{{ load.sayOf(item) }}</span>
   </span>
 </template>
 

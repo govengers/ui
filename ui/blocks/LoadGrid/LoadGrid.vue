@@ -286,18 +286,20 @@ function proposedText(item: LoadItem): string | undefined {
   const move = draft.value ? undefined : moves.value.find((each) => each.id === item.id)
   return move && t('ui.loadProposed', { place: move.to ? moving.nameOf(move.to) : t('ui.loadTray') })
 }
+/** What nobody has given an amount is not said to take nothing. */
+const sayOf = ({ amount }: LoadItem): string => (amount === 0 ? t('ui.loadNoAmount') : say(amount, true))
 const placeText = (item: LoadItem): string => { const place = placeOf(item); return place ? moving.nameOf(place) : t('ui.loadTray') }
 const cardLine = computed(() => {
   if (draft.value) return draft.value.to === null ? t('ui.loadTray') : moving.nameOf(draft.value.to)
   const item = cardItem.value
   if (!item) return ''
   const proposed = proposedText(item)
-  return [say(item.amount, true), stateText(item), ...(proposed ? [placeText(item), proposed] : [])].join(', ')
+  return [sayOf(item), stateText(item), ...(proposed ? [placeText(item), proposed] : [])].join(', ')
 })
 /** Who has room for all of it in its period, the most first: the answer to what one asks before moving it. */
 const roomFor = computed(() => {
   const item = cardItem.value
-  if (!item || !movable(item) || proposedText(item) !== undefined) return undefined
+  if (!item || item.amount === 0 || !movable(item) || proposedText(item) !== undefined) return undefined
   const here = placeOf(item)
   const key = here?.period ?? (props.periods.find((each) => each.now) ?? props.periods[0])?.key
   if (key === undefined) return undefined
@@ -327,9 +329,9 @@ function anchorOf(): Element | null {
 
 const marks = computed(() => (props.marked ? new Set(props.marked) : undefined))
 provide(loadKey, {
-  reach, say, movable, press, stop, lifted, open: pressed, bind: moving.bind, placeName: moving.nameOf, strip,
+  reach, say, sayOf, movable, press, stop, lifted, open: pressed, bind: moving.bind, placeName: moving.nameOf, strip,
   list: (row, key, anchor) => { hide(); listing.value = { row, period: key, anchor } },
-  sentence: (item) => [item.label, say(item.amount, true), stateText(item), placeText(item), proposedText(item), item.problem, item.note, typeof item.fixed === 'string' ? item.fixed : undefined].filter(Boolean).join(', '),
+  sentence: (item) => [item.label, sayOf(item), stateText(item), placeText(item), proposedText(item), item.problem, item.note, typeof item.fixed === 'string' ? item.fixed : undefined].filter(Boolean).join(', '),
   selected: () => props.selected,
   marked: () => marks.value,
 })
@@ -440,7 +442,7 @@ const blank = (row: LoadRow, key: string) => ({ row: row.id, period: key, capaci
     >
       <template v-if="slots.note" #default="scope"><slot name="note" v-bind="scope" /></template>
     </LoadCard>
-    <LoadList v-if="listed" :key="`${listed.cell.row} ${listed.cell.period}`" :cell="listed.cell" :title="listed.title" :line="listed.line" :over="listed.over" :say="say" :anchor="listed.anchor" @close="listing = undefined" @choose="press" />
+    <LoadList v-if="listed" :key="`${listed.cell.row} ${listed.cell.period}`" :cell="listed.cell" :title="listed.title" :line="listed.line" :over="listed.over" :say="sayOf" :anchor="listed.anchor" @close="listing = undefined" @choose="press" />
     <LoadPlan :item="planned" :rows="ordered" :periods="periods" :cells="base" :heading="heading ?? t('ui.lanesRow')" :tray="tray === true" :say="say" :refuse="moving.reasonFor" :save="save" @close="closePlan" />
     <moving.Words />
   </section>
