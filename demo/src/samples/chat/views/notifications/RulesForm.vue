@@ -28,12 +28,14 @@ const from = ref<string | null>(null)
 const to = ref<string | null>(null)
 watch(() => rules.value.hours, (hours) => { [from.value, to.value] = hours }, { immediate: true })
 const turned = computed(() => from.value !== null && to.value !== null && from.value >= to.value)
-function enter(which: 'from' | 'to', time: string | null): void {
+async function enter(which: 'from' | 'to', time: string | null): Promise<void> {
   // An empty field is no time: the old one stays.
   if (time === null) return
   if (which === 'from') from.value = time
   else to.value = time
-  if (!turned.value && (from.value !== rules.value.hours[0] || to.value !== rules.value.hours[1])) void setHours(from.value!, to.value!)
+  if (turned.value || (from.value === rules.value.hours[0] && to.value === rules.value.hours[1])) return
+  // What was not taken does not stand there as if it were in force.
+  if (!await setHours(from.value!, to.value!)) [from.value, to.value] = rules.value.hours
 }
 const last = ref(false)
 function tick(days: unknown): void {

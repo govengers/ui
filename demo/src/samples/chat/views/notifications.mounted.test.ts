@@ -1,10 +1,14 @@
 // The settings as a person makes them: each choice is in force at once, shows its price on this morning's
 // messages, is read out loud, and can be taken back. And what they are for: a notice on the screen, or none.
 import { afterEach, describe, expect, test } from 'bun:test'
+import type { Ref } from 'vue'
 import { dismiss, toasts } from '../../../../../ui/Toast/toast'
+import { leaveChannel } from '../commands/channels'
 import { receive } from '../commands/receive'
-import { rulesOf } from '../commands/settings'
+import { rulesOf, setChannelLevel } from '../commands/settings'
+import { readPlace } from '../commands/triage'
 import { state } from '../state'
+import type { Showing } from '../../sample'
 import { answered, key, labelled, open as openAt, press, said, type, withoutWaiting } from './hands'
 
 withoutWaiting()
@@ -54,6 +58,11 @@ describe('the settings', () => {
     const { root } = await open()
     await press(choice(root, 'none'))
     expect(rows(root)).toEqual(['Seun Adeyi08:22', 'Seun Adeyi08:23'])
+    expect(toasts.map(({ message }) => message)).toEqual(['You are told nothing, except what comes from Seun'])
+    // From Wiebke one person writes, so she is let through; a channel is made louder.
+    await press([...root.querySelectorAll<HTMLElement>('.would .ui-item-list__fold')].at(-1))
+    expect(labelled(root, 'Always let Wiebke Ohm through')).toBeTruthy()
+    expect(labelled(root, 'Tell me every message in #deliveries')).toBeTruthy()
     expect(aloud(root)).toBe('You are told nothing. What Seun sends you comes at once, at any hour.')
     await press(root.querySelector<HTMLElement>('.ui-token-field button'))
     expect(rulesOf().through).toEqual([])
@@ -84,6 +93,37 @@ describe('the settings', () => {
     await press(labelled(root, 'Take away the rule of #deliveries'))
     expect(sum(root)).toStartWith('5 of 32')
     expect(rulesOf().levels).toEqual({ 'lunch-friday': 'none' })
+  })
+
+  test('a channel that is added asks what it may tell you, and changes nothing before', async () => {
+    const { root } = await open()
+    await press(root.querySelector<HTMLElement>('.own .add button, .own button.add'))
+    await press([...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => said(option).includes('safety')))
+    expect(rulesOf().levels).toEqual({ 'lunch-friday': 'none' })
+    expect(said(root.querySelector('[data-channel="safety"]'))).toContain('Choose what it tells you')
+    expect(document.activeElement?.closest('[data-channel="safety"]')).toBeTruthy()
+    await press(labelled(root, 'Take away the rule of #safety'))
+    expect(root.querySelector('[data-channel="safety"]:not(.ui-list-leave-active)')).toBeNull()
+  })
+
+  test('what a channel one has left once said is not listed', async () => {
+    const { root } = await open()
+    setChannelLevel({ id: 'quotes', level: 'none' })
+    await answered()
+    expect(aloud(root)).toContain('#quotes')
+    leaveChannel({ id: 'quotes' })
+    await answered()
+    expect(aloud(root)).not.toContain('#quotes')
+    expect(root.querySelector('[data-channel="quotes"]:not(.ui-list-leave-active)')).toBeNull()
+  })
+
+  test('hours the server does not take do not stay in the field', async () => {
+    const { root, context } = await open()
+    ;(context.show as Ref<Showing>).value = 'refuse'
+    const to = root.querySelector<HTMLInputElement>('input[name="to"]')!
+    await enter(to, '20')
+    expect(rulesOf().hours).toEqual(['07:30', '17:30'])
+    expect(to.value).toBe('17:30')
   })
 
   test('hours that end before they begin are said at the field and change nothing', async () => {
@@ -149,6 +189,24 @@ describe('a notice', () => {
     await arrives('seun', 'seun', 'They agreed. Thursday, 16:00.')
     await arrives('petra', 'petra', 'The carrier takes the pane back on Friday. They want the photographs of the crate and of both cracks, and the paper that Luc signed at the ramp.')
     expect(shown().sort()).toEqual(['Petra Halloran: The carrier takes the pane back on Friday. They want the photographs of the crate and of both cracks, and …', 'Seun Adeyi: They agreed. Thursday, 16:00.'])
+  })
+  test('waits outside the hours: one when they begin, for all that came and was not read by then', async () => {
+    const { router, context } = await openAt('/channels')
+    state.rules[state.me] = { ...rulesOf(), hours: ['09:00', '17:30'], through: [] }
+    await arrives('luc', 'deliveries', '@Ines, can you sign for the crates?')
+    await arrives('seun', 'seun', 'They agreed.')
+    await arrives('petra', 'petra', 'Call me.')
+    readPlace({ conversation: 'petra' })
+    expect(shown()).toEqual([])
+    context.clock.set(new Date('2027-01-19T08:59:30').getTime())
+    await answered()
+    expect(shown()).toEqual([])
+    // The hours one gives oneself begin at once.
+    state.rules[state.me] = { ...rulesOf(), hours: ['08:30', '17:30'] }
+    await answered()
+    expect(shown()).toEqual(['2 messages came outside your hours: #deliveries and Seun Adeyi'])
+    await press(labelled(document, 'Open'))
+    expect(router.currentRoute.value.path).toBe('/catch-up')
   })
   test('does not come for what stands on the screen, nor while one has a pause', async () => {
     await openAt('/c/deliveries')

@@ -52,7 +52,7 @@ const groups = computed<ItemGroup<Row>[]>(() => {
     ...begins.map((until) => ({ id: `held ${until}`, label: t('chat.notifications.held', { time: words.by(until) }), items: held.filter((each) => each.until === until).map(rowOf) })),
     {
       id: 'quiet', label: t('chat.notifications.quiet'), folds: true, count: all - told.value,
-      items: quiet.map(({ id, messages }) => ({ id: `quiet ${id}`, quiet: id, title: words.where(id), text: t('chat.notifications.messages', messages), to: addressOf({ conversation: id }) })),
+      items: quiet.map(({ id, messages }) => ({ id: `quiet ${id}`, quiet: id, title: words.named(id), text: t('chat.notifications.messages', messages), to: addressOf({ conversation: id }) })),
     },
   ]
 })
@@ -72,12 +72,12 @@ const louder = (id: Id): void => {
     <template v-else>
       <p v-if="told > 0" class="sum" role="status"><strong :class="{ 'ui-changed': changed }">{{ told }}</strong> {{ t('chat.notifications.would', { all: shown.all }, shown.all) }}</p>
       <p v-else class="sum" role="status">{{ t('chat.notifications.none', shown.all) }}<RouterLink :to="{ name: 'catchUp' }">{{ t('chat.notifications.noneText', waiting.here.value) }}</RouterLink></p>
-      <ItemList v-model:folded="folded" :label="t('chat.notifications.quiet')" :groups="groups" :follow="false">
+      <ItemList v-model:folded="folded" :label="t('chat.notifications.list')" :groups="groups" :follow="false">
         <template #lead="{ item }"><Avatar v-if="item.person" :name="item.person.name" size="sm" /><PlaceSign v-else-if="item.quiet" :place="{ conversation: item.quiet }" size="md" /></template>
         <template #title="{ item }"><span class="who"><span class="name">{{ item.title }}<span v-if="item.place" class="place">{{ item.place }}</span></span><time v-if="item.at" :datetime="item.at">{{ words.clock(item.at) }}</time></span></template>
         <template #action="{ item }">
           <Button v-if="item.late" size="sm" variant="ghost" data-action="setNotificationRule" :aria-label="t('chat.notifications.letIt', { name: item.person!.name })" @click="letThrough(item.late)">{{ t('chat.notifications.let') }}</Button>
-          <Button v-else-if="item.quiet" size="sm" variant="ghost" data-action="setChannelLevel" :aria-label="t('chat.notifications.tellIt', { name: item.title })" @click="louder(item.quiet)">{{ t('chat.notifications.tell') }}</Button>
+          <Button v-else-if="item.quiet" size="sm" variant="ghost" :data-action="personIn(state, item.quiet) ? 'setNotificationRule' : 'setChannelLevel'" :aria-label="t(`chat.notifications.${personIn(state, item.quiet) ? 'letIt' : 'tellIt'}`, { name: words.where(item.quiet) })" @click="louder(item.quiet)">{{ t(`chat.notifications.${personIn(state, item.quiet) ? 'let' : 'tell'}`) }}</Button>
         </template>
       </ItemList>
     </template>

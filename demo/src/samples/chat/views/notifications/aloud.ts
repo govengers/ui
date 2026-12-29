@@ -3,6 +3,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { rulesOf } from '../../commands/settings'
+import { isMine } from '../../derive/places'
 import { state } from '../../state'
 import { on } from '../../time'
 import type { Id, Level } from '../../types'
@@ -31,8 +32,8 @@ export function useAloud() {
     ? t('chat.notifications.aloud.everyDay')
     : list(runsOf(days).flatMap(([first, last]) => (last - first > 1 ? t('chat.notifications.aloud.run', { first: dayName(first), last: dayName(last) }) : first === last ? dayName(first) : [dayName(first), dayName(last)]))))
 
-  /** The conversations of this workspace that have a rule of their own, by what it says. */
-  const own = computed(() => Object.entries(rulesOf().levels).filter(([id]) => state.conversations[id]?.workspace === state.workspace) as [Id, Level][])
+  /** Your conversations in this workspace that have a rule of their own, by what it says. One you left keeps its rule for when you come back, unseen. */
+  const own = computed(() => Object.entries(rulesOf().levels).filter(([id]) => state.conversations[id]?.workspace === state.workspace && isMine(state, id)) as [Id, Level][])
   const sentences = computed(() => {
     const { about, hours: [from, to], days, words: listened, through } = rulesOf()
     const at = (level: Level): string[] => own.value.filter(([, each]) => each === level && each !== about).map(([id]) => words.where(id))
@@ -53,5 +54,7 @@ export function useAloud() {
     // The hours belong to the sentence before them.
     return spoken.map(([key, text], index) => ({ key, text: `${text}${spoken[index + 1]?.[0] === 'when' ? ',' : '.'}` }))
   })
-  return { sentences, daysAloud, dayName, own }
+  /** Who and what still tells you something when the general rule is Nothing: "Seun and #deliveries". */
+  const except = computed(() => list([...rulesOf().through.map(words.short), ...own.value.filter(([, level]) => level !== 'none').map(([id]) => words.where(id))]))
+  return { sentences, daysAloud, dayName, own, except }
 }

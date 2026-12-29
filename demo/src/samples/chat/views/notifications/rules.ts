@@ -16,7 +16,7 @@ export function useRules() {
   const { t } = useI18n()
   const { act } = useAct()
   const words = useWords()
-  const { daysAloud } = useAloud()
+  const { daysAloud, except } = useAloud()
   const rules = computed(rulesOf)
   const change = (text: string, rule: Parameters<typeof setNotificationRule>[0]): Promise<boolean> => act(text, () => setNotificationRule(rule))
   /** What was added to a list, or else what was taken out of it. */
@@ -26,7 +26,7 @@ export function useRules() {
     return added !== undefined ? { value: added, added: true } : gone !== undefined ? { value: gone, added: false } : undefined
   }
 
-  const setAbout = (about: Level): void => void change(t(`chat.notifications.toast.about.${about}`), { about })
+  const setAbout = (about: Level): void => void change(t(`chat.notifications.toast.about.${about === 'none' && except.value !== '' ? 'but' : about}`, { names: except.value }), { about })
   const setHours = (from: string, to: string): Promise<boolean> => change(t('chat.notifications.toast.hours', { from, to }), { hours: [from, to] })
   const setDays = (days: readonly number[]): void => void change(t('chat.notifications.toast.days', { days: daysAloud(days) }), { days: [...days].sort() })
   function setThrough(through: readonly Id[]): void {
