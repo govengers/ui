@@ -102,6 +102,8 @@ time { display: inline-block; min-width: 4.75rem; text-align: end; }
 [data-late] { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 /* Why it stands here is what the page is read for: it is whole, on two lines if it has to be. */
 .pane :deep(.ui-item__text) { white-space: normal; text-wrap: pretty; }
+/* The owner goes under it before the amount and one word have no room: that word broke in the middle. */
+@container ui-item-list (min-width: 16.01rem) { .pane :deep(.ui-item__text) { flex-basis: 7rem; } }
 /* And so is what it is about: who asks for what is a sentence, and on a phone its last word was the one that is missing. */
 .pane :deep(.ui-item__title) { -webkit-line-clamp: none; }
 
