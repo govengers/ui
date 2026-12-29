@@ -6,7 +6,7 @@ default:
 install:
     bun install
 
-# Everything CI runs, the build with the address of the published site.
+# Everything CI runs, the build with the address of the published site; CI then opens it, too: just opens, which needs a browser.
 ci: check index-check contrast lint template-check test
     DEMO_BASE=/ui/ bun run build
 
@@ -50,6 +50,10 @@ demo:
 # The published site into demo/dist: the pages, then the files for agents (scripts/site.ts checks them).
 build:
     bun run build
+
+# Opens a page of every kind of the built site and every sample in a browser: a script error or a page without a heading ends it (D207). After just ci or just site.
+opens:
+    bun scripts/opens.ts
 
 # The site as it is published, addresses and answers like GitHub Pages, on http://127.0.0.1:4173/ui/: just site 4180 for another port.
 site port="4173":

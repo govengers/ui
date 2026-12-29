@@ -49,6 +49,9 @@ jobs:
       - run: bun install --frozen-lockfile
       # The pages, then the files for agents (scripts/site.ts), which fails on a dead address or a file too long.
       - run: DEMO_BASE=/ui/ bun run build
+      # In the Chrome of the runner: nothing is published that does not start (D207).
+      - run: bun scripts/opens.ts
+        timeout-minutes: 5
       # v3: v4 leaves out folders that begin with a dot, and .well-known/ is one.
       - uses: actions/upload-pages-artifact@v3
         with:
