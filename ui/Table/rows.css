@@ -74,9 +74,11 @@
 @media (hover: hover) {
   .ui-table__rows > .ui-table__row:hover { background: var(--ui-surface-2); }
   .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 98%, var(--ui-ink)); }
-  .ui-table__row:hover .ui-table__link { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
+  .ui-table__row:hover .ui-table__link { text-decoration: underline; }
 }
-/* Its menu is open: the row keeps the ground of the one under the pointer while the pointer or the finger is in the menu. */
+/* Its menu is open: the row keeps the ground of the one under the pointer while the pointer or the finger is in the menu, and has a
+   line around it, because the pointer may come over another one. */
+.ui-table__rows > .ui-table__row:has(> .ui-table__actions [aria-expanded="true"]) { outline: var(--ui-border-width) solid var(--ui-border-strong); outline-offset: calc(-1 * var(--ui-border-width)); }
 .ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):has(> .ui-table__actions [aria-expanded="true"]) { background: var(--ui-surface-2); }
 /* The row in the pane beside the list. Its ground alone is hardly another one than that of a row under the pointer or of a ticked one:
    at night the two have the same lightness in some looks. On a phone nothing stands beside it, and nothing hovers.
@@ -86,6 +88,8 @@
 /* A row has its ring inside, where no neighbour covers it; a name has it around its letters, in the room of the cell. */
 .ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-table__link:focus-visible { outline-offset: 2px; }
+/* Marked to be copied, on a chosen row: two tints under a coloured word are too much for it. */
+.ui-table__link::selection { color: var(--ui-ink); }
 
 /* ---- What opens ---- */
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
@@ -166,6 +170,8 @@ tr > .ui-table__cell[data-align="end"] .ui-table__bone { width: var(--ui-space-1
 
 @media (forced-colors: active) {
   .ui-table__row:is([data-state="selected"], [aria-current]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  /* Among ticked rows the one with the focus: another line than theirs. */
+  .ui-table__rows > .ui-table__row:focus-visible { outline: 0.1875rem dashed CanvasText; outline-offset: -0.1875rem; }
 }
 /* On paper nothing can be ticked or opened, and no text can be asked for the rest of it. */
 @media print {
