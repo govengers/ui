@@ -58,12 +58,15 @@ globals['matchMedia'] = view['matchMedia']
 dom.window.document.execCommand = () => false
 dom.window.document.elementFromPoint = () => null
 // No modal dialog either: showModal() and close() work by the attribute and close fires at once (no
-// top layer, no inert page, no focus moved). No ResizeObserver: the stand-in of resize.ts.
+// top layer, no inert page, no focus given back). No ResizeObserver: the stand-in of resize.ts.
 const dialogProto = dom.window.HTMLDialogElement.prototype as unknown as Record<string, unknown>
 dialogProto['showModal'] ??= function (this: HTMLDialogElement) { this.setAttribute('open', '') }
 dialogProto['close'] ??= function (this: HTMLDialogElement) {
   if (!this.hasAttribute('open')) return
   this.removeAttribute('open')
+  // A browser leaves the focus in nothing that is not shown: a letter pressed next would be typed into the closed dialog.
+  const held = dom.window.document.activeElement as HTMLElement | null
+  if (this.contains(held as unknown as Node)) held!.blur()
   this.dispatchEvent(new dom.window.Event('close'))
 }
 globals['ResizeObserver'] = TestResizeObserver
