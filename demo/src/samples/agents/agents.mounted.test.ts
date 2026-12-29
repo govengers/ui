@@ -133,6 +133,14 @@ describe('the agents', () => {
     expect(bar(root)).toBeNull()
   })
 
+  test('a version that does not come back says so in its own line, and no other one takes its place under the pointer', async () => {
+    const { root } = await open('/agents/refunds?tab=history', 'refuse')
+    const line = all(root, '[data-action="restoreVersion"]').at(-1)!.closest<HTMLElement>('[data-entry]')!
+    await press(line.querySelector('[data-action="restoreVersion"]'))
+    expect(all(root, '[data-pane="main"] [role="alert"]').map(text).filter((each) => each !== '')).toEqual(['The server did not take it. Nothing was changed, try again in a moment.'])
+    expect(line.querySelector('[role="alert"]')).not.toBeNull()
+  })
+
   test('what the text says and what the switches allow are held against each other', async () => {
     const { root, router } = await open('/agents/refunds')
     await mode(root, 'pay', 'never')
@@ -373,6 +381,24 @@ describe('the tests', () => {
     await later(1700)
     expect([router.currentRoute.value.path, useStore().state.value.tests.length]).toEqual(['/agents/night', 1])
   }, 15_000)
+
+  test('a test that does not start is named under the sets: nothing over them moves another button under the pointer', async () => {
+    const { root } = await open('/tests', 'refuse')
+    await press(all(root, '[data-action="runTest"]').at(-1))
+    const why = all(root, '.refused')
+    expect(why.map(text)).toEqual(['Handbook questions: The server did not take it. Nothing was changed, try again in a moment.'])
+    expect(root.querySelector('.ui-table')!.compareDocumentPosition(why[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test('beside a test that is not over the figures of the one before say whose they are', async () => {
+    const { root } = await open('/tests/refund-cases')
+    const head = (): string => text(root.querySelector('.score thead'))
+    expect(head()).toBe('Version 14')
+    await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
+    expect(head()).toBe('Last whole test, version 14')
+    await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))
+    expect([text(root.querySelector('.verdict h2')).startsWith('Stopped after'), head()]).toEqual([true, 'Last whole test, version 14'])
+  })
 
   test('the list says how each set went last, and who has none', async () => {
     const { root } = await open('/tests')

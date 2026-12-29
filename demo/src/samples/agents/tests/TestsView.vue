@@ -30,6 +30,7 @@ const { state } = useStore()
 const { run: testAll, busy } = useTesting()
 const { date, euro, now, number, time } = useWords()
 const { loading, failed, retry } = useReading()
+/** Which test did not start, and why. */
 const refused = ref('')
 
 const columns = computed<TableColumn[]>(() => [
@@ -70,7 +71,8 @@ async function run(row: Row): Promise<void> {
   if (busy.value) return
   starting.value = row.id
   const here = route.fullPath
-  refused.value = (await testAll(row.id))?.text ?? ''
+  const why = await testAll(row.id)
+  refused.value = why === null ? '' : `${row.name}: ${why.text}`
   // Whoever has gone somewhere else meanwhile stays there.
   if (refused.value === '' && route.fullPath === here) await router.push(linkTo('tests.detail', { id: row.id })!)
 }
@@ -82,7 +84,6 @@ async function run(row: Row): Promise<void> {
     <EmptyState v-if="failed" kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="rows.length === 0" kind="first-use" :title="t('agents.test.empty.title')" :description="t(state.agents.length === 0 ? 'agents.test.empty.text' : 'agents.test.empty.none')"><template #action><Button :to="linkTo('agents')!">{{ t('agents.agent.toList') }}</Button></template></EmptyState>
     <template v-else>
-      <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
       <Table :columns="columns" :rows="loading ? [] : rows" row-key="id" :caption="t('agents.test.list.caption')" :loading="loading" :loading-rows="3" :row-to="(row) => linkTo('tests.detail', { id: row.id })">
         <template #cell-name="{ row }"><AgentCell :agent="row.agent" :title="row.name" :text="row.agent.name" /></template>
         <template #cell-cells="{ row }"><CellGrid show="cells" :label="row.name" :groups="row.cells" :states="states" /></template>
@@ -93,6 +94,8 @@ async function run(row: Row): Promise<void> {
           <Button v-else size="sm" :variant="row.untested ? 'primary' : 'secondary'" data-action="runTest" :loading="busy && starting === row.id" :disabled="busy && starting !== row.id" :aria-label="`${row.go}: ${row.name}`" @click="run(row)">{{ row.go }}</Button>
         </template>
       </Table>
+      <!-- Under the sets: over them it would push another test, with another price, under the pointer that has just pressed. -->
+      <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
       <WrongCases v-if="!loading" />
       <section v-if="!loading && without.length > 0" class="without">
         <h2>{{ t('agents.test.without.title', { n: without.length }, without.length) }}</h2>

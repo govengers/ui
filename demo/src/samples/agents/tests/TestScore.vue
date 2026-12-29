@@ -14,6 +14,8 @@ const { euro, number, took } = useWords()
 const { alone, test, verdict, says, agent: open, published, set } = props.shown
 
 const live = computed(() => test.value?.against ?? { ...workingOf(open.live.value ?? liveSetup(open.agent.value!)), version: open.agent.value!.live })
+/** Beside a test that is not over, what it had before is not its own result. */
+const head = computed(() => t(alone.value && (says.value === 'running' || says.value === 'stopped') ? 'agents.test.score.before' : 'agents.agent.version', { n: live.value.version }))
 interface Row { key: string; before: string; after: string; better?: boolean | undefined }
 const rows = computed<Row[]>(() => {
   const { value } = verdict
@@ -35,7 +37,7 @@ const rows = computed<Row[]>(() => {
 <template>
   <table class="score">
     <caption>{{ t('agents.test.score.caption') }}</caption>
-    <thead><tr><td /><th scope="col">{{ t('agents.agent.version', { n: live.version }) }}</th><th v-if="!alone" scope="col">{{ t(published ? 'agents.agent.version' : 'agents.agent.draft', { n: test!.version }) }}</th></tr></thead>
+    <thead><tr><td /><th scope="col">{{ head }}</th><th v-if="!alone" scope="col">{{ t(published ? 'agents.agent.version' : 'agents.agent.draft', { n: test!.version }) }}</th></tr></thead>
     <tbody>
       <tr v-for="row in rows" :key="row.key">
         <th scope="row">{{ t(`agents.test.score.${row.key}`) }}</th>

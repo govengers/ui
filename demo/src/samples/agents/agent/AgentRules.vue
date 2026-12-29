@@ -55,8 +55,8 @@ const start = async (schedule: Schedule): Promise<void> => { refused.value = awa
       <p v-if="refused" class="refused" role="alert">{{ refused.text }}</p>
     </section>
     <section v-if="rows.length > 0">
-      <h2>{{ t('agents.agent.runs.last', { n: rows.length, of: last.length }) }}</h2>
       <Table :columns="columns" :rows="rows" row-key="id" :caption="t('agents.agent.runs.caption', { agent: agent.name })" frameless density="compact" :row-to="(row) => linkTo('runs.detail', { id: row.id })">
+        <template #toolbar><h2>{{ t('agents.agent.runs.last', { n: rows.length, of: last.length }) }}</h2></template>
         <!-- The normal case is plain: only what is not done has a sign. -->
         <template #cell-result="{ row }"><span class="result"><StateMark v-if="row.run.state !== 'done'" :mark="markOf(state, row.run)" />{{ row.run.line }}</span></template>
       </Table>
