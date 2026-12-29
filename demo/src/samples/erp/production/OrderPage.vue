@@ -25,12 +25,12 @@ import { makingMarks } from '../marks'
 import RecordHistory from '../RecordHistory.vue'
 import { useOutbox } from '../outbox'
 import { recordRoute } from '../records'
-import { sum } from '../rules/plan'
 import { useWords } from '../words'
 import { live } from '../world'
 import AtWork from './AtWork.vue'
 import FrameDrawing from './FrameDrawing.vue'
 import MoveDialog from './MoveDialog.vue'
+import { withCounted } from './pieces'
 import StepAhead from './StepAhead.vue'
 import StepList from './StepList.vue'
 import StepParts from './StepParts.vue'
@@ -48,14 +48,14 @@ const read = useLive(live.making, () => ({ id: props.id }))
 const outbox = useOutbox()
 /**
  * Undefined while it loads, null when there is no such order. What was counted here and has not arrived yet
- * counts already, in every part of the page: the step, the list of steps and what is left to cut.
+ * counts already, in every part of the page: the step, the list of steps, what is left to cut and what is left in the racks.
  */
 const making = computed(() => {
   const { value } = read.data
   if (!value) return value
   if (value.row.id !== props.id) return undefined
   const waiting = outbox.of('reportPieces', props.id).filter((each) => each.refused === undefined)
-  return { ...value, steps: value.steps.map((step) => ({ ...step, made: step.made + sum(waiting.filter((each) => each.body.op === step.op), (each) => each.body.good) })) }
+  return { ...value, steps: value.steps.map((step) => withCounted(step, waiting.filter((each) => each.body.op === step.op).map((each) => each.body))) }
 })
 const row = computed(() => making.value?.row)
 /** What is made is its name: "MO-2207, 8 Lift bench 1500 × 750", the size on one line. */
@@ -83,9 +83,13 @@ const place = useTemplateRef<HTMLElement>('place')
 function bringUp(): void {
   if (place.value && place.value.getBoundingClientRect().top < 0) place.value.scrollIntoView({ block: 'start' })
 }
-// The last piece of a step was reported: its form is gone, the next step stands in its place.
+// The last piece of a step was reported: its form is gone, the next step stands in its place, also for
+// whoever came by an address that names the step.
 watch(() => row.value?.op, async (now, before) => {
-  if (before === undefined || now === before || !place.value?.contains(document.activeElement)) return
+  if (before === undefined || now === before) return
+  const wasHere = place.value?.contains(document.activeElement)
+  if (route.query['step'] === before) await router.replace({ query: {} })
+  if (!wasHere) return
   await nextTick()
   work.value?.focus()
 })
@@ -103,7 +107,8 @@ const actions = computed((): PageAction[] => {
   if (making.value === undefined || making.value === null) return []
   return [
     { label: t('erp.production.at.drawing', { drawing: making.value.frame.drawing }), icon: 'file-text', run: () => { drawing.value = true } },
-    ...act.menu.value(making.value.row, undefined, making.value.releasable).map((item) => ({ ...item, folded: true })),
+    // Beside the step that is looked at it means that one, too.
+    ...act.menu.value(making.value.row, step.value === undefined || step.value.op === making.value.row.op ? undefined : step.value.op, making.value.releasable).map((item) => ({ ...item, folded: true })),
   ]
 })
 const sizes = computed(() => {
@@ -124,7 +129,7 @@ const failed = computed(() => read.error.value !== undefined)
     <Banner :open="failed && !!making" variant="danger">{{ t('erp.production.failed') }}<template #action><Button size="sm" @click="read.retry">{{ t('ui.retry') }}</Button></template></Banner>
 
     <EmptyState v-if="making === null" kind="not-found" :title="t('erp.production.look.gone', { order: id })" :description="t('erp.production.at.goneText')"><template #action><Button :to="{ name: 'production.board', query: { view: 'list' } }">{{ t('erp.production.at.all') }}</Button></template></EmptyState>
-    <EmptyState v-else-if="failed && !making" kind="failed" :description="errorText(read.error.value, t)"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <EmptyState v-else-if="failed && !making" kind="failed" :title="t('erp.production.at.notRead', { order: id })" :description="errorText(read.error.value, t)"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <div v-else class="order">
       <div class="side">
         <StepList v-model="chosen" class="steps" :making="making" @open="bringUp" />
@@ -160,7 +165,8 @@ const failed = computed(() => read.error.value !== undefined)
 .drawing { display: grid; gap: var(--ui-space-6); }
 /* On a phone and an upright tablet: the step first, then the others, then what to fetch. */
 @media (max-width: 56rem) {
-  .order { display: flex; flex-direction: column; align-items: stretch; }
+  /* The keys go the way the eyes do, in the browsers that can. */
+  .order { display: flex; flex-direction: column; align-items: stretch; reading-flow: flex-visual; }
   .side, .main { display: contents; }
   .work { order: 1; }
   .steps { order: 2; }

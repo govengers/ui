@@ -57,6 +57,7 @@ export function wordsIn(t: Say, locale: string): Words {
       if (name === 'since') return words.time(String(value))
       if (isDate(value)) return words.day(String(value))
       if (isOp(value)) return t(`erp.op.${value}`)
+      if (name === 'pause') return t(`erp.production.at.pauses.${value}`)
       if (moneyKeys.has(name) && typeof value === 'number') return words.money(value)
       // What a server refuses with comes as text, figures too.
       if (countKeys.has(name) && value !== '' && Number.isFinite(Number(value))) return words.quantity(Number(value), typeof unit === 'string' ? unit : 'pcs')

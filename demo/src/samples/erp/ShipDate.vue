@@ -9,6 +9,8 @@ defineProps<{
   late: number
   /** Another day than before, by something that is tried out or has just been done: that it holds is news then. */
   changed?: boolean | undefined
+  /** Nobody was promised it: what is made for stock. */
+  free?: boolean | undefined
   /** Everything is packed and could leave today. */
   ready?: boolean | undefined
 }>()
@@ -22,7 +24,7 @@ const words = useWords()
     <template v-else-if="date">
       <span :key="date" :class="{ moved: changed }">{{ words.day(date) }}</span>
       <span v-if="late > 0" class="late">{{ t('erp.daysLate', { n: late }, late) }}</span>
-      <span v-else :class="changed ? 'kept' : 'quiet'">{{ t('erp.asPromised') }}</span>
+      <span v-else-if="!free" :class="changed ? 'kept' : 'quiet'">{{ t('erp.asPromised') }}</span>
     </template>
   </span>
 </template>

@@ -52,13 +52,13 @@ const empty = computed(() => board.value !== undefined && board.value.orders ===
 
 const line = computed(() => {
   if (board.value === undefined) return undefined
-  const { orders, waiting, overloads, crowded } = board.value
+  const { orders, waiting, overloads, crowded: [crowded] } = board.value
   const n = (value: number): string => formatNumber(value, locale.value)
   const load = overloads.map(({ op, day, over }, index) => {
     const said = words.value.say(index === 0 ? 'erp.production.over' : 'erp.production.lower', { op, day, over: n(over) }, formOf(over))
     return index === 0 || locale.value === 'de' ? said : said.charAt(0).toLowerCase() + said.slice(1)
   })
-  const later = overloads.length > 0 || crowded === null ? [] : [words.value.say('erp.production.crowded', { op: crowded.op, day: crowded.day, over: n(crowded.over) }, formOf(crowded.over))]
+  const later = overloads.length > 0 || crowded === undefined ? [] : [words.value.say('erp.production.crowded', { op: crowded.op, day: crowded.day, over: n(crowded.over) }, formOf(crowded.over))]
   return [waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting, total: orders }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.'), ...later].join(' ')
 })
 </script>
@@ -83,7 +83,7 @@ const line = computed(() => {
         </template>
         <template #default="{ item }"><OrderLook :order="item" :hall="hall" :making="making" /></template>
         <template #actions="{ item }">
-          <Button v-if="board?.release.includes(item.id)" variant="primary" data-action="releaseProduction" @click="making.release([item.id])">{{ t('erp.production.release') }}</Button>
+          <Button v-if="board?.release.includes(item.id)" variant="primary" data-action="releaseProduction" :disabled="hall.locked.value" @click="making.release([item.id])">{{ t('erp.production.release') }}</Button>
           <Button :to="{ name: 'production.detail', params: { id: item.id } }">{{ t('erp.production.open') }}</Button>
         </template>
       </DetailDrawer>

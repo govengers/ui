@@ -94,9 +94,9 @@ function daysWith(order: ProductionOrder, waits: readonly Wait[]): Record<Op, nu
 /** An order leaves the working day after it is packed; what is packed can leave today. */
 const shipOf = (order: ProductionOrder, day: Record<Op, number>): number => (isFinished(order) ? 0 : day.pack + 1)
 
-/** The hours each work centre has on each day, by the days that are planned or by those of `on`. */
+/** The hours each work centre has on each day, by the days that are planned or by those of `on`. What was made ahead of its day takes none of it. */
 export const loadOf = (state: State, on: (order: ProductionOrder) => Record<Op, number> = (order) => order.day): Cell[] => centres.flatMap(({ op, hours: capacity }) => days.map((day): Cell => {
-  const here = state.production.filter((order) => on(order)[op] === day)
+  const here = state.production.filter((order) => on(order)[op] === day && !(day > 0 && isDone(order, op)))
   return { op, day, hours: sum(here, (order) => order.quantity * hoursPer(order.item, op)), capacity, orders: here.map((order) => order.id) }
 }))
 

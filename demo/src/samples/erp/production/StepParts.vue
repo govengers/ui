@@ -27,9 +27,14 @@ const cutColumns = computed<TableColumn[]>(() => [
   { key: 'pieces', label: t('erp.production.at.cutPieces'), align: 'end' },
   { key: 'length', label: t('erp.production.at.cutLength'), align: 'end', phone: 'figure' },
 ])
-/** The pieces that are still to make; of a step that is done, what all of them took. */
-const frames = computed(() => (props.step.state === 'done' ? props.step.made : props.making.row.quantity - props.step.made))
+/** The pieces that are still to make; of a step that is done, all that took their parts, what was scrapped as well. */
+const frames = computed(() => (props.step.state === 'done' ? props.step.made + props.step.scrapped : props.making.row.quantity - props.step.made))
 const cuts = computed(() => props.making.frame.cuts.map((cut) => ({ ...cut, pieces: cut.pieces * frames.value })))
+const cutsFor = computed(() => {
+  const { state, made, scrapped } = props.step
+  if (state !== 'done') return t('erp.production.at.cutsLeft', { n: n(frames.value) }, frames.value)
+  return scrapped > 0 ? t('erp.production.at.cutsScrap', { n: n(made), scrapped: n(scrapped) }, scrapped) : t('erp.production.at.cutsDone', { n: n(made) }, made)
+})
 const metres = computed(() => sum(cuts.value, (cut) => cut.pieces * cut.length) / 1000)
 /** Nothing is fetched for what has its parts already. */
 const title = computed(() => t(props.step.needs.some((need) => need.at !== 'racks') ? 'erp.production.at.needsHere' : 'erp.production.at.needs'))
@@ -56,7 +61,7 @@ const before = computed(() => props.making.steps[props.making.steps.findIndex((s
         <p>{{ words.say('erp.production.at.then', { op: step.op }) }}<template v-if="step.then">: <RecordLink :id="step.then.id" />, {{ t('erp.production.makes', { quantity: n(step.then.quantity), name: step.then.name }) }}, {{ words.day(step.then.day) }}</template><template v-else>: {{ t('erp.production.at.thenNone') }}</template></p>
       </template>
     </Card>
-    <Card v-if="step.op === 'saw'" :title="t('erp.production.at.cuts')" :description="t(step.state === 'done' ? 'erp.production.at.cutsDone' : 'erp.production.at.cutsLeft', { n: n(frames) }, frames)" flush>
+    <Card v-if="step.op === 'saw'" :title="t('erp.production.at.cuts')" :description="cutsFor" flush>
       <Table :columns="cutColumns" :rows="cuts" row-key="name" :caption="t('erp.production.at.cuts')">
         <template #cell-name="{ row }">{{ t(`erp.production.at.cut.${row.name}`) }}</template>
         <template #cell-length="{ row }">{{ t('erp.production.at.mm', { n: n(row.length) }) }}</template>

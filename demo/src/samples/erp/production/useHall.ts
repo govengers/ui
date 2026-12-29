@@ -1,10 +1,11 @@
 // The hall as the board and the day view draw it: every operation of every order at its work centre and
 // on its day, and what leaves the house, with the words for what is wrong with it.
-import { computed, type ComputedRef } from 'vue'
+import { computed, watch, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive, useLiveList, useLiveStatus } from '@/api/vue'
 import type { LaneBar, LaneMove, LaneRow } from '../../../../../ui/blocks/Lanes/lanes'
 import { dayOf, plus, type Day } from '../../../../../ui/dates'
+import { formatNumber } from '../../../../../ui/format'
 import { now } from '../../../../../ui/now'
 import { centres } from '../data/catalogue'
 import type { Op } from '../data/model'
@@ -20,6 +21,8 @@ import { useHallWords, type HallWords } from './useHallWords'
 export const onDay = (date: string): Day => dayOf(new Date(date))
 const opOf = (bar: string): Op => bar.split(':')[1] as Op
 export const orderOf = (bar: string): string => bar.split(':')[0]!
+/** What a step takes of its day: nothing of a day to come when it was made ahead of it. */
+export const hoursOn = ({ state, planned, hours }: Step): number => (state === 'done' && onDay(planned) > dayOf(now()) ? 0 : hours)
 /** Nobody has begun with it: what runs and what is done stays where it is. */
 export const canMove = ({ state, made }: Step): boolean => made === 0 && (state === 'open' || state === 'next')
 
@@ -43,18 +46,21 @@ export interface Hall extends HallWords {
 }
 
 export function useHall(): Hall {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const words = useWords()
   const read = useLive(live.board)
-  const list = useLiveList(live.production, { limit: 100, sort: ['starts'] })
+  const list = useLiveList(live.production, { limit: 100, sort: ['starts'], mode: 'cursor' })
+  // All orders or none: one that is missing in a row would be missing in its sum, too.
+  watch(list.hasMore, (more) => { if (more) list.loadMore() }, { immediate: true })
   const status = useLiveStatus()
   const board = computed(() => read.data.value)
   const orders = computed(() => list.items.value)
   const byId = computed(() => new Map(orders.value.map((order) => [order.id, order])))
-  const loading = computed(() => board.value === undefined || list.loading.value)
+  const loading = computed(() => board.value === undefined || list.loading.value || list.hasMore.value)
   const failed = computed(() => read.error.value !== undefined || list.error.value !== undefined)
 
   const { waits, held, whom, ships } = useHallWords()
+  const n = (value: number): string => formatNumber(value, locale.value)
 
   function barOf(order: ProductionRow, step: Step, index: number): LaneBar {
     const wait = step.state === 'done' ? undefined : waits.value(step)
@@ -62,7 +68,10 @@ export function useHall(): Hall {
     const day = onDay(step.planned)
     return {
       id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.item}`, start: day, end: day,
-      load: step.hours, series: order.id, after: index === 0 ? [] : [`${order.id}:${order.steps[index - 1]!.op}`],
+      load: hoursOn(step), series: order.id,
+      // What is late, or waits for its parts, has no days to spare, whatever its planned day says.
+      ...(order.daysLate > 0 || order.waitsFor.length > 0 ? { spare: false as const } : {}),
+      after: index === 0 ? [] : [`${order.id}:${order.steps[index - 1]!.op}`],
       state: step.state === 'done' || step.state === 'running' || step.state === 'paused' ? step.state : wait === undefined ? 'planned' : 'waiting',
       ...(step.state === 'running' || step.state === 'paused' || (step.state === 'next' && step.made > 0) ? { progress: step.made / order.quantity } : {}),
       // Red is for a customer who waits; what only waits for its parts is orange, with the same words on its card.
@@ -82,6 +91,7 @@ export function useHall(): Hall {
   const rows = computed((): LaneRow[] => [
     ...centres.map(({ op, hours }): LaneRow => ({
       id: op, label: t(`erp.op.${op}`), note: t('erp.production.aDay', { n: hours }), capacity: hours,
+      foreseen: (board.value?.crowded ?? []).filter((each) => each.op === op).map((each) => ({ at: onDay(each.day), text: t('erp.production.laterHours', { n: n(each.hours) }), label: t('erp.production.laterAll', { hours: n(each.hours), capacity: n(each.capacity) }) })),
       bars: loading.value ? [] : orders.value.flatMap((order) => order.steps.flatMap((step, index) => (step.op === op ? [barOf(order, step, index)] : []))),
     })),
     { id: 'dispatch', label: t('erp.production.dispatch'), note: t('erp.production.dispatchNote'), fixed: true, bars: loading.value ? [] : board.value!.promises.map(leavingOf) },

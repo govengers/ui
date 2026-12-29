@@ -36,7 +36,7 @@ export interface Kept<N extends Name = Name> {
 export interface Outbox {
   /** What waits of one record, in its order. */
   of: <N extends Name>(name: N, id: string) => readonly Kept<N>[]
-  /** Sends it, or keeps it while there is no connection. Rejects when the plan refuses it. */
+  /** Sends it, or keeps it while there is no connection. Rejects when the plan refuses it; once the page it was sent from is left nobody hears that, and it is kept with the reason. */
   send: <N extends Name>(name: N, id: string, body: Counts[N], count?: number) => Promise<void>
   /** Something of this record is on its way, sent from here or from a page that was left since: a second one waits for its answer. */
   isOut: (name: Name, id: string) => boolean
@@ -45,7 +45,9 @@ export interface Outbox {
   /** Takes it back, unless it may have arrived already. */
   drop: (key: number) => void
 }
-const key: InjectionKey<Outbox> = Symbol('erp.outbox')
+/** What the shell holds; `isHere`: whether the page that sends is still there to say a refusal. */
+interface Held extends Omit<Outbox, 'send'> { send: <N extends Name>(name: N, id: string, body: Counts[N], count: number | undefined, isHere: () => boolean) => Promise<void> }
+const key: InjectionKey<Held> = Symbol('erp.outbox')
 
 /** No answer at all, not a refusal. */
 const isUnanswered = (failure: unknown): boolean => (failure as { name?: string } | null)?.name === 'NetworkError' || failure instanceof TypeError
@@ -103,9 +105,9 @@ export function provideOutbox(): void {
   const shown = readonly(kept)
   provide(key, {
     of: <N extends Name>(name: N, id: string) => shown.value.filter((each) => each.name === name && each.id === id) as unknown as Kept<N>[],
-    async send(name, id, body, count) {
-      const once = idempotencyKey()
-      const keep = (out: boolean): void => { kept.value = [...kept.value, { key: ++last, name, id, body, count, at: now().toISOString(), once, out }] }
+    async send(name, id, body, count, isHere) {
+      const [once, at] = [idempotencyKey(), now().toISOString()]
+      const keep = (out: boolean, refused?: string): void => { kept.value = [...kept.value, { key: ++last, name, id, body, count, at, once, out, refused }] }
       // Without a line nobody waits for an answer that cannot come; and nothing goes past what waits already.
       if (status.value === 'reconnecting' || kept.value.some((each) => each.id === id && each.refused === undefined)) return keep(false)
       const out = `${name} ${id}`
@@ -114,9 +116,12 @@ export function provideOutbox(): void {
       try {
         await post({ name, id, body, count, once })
       } catch (failure) {
-        if (!isUnanswered(failure)) throw failure
-        keep(true)
-        later()
+        if (isUnanswered(failure)) {
+          keep(true)
+          return later()
+        }
+        if (isHere()) throw failure
+        keep(false, errorText(failure, t))
       } finally {
         flying.value = flying.value.filter((each) => each !== out)
       }
@@ -133,4 +138,9 @@ export function provideOutbox(): void {
     },
   })
 }
-export const useOutbox = (): Outbox => inject(key)!
+export function useOutbox(): Outbox {
+  const held = inject(key)!
+  let isHere = true
+  onScopeDispose(() => { isHere = false })
+  return { ...held, send: (name, id, body, count) => held.send(name, id, body, count, () => isHere) }
+}

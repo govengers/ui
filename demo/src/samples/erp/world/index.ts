@@ -48,6 +48,8 @@ export const erp = define({
         id: { type: 'string', search: true }, item: 'string', name: { type: 'string', search: true }, order: { type: 'string', search: true }, customerName: { type: 'string', search: true }, quantity: 'int',
         state: { type: 'enum', enum: ['running', 'paused', 'waits', 'released', 'planned', 'finished'] }, stage: { type: 'enum', enum: stages }, parts: { type: 'enum', enum: ['waits', 'there'] }, op: { type: 'enum', enum: ops }, starts: 'time', ships: 'time', promised: 'time', waitsFor: 'stringArray', hours: 'float',
       },
+      // The board reads all of them, page after page.
+      cursor: true,
       sort: ['starts'], facets: ['stage', 'parts', 'item', 'op'], show: showProduction,
     },
     purchases: {

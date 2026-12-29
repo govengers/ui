@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import { useCommands } from '../commands'
 import type { Op } from '../data/model'
+import { useWords } from '../words'
 import type { ProductionRow, Step } from '../world/rows'
 import { canMove } from './useHall'
 
@@ -15,12 +16,13 @@ export interface Making {
   move: (id: string, op: Op, day: string, onFailure?: 'throw') => Promise<boolean>
   /** The operation somebody wants on another day, for the dialog. */
   asked: Ref<Asked | undefined>
-  /** What one step of an order allows: to go to another day, and the order to go out into the hall. */
+  /** What one step of an order allows: to go to another day, and the order to go out into the hall. The entry names the step it means. */
   menu: ComputedRef<(order: ProductionRow, op?: Op, releasable?: boolean) => MenuItem[]>
 }
 
 export function useMaking(): Making {
   const { t } = useI18n()
+  const words = useWords()
   const send = useCommands()
   const asked = ref<Asked>()
 
@@ -34,7 +36,7 @@ export function useMaking(): Making {
     const free = step !== undefined && canMove(step) ? step : undefined
     return [
       ...(releasable ? [{ label: t('erp.production.release'), icon: 'play' as const, action: 'releaseProduction', run: () => void release([order.id]) }] : []),
-      ...(free ? [{ label: t('erp.production.moveTo'), icon: 'calendar' as const, run: () => { asked.value = { order, op: free.op } } }] : []),
+      ...(free ? [{ label: words.value.say('erp.production.moveOp', { op: free.op }), icon: 'calendar' as const, run: () => { asked.value = { order, op: free.op } } }] : []),
     ]
   })
   return { release, move, asked, menu }

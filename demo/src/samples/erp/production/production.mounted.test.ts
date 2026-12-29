@@ -39,6 +39,56 @@ describe('the board', () => {
     expect(read(bar(root, 'MO-2216:weld'))).toBe('MO-221620 PT-1800')
   })
 
+  test('the day that gets too full once the parts are here says so where it stands, with the orders that come to it', async () => {
+    const { root } = await open()
+    const load = root.querySelector<HTMLElement>('[data-lane-row="assemble"] [data-later]')!
+    expect(nameOf(load)).toEndWith('16 of 24 h, once the parts are here 41.6 of 24 h')
+    await press(load)
+    expect(read([...document.querySelectorAll('.day')].at(-1))).toStartWith('Once the parts are here, Assembly has 17.6 hours too much on 26 Jan. MO-2207, MO-2209 and MO-2212 come to this day then: 41.6 of 24 h.')
+  })
+
+  test('what is late already has no day to spare, whatever its planned day says', async () => {
+    const { root } = await open()
+    const bars = [...root.querySelectorAll<HTMLElement>('[data-lane-item^="MO-2215"], [data-lane-item^="MO-2207"]')]
+    expect(bars.length).toBeGreaterThan(8)
+    for (const each of bars) {
+      each.focus()
+      await settle(1)
+      expect([each.dataset['laneItem'], read(root.querySelector('.ui-lanes__note')).includes('to spare')]).toEqual([each.dataset['laneItem'], false])
+    }
+  })
+
+  test('of a second day that is too full the hours are said, too', async () => {
+    const { root, engine } = await open()
+    const day = (id: string, change: object): void => { engine.store.update('production', id, { day: { ...engine.context.tables.production.find((order) => order.id === id)!.day, ...change } }) }
+    day('MO-2215', { saw: 7, weld: 8, coat: 9, assemble: 10, pack: 11 })
+    await settle(12)
+    expect(line(root)).toMatch(/Welding has 5\.6 hours too much on 22 Jan, .*and test and pack 1 hour on 27 Jan\./)
+  })
+
+  test('what was made ahead of its day takes no hours of it any more', async () => {
+    const { root, engine } = await open()
+    const load = (): string | undefined => [...root.querySelectorAll('[data-lane-row="weld"] [data-lane-sum]')].map(nameOf).find((name) => name.includes('Jan 13') || name.includes('13 Jan'))
+    expect(load()).toContain('8.8 of 16 h')
+    const { made } = engine.context.tables.production.find(({ id }) => id === 'MO-2207')!
+    engine.store.update('production', 'MO-2207', { made: { ...made, saw: 8, weld: 8 }, running: undefined })
+    await settle(12)
+    expect(load() ?? '0 of 16 h').toContain('0 of 16 h')
+  })
+
+  test('with an old plan on the screen nothing can be moved or released, wherever the button stands', async () => {
+    const { root, engine } = await open()
+    await keys(bar(root, 'MO-2213:weld'), ' ', 'ArrowRight', 'ArrowRight', ' ')
+    const full = [...root.querySelectorAll<HTMLElement>('[data-lane-row="weld"] [data-over]')][0]!
+    engine.show('error')
+    engine.store.update('production', 'MO-2216', { released: false })
+    await settle(20)
+    expect(read(root)).toContain('Retry')
+    await press(full)
+    const moves = [...document.querySelectorAll<HTMLButtonElement>('button[data-action="moveOperation"]')]
+    expect([moves.length > 1, moves.every((each) => each.disabled)]).toEqual([true, true])
+  })
+
   test('an operation goes to another day by keys, what comes after it goes along, and Undo takes it back', async () => {
     const { root, engine } = await open()
     const dayOf = (op: 'assemble' | 'pack') => engine.context.tables.production.find((order) => order.id === 'MO-2207')!.day[op]
@@ -140,6 +190,21 @@ describe('the same orders otherwise', () => {
     expect([...root.querySelectorAll('tbody tr')].map((row) => /MO-\d+/.exec(read(row))![0])).toEqual(['MO-2207', 'MO-2218'])
   })
 
+  test('what is made for stock was promised to nobody', async () => {
+    const { root } = await open('/production?view=list')
+    const row = (id: string): string => read([...root.querySelectorAll('tbody tr')].find((each) => read(each).includes(id)))
+    expect([row('MO-2213').includes('as promised'), row('MO-2216').includes('29 Jan'), row('MO-2216').includes('promised')]).toEqual([true, true, false])
+  })
+
+  test('more orders than one page of the list holds are all on the board', async () => {
+    const { root, engine, go } = await open('/stock')
+    const first = engine.context.tables.production.find(({ id }) => id === 'MO-2218')!
+    for (let n = 0; n < 101; n++) engine.store.insert('production', { ...first, id: `MO-${3000 + n}`, order: undefined })
+    await go('/production')
+    await settle(40)
+    expect(new Set([...root.querySelectorAll<HTMLElement>('[data-lane-item^="MO-"]')].map((each) => each.dataset['laneItem']!.split(':')[0])).size).toBeGreaterThan(110)
+  }, 30_000)
+
   describe('on a phone', () => {
     const wide = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
     afterEach(() => Object.defineProperty(Element.prototype, 'clientWidth', wide))
@@ -151,6 +216,8 @@ describe('the same orders otherwise', () => {
       expect(list).toContain('Assembly14.4 of 24 h')
       expect(list).toContain('MO-2207, 8 Lift bench 1500 × 75014.4 hLifting column, 650 mm comes 26 Jan')
       expect(list).toContain('Promised for this daySO-4117 for Ellerbrook College')
+      // Where it stands is the plain address, and the page goes on with the next step from there.
+      expect(root.querySelector('[data-row="MO-2207:assemble"] a')?.getAttribute('href')).not.toEndWith('/production/MO-2207')
       // Pressed under Assembly it opens at the assembly.
       expect(root.querySelector('[data-row="MO-2207:assemble"] a')?.getAttribute('href')).toEndWith('/production/MO-2207?step=assemble')
       // To the last day something is planned for: nothing stands beyond the strip.
@@ -158,6 +225,16 @@ describe('the same orders otherwise', () => {
       expect(root.querySelectorAll('[role="tab"]').length).toBeGreaterThan(last)
       await go('/production')
       expect(read(root.querySelector('[role="tab"][aria-selected="true"]'))).toBe('Today')
+      expect(root.querySelector('[data-row="MO-2207:saw"] a')?.getAttribute('href')).toEndWith('/production/MO-2207')
+      // The day that gets too full once the parts are here is marked in the strip and says so above its list.
+      await go('/production?day=2027-01-26')
+      expect(read(root.querySelector('[role="tab"][aria-selected="true"]'))).toContain('too much work once the parts are here')
+      expect(read(root.querySelector('[role="tabpanel"]'))).toStartWith('Once the parts are here, Assembly has 17.6 hours too much on 26 Jan. MO-2207, MO-2209 and MO-2212 come to this day then: 41.6 of 24 h.')
+      // Made ahead of its day it is done there, and takes none of its hours.
+      const { made } = engine.context.tables.production.find(({ id }) => id === 'MO-2207')!
+      engine.store.update('production', 'MO-2207', { made: { ...made, saw: 8, weld: 8 }, running: undefined })
+      await go('/production?day=2027-01-13')
+      expect(read(root.querySelector('[data-row="MO-2207:weld"]'))).toContain('0 hFinished')
     })
   })
 
@@ -175,7 +252,7 @@ describe('at the machine', () => {
     const { root, engine } = await open('/production/MO-2207')
     expect(read(root.querySelector('.ui-page-header__facts'))).toContain('ShipsThu 28 Jan, 9 days late')
     expect(read((await open('/production/MO-2218')).root.querySelector('.ui-page-header__facts'))).toContain('ShipsTue 2 Feb, promised 3 Feb')
-    expect(step(root)).toContain('Since 06:45. Done at about 09:01, at this pace.5 of 8 done')
+    expect(step(root)).toContain('Since 06:45. Done at about 09:01, at this pace.3 left 5 of 8 done')
     expect(step(root)).toContain('Report 3 pieces')
     // How much of its time is used stands with the step, and the saw is told what is left to cut, not what it had to cut this morning.
     expect(read(root.querySelector('.steps'))).toContain('5 of 82.8 of 4.8 h')
@@ -207,12 +284,71 @@ describe('at the machine', () => {
     expect(toast()).toStartWith('MO-2207: 2 good, 1 scrap.')
   })
 
-  test('a pause stops the clock, asks for no reason, and P goes on', async () => {
+  test('what was scrapped took its parts as well: the step that is done says so, and its cut list agrees', async () => {
+    const { root, go } = await open('/production/MO-2207')
+    await fill(root, 'good', '2')
+    await fill(root, 'scrap', '1')
+    await press(root.querySelector<HTMLInputElement>('input[name="reason"][value="cut"]'))
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    await new Promise((resolve) => setTimeout(resolve, 1_600))
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    await go('/production/MO-2207?step=saw')
+    expect(read(root.querySelector('.parts'))).toContain('Steel tube 60 × 60 × 355.8 mUsed')
+    const cuts = read([...root.querySelectorAll('.parts .ui-card')].at(-1))
+    expect([cuts.startsWith('Cut listFor all 8 pieces and 1 that was scrapped'), cuts.endsWith('55.8 m')]).toEqual([true, true])
+  })
+
+  test('the pieces that are left lead, also what is left after a part of them', async () => {
     const { root } = await open('/production/MO-2207')
+    expect(read(root.querySelector('.made'))).toBe('3 left 5 of 8 done')
+    await fill(root, 'good', '2')
+    expect(read(root.querySelector('.made'))).toBe('3 left, 1 after this 5 of 8 done')
+  })
+
+  test('opened by an address that names the step, the last pieces lead on to the next one all the same', async () => {
+    const { root, router } = await open('/production/MO-2207?step=saw')
+    root.querySelector<HTMLElement>('[data-action="reportPieces"]')!.focus()
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect([step(root).startsWith('WeldingNext'), router.currentRoute.value.query['step'], (document.activeElement as HTMLElement).dataset['action']]).toEqual([true, undefined, 'startOperation'])
+  })
+
+  test('a refusal that comes after its page was left waits there with its reason', async () => {
+    const { root, engine, go } = await open('/production/MO-2207')
+    await fill(root, 'good', '0')
+    await fill(root, 'scrap', '99')
+    await press(root.querySelector<HTMLInputElement>('input[name="reason"][value="cut"]'))
+    engine.show('slow')
+    root.querySelector<HTMLElement>('[data-action="reportPieces"]')!.click()
+    await settle(4)
+    await go('/production/MO-2207?step=weld')
+    await new Promise((resolve) => setTimeout(resolve, 5_500))
+    await go('/production/MO-2207')
+    expect(read(root.querySelector('.unsent [role="alert"]'))).not.toBe('')
+    expect([read(root.querySelector('.unsent')).startsWith('0 good, 99 scrap at 08:10'), made(engine, 'saw')]).toEqual([true, 5])
+  }, 20_000)
+
+  test('the menu means the step that is looked at, and says which', async () => {
+    const { root } = await open('/production/MO-2207?step=assemble')
+    const menu = async (): Promise<string[]> => {
+      await press(root.querySelector<HTMLElement>('.ui-page-header [aria-haspopup="menu"]'))
+      return [...new Set([...document.querySelectorAll('[role="menuitem"]')].map(read).filter((each) => each.includes('another day')))]
+    }
+    expect(await menu()).toEqual(['Move Assembly to another day'])
+  })
+
+  test('an order that could not be read is named', async () => {
+    expect(read((await open('/production/MO-2207', { show: 'error' })).root)).toContain('MO-2207 could not be read')
+  })
+
+  test('a pause stops the clock, asks for no reason, and P goes on', async () => {
+    const { root, engine } = await open('/production/MO-2207')
     await press(root.querySelector<HTMLElement>('[data-action="pauseOperation"]'))
     expect(step(root)).toContain('Paused since 08:10.')
     await press(root.querySelector<HTMLInputElement>('input[name="pause"][value="tool"]'))
     expect(root.querySelector<HTMLInputElement>('input[name="pause"][value="tool"]')!.checked).toBe(true)
+    // It paused once; why is said after it.
+    expect(engine.context.tables.history.filter(({ kind, records }) => kind.startsWith('paused') && records.includes('MO-2207')).map(({ kind }) => kind).sort()).toEqual(['paused', 'pausedFor'])
+    expect(read(root.querySelector('.past'))).toContain('Saw and laser stands still: Tool')
     key(document.body, 'p')
     await settle(10)
     expect(step(root)).toContain('Since 06:45.')
@@ -315,6 +451,19 @@ describe('at the machine', () => {
     for (let wait = 0; wait < 40 && made(engine, 'saw') < 8; wait++) await new Promise((resolve) => setTimeout(resolve, 50))
     await settle(10)
     expect([made(engine, 'saw'), root.querySelector('.unsent')]).toEqual([8, null])
+  })
+
+  test('without a connection the parts are gone from their places as well', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    engine.store.update('production', 'MO-2207', { made: { saw: 8, weld: 8, coat: 8, assemble: 0, pack: 0 }, running: { op: 'assemble', since: '2027-01-12T06:00:00.000Z' } })
+    await settle(12)
+    const parts = (): string => read(root.querySelector('.parts'))
+    expect(parts()).toContain('Lifting column, 650 mm16 pcs6 pcs from A-03-310 pcs missing')
+    engine.show('offline')
+    await settle(10)
+    await fill(root, 'good', '1')
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(parts()).toContain('Lifting column, 650 mm14 pcs4 pcs from A-03-310 pcs missing')
   })
 
   test('kept too long, it is not booked onto the step that came after: it stays with the reason until it is taken away', async () => {

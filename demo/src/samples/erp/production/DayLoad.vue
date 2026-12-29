@@ -3,10 +3,11 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatNumber } from '../../../../../ui/format'
+import RecordText from '../RecordText.vue'
 import { formOf, useWords } from '../words'
-import type { Overload, ShownRelief } from '../world/hall'
+import type { Crowded, Overload, ShownRelief } from '../world/hall'
 
-const props = defineProps<{ op: string; day: string; hours: number; capacity: number; items: readonly { id: string; label: string; hours: number }[]; overload: Overload | undefined }>()
+const props = defineProps<{ op: string; day: string; hours: number; capacity: number; items: readonly { id: string; label: string; hours: number }[]; overload: Overload | undefined; /** It will be too much once the parts are here. */ crowded: Crowded | undefined }>()
 defineSlots<{ /** The button for the move. */ default?: (props: { relief: ShownRelief; label: string }) => unknown }>()
 const { t, locale } = useI18n()
 const words = useWords()
@@ -15,12 +16,13 @@ const say = (key: string, facts = {}, count?: number): string => words.value.say
 
 const lead = computed(() => {
   if (props.overload) return say('overLead', { op: props.op, over: props.overload.over, day: props.day }, formOf(props.overload.over))
+  if (props.crowded) return say('crowded', { op: props.op, over: props.crowded.over, day: props.day }, formOf(props.crowded.over))
   const left = Math.round((props.capacity - props.hours) * 100) / 100
   return left > 0 ? t('erp.production.roomLeft', { n: n(left) }, formOf(left)) : t('erp.production.full')
 })
 const relief = computed(() => props.overload?.relief ?? undefined)
 const advice = computed(() => {
-  if (props.overload === undefined) return ''
+  if (props.overload === undefined) return props.crowded === undefined ? '' : say('joins', { orders: words.value.list(props.crowded.orders), hours: n(props.crowded.hours), capacity: n(props.crowded.capacity) }, props.crowded.orders.length)
   if (relief.value === undefined) return t('erp.production.noRelief')
   const { order, day, hours, spare } = relief.value
   return say(spare === null ? 'reliefStock' : 'reliefSpare', { order, day, hours: n(hours), capacity: n(props.capacity) })
@@ -29,7 +31,7 @@ const advice = computed(() => {
 
 <template>
   <div class="day">
-    <p><strong :data-over="overload !== undefined || undefined">{{ lead }}</strong> {{ advice }}</p>
+    <p><strong :data-over="overload !== undefined || undefined">{{ lead }}</strong> <RecordText :text="advice" /></p>
     <ul><li v-for="item in items" :key="item.id"><span>{{ item.label }}</span><span>{{ t('erp.production.hours', { n: n(item.hours) }) }}</span></li></ul>
     <slot v-if="relief" :relief="relief" :label="say('relief', { order: relief.order, day: relief.day })" />
   </div>

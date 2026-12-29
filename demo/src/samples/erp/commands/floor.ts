@@ -46,7 +46,9 @@ export function pauseOperation(state: State, { id, reason }: { id: string; reaso
   const { order, op } = current(state, id)
   if (order.running?.op !== op) throw new Refused('notRunning', { order: id, op })
   const at = order.running.paused?.at ?? now // a reason that comes later does not move the pause
-  return new Draft(state).add({ table: 'production', id, set: { running: { ...order.running, paused: { at, reason } } } }).note('paused', [id], { op, reason })
+  const draft = new Draft(state).add({ table: 'production', id, set: { running: { ...order.running, paused: { at, reason } } } })
+  // It pauses once; why is said after it, and may be said again.
+  return order.running.paused === undefined ? draft.note('paused', [id], { op }) : draft.note('pausedFor', [id], { op, pause: reason })
 }
 
 /** Good pieces count; scrapped ones are made again, so their material leaves the racks a second time. */

@@ -38,7 +38,8 @@ const { doneAt } = useStation(() => props.making, () => props.step)
 const made = computed(() => props.step.made)
 /** What can still be made: of the order, and with the parts that are there. */
 const left = computed(() => Math.max(0, Math.min(props.making.row.quantity, props.step.enough) - made.value))
-const isFinal = computed(() => made.value === props.making.row.quantity)
+const open = computed(() => props.making.row.quantity - made.value)
+const isFinal = computed(() => open.value === 0)
 const blocked = computed(() => props.step.state === 'next' && props.step.enough <= props.step.made)
 
 // ---- the count ----
@@ -51,6 +52,8 @@ const good = computed({
 const scrap = computed({ get: () => pieces.scrap, set: (value) => { pieces.scrap = value } })
 const reason = computed({ get: () => pieces.reason, set: (value) => { pieces.reason = value } })
 const reasons = computed(() => (['cut', 'material', 'machine'] as const).map((value) => ({ value, label: t(`erp.production.at.reasons.${value}`) })))
+/** What is left once this report is in: for whoever does not report all of it. */
+const openThen = computed(() => (props.step.state === 'running' && (good.value ?? 0) > 0 ? open.value - (good.value ?? 0) : 0))
 /** A scrapped piece takes everything that went into it so far a second time. */
 const again = computed(() => {
   const until = ops.indexOf(props.step.op)
@@ -118,7 +121,8 @@ defineExpose({ focus })
         <p class="lead">{{ lead }}</p>
 
         <div class="far">
-          <p class="made"><strong class="ui-display">{{ n(made) }}</strong> <span>{{ t('erp.production.at.ofDone', { quantity: n(making.row.quantity) }) }}</span></p>
+          <p v-if="isFinal" class="made"><strong class="ui-display">{{ n(made) }}</strong> <span>{{ t('erp.production.at.ofDone', { quantity: n(making.row.quantity) }) }}</span></p>
+          <p v-else class="made"><strong class="ui-display">{{ n(open) }}</strong> <span>{{ openThen > 0 ? t('erp.production.at.leftThen', { n: n(openThen) }) : t('erp.production.at.left') }}</span> <span class="done">{{ t('erp.production.at.doneOf', { n: n(made), quantity: n(making.row.quantity) }) }}</span></p>
           <Meter :label="t('erp.production.at.good')" show="bar" :value="made" :limit="making.row.quantity" :preview="step.state === 'running' ? made + (good ?? 0) : undefined" target />
           <p v-if="step.state === 'next'" class="lead">{{ t('erp.production.at.planPace', { n: n(step.hours) }) }}</p>
         </div>
@@ -158,7 +162,8 @@ defineExpose({ focus })
 .far { display: grid; gap: var(--ui-space-3); }
 p { margin: 0; }
 .lead { color: var(--ui-ink-2); }
-.made { display: flex; gap: var(--ui-space-2); align-items: baseline; font-size: var(--ui-text-lg); }
+.made { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-2); align-items: baseline; font-size: var(--ui-text-lg); }
+.made .done { margin-inline-start: auto; color: var(--ui-ink-2); font-size: var(--ui-text-md); }
 /* Read at arm's length, from the machine. */
 .made strong { font-size: var(--ui-text-3xl); font-variant-numeric: tabular-nums lining-nums; line-height: 1; }
 .counters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--ui-space-4); }

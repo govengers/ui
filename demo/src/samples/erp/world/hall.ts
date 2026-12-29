@@ -15,6 +15,7 @@ interface Context { tables: Tables }
 /** What can be done about a day that is too full: this order waits until then. `spare`: days it still has before its customer waits, null for stock. */
 export interface ShownRelief { order: string; day: string; hours: number; spare: number | null }
 export interface Overload { op: Op; day: string; hours: number; capacity: number; over: number; relief: ShownRelief | null }
+export interface Crowded extends Omit<Overload, 'relief'> { orders: string[] }
 export interface Leaving { id: string; customer: string; /** What the house calls them: the first word of the name. */ short: string; day: string; ships: string; late: number; /** Everything in it is packed. */ ready: boolean; /** The production orders it waits for. */ made: string[] }
 export interface Board {
   /** Working days, today first. */
@@ -22,8 +23,8 @@ export interface Board {
   /** Running or planned, and how many of them wait for a part. */
   orders: number; waiting: number
   overloads: Overload[]
-  /** The fullest day of all once the orders that wait have their parts, where the plan itself has room. */
-  crowded: Omit<Overload, 'relief'> | null
+  /** The days that will be too full once the orders that wait have their parts, where the plan itself has room: the fullest first, with the orders that come to it then. */
+  crowded: Crowded[]
   /** What leaves the house and when it was promised, each customer order once per date. */
   promises: Leaving[]
   /** Orders that start within two days and have their first parts: the hall does not know of them yet. */
@@ -35,8 +36,8 @@ export function board({ tables }: Context): Board {
   const open = production.filter(({ order }) => !isFinished(order))
   const really = new Map(production.map(({ order, day }) => [order.id, day]))
   const isFull = (cell: Cell): boolean => cell.hours > cell.capacity
-  const [crowded] = loadOf(tables, (order) => really.get(order.id)!).filter((cell) => isFull(cell) && !load.some((other) => other.op === cell.op && other.day === cell.day && isFull(other)))
-    .sort((left, right) => (right.hours - right.capacity) - (left.hours - left.capacity))
+  const plannedAs = ({ op, day }: Cell): Cell => load.find((other) => other.op === op && other.day === day)!
+  const crowded = loadOf(tables, (order) => really.get(order.id)!).filter((cell) => isFull(cell) && !isFull(plannedAs(cell))).sort((left, right) => (right.hours - right.capacity) - (left.hours - left.capacity))
   const shown = (cell: Cell): Omit<Overload, 'relief'> => ({ op: cell.op, day: dateOf(cell.day), hours: cell.hours, capacity: cell.capacity, over: round(cell.hours - cell.capacity) })
   return {
     days: days.map(dateOf),
@@ -45,7 +46,7 @@ export function board({ tables }: Context): Board {
       const relief = reliefFor(tables, cell)
       return { ...shown(cell), relief: relief === undefined ? null : { ...relief, day: dateOf(relief.day) } }
     }),
-    crowded: crowded === undefined ? null : shown(crowded),
+    crowded: crowded.map((cell) => ({ ...shown(cell), orders: cell.orders.filter((id) => !plannedAs(cell).orders.includes(id)) })),
     promises: sales.filter(({ order }) => order.status === 'confirmed').flatMap(({ order, trucks }) => {
       const customer = tables.customers.find((each) => each.id === order.customer)?.name ?? ''
       // Two deliveries are two dates; what comes from stock goes with the first.
@@ -89,6 +90,8 @@ export interface MakingStep extends Step {
   /** People or machines that work on it side by side. */
   stations: number
   needs: Need[]
+  /** Pieces that were spoiled here or later on: each took the parts of this step a second time. */
+  scrapped: number
   /** Pieces the parts at hand are enough for, those already made included, and the part that sets the limit. */
   enough: number; short: string | null
   /** Who comes to this work centre after it. */
@@ -111,9 +114,10 @@ export function making(context: Context, { id = '' }: { id?: string | undefined 
   const row = showProduction(context)(order)
   const steps = row.steps.map((step): MakingStep => {
     const { pieces, short } = buildable(tables, order, step.op)
+    const scrapped = scrappedFrom(context, order, step.op)
     const after = nextAt(tables, step.op, order)
     return {
-      ...step, stations: centres.find((centre) => centre.op === step.op)!.hours / 8, needs: needsOf(tables, order, step.op, dateOf), enough: pieces, short: short === undefined ? null : itemOf(short).name,
+      ...step, stations: centres.find((centre) => centre.op === step.op)!.hours / 8, scrapped, needs: needsOf(tables, order, step.op, scrapped, dateOf), enough: pieces, short: short === undefined ? null : itemOf(short).name,
       then: after === undefined ? null : { id: after.id, name: itemOf(after.item).name, quantity: after.quantity, day: dateOf(after.day[step.op]) },
     }
   })
@@ -125,10 +129,15 @@ export function making(context: Context, { id = '' }: { id?: string | undefined 
   }
 }
 
-function needsOf(state: State, order: ProductionOrder, op: Op, dateOf: (day: number) => string): Need[] {
+/** What was reported as scrap at this step and at those after it. */
+function scrappedFrom({ tables }: Context, { id }: ProductionOrder, op: Op): number {
+  return sum(tables.history.filter(({ kind, records, data }) => kind === 'reported' && records.includes(id) && ops.indexOf(data['op'] as Op) >= ops.indexOf(op)), ({ data }) => Number(data['scrap'] ?? 0))
+}
+
+function needsOf(state: State, order: ProductionOrder, op: Op, scrapped: number, dateOf: (day: number) => string): Need[] {
   return bomOf(order.item).filter((line) => line.op === op).map((line) => {
     const { name, unit } = itemOf(line.part)
-    const quantity = round(line.per * (isDone(order, op) ? order.quantity : order.quantity - order.made[op]))
+    const quantity = round(line.per * (isDone(order, op) ? order.quantity + scrapped : order.quantity - order.made[op]))
     const cover = coverage(state, line.part)
     const own = cover.demands.find((demand) => demand.order === order.id && demand.op === op)
     const about = { item: line.part, name, unit, per: line.per, quantity }

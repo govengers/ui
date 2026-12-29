@@ -64,7 +64,7 @@ function move(moved: LaneMove): Promise<boolean> {
   const { id, op, day } = props.hall.target(moved)
   return props.making.move(id, op, day, 'throw')
 }
-const overOf = (op: string, at: number) => board.value?.overloads.find((each) => each.op === op && onDay(each.day) === onDay(new Date(at).toISOString()))
+const on = <Day extends { op: string; day: string }>(all: readonly Day[] | undefined, op: string, at: number): Day | undefined => all?.find((each) => each.op === op && onDay(each.day) === onDay(new Date(at).toISOString()))
 defineExpose({ goTo: (id: string) => lanes.value?.goTo(id) })
 </script>
 
@@ -81,8 +81,8 @@ defineExpose({ goTo: (id: string) => lanes.value?.goTo(id) })
       </template>
     </template>
     <template #load="{ row, load, capacity, items, at, close }">
-      <DayLoad :op="row.id" :hours="load" :capacity="capacity" :day="new Date(at).toISOString()" :overload="overOf(row.id, at)" :items="items.map((item) => ({ id: item.id, label: item.label, hours: item.load ?? 0 }))">
-        <template #default="{ relief, label }"><Button variant="primary" size="sm" data-action="moveOperation" @click="() => { close(); void making.move(relief.order, row.id as never, relief.day) }">{{ label }}</Button></template>
+      <DayLoad :op="row.id" :hours="load" :capacity="capacity" :day="new Date(at).toISOString()" :overload="on(board?.overloads, row.id, at)" :crowded="on(board?.crowded, row.id, at)" :items="items.map((item) => ({ id: item.id, label: item.label, hours: item.load ?? 0 }))">
+        <template #default="{ relief, label }"><Button variant="primary" size="sm" data-action="moveOperation" :disabled="hall.locked.value" @click="() => { close(); void making.move(relief.order, row.id as never, relief.day) }">{{ label }}</Button></template>
       </DayLoad>
     </template>
   </Lanes>

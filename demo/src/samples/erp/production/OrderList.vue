@@ -52,7 +52,7 @@ useShortcuts(() => t('erp.production.title'), () => [
 
 <template>
   <SearchTable v-model:open="open" :target="live.production" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: 'starts', direction: 'asc' }" way="production" sync-query searchable
-    :search-label="t('erp.production.search')" :caption="t('erp.production.title')" :noun="(n) => t('erp.production.noun', n)" :row-actions="(order) => props.making.menu.value(order, undefined, hall.board.value?.release.includes(order.id))">
+    :search-label="t('erp.production.search')" :caption="t('erp.production.title')" :noun="(n) => t('erp.production.noun', n)" :row-actions="(order) => hall.locked.value ? [] : props.making.menu.value(order, undefined, hall.board.value?.release.includes(order.id))">
     <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['production.distinct']" sync-query /></template>
     <template #cell-id="{ row }">{{ row.id }}<span class="narrow">, {{ t('erp.production.makes', { quantity: row.quantity, name: row.name }) }}</span></template>
     <template #cell-name="{ row }">{{ t('erp.production.makes', { quantity: row.quantity, name: row.name }) }}</template>
@@ -60,7 +60,7 @@ useShortcuts(() => t('erp.production.title'), () => [
     <template #cell-op="{ row }">{{ row.op && t(`erp.op.${row.op}`) }}</template>
     <template #cell-state="{ row }"><Badge v-if="row.state === 'waits' || row.state === 'paused'" variant="warning" :plain="false"><template #icon><Icon :name="makingMarks[row.state].icon" size="sm" /></template>{{ t(makingMarks[row.state].word) }}</Badge><template v-else-if="row.waitsFor.length > 0">{{ t('erp.production.andWaits', { state: t(makingMarks[row.state].word) }) }}</template><template v-else>{{ t(makingMarks[row.state].word) }}</template></template>
     <template #cell-starts="{ row }"><span class="narrow">{{ t('erp.production.columns.starts') }}&nbsp;</span>{{ words.day(row.starts) }}</template>
-    <template #cell-ships="{ row }"><ShipDate :date="row.ships" :late="row.daysLate" :ready="row.state === 'finished'" /></template>
+    <template #cell-ships="{ row }"><ShipDate :date="row.ships" :late="row.daysLate" :free="row.promised === null" :ready="row.state === 'finished'" /></template>
     <template v-if="clauses.length === 0" #empty="{ search }"><EmptyState v-if="search" :query="search" /><EmptyState v-else kind="first-use" icon="factory" :title="t('erp.production.listEmpty')" :description="t('erp.production.emptyText')" /></template>
   </SearchTable>
 </template>
