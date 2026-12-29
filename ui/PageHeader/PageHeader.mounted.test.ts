@@ -226,6 +226,14 @@ test('the second half of a double click is not meant for the action that takes t
   expect(pressed).toEqual(['Approve', 'Fetch', 'Fetch'])
 })
 
+test('while the next step is somewhere else the primary one stands where it stood, and does not stand out', async () => {
+  const names = (root: HTMLElement): (string | null)[] => [...root.querySelectorAll('.ui-page-header [data-action]')].map((each) => each.getAttribute('data-action'))
+  const actions = (quiet: boolean) => [action('Ask for changes'), action('Approve', { primary: true, quiet })]
+  const [loud, quiet] = [await wide(900, { actions: actions(false) }), await wide(900, { actions: actions(true) })]
+  expect(names(quiet)).toEqual(names(loud))
+  expect([loud, quiet].map((root) => root.querySelector('.ui-page-actions__primary button')!.getAttribute('data-variant'))).toEqual(['primary', 'secondary'])
+})
+
 test('in the menu an action keeps what it says about itself: why it cannot be done, its key', async () => {
   const root = await wide(330, { actions: [action('Approve', { primary: true }), action('Rename', { folded: true, keys: 'f2' }), action('Delete', { danger: true, disabled: true, hint: 'Kept until 2032' })] })
   expect(await menu(root)).toEqual(['RenameF2', '-', 'DeleteKept until 2032'])

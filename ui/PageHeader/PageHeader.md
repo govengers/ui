@@ -60,7 +60,8 @@ Do not load:
 | `loading` | `boolean \| 'title' \| 'subtitle' \| 'facts'` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107). `'title'`: the title alone, on a page that never has a subtitle. `'subtitle'`: the page has a name of its own, the line under it is on its way, and the actions stand where they will stand then. `'facts'`: the same for the values in `facts` |
 
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
-(one at most: at the end of the row, the last to fold), `loading` and `folded` (always in the menu). The
+(one at most: at the end of the row, the last to fold), `quiet` (the primary one keeps its place and looks like the others,
+while the next step is somewhere else: a field that asks for a word), `loading` and `folded` (always in the menu). The
 order is the priority: the last one folds first. One with `danger` is always in the menu, under a line, and never
 the primary one; so is one with `items` or `checked`, as a Button shows neither. When not even the primary one has room beside the title, the actions take a row under it.
 

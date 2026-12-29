@@ -11,6 +11,8 @@ export const primaryOf = (actions: readonly PageAction[]): PageAction | undefine
 export interface PageAction extends MenuItem {
   /** The one the page is for: it stands at the end and folds last. One at most, and none with `danger`. */
   primary?: boolean | undefined
+  /** With `primary`: for now the next step is somewhere else, such as a field that asks for a word. It keeps its place and looks like the others. */
+  quiet?: boolean | undefined
   loading?: boolean | undefined
   /** Always in the menu: seldom used. One with `danger` is there without it. */
   folded?: boolean | undefined
@@ -45,7 +47,7 @@ const danger = computed(() => others.value.filter(action => action.danger))
 const menu = computed<MenuItem[]>(() => {
   const calm = [...props.tight && primary.value ? [primary.value] : [], ...beside.value.slice(props.count), ...always.value]
   return [...calm, ...(calm.length > 0 && danger.value.length > 0 ? [{ label: '-' }] : []), ...danger.value]
-    .map(({ primary: _, folded: __, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
+    .map(({ primary: _, quiet: __, folded: ___, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
 })
 
 // An action that is done and gone leaves its place to its neighbour: the second half of a double click is not meant for that one.
@@ -83,7 +85,7 @@ watch([() => props.count, () => props.tight], () => {
       </Menu>
     </span>
     <span v-if="primary" class="ui-page-actions__primary" data-fit="primary" :data-away="tight || undefined">
-      <Button variant="primary" :size="size" :to="primary.to" :disabled="primary.disabled" :loading="primary.loading" :data-action="tight ? undefined : primary.action" @click="primary.run?.()">
+      <Button :variant="primary.quiet ? 'secondary' : 'primary'" :size="size" :to="primary.to" :disabled="primary.disabled" :loading="primary.loading" :data-action="tight ? undefined : primary.action" @click="primary.run?.()">
         <template v-if="primary.icon" #icon><Icon :name="primary.icon" /></template>{{ primary.label }}
       </Button>
     </span>
