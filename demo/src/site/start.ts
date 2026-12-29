@@ -4,6 +4,7 @@ import { createApp, watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createRouter } from 'vue-router'
 import { messages } from '../../../ui/messages'
+import { keepPlaceOnReload, whenItIsThere } from '../landing'
 import { dressedHistory } from '../samples/address'
 import { ready } from '../presets'
 import { addressKeys, density, look, settingsFor, theme } from './appearance'
@@ -15,7 +16,13 @@ import { spendAutofocus } from './pieces/quiet'
 import { routes } from './routes'
 
 export async function start(): Promise<void> {
-  const router = createRouter({ history: dressedHistory(import.meta.env.BASE_URL, settingsFor, settingsFor, addressKeys), routes, scrollBehavior: scroll })
+  const router = createRouter({
+    history: dressedHistory(import.meta.env.BASE_URL, settingsFor, settingsFor, addressKeys),
+    routes,
+    // A page that was loaded anew is as long as it was once its parts are there.
+    scrollBehavior: (to, from, saved) => (saved ? whenItIsThere(saved, () => router.currentRoute.value === to) : scroll(to, from, saved)),
+  })
+  keepPlaceOnReload()
   // The site speaks English; the pieces can speak German too, which their pages offer.
   const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })
   const app = createApp(SiteFrame).use(i18n)

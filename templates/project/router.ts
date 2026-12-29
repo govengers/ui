@@ -126,6 +126,10 @@ const scrollBehavior: RouterScrollBehavior = (to, from, saved) => {
 /** The router with the guard: a route that is not public needs an identity, else the login page with the way back. */
 export function createAppRouter(): Router {
   router = createRouter({ history: createWebHistory(), routes, scrollBehavior })
+  // vue-router notes the place as the page goes (pagehide), which Chrome and Firefox drop on a reload: it is noted before that, too.
+  window.addEventListener('beforeunload', () => {
+    if (history.state) history.replaceState({ ...history.state, scroll: { left: window.scrollX, top: window.scrollY } }, '')
+  })
   router.beforeEach((to) => {
     // Signed in and not signing out: the signed-out screen would not be true.
     if (to.name === 'auth.loggedOut' && session.identity.value !== null && signOutState.value === 'idle') return { name: 'home' }

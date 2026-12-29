@@ -140,6 +140,16 @@ test('the sign-in page opened while the server did not answer who it is: it lead
   expect(router.currentRoute.value.path).toBe('/')
 })
 
+test('a reload finds the place: it is noted before the page goes, beside what vue-router keeps there', async () => {
+  await router.push('/other')
+  const kept = window.history.state as Record<string, unknown>
+  const [x, y] = [window.scrollX, window.scrollY]
+  Object.assign(window, { scrollX: 0, scrollY: 480 })
+  window.dispatchEvent(new Event('beforeunload', { cancelable: true }))
+  Object.assign(window, { scrollX: x, scrollY: y })
+  expect(window.history.state).toEqual({ ...kept, scroll: { left: 0, top: 480 } })
+})
+
 describe('starter sign-out', () => {
   test('a leave guard that says no keeps the page and the session', async () => {
     guard((to) => to.name !== 'auth.loggedOut')

@@ -7,6 +7,7 @@ import { messages as pieces } from '../../../ui/messages'
 import { createLivePair } from '../api/runtime'
 import { livePlugin } from '../api/vue'
 import { createFakeEngine } from '../fake/engine'
+import { whenItIsThere } from '../landing'
 import { messages as shared } from './messages'
 import { locales, type Sample, type SampleContext, type Showing } from './sample'
 import SampleRoot from './SampleRoot.vue'
@@ -29,24 +30,6 @@ export interface SampleAppOptions {
   latency?: number | undefined
   /** The collection's Tour block, once there is one. */
   tour?: Component | undefined
-}
-
-/**
- * The way back leads to the place somebody left. The rows of a list come after the page: until it is as long
- * as it was it cannot be scrolled there, so this waits for them, a second at the most, and gives up when
- * somebody scrolls or goes on.
- */
-function whenItIsThere<Place extends { top: number }>(place: Place, here: () => boolean): Promise<Place | false> {
-  const from = window.scrollY
-  const until = performance.now() + 1000
-  return new Promise((resolve) => {
-    const look = (): void => {
-      if (!here() || window.scrollY !== from) resolve(false)
-      else if (document.documentElement.scrollHeight >= place.top + window.innerHeight || performance.now() >= until) resolve(place)
-      else setTimeout(look, 16)
-    }
-    look()
-  })
 }
 
 export function createSampleApp({ sample, context, history, locale = 'en', latency, tour }: SampleAppOptions): SampleApp {

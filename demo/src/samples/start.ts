@@ -3,6 +3,7 @@
 import { computed, defineAsyncComponent, nextTick, ref, watch, watchEffect, type Component } from 'vue'
 import type { Router } from 'vue-router'
 import { createClock, installClock } from '../fake/clock'
+import { keepPlaceOnReload } from '../landing'
 import { looks } from '../looks'
 import { brandLooks, dark, density, known, missed, motion, preset, ready, store, stored, theme, wanted } from '../presets'
 import { clean, differing, dressed, sampleHistory, showings, type Place, type Settings } from './address'
@@ -49,6 +50,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   let leaving = false
   // First of all listeners: whoever starts over has decided about unsaved input.
   window.addEventListener('beforeunload', (event) => { if (leaving) event.stopImmediatePropagation() })
+  keepPlaceOnReload()
   let tell = (): void => undefined
   /** The application from its first moment, in a new document: nothing of the old one can be left over. `decided`: they have been asked about what they have typed; else the browser asks, as on every way out. */
   function restart(path: string, change: Settings, forget: boolean, decided = forget): void {
