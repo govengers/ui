@@ -59,6 +59,24 @@ test('under the rows of the filter before no sum of the new one: `total-` slots 
   expect(heard.at(-1)).toBe(false)
 })
 
+test('columns that change with the filter come with its rows, all others at once', async () => {
+  const filter = ref<{ search?: string }>({})
+  const columns = ref([{ key: 'name', label: 'Name' }, { key: 'status', label: 'Status' }])
+  table = mount(SearchTable as Component, () => ({ target: live.customers, filter: filter.value, columns: columns.value, rowKey: 'id' }))
+  const heads = () => [...table!.root.querySelectorAll('th[data-column]')].map((each) => each.getAttribute('data-column'))
+  await settle()
+  filter.value = { search: 'e' }
+  columns.value = [{ key: 'name', label: 'Name' }]
+  await nextTick()
+  await nextTick()
+  expect(heads()).toEqual(['name', 'status'])
+  await settle()
+  expect(heads()).toEqual(['name'])
+  columns.value = [{ key: 'name', label: 'Name' }, { key: 'city', label: 'City' }]
+  await nextTick()
+  expect(heads()).toEqual(['name', 'city'])
+})
+
 const sortable = [{ key: 'name', label: 'Name', sortable: true }, { key: 'revenue', label: 'Revenue', sortable: true }]
 const revenues = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => Number(row.querySelectorAll('td')[0]!.textContent))
 const names = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => row.querySelector('th')!.textContent!.trim())

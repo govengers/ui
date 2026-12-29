@@ -162,6 +162,15 @@ watch(() => composeFilter(props.filter, search.value), (filter) => {
   // Other rows match now than the ones that were chosen.
   allMatching.value = false
 })
+/** Columns that change with the filter, as in a view of one status that needs none for it, come with its rows: with the press the old rows would jump, and the new ones back. */
+const heldColumns = shallowRef<TableColumn[]>()
+const release = (): void => { if (!list.stale.value) heldColumns.value = undefined }
+watch([() => props.columns, () => JSON.stringify(composeFilter(props.filter, search.value))], ([columns, question], [had, before]) => {
+  if (columns === had) return
+  heldColumns.value = question !== before && items.value.length > 0 ? heldColumns.value ?? had : undefined
+  void nextTick(release)
+})
+watch(() => list.stale.value, release)
 watch(sort, (value) => (list.sort.value = sortTerms(value) as Query['sort']))
 
 // useLiveList keeps the rows and total of the query before until the new first page arrives,
@@ -366,7 +375,7 @@ const walk = useWalk<Item>({
   retry: () => retry(),
   line: (key) => root.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`) ?? null,
 })
-defineExpose({ clearSearch, clearFilters, walk, loading })
+defineExpose({ clearSearch, clearFilters, walk, loading, old })
 /** The box somebody left for the rows before those of what is written in it were there. */
 let leaving: HTMLInputElement | undefined
 watch(typed, () => (leaving = undefined))
@@ -431,7 +440,7 @@ const nameOf = (row: Item) => props.rowName?.(row) || String((row as Record<stri
   <div ref="root" class="ui-search-table" @focusout="settleSearch" @keydown.down="goToRows" @click.capture="onName">
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
-    <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
+    <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="heldColumns ?? columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
       :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="Math.max(1, Math.min(size, knownTotal ?? size))" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo" :row-name="rowName"
       :matching="selectMatching && !old && shownTotal !== null ? counted.sum : undefined" :capped="counted.capped" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>

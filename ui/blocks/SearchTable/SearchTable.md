@@ -66,7 +66,7 @@ Do not load:
 |------|------|---------|-------|
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the list read, e.g. `live.customers`; types `Item` and the filter |
 | `filter` | `Query['filter'] \| undefined` | none | the page's filter document: FacetFilter's clauses through `toFilterDocument(clauses, { base, facets })` from `FacetFilter/facets.ts`, or a tab's; the search is added beside its `where` |
-| `columns` | `TableColumn[]` | required | as on `Table`; `kind` gives the order its words in the sheet of a phone, "Newest first" |
+| `columns` | `TableColumn[]` | required | as on `Table`; `kind` gives the order its words in the sheet of a phone, "Newest first". Those that change together with the filter come with its rows |
 | `rowKey` | `keyof Item \| (row) => string \| number` | required | livewire items: `"id"` |
 | `defaultSort` | `TableSort \| undefined` | none | `{ key, direction }`; none is the resource's default sort |
 | `orderBy` | `TableColumn[]` | `columns` | what a phone can put it in order by, where `columns` are only those somebody has chosen: `choice.all.value` of [useColumns](../ColumnsPicker/ColumnsPicker.md) |
@@ -108,7 +108,7 @@ text still in the 200 ms debounce included; `clearFilters()`, which takes the fi
 `walk`, the way through the list for the record that is `open`, over its pages: `:walk="list?.walk"` on a DetailDrawer, and
 `walk.row` is that record as the list has it. The step over the edge of a page knows that it waits (`coming`) and that the page did
 not come (`again`). `loading` is true until there are rows or the word that there are none, for what stands beside the list and
-waits with it.
+waits with it. `old` is true while the rows are still those of another filter or search, as the `total-` slots hear it.
 
 ## Events
 
