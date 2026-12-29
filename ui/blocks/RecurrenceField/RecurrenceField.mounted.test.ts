@@ -32,11 +32,11 @@ async function field(start: Recurrence, props: Record<string, unknown> = {}) {
   /** By the whole label: "week" is in "weekday". */
   const every = (label: RegExp): Promise<void> => set('every', [...control<HTMLSelectElement>('every').options].find((option) => label.test(option.textContent!.trim()))!.value)
   const press = async (name: string): Promise<void> => {
-    [...root.querySelectorAll('button')].find((button) => (button.getAttribute('aria-label') ?? button.textContent)!.trim() === name)!.click()
+    [...root.querySelectorAll('button')].find((button) => (button.getAttribute('aria-label') ?? button.textContent)!.replaceAll('\u00A0', ' ').trim() === name)!.click()
     await drawn()
   }
   const day = async (value: number): Promise<void> => { root.querySelector<HTMLInputElement>(`[name="days"][value="${value}"]`)!.click(); await drawn() }
-  return { root, rule, control, every, set, choose, press, day, sentence: () => root.querySelector('.ui-rule-dates__sentence')?.textContent, dates: () => [...root.querySelectorAll('.ui-rule-dates__date')].map((date) => [...date.children].map((part) => part.textContent).filter(Boolean).join(' ').replaceAll('\u00A0', ' ')) }
+  return { root, rule, control, every, set, choose, press, day, sentence: () => root.querySelector('.ui-rule-dates__sentence')?.textContent?.replaceAll('\u00A0', ' '), dates: () => [...root.querySelectorAll('.ui-rule-dates__date')].map((date) => [...date.children].map((part) => part.textContent).filter(Boolean).join(' ').replaceAll('\u00A0', ' ')) }
 }
 
 const weekdays: Recurrence = { every: 'week', days: [1, 2, 3, 4, 5], times: ['09:30'] }

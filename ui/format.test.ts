@@ -1,7 +1,15 @@
 import { describe, expect, test } from 'bun:test'
-import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatSpan, inSentence } from './format'
+import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatDate, formatDateTime, formatSpan, formatTime, inSentence } from './format'
 
 describe('format', () => {
+  test('a time of the day never ends a line before its AM', () => {
+    const at = new Date(2027, 0, 19, 9, 6)
+    expect(formatTime(at, 'en')).toBe('9:06\u00a0AM')
+    expect(formatDateTime(at, 'en')).toEndWith(' 9:06\u00a0AM')
+    expect(formatDateTime(at, 'en', { hour: 'numeric' })).toBe('9\u00a0AM')
+    expect([formatTime(at, 'de'), formatTime(at, 'en-GB'), formatDate(at, 'en')]).toEqual(['09:06', '09:06', 'Jan 19, 2027'])
+  })
+
   test('formatSpan picks the two leading units', () => {
     expect(formatSpan(12)).toBe('12s')
     expect(formatSpan(65)).toBe('1m 05s')

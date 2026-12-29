@@ -11,8 +11,11 @@ function toDate(value: DateInput): Date {
   return new Date(value)
 }
 
+/** "9:06 AM" stays in one line: browsers write a space there at which a line may end. */
+export const holdClock = (text: string): string => text.replace(/(?<=\d)\s(?=[ap]\.?\s?m\b)/gi, '\u00a0')
+
 export function formatDateTime(value: DateInput, locale: string, options: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }): string {
-  return new Intl.DateTimeFormat(locale, options).format(toDate(value))
+  return holdClock(new Intl.DateTimeFormat(locale, options).format(toDate(value)))
 }
 
 export function formatDate(value: DateInput, locale: string): string {
@@ -20,7 +23,7 @@ export function formatDate(value: DateInput, locale: string): string {
 }
 
 export function formatTime(value: DateInput, locale: string): string {
-  return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(toDate(value))
+  return formatDateTime(value, locale, { timeStyle: 'short' })
 }
 
 const minute = 60

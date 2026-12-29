@@ -2,6 +2,7 @@
 // in a call. A Date is a moment, and the same moment is another day further west; a text is the day
 // somebody meant. Two days compare as text ('2026-02-01' < '2026-12-28').
 import { add, differenceInCalendarDays, getISODay, getISOWeek, type Duration } from 'date-fns'
+import { holdClock } from './format'
 import { now } from './now'
 
 /** `yyyy-MM-dd`, the value of `<input type="date">` and of a date column. */
@@ -148,5 +149,5 @@ export function weekdayNames(locale: string, weekday: 'long' | 'short' | 'narrow
 
 /** A time of the day without a day, '09:30', as it is written there: 09:30, 9:30 AM. */
 export function formatClock(time: string, locale: string): string {
-  return format(locale, { timeStyle: 'short' }).format(Date.parse(`2026-01-01T${time}:00Z`))
+  return holdClock(format(locale, { timeStyle: 'short' }).format(Date.parse(`2026-01-01T${time}:00Z`)))
 }

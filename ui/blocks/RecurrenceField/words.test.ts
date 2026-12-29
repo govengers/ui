@@ -11,12 +11,12 @@ const said = (locale: 'en' | 'de') => {
 const [en, de] = [said('en'), said('de')]
 
 test('as people say it', () => {
-  expect(en({ every: 'week', days: [5, 4, 3, 2, 1], times: ['09:30'] })).toBe('Every weekday at 9:30 AM')
-  expect(en({ times: ['15:10', '06:20', '08:40'] })).toBe('Every day at 6:20 AM, 8:40 AM, and 3:10 PM')
-  expect(en({ every: 'week', days: [4, 2], times: ['02:00'] })).toBe('Every Tuesday and Thursday at 2:00 AM')
+  expect(en({ every: 'week', days: [5, 4, 3, 2, 1], times: ['09:30'] })).toBe('Every weekday at 9:30\u00a0AM')
+  expect(en({ times: ['15:10', '06:20', '08:40'] })).toBe('Every day at 6:20\u00a0AM, 8:40\u00a0AM, and 3:10\u00a0PM')
+  expect(en({ every: 'week', days: [4, 2], times: ['02:00'] })).toBe('Every Tuesday and Thursday at 2:00\u00a0AM')
   expect(en({ every: 'week', days: [1, 2, 3, 4, 5, 6, 7] })).toBe('Every day')
   expect(en({ every: 'week', interval: 2, days: [5] })).toBe('Every 2 weeks on Friday')
-  expect(en({ every: 'month', days: [1], times: ['04:00'] })).toBe('On the 1st of every month at 4:00 AM')
+  expect(en({ every: 'month', days: [1], times: ['04:00'] })).toBe('On the 1st of every month at 4:00\u00a0AM')
   expect(en({ every: 'month', days: [31, 15] })).toBe('On the 15th and the last day of every month')
   expect(en({ every: 'month', interval: 3, days: [{ nth: -1, weekday: 5 }] })).toBe('Every 3 months on the last Friday')
   expect(en({ every: 'year', month: 12, days: [31] })).toBe('Every year on December 31')
@@ -45,7 +45,7 @@ test('from when, until when, how often, and switched off', () => {
   expect(en({ from: '2026-01-04' }, { today: '2026-12-28' })).toBe('Every day')
   expect(de({ until: '2027-06-30' })).toBe('Jeden Tag, bis 30.06.2027')
   expect(en({ count: 12 })).toBe('Every day, 12 times')
-  expect(en({ every: 'week', days: [5], times: ['16:00'] }, { off: true })).toBe('Every Friday at 4:00 PM, off')
+  expect(en({ every: 'week', days: [5], times: ['16:00'] }, { off: true })).toBe('Every Friday at 4:00\u00a0PM, off')
   expect(en({ every: 'week' })).toBe('')
 })
 

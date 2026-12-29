@@ -4,7 +4,7 @@ tier: primitive
 group: Modules
 line: Days as text, so that no date slips by one in another time zone
 intent: [date without time, plain date, local date, add days, start of month, end of quarter, week number, first day of week, format date range, timezone bug, off by one day]
-uses: [now]
+uses: [format, now]
 livewire: false
 status: ready
 laws: [teslers-law]
@@ -14,7 +14,7 @@ laws: [teslers-law]
 
 A due date, a birthday, the first day of a holiday: a day, not a moment. Here it is the text `2026-12-28`, in a
 v-model, in an address and in a call. A `Date` is a moment, and the same moment is the day before in New York.
-A single file, `ui/dates.ts`, on date-fns and Intl.
+The file `ui/dates.ts`, on date-fns and Intl.
 
 ## When to use it
 

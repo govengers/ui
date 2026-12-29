@@ -23,7 +23,7 @@ describe('dueIn', () => {
     expect(dueIn(at(13, 10), 'de', now).text).toBe('morgen, 10:00')
     expect(dueIn(at(11, 10), 'de', now)).toEqual({ text: 'gestern, 10:00', state: 'late' })
     expect(dueIn(at(20, 10), 'de', now).text).toBe('20. Jan., 10:00')
-    expect(dueIn(new Date(2028, 0, 20, 10).toISOString(), 'en', now).text).toBe('Jan 20, 2028, 10:00 AM')
+    expect(dueIn(new Date(2028, 0, 20, 10).toISOString(), 'en', now).text).toBe('Jan 20, 2028, 10:00\u00a0AM')
   })
 })
 
@@ -35,8 +35,8 @@ test('what is no date stands there as it was written, and takes no page down', (
 
 test('doneAt: the day only when it was another one, the year only when it was another one', () => {
   expect(doneAt(at(12, 8, 5), 'de', now)).toBe('08:05')
-  expect(doneAt(at(5, 14, 20), 'en', now)).toBe('Jan 5, 2:20 PM')
+  expect(doneAt(at(5, 14, 20), 'en', now)).toBe('Jan 5, 2:20\u00a0PM')
   expect(doneAt(at(5, 14, 20), 'en', now, true)).toBe('Jan 5')
   expect(doneAt(at(12, 8, 5), 'de', now, true)).toBe('08:05')
-  expect(doneAt(new Date(2026, 11, 16, 14, 20).toISOString(), 'en', now)).toBe('Dec 16, 2026, 2:20 PM')
+  expect(doneAt(new Date(2026, 11, 16, 14, 20).toISOString(), 'en', now)).toBe('Dec 16, 2026, 2:20\u00a0PM')
 })

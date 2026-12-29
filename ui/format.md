@@ -12,7 +12,7 @@ laws: [chunking, postels-law]
 
 # format
 
-The formatting helpers every page uses (D20, D34): `formatDateTime`, `formatDate`, `formatTime`,
+The formatting helpers every page uses (D20, D34): `formatDateTime`, `formatDate`, `formatTime` ("9:06 AM" never breaks before AM),
 `formatAge` (relative, "3 minutes ago"), `formatSpan` (durations), `formatBytes` (a third argument lends its unit:
 `formatBytes(sent, locale, size)` is "0.6 MB" beside "3 MB"), `formatNumber`,
 `formatCurrency`, `formatPercent`. `Intl` for display with the app locale, `date-fns` for
