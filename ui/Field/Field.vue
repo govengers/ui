@@ -139,8 +139,11 @@ onBeforeUnmount(() => {
   document.removeEventListener('reset', forget)
   document.removeEventListener('submit', sent, true)
 })
-// The page set another value.
-onUpdated(recheck)
+// The page set another value, or one was chosen from a list, which is no event of the control: whoever gave the error hears it from here (submit.ts).
+onUpdated(() => {
+  recheck()
+  if (props.error) root.value?.dispatchEvent(new Event('ui-field-updated', { bubbles: true }))
+})
 
 /** The count for somebody who cannot see it: when typing pauses, and only near the end or past it. */
 const counted = ref('')

@@ -9,7 +9,7 @@ import { afterPress, fieldText, held, isDue, saidLater, validityText, type Contr
 
 export interface Submission {
   /** For the <form>: `v-bind="form"`. Its fields are found by their `name`. */
-  form: { novalidate: true; onSubmit: (event: Event) => void; onInput: (event: Event) => void; onChange: (event: Event) => void; onFocusout: (event: Event) => void }
+  form: { novalidate: true; onSubmit: (event: Event) => void; onInput: (event: Event) => void; onChange: (event: Event) => void; onFocusout: (event: Event) => void; onUiFieldUpdated: (event: Event) => void }
   /** The same for a button without a form: `@click="submit"`. True when it went through. */
   submit: () => Promise<boolean>
   /** It runs: the Button's `loading`, the Dialog's `busy`. A second press meanwhile does nothing. */
@@ -209,6 +209,11 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
     if (control.validity.valid || saidLater(control)) forget(control.name)
     else errors[control.name] = validityText(control, t)
   }
+  /** A Field holds another value, and no key was pressed for it: chosen from a list, or set by the page. */
+  function onUpdate({ currentTarget }: Event): void {
+    const controls = controlsOf(currentTarget as HTMLFormElement)
+    for (const name of [...found]) if (controls.every((control) => control.name !== name || control.validity.valid)) forget(name)
+  }
   function onLeave(event: Event): void {
     const control = event.target as Control
     if (!control.form || control.form !== event.currentTarget) return
@@ -243,6 +248,7 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
       onInput,
       onChange: onLeave,
       onFocusout: onLeave,
+      onUiFieldUpdated: onUpdate,
     },
     submit: () => start(null),
     busy: readonly(busy),

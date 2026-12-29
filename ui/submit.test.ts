@@ -1,12 +1,14 @@
 // submit: one call behind a form, mounted; the browser's checks are jsdom's.
 import { afterEach, describe, expect, jest, test } from 'bun:test'
-import { defineComponent, h, nextTick, ref, watch, type VNodeChild } from 'vue'
+import { defineComponent, h, nextTick, ref, watch, type Component, type VNodeChild } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { ApiError, NetworkError } from '../demo/src/api/runtime'
 import { messages } from './messages'
 import CheckboxGroup from './Checkbox/CheckboxGroup.vue'
 import Combobox from './Combobox/Combobox.vue'
+import Field from './Field/Field.vue'
+import TokenField from './TokenField/TokenField.vue'
 import { errorText, fieldText, isTemporary, useSubmit, type Once, type Submission } from './submit'
 
 let view: Mounted | undefined
@@ -20,11 +22,11 @@ function call() {
   const calls: { signal: AbortSignal; ok: () => void; fail: (failure: unknown) => void }[] = []
   return { calls, send: (signal: AbortSignal) => new Promise<void>((ok, fail) => void calls.push({ signal, ok, fail })) }
 }
-function show(send: Parameters<typeof useSubmit>[0], fields: () => VNodeChild[] = () => [h('input', { name: 'name', required: true, value: 'Kontor Nord' }), h('input', { name: 'email', type: 'email' })]) {
+function show(send: Parameters<typeof useSubmit>[0], fields: (job: Submission) => VNodeChild[] = () => [h('input', { name: 'name', required: true, value: 'Kontor Nord' }), h('input', { name: 'email', type: 'email' })]) {
   let job!: Submission
   view = mount(defineComponent(() => {
     job = useSubmit(send)
-    return () => h('form', { ...job.form }, [...fields(), h('button', { class: 'save', type: 'submit', 'aria-busy': job.busy.value }, 'Save')])
+    return () => h('form', { ...job.form }, [...fields(job), h('button', { class: 'save', type: 'submit', 'aria-busy': job.busy.value }, 'Save')])
   }))
   const root = view.root
   const field = (name: string): HTMLInputElement => root.querySelector<HTMLInputElement>(`[name="${name}"]`)!
@@ -236,6 +238,31 @@ describe('what is wrong before it is sent', () => {
     expect(form.job.errors['email']).toBe('Fill this in.')
     await form.type('email', 'ines@kontor.example')
     expect(form.job.errors).toEqual({})
+  })
+  test('goes with what is chosen from a list, where no key was pressed; what the server refused stays', async () => {
+    const people = ref<string[]>([])
+    const place = ref<string | null>(null)
+    const options = [{ value: 'signe', label: 'Signe Holm' }]
+    const { calls, send } = call()
+    const form = show(send, ({ errors }) => [
+      h(Field as Component, { label: 'To', error: errors['people'], required: true }, { default: () => h(TokenField as Component, { name: 'people', modelValue: people.value, options }) }),
+      h(Field as Component, { label: 'Post in', error: errors['place'], required: true }, { default: () => h(Combobox as Component, { name: 'place', modelValue: place.value, options }) }),
+    ])
+    await form.send()
+    expect({ ...form.job.errors }).toEqual({ people: 'Fill this in.', place: 'Fill this in.' })
+    people.value = ['signe']
+    await settle(2)
+    expect({ ...form.job.errors }).toEqual({ place: 'Fill this in.' })
+    place.value = 'signe'
+    await settle(2)
+    expect({ ...form.job.errors }).toEqual({})
+    await form.send()
+    calls[0]!.fail(refusal({ people: 'Signe is away.' }))
+    await settle(2)
+    place.value = null
+    people.value = ['signe']
+    await settle(2)
+    expect({ ...form.job.errors }).toEqual({ people: 'Signe is away.' })
   })
   test('says the limit, the choice, the tick and the form a pattern asks for', async () => {
     const form = show(call().send, () => [

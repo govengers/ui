@@ -90,7 +90,7 @@ form is sent, and what the server refused. Every Field gets its own, or pressing
 |--------|---------------------|
 | the form is sent | every wrong field says so, the first one gets the focus and is read out. The others are read out when somebody comes to them |
 | a field is left | it says so when its value was changed and is wrong. One that was only passed through stays quiet |
-| while typing | none ever comes. One that stands there keeps up: "12 characters too many" counts down, and it goes as soon as the value is right |
+| while typing | none ever comes. One that stands there keeps up: "12 characters too many" counts down, and it goes as soon as the value is right, typed or chosen from a list |
 | another field makes it wrong | a control that knows its own rule says so at once with `useField()?.judge(control)`, as a due date before the invoice date |
 | a press on something else | a line comes or goes only after the click has landed, also that of a finger, which is up before the field loses the focus: nothing moves away from under it. A piece of your own that folds or grows when it is left waits with `afterPress` of `validity.ts`, and looks then whether the focus is back in it: the click may have opened it anew |
 

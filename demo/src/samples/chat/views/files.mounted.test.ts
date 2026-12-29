@@ -86,7 +86,7 @@ describe('files', () => {
     expect(postedIn(state, 'f1')).toHaveLength(before)
   })
 
-  test('sent with nothing in it, each of the forms says at its fields what is missing, and nothing of it when it opens again', async () => {
+  test('sent with nothing in it, each of the forms says at its fields what is missing until it is chosen, and nothing of it when it opens again', async () => {
     const { root } = await open('?file=f1')
     const asks = (): (string | undefined)[] => [...dialog().querySelectorAll('.ui-field')].filter((field) => field.querySelector('.ui-field__error')).map((field) => `${said(field.querySelector('.ui-field__label > span'))}: ${said(field.querySelector('.ui-field__error'))}`)
     const forms: [HTMLElement, string, string[]][] = [
@@ -98,6 +98,9 @@ describe('files', () => {
       await press(opener)
       await press(dialog().querySelector<HTMLElement>(`[data-action=${action}]`)!)
       expect(asks()).toEqual(missing)
+      await press(dialog().querySelector<HTMLElement>('input[role=combobox]')!)
+      await press(dialog().querySelector<HTMLElement>('[role=option]')!)
+      expect(asks()).toEqual(missing.filter((each) => each.startsWith('Files')))
       await press(button(dialog(), 'Cancel'))
       await press(opener)
       expect(asks()).toEqual([])
