@@ -88,9 +88,10 @@ const wordy = computed(() => (props.name?.length ?? 0) > 24)
   --ui-surface: color-mix(in srgb, var(--ui-on-chrome) 10%, transparent);
   --ui-surface-2: color-mix(in srgb, var(--ui-on-chrome) 14%, transparent);
   --ui-surface-3: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
-  --ui-button-ground: var(--ui-surface);
-  --ui-button-hover: var(--ui-surface-2);
-  --ui-button-press: var(--ui-surface-3);
+  /* A step more than a row takes: beside the filled one a fainter Button read as one that is not available. */
+  --ui-button-ground: color-mix(in srgb, var(--ui-on-chrome) 18%, transparent);
+  --ui-button-hover: color-mix(in srgb, var(--ui-on-chrome) 24%, transparent);
+  --ui-button-press: color-mix(in srgb, var(--ui-on-chrome) 30%, transparent);
   --ui-divider: color-mix(in srgb, var(--ui-on-chrome) 22%, transparent);
   --ui-table-rule: var(--ui-divider);
   --ui-border-strong: color-mix(in srgb, var(--ui-on-chrome) 56%, transparent);
@@ -156,6 +157,10 @@ const wordy = computed(() => (props.name?.length ?? 0) > 24)
     & > .ui-brand-panel__note { grid-area: 1 / 2; margin: 0; }
   }
 }
+
+/* What stands back in a row does not on the ground it has under the pointer. */
+@media (hover: hover) { .ui-brand-panel__words :deep(.ui-item:hover) { --ui-muted: var(--ui-on-chrome); } }
+.ui-brand-panel__words :deep(.ui-item:active) { --ui-muted: var(--ui-on-chrome); }
 
 @media (forced-colors: active) {
   .ui-brand-panel, .ui-brand-panel__words { border: 1px solid CanvasText; }
