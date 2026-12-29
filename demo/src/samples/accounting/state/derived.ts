@@ -35,6 +35,8 @@ export const asked = computed((): Note[] => Object.values(books.notes).filter(({
 }))
 export const waiting = computed(() => lines.value.filter(isWaiting))
 export const toPlace = computed(() => lines.value.filter((line) => !line.placed && !isWaiting(line)))
+/** Money that came in from somebody nobody could name yet. */
+export const unknownPayers = computed(() => lines.value.filter((line) => !line.placed && line.amount > 0 && line.match === undefined))
 export const placed = computed(() => lines.value.filter((line) => line.placed).reverse())
 export const clear = computed(() => toPlace.value.filter((line) => isClear(line) && settles(line)))
 
@@ -60,24 +62,34 @@ export function invoiceState(invoice: Invoice): InvoiceState {
   return daysLate(invoice.due) > 0 ? 'overdue' : 'open'
 }
 
-export interface InvoiceRow { row: Invoice; state: InvoiceState; open: number; gross: number; late: number }
+/** Money that is on the account already: a bank line pays the invoice and waits for a press in Bank. To the books it is still open. */
+const arrivals = computed(() => new Map(lines.value.filter((line) => !line.placed && settles(line)).flatMap((line) => (line.match?.kind === 'items' ? line.match.items.filter(({ of }) => of === 'invoice').map(({ id, amount }) => [id, { line, amount }] as const) : []))))
+export const arrivedFor = (invoice: Pick<Invoice, 'id'>): { line: Line; amount: number } | undefined => arrivals.value.get(invoice.id)
+
+export interface InvoiceRow { row: Invoice; state: InvoiceState; open: number; /** Of that, what has come and is not confirmed yet. */ arrived: number; gross: number; late: number }
 export const invoiceRows = computed((): InvoiceRow[] => Object.values(books.invoices)
-  .map((row) => ({ row, state: invoiceState(row), open: openOf(row), gross: invoiceTotals(row).gross, late: daysLate(row.due) }))
+  .map((row) => ({ row, state: invoiceState(row), open: openOf(row), arrived: arrivedFor(row)?.amount ?? 0, gross: invoiceTotals(row).gross, late: daysLate(row.due) }))
   .sort((a, b) => a.row.due.localeCompare(b.row.due) || a.row.id.localeCompare(b.row.id)))
 export const openInvoices = computed(() => invoiceRows.value.filter(({ open }) => open !== 0))
 export const overdue = computed(() => openInvoices.value.filter(({ state }) => state === 'overdue'))
-/** Nobody gets a letter in the first week, or two of them within a fortnight. */
+/** Nobody gets a letter in the first week, or two of them within a fortnight, or for what has been paid. */
 export const patience = { week: 7, pause: 14 } as const
-export const toRemind = computed(() => overdue.value.filter(({ row, late }) => late > patience.week && daysBetween(row.reminders?.at(-1) ?? row.date, today()) >= patience.pause))
+export const toRemind = computed(() => overdue.value.filter(({ row, late, arrived }) => arrived === 0 && late > patience.week && daysBetween(row.reminders?.at(-1) ?? row.date, today()) >= patience.pause))
 
 /** What this customer has not paid yet, the oldest first. */
 export const openInvoicesOf = (customer: string): InvoiceRow[] => openInvoices.value.filter(({ row }) => row.customer === customer)
 
-/** Who owes since when: the segments of the bar over the invoices. */
-export const buckets = [{ key: 'notDue', from: -Infinity, to: 0 }, { key: 'days14', from: 1, to: 14 }, { key: 'days30', from: 15, to: 30 }, { key: 'more', from: 31, to: Infinity }] as const
-export const aging = computed(() => buckets.map(({ key, from, to }) => {
-  const rows = openInvoices.value.filter(({ late }) => late >= from && late <= to)
-  return { key, count: rows.length, amount: sum(rows.map(({ open }) => open)) }
+/** Who owes since when: the segments of the bar over the invoices, after what has come already. */
+const buckets = [{ key: 'notDue', from: -Infinity, to: 0 }, { key: 'days30', from: 1, to: 30 }, { key: 'more', from: 31, to: Infinity }] as const
+export type Age = 'arrived' | (typeof buckets)[number]['key']
+export const isOfAge = (key: Age, { open, arrived, late }: Pick<InvoiceRow, 'open' | 'arrived' | 'late'>): boolean => {
+  if (key === 'arrived') return arrived !== 0
+  const { from, to } = buckets.find((bucket) => bucket.key === key)!
+  return open - arrived !== 0 && late >= from && late <= to
+}
+export const aging = computed(() => (['arrived', ...buckets.map(({ key }) => key)] as const).map((key) => {
+  const rows = openInvoices.value.filter((row) => isOfAge(key, row))
+  return { key, count: rows.length, amount: sum(rows.map(({ open, arrived }) => (key === 'arrived' ? arrived : open - arrived))) }
 }))
 
 // ---- Bills ---------------------------------------------------------------------------------------

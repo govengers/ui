@@ -22,7 +22,7 @@ export function useLetters(): { lettersFor: (invoices: readonly Invoice[]) => Le
     const last = before.flat().sort().at(-1) ?? ''
     const text = [
       say('greeting', { customer: name }),
-      level === 1 ? say('first') : level === 2 ? say('again', { date: date(last) }) : say('last', { n: level }),
+      level === 1 ? say('first') : level === 2 ? say('again', { date: date(last) }) : say('last', { n: level - 1 }),
       invoices.map((invoice) => say('item', { number: invoice.no, due: date(invoice.due), amount: money(owed(invoice)) })).join('\n'),
       `${say('please', { amount: money(sum(invoices.map(owed))), until: date(addDays(on, 14)) })} ${say(level > 2 ? 'endLast' : 'end')}`,
       `${say('sign')}\n${person('nele')}`,

@@ -8,7 +8,8 @@ import { sum } from '../../rules/money'
 import { invoiceTotals } from '../../rules/posting'
 import type { Invoice } from '../../rules/types'
 import { linkTo } from '../../routes'
-import { customerOf, daysLate, invoiceState, openInvoicesOf, openOf } from '../../state/derived'
+import { placeOf } from '../../parts/places'
+import { arrivedFor, customerOf, daysLate, invoiceState, openInvoicesOf, openOf } from '../../state/derived'
 import { historyOf, paidOn } from '../../state/history'
 
 const props = defineProps<{ invoice: Invoice }>()
@@ -29,6 +30,11 @@ const stands = computed(() => {
   if (open.value === 0) return say('settled', { date: date(paidOn(props.invoice) ?? day) })
   return daysLate(day) > 0 ? say('late', { days: due(day), date: date(day) }) : say('due', { date: date(day) })
 })
+/** It is paid, only the books do not know yet: said before anything else is done about it. */
+const arrived = computed(() => {
+  const paid = arrivedFor(props.invoice)
+  return paid && { text: say('arrived', { amount: money(paid.line.amount), date: date(paid.line.date) }), to: placeOf.lines(paid.line.id) }
+})
 /** Before the letter or the call: everything this customer owes. */
 const all = computed(() => {
   const rows = openInvoicesOf(props.invoice.customer)
@@ -44,6 +50,7 @@ const all = computed(() => {
     <p class="figure ui-display">{{ money(open || gross) }} <span class="unit">EUR</span></p>
     <p class="stands" :data-late="state === 'overdue' || undefined">{{ stands }}</p>
     <p v-if="open !== 0 && open !== gross" class="more">{{ say('part', { amount: money(gross) }) }}</p>
+    <p v-if="arrived" class="more"><RouterLink :to="arrived.to">{{ arrived.text }}</RouterLink></p>
     <p v-if="all" class="more"><RouterLink :to="all.to">{{ all.text }}</RouterLink></p>
   </div>
 </template>

@@ -1,12 +1,12 @@
 // The rows of the Invoices view: which tab, what is searched, in which order, and the columns that say
-// something in that tab. All of it stands in the address: ?tab=open&age=days14&q=queller&sort=open.
+// something in that tab. All of it stands in the address: ?tab=open&age=days30&q=queller&sort=open.
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TableColumn, TableSort } from '../../../../../../ui/Table/Table.vue'
 import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { holds } from '../../search'
-import { aging, buckets, customerOf, invoiceRows, type InvoiceRow, type InvoiceState } from '../../state/derived'
+import { aging, customerOf, invoiceRows, isOfAge, type InvoiceRow, type InvoiceState } from '../../state/derived'
 import { paidOn } from '../../state/history'
 
 export const tabs = ['overdue', 'open', 'draft', 'paid', 'all'] as const
@@ -20,7 +20,7 @@ const inTab: Record<Tab, (row: InvoiceRow) => boolean> = {
 }
 
 /** What the table shows; every column sorts by the value under its key. */
-export interface Row { id: string; customer: string; number: string; date: string; due: string; paid: string; reminder: number; open: number; gross: number; late: number; state: InvoiceState }
+export interface Row { id: string; customer: string; number: string; date: string; due: string; paid: string; reminder: number; open: number; arrived: number; gross: number; late: number; state: InvoiceState }
 
 const columnsOf: Record<Tab, (keyof Row)[]> = {
   overdue: ['customer', 'number', 'date', 'due', 'reminder', 'open'],
@@ -47,10 +47,7 @@ export function useInvoiceList() {
     set: (key: string | null) => { Object.assign(at, { tab: 'open', age: key ?? '' }) },
   })
   watch(tab, (now) => { if (now !== 'open') at.age = '' })
-  const inAge = ({ open, late }: Row): boolean => {
-    const range = buckets.find(({ key }) => key === age.value)
-    return range === undefined || (open !== 0 && late >= range.from && late <= range.to)
-  }
+  const inAge = (row: Row): boolean => age.value === null || isOfAge(age.value, row)
 
   const counts = computed(() => Object.fromEntries(tabs.map((key) => [key, invoiceRows.value.filter(inTab[key]).length])) as Record<Tab, number>)
   const sort = computed({
@@ -61,8 +58,8 @@ export function useInvoiceList() {
     set: ({ key, direction }: TableSort) => { at.sort = `${direction === 'desc' ? '-' : ''}${key}` },
   })
 
-  const all = computed((): Row[] => invoiceRows.value.filter(inTab[tab.value]).map(({ row, state, open, gross, late }) => ({
-    id: row.id, customer: customerOf(row.customer)?.name ?? '', number: row.no, date: row.date, due: row.due, paid: paidOn(row) ?? '', reminder: row.reminders?.length ?? 0, open, gross, late, state,
+  const all = computed((): Row[] => invoiceRows.value.filter(inTab[tab.value]).map(({ row, state, open, arrived, gross, late }) => ({
+    id: row.id, customer: customerOf(row.customer)?.name ?? '', number: row.no, date: row.date, due: row.due, paid: paidOn(row) ?? '', reminder: row.reminders?.length ?? 0, open, arrived, gross, late, state,
   })))
   const rows = computed(() => {
     const { key, direction } = sort.value
@@ -76,7 +73,7 @@ export function useInvoiceList() {
     ...(key === 'open' || key === 'gross' ? { align: 'end' as const } : {}),
     ...(key === 'customer' ? { kind: 'text' as const, wrap: true } : key === 'date' || key === 'due' || key === 'paid' ? { kind: 'date' as const } : key === 'reminder' ? { kind: 'number' as const } : {}),
     // With an invoice open beside it the list is narrow: the names stay whole, the older dates go first.
-    ...(key === 'date' && tab.value !== 'draft' ? { from: 54 } : key === 'reminder' ? { from: 50 } : key === 'number' ? { from: 38 } : {}),
+    ...(key === 'date' && tab.value !== 'draft' ? { from: 54 } : key === 'reminder' ? { from: 44 } : key === 'number' ? { from: 38 } : {}),
     // A phone shows who, since when and how much; the rest is one press away.
     ...((key === 'date' && tab.value !== 'draft') || (key === 'number' && (tab.value === 'overdue' || tab.value === 'open')) ? { hideOnPhone: true } : {}),
   })))

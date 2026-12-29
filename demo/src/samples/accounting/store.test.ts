@@ -86,7 +86,7 @@ test('the guided story shows the figures it promises, and undoing it restores th
 test('the counts of the navigation at the start', () => {
   expect([is.toPlace.value.length, is.overdue.value.length, is.documentsToCheck.value]).toEqual([10, 5, 5])
   expect(is.clear.value.map((line) => line.id)).toEqual(['t17', 't27', 't28', 't30', 't31', 't33'])
-  expect(is.aging.value).toEqual([{ key: 'notDue', count: 9, amount: 1918925 }, { key: 'days14', count: 2, amount: 202460 }, { key: 'days30', count: 1, amount: 49028 }, { key: 'more', count: 2, amount: 100372 }])
+  expect(is.aging.value).toEqual([{ key: 'arrived', count: 4, amount: 781230 }, { key: 'notDue', count: 5, amount: 1137695 }, { key: 'days30', count: 3, amount: 251488 }, { key: 'more', count: 2, amount: 100372 }])
   const numbers = (wanted: is.InvoiceState): string[] => is.invoiceRows.value.filter(({ state }) => state === wanted).map(({ row }) => row.no.slice(-3))
   expect([numbers('draft').length, numbers('paid'), is.invoiceRows.value.length]).toEqual([1, ['176', '178', '180', '182', '177', '186', '179', '184'], 23])
   expect([is.toPay.value.length, sum(is.toPay.value.map(({ open }) => open)), is.billRows.value.length]).toEqual([4, 489931, 16])

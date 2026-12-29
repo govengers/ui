@@ -3,6 +3,7 @@
 // is set when it opens and stays while it closes.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Banner from '../../../../../../ui/Banner/Banner.vue'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../../ui/Dialog/Dialog.vue'
 import Field from '../../../../../../ui/Field/Field.vue'
@@ -10,13 +11,25 @@ import Select from '../../../../../../ui/Select/Select.vue'
 import Textarea from '../../../../../../ui/Textarea/Textarea.vue'
 import { useSubmit } from '../../../../../../ui/submit'
 import { useInvoiceActs } from '../../acts/invoices'
+import { placeOf } from '../../parts/places'
+import { useWords } from '../../parts/words'
+import { sum } from '../../rules/money'
 import type { Invoice } from '../../rules/types'
+import { unknownPayers } from '../../state/derived'
 import { useLetters, type Letter } from './letter'
 
 const emit = defineEmits<{ sent: [] }>()
 const { t } = useI18n()
 const { sendReminder } = useInvoiceActs()
 const { lettersFor } = useLetters()
+const { money } = useWords()
+/** Nothing is worse than a reminder to somebody who has paid: money nobody could place is said before the letters go. */
+const unknown = computed(() => {
+  const [first, ...more] = unknownPayers.value
+  if (first === undefined) return undefined
+  const amount = money(sum(unknownPayers.value.map((line) => line.amount)))
+  return { text: more.length === 0 ? t('accounting.invoices.letter.unknown', { amount, party: first.party }) : t('accounting.invoices.letter.unknownMany', { amount, n: more.length + 1 }), to: placeOf.lines(first.id) }
+})
 
 const open = ref(false)
 const letters = ref<Letter[]>([])
@@ -44,6 +57,7 @@ defineExpose({
 <template>
   <Dialog v-model="open" :title="t('accounting.invoices.letter.title', { n: letters.length }, letters.length)" :description="letters.length === 1 ? options[0]?.label : undefined" :form="form" :busy="busy" :error="error" :dirty="changed">
     <div class="letter">
+      <Banner v-if="unknown" variant="warning">{{ unknown.text }}<template #action><Button size="sm" :to="unknown.to">{{ t('accounting.invoices.letter.look') }}</Button></template></Banner>
       <Field v-if="letters.length > 1" :label="t('accounting.invoices.letter.to')">
         <Select v-model="shown" name="customer" :options="options" />
       </Field>

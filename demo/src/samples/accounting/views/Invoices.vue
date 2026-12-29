@@ -3,7 +3,7 @@
 // late, and whoever is due for a letter gets it with one press. A row opens the invoice beside the list.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
@@ -26,12 +26,13 @@ import { offerInvoiceActs } from '../acts/agent'
 import { useInvoiceActs } from '../acts/invoices'
 import { invoiceMarks } from '../marks'
 import { csvOf, downloadText } from '../parts/csv'
+import { placeOf } from '../parts/places'
 import ReadFailed from '../parts/ReadFailed.vue'
 import { useWords } from '../parts/words'
 import { sum } from '../rules/money'
 import { invoiceLink } from '../routes'
 import { books, today } from '../state/books'
-import { aging, customerOf, openInvoices, overdue, toRemind } from '../state/derived'
+import { aging, arrivedFor, customerOf, openInvoices, overdue, toRemind } from '../state/derived'
 import { reading } from '../state/start'
 import { useInvoiceDoings } from './invoices/doings'
 import InvoiceActions from './invoices/InvoiceActions.vue'
@@ -58,7 +59,7 @@ const tabItems = computed(() => tabs.filter((value) => value !== 'draft' || coun
 const phone = useMedia('(max-width: 40rem)')
 const euros = (value: number): string => money(Math.round(value * 100))
 const owed = computed(() => ({ open: sum(openInvoices.value.map((row) => row.open)), late: sum(overdue.value.map((row) => row.open)) }))
-const ages = computed(() => (loading.value ? [] : aging.value.map(({ key, count, amount }) => ({ key, label: t(`accounting.invoices.age.${key}`), value: amount / 100, ...(phone.value ? {} : { detail: t('accounting.invoices.count', { n: count }, count) }) }))))
+const ages = computed(() => (loading.value ? [] : aging.value.filter(({ key, count }) => key !== 'arrived' || count > 0).map(({ key, count, amount }) => ({ key, label: t(`accounting.invoices.age.${key}`), value: amount / 100, ...(key === 'arrived' ? { tone: 'success' as const } : {}), ...(phone.value ? {} : { detail: t('accounting.invoices.count', { n: count }, count) }) }))))
 
 // ---- Letters ----
 const chosen = ref<TableKey[]>([])
@@ -88,15 +89,18 @@ const actions = computed((): PageAction[] => firstDay.value ? [] : [
   { label: t('accounting.invoices.export'), icon: 'download', disabled: rows.value.length === 0, run: exportRows },
   { label: t('accounting.invoices.new'), icon: 'plus', primary: true, to: invoiceLink('new') },
 ])
-const reminded = (row: Row): string => {
+/** What happened last: the money has come, or a letter went out. */
+const latest = (row: Row): string => {
+  const paid = arrivedFor(row)
+  if (paid) return t(`accounting.invoices.${paid.amount < row.open ? 'arrivedPart' : 'arrived'}`, { date: shortDate(paid.line.date) })
   const last = books.invoices[row.id]?.reminders?.at(-1)
-  if (last === undefined) return t('accounting.invoices.notReminded')
+  if (last === undefined) return ''
   return t(`accounting.invoices.level.${row.reminder <= 3 ? row.reminder : 'more'}`, { n: row.reminder, date: shortDate(last) })
 }
 function exportRows(): void {
   const shown = columns.value.map(({ key }) => key as keyof Row)
   const file = `strazze-${tab.value}-${today()}.csv`
-  downloadText(file, csvOf([columns.value.map(({ label }) => label), ...rows.value.map((row) => shown.map((key) => (key === 'reminder' ? String(row[key]) : row[key])))]))
+  downloadText(file, csvOf([columns.value.map(({ label }) => label), ...rows.value.map((row) => shown.map((key) => (key === 'reminder' ? latest(row) : row[key])))]))
   toast({ message: t('accounting.invoices.done.exported', { file }) })
 }
 const nextDue = computed(() => {
@@ -144,9 +148,9 @@ const nextDue = computed(() => {
             <template #cell-customer="{ row }"><span :class="{ quiet: !row.customer }">{{ row.customer || t('accounting.invoices.noCustomer') }}</span></template>
             <template #cell-number="{ row }">{{ row.number || t('accounting.invoices.noNumber') }}</template>
             <template #cell-date="{ row }">{{ date(row.date) }}</template>
-            <template #cell-due="{ row }"><span v-if="row.late > 0" class="late" :title="date(row.due)">{{ due(row.due) }}</span><template v-else>{{ date(row.due) }}</template></template>
+            <template #cell-due="{ row }"><span v-if="row.late > 0" class="late" :title="date(row.due)">{{ due(row.due) }}</span><template v-else>{{ date(row.due) }}</template><span v-if="latest(row)" class="on-phone" :class="{ came: row.arrived }">{{ latest(row) }}</span></template>
             <template #cell-paid="{ row }">{{ row.paid && date(row.paid) }}</template>
-            <template #cell-reminder="{ row }"><span :class="{ quiet: row.reminder === 0 }">{{ reminded(row) }}</span></template>
+            <template #cell-reminder="{ row }"><RouterLink v-if="row.arrived" class="came" :to="placeOf.lines(arrivedFor(row)!.line.id)">{{ latest(row) }}</RouterLink><template v-else>{{ latest(row) }}</template></template>
             <template #cell-state="{ row }"><Badge v-if="row.state === 'overdue'" variant="danger">{{ t(invoiceMarks[row.state].word) }}</Badge><span v-else :class="{ quiet: row.state !== 'open' }">{{ t(invoiceMarks[row.state].word) }}</span></template>
             <template #cell-gross="{ row }">{{ money(row.gross) }}</template>
             <template #cell-open="{ row }">{{ money(row.open) }}</template>
@@ -184,6 +188,10 @@ const nextDue = computed(() => {
 .due > p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
+.came { color: var(--ui-success-ink); }
+/* A phone has no column for it: it stands behind the day. */
+.on-phone { display: none; }
+@container (max-width: 40rem) { .on-phone { display: inline; margin-inline-start: var(--ui-space-3); color: var(--ui-ink-2); } .on-phone.came { color: var(--ui-success-ink); } }
 /* Room for the note under the figure: the bar stands still when it says what changed instead. */
 @container (min-width: 48rem) { .owed > div { grid-template-columns: minmax(10rem, auto) minmax(0, 1fr); } }
 @media (max-width: 40rem) { .bar { display: grid; grid-template-columns: minmax(0, 1fr); } }
