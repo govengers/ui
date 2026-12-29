@@ -172,6 +172,18 @@ test('something without a button is done by hand or by keys, and is done when it
   end()
 })
 
+test('what the keys could not do can still be done by hand', async () => {
+  const { heard, page, end } = stage('<ul data-at="0"><li id="card" tabindex="0">Card</li></ul>', [{ kind: 'keys', target: at('card'), keys: ['Space'], until: { selector: 'ul[data-at="1"] #card' }, say: 'move' }], { acts: true })
+  await wait(40)
+  button('Do it for me')!.click()
+  await wait(4200)
+  expect([heard, words().startsWith('move')]).toEqual([['step 0'], false])
+  page.querySelector('ul')!.dataset['at'] = '1'
+  await wait(700)
+  expect(heard).toEqual(['step 0', 'done'])
+  end()
+}, 10_000)
+
 test('what was done stays in sight a while before the tour leaves the page it was done on', async () => {
   const { by, router, end } = stage('<button id="a" type="button">A</button><button id="b" type="button">B</button>', [press('a'), { kind: 'navigate', path: '/later' }, press('b')])
   await wait(40)

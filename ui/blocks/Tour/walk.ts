@@ -121,14 +121,21 @@ export function useWalk(options: WalkOptions) {
     // Two waits for the same thing: nothing changes on the page that could be told.
     const mine = turn
     if (next.until === 'there') void nextTick(() => { if (mine === turn && resolveTarget(next.target) !== null) found(true) })
-    if (next.until === 'press' || next.until === 'done') watcher = setInterval(() => {
+    look()
+  }
+
+  /** Whether they have done it in some way the tour does not hear: by hand, by a key, further on in the page. */
+  function look(): void {
+    clearInterval(watcher)
+    const { until, brings } = stop.value!
+    if (until === 'press' || until === 'done') watcher = setInterval(() => {
       const over = through()
       if (over !== undefined) return void advance(beat, undefined, over + 1)
       if (sight.value === 'looking') return
       passable.value = beyond() < stops.value.length
-      if (next.brings === undefined && sight.value === 'there' && ahead() === to + 1) void advance()
+      if (brings === undefined && sight.value === 'there' && ahead() === index.value! + 1) void advance()
     }, again)
-    if (next.until === 'value') watcher = setInterval(() => {
+    if (until === 'value') watcher = setInterval(() => {
       const over = through()
       if (over !== undefined) void advance(beat, undefined, over + 1)
       else if (sight.value === 'there' && taken()) void advance()
@@ -171,6 +178,8 @@ export function useWalk(options: WalkOptions) {
     going.value = waits.value = false
     refused.value = refusalText(refusal, t)
     listen()
+    // What the button could not do they may do themselves.
+    look()
   }
   /** Asked before the press, so that only what is said after it is its answer. */
   function listen(): void {
