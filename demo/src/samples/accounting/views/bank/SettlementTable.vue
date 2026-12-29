@@ -50,7 +50,7 @@ const remains = computed(() => (settled.value?.items ?? []).flatMap(({ of, id, a
 
 <style scoped>
 .settles { margin: 0; display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
-.settles div { display: flex; justify-content: space-between; gap: var(--ui-space-4); }
+.settles div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-4); }
 .settles dt { color: var(--ui-ink-2); }
 @media (pointer: coarse) { .settles a { display: inline-flex; align-items: center; min-block-size: var(--ui-touch-min); } }
 .settles dd { margin: 0; white-space: nowrap; font-family: var(--ui-font-figures); }
