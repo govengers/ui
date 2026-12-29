@@ -36,7 +36,11 @@ export function handOver(route: Route, from: Id, to: Id, reason: string, at: Mom
   return { ...route, ...(alone ? { since: at, remindedAt: null } : {}), steps: route.steps.map((step, index) => (index === open ? { ...step, people: step.people.map((person) => (person === from ? to : person)), handedFrom: { person: from, to, reason, at, ...(step.handedFrom ? { before: step.handedFrom } : {}) } } : step)) }
 }
 /** Every time a step was handed over, the last one first. */
-export const handovers = ({ handedFrom }: Pick<Step, 'handedFrom'>): HandedOver[] => (handedFrom ? [handedFrom, ...handovers({ handedFrom: handedFrom.before })] : [])
+export function handovers({ handedFrom: last }: Pick<Step, 'handedFrom'>): HandedOver[] {
+  const all: HandedOver[] = []
+  for (let each = last; each !== undefined; each = each.before) all.push(each)
+  return all
+}
 export const isOpen = ({ state }: Pick<Route, 'state'>): boolean => state === 'open' || state === 'sentBack'
 export const stepsOf = (people: readonly Id[]): Step[] => people.map((person) => ({ people: [person], rule: 'one', decisions: [] }))
 

@@ -58,7 +58,8 @@ test('a sentence found in the version that counts opens there, and one that is d
   const { read } = openArchive()
   const { signal } = new AbortController()
   const connection = { query: (_: unknown, params: { q?: string }) => ('q' in params ? Promise.resolve(read('search', params)) : Promise.reject(new Error('gone'))) } as unknown as LiveConnection
-  const { results } = await documentGroup({ day: String } as unknown as Words, (key, named) => `${key} ${JSON.stringify(named)}`).search(connection, '"notice period"', signal)
+  const answer = await documentGroup({ day: String } as unknown as Words, (key, named) => `${key} ${JSON.stringify(named)}`).search(connection, '"notice period"', signal)
+  const results = Array.isArray(answer) ? answer : answer.results
   const lease = results.find(({ id }) => id === 'DOC-0412')!
   expect(lease).toMatchObject({ detail: 'documents.search.inForce {"n":1}', also: ['Tessmer: The notice period is twelve months to the end of a quarter. Notice must be given in writing.'], place: { version: 1, block: '4.1' } })
   const pick = { group: 'documents', ...lease }
