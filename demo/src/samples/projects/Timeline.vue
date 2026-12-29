@@ -162,6 +162,8 @@ useAgentAction({ name: 'movePhase', page: 'timeline', description: 'Gives a phas
     <PageHeader :title="!read || nothing ? t('projects.timeline.title') : plan.sayMargin(margin)" :actions="nothing || !read ? [] : actions" :loading="!read && !error && 'title'">
       <template v-if="read && !nothing" #title><span class="headline" :data-short="(margin?.days ?? 0) < 0 || undefined">{{ plan.sayMargin(margin) }}</span></template>
     </PageHeader>
+    <!-- The heading is no news to who listens: with the keys the answer is said as the bar goes. -->
+    <p class="ui-visually-hidden" aria-live="polite">{{ hand.inHand.value ? plan.sayMargin(margin) : '' }}</p>
 
     <Panes v-model="pane" covers="opened" remember="lathwork.timeline" :main="{ label: t('projects.timeline.title'), min: 40, bare: true }" :side="{ label: t('projects.timeline.opened'), size: 23, min: 20, max: 32, closes: true, of: opened?.id }" @close="close">
       <template #main>

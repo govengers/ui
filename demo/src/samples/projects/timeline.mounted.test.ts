@@ -39,6 +39,7 @@ describe('can the radio freeze slip?', () => {
     bar(root, 'fw-radio').focus()
     await keys(' ', 'ArrowRight', 'ArrowRight')
     expect(heading(root)).toBe('Test lab on 8 March: no day to spare')
+    expect(said(root.querySelector('[data-page="timeline"] > [aria-live="polite"]'))).toBe(heading(root))
     await keys('ArrowRight')
     expect(heading(root)).toBe('Test lab on 8 March: 5 working days short')
     expect(button(/off track/)).toBeUndefined()
