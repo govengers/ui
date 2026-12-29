@@ -2,7 +2,7 @@
 // is kept, whose turn it is. Computed at every read, never stored.
 import type { Context as ContextOf } from '../../../fake/world'
 import { valueOf } from '../model/fields'
-import { below, mayOpen, pathOf } from '../model/folders'
+import { mayOpen, pathOf } from '../model/folders'
 import { partnerOf } from '../model/partners'
 import { personOf } from '../model/people'
 import { dayOf } from '../model/time'
@@ -22,6 +22,8 @@ export interface ShownDocument extends DocumentRow {
   path: string
   /** Every folder it is in, from the top down. */
   within: Id[]
+  /** It lies in a folder this person may not open. */
+  shut: boolean
   /** The sender's number, as people name it on the telephone. */
   number: string
   nextInspection: Day | null
@@ -99,9 +101,10 @@ export const today = (context: Pick<Context, 'clock'>): Day => dayOf(context.clo
 
 const pageOf = (version: Version | undefined, state: DocumentRow['state']): Pick<ShownDocument, 'paper' | 'file' | 'state'> => ({ paper: version?.paper ?? null, file: version?.file ?? null, state })
 
-export function showDocument({ tables, clock }: Context): (row: DocumentRow) => ShownDocument {
+export function showDocument({ tables, clock, user }: Context): (row: DocumentRow) => ShownDocument {
   const now = dayOf(clock.now())
   const paths = new Map(tables.folders.map(({ id }) => [id, pathOf(tables.folders, id)]))
+  const closed = new Set(tables.folders.filter(({ id }) => !mayOpen(tables.folders, id, user)).map(({ id }) => id))
   const versions = new Map(tables.versions.map((version) => [version.id, version]))
   const routes = new Map(tables.routes.filter(({ state }) => state === 'open' || state === 'sentBack').map((route) => [route.document, route]))
   return (row) => {
@@ -113,7 +116,7 @@ export function showDocument({ tables, clock }: Context): (row: DocumentRow) => 
     return {
       ...row,
       from: partner?.short ?? (row.state === 'incoming' ? '' : owner), fromFull: partner?.name ?? (row.state === 'incoming' ? '' : owner), ownerName: owner,
-      path: path.map(({ name }) => name).join('\u00a0/ '), within: path.map(({ id }) => id), number: valueOf(row.fields, 'number') ?? '', nextInspection: valueOf(row.fields, 'nextInspection') ?? null, gross: row.amount === null ? null : row.amount / 100,
+      path: path.map(({ name }) => name).join('\u00a0/ '), within: path.map(({ id }) => id), shut: row.folder !== null && closed.has(row.folder), number: valueOf(row.fields, 'number') ?? '', nextInspection: valueOf(row.fields, 'nextInspection') ?? null, gross: row.amount === null ? null : row.amount / 100,
       paper: version?.paper ?? null, file: version?.file ?? null, pages: version?.paper ? sheetsOf(version.paper).length : 1, size: version?.size ?? 0,
       inForce: stillInForce(row, tables.versions),
       keepUntil: keepUntil(row, now), retention: classOf(row.type)?.id ?? null, due: isDue(row, now), kept: whyKept(row, now),
@@ -187,8 +190,4 @@ export function contentOf(context: Context, id: Id): SharedContent {
 export const customersOf = ({ documents }: Readonly<Tables>): Id[] => [...new Set(documents.filter(({ folder, partner }) => folder === 'contracts-customers' && partner !== null).map(({ partner }) => partner!))]
 
 /** Documents a person can see: not in the trash, in a folder that is open to them, or on the desk. */
-export function visible(context: Context): ShownDocument[] {
-  const { tables, user } = context
-  const closed = new Set(tables.folders.filter(({ restrictedTo, id }) => restrictedTo !== undefined && !mayOpen(tables.folders, id, user)).flatMap(({ id }) => [...below(tables.folders, id)]))
-  return context.rows('documents').filter(({ trashedAt, folder }) => trashedAt === null && (folder === null || !closed.has(folder)))
-}
+export const visible = (context: Context): ShownDocument[] => context.rows('documents').filter(({ trashedAt, shut }) => trashedAt === null && !shut)

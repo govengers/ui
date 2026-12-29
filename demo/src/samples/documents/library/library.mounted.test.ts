@@ -1,6 +1,6 @@
 // The library as a person puts it in order: a folder, a document beside the list, moved, tagged, thrown
 // away and brought back, a folder made and named, and one that stays closed.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
 import { all, button, key, openView, press, pushed, said as toast, submit, text, wide, write as fill, type Open } from '../acting'
 
@@ -53,6 +53,14 @@ describe('the way through the folders', () => {
     await open('/library', { show: 'loading' })
     expect(text(document.querySelector('[data-pane="side"] h2'))).toBe('Preview')
     expect(document.querySelector('[data-pane="side"] [data-shape="rect"]')).not.toBeNull()
+  })
+  test('the list is asked for once, not again when the folders say which of them are closed', async () => {
+    const { engine, go } = await open('/desk')
+    const send = spyOn(engine.WebSocket.prototype, 'send')
+    await go('/library')
+    const asked = send.mock.calls.map(([frame]) => JSON.parse(frame as string) as { target?: string }).filter(({ target }) => target === 'documents')
+    expect(asked).toHaveLength(1)
+    expect(rows()).toHaveLength(50)
   })
   test('until its name is known a folder is not called by that of the library', async () => {
     await open('/library/leases', { show: 'loading' })

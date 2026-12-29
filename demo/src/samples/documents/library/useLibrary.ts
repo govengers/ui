@@ -71,13 +71,11 @@ export function useLibrary(): Library {
       ...tops.value.map(nodeOf),
       { id: trashId, label: t('documents.library.trash'), icon: 'trash', to: folderPlace(trashId, route.query), count: counts.data.value?.trash ?? 0 },
     ])),
-    filter: computed(() => {
-      const locked = folders.value.filter((each) => each.locked).map((each) => each.id)
-      return { where: { and: trash.value ? [{ field: 'trashedAt', op: 'isNull', value: false }] : [
-        { field: 'trashedAt', op: 'isNull', value: true },
-        id.value === null ? { field: 'folder', op: 'isNull', value: false } : { field: 'within', op: 'has', value: id.value },
-        ...(locked.length > 0 ? [{ not: { field: 'within', op: 'hasAny', value: locked } }] : []),
-      ] } }
-    }),
+    // What is closed to this person is the world's to say, with the row: asked by the folders, the list was read twice.
+    filter: computed(() => ({ where: { and: trash.value ? [{ field: 'trashedAt', op: 'isNull', value: false }] : [
+      { field: 'trashedAt', op: 'isNull', value: true },
+      id.value === null ? { field: 'folder', op: 'isNull', value: false } : { field: 'within', op: 'has', value: id.value },
+      { field: 'shut', op: 'eq', value: false },
+    ] } })),
   }
 }

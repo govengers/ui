@@ -29,7 +29,7 @@ export const archive = worldOf<Tables, Shown>().define({
   tables: {
     documents: {
       fields: {
-        title: { type: 'string', search: true }, from: { type: 'string', search: true }, number: { type: 'string', search: true }, type: { type: 'enum', enum: documentTypes }, state: { type: 'enum', enum: documentStates }, folder: 'string', path: 'string', within: 'stringArray', partner: 'string', date: 'time', amount: 'int', gross: 'float', endsOn: 'time', nextInspection: 'time',
+        title: { type: 'string', search: true }, from: { type: 'string', search: true }, number: { type: 'string', search: true }, type: { type: 'enum', enum: documentTypes }, state: { type: 'enum', enum: documentStates }, folder: 'string', path: 'string', within: 'stringArray', shut: 'bool', partner: 'string', date: 'time', amount: 'int', gross: 'float', endsOn: 'time', nextInspection: 'time',
         tags: 'stringArray', owner: 'string', arrivedAt: 'time', keepUntil: 'time', trashedAt: 'time', due: 'bool',
       },
       sort: ['-date'], facets: ['type', 'state', 'from', 'tags'], show: showDocument,
