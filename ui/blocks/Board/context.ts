@@ -16,6 +16,8 @@ export interface BoardContext<Item> {
   calledOf: (item: Item) => string
   linkOf: (item: Item) => RouteLocationRaw | undefined
   factsOf: (item: Item) => CardFacts | undefined
+  /** The cards have numbers: a new one has none yet, and its room for one. */
+  numbered: ComputedRef<boolean>
   /** The menu of a card, made when somebody comes near it. */
   menuOf: (item: Item) => MenuEntry[]
   /** The card that is open beside the board. */

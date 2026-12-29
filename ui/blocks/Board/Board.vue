@@ -496,6 +496,7 @@ const board: BoardContext<Item> = {
   calledOf,
   linkOf: (item) => props.cardTo?.(item),
   factsOf: (item) => props.cardFacts?.(item),
+  numbered: computed(() => slots.card === undefined && items.value.some((item) => props.cardFacts?.(item).id)),
   sumOf: (cards, column) => props.sum?.(cards, column),
   current: computed(() => props.current),
   marked: computed(() => (pointedOpen.value ? pointed.value : undefined)),

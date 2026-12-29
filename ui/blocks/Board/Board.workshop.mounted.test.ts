@@ -346,6 +346,8 @@ describe('a new card', () => {
     await write('stand', 'Tricycle')
     const waiting = () => [...lane('stand').querySelectorAll('.ui-board__coming')].map((card) => card.textContent)
     expect(waiting()).toEqual(['Tricycle', 'Unicycle'])
+    // The cards here have a number: its room is kept, so that nothing moves again when it comes.
+    expect(lane('stand').querySelector('.ui-board__coming')!.hasAttribute('data-numbered')).toBe(true)
     expect(heading('stand').textContent).toContain('5/3')
     expect(asked.map(({ title, rank }) => [title, rank])).toEqual([['Unicycle', 0], ['Tricycle', -1024]])
     asked[0]!.answer()

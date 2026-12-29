@@ -76,6 +76,9 @@
 /* Written and on its way to the server: it has its place already. The ring comes where that takes a moment. */
 .ui-board__coming { display: flex; justify-content: space-between; gap: var(--ui-space-2); color: var(--ui-muted); font-weight: var(--ui-weight-medium); line-height: 1.4; overflow-wrap: anywhere; transition: opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-board__coming > :last-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); transition: opacity 0s var(--ui-loading-delay); }
+/* As high as the card that takes its place: a title over the room of its number (`__name` and `__foot` in card.css), and there the ring. */
+.ui-board__coming[data-numbered] { flex-direction: column; gap: 0; text-wrap: balance; }
+.ui-board__coming[data-numbered] > :last-child { --_rest: calc((1.75rem - var(--ui-icon-sm)) / 2); align-self: flex-end; margin-block: calc(var(--ui-space-2) + var(--_rest)) var(--_rest); }
 @starting-style { .ui-board__coming, .ui-board__coming > :last-child { opacity: 0; } }
 
 /* Folded: name and count stand upright in a strip that opens when it is pressed. */
@@ -86,6 +89,8 @@
 
 @media (pointer: coarse) {
   .ui-board__heading { min-height: var(--ui-touch-min); }
+  /* The menu in the corner of a card makes a title of one line as high (`__room`). */
+  .ui-board__coming[data-numbered] > :first-child { min-height: calc(var(--ui-touch-min) - var(--ui-space-3) - var(--ui-space-2)); }
 }
 /* A finger does not hover: the arrow stands beside the count. */
 @media (hover: none) {

@@ -152,7 +152,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
             <li v-for="n in shapes" :key="n" class="ui-board__shape ui-board__blank" aria-hidden="true"><Skeleton :lines="2" /></li>
           </template>
           <template v-for="made in coming" :key="`new ${made.id}`">
-            <li v-if="made.problem === undefined" class="ui-board__shape ui-board__coming"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
+            <li v-if="made.problem === undefined" class="ui-board__shape ui-board__coming" :data-numbered="board.numbered.value || undefined"><span>{{ made.title }}</span><Icon name="loader-circle" size="sm" busy /></li>
             <li v-else class="ui-board__shape ui-board__refused" :data-refused="made.id">
               <p v-if="made.draft === undefined">{{ made.title }}</p>
               <p class="ui-board__why"><Icon name="triangle-exclamation-point" size="sm" /><span><span v-for="(part, at) in numbersApart(made.problem)" :key="at" :class="{ 'ui-board__code': at % 2 === 1 }">{{ part }}</span></span></p>
