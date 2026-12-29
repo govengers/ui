@@ -187,11 +187,11 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
       </template>
     </EmptyState>
     <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['orders.item']" :title="order => t('starter.order.title', { number: order.number })" :to="id => detail(String(id))" sync-query>
-      <template #list="{ beside }">
+      <template #list="{ beside, stands }">
         <!-- Beside the list a press on a row shows it there, with all that its menu has: the names get the room of the menus.
              Where there is no room for that, a press leads to the order. -->
         <SearchTable :key="tab ?? 'all'" ref="list" v-model:selected="selected" v-model:search="search" :target="live.orders" way="orders" :filter="filter" :columns="columns(t, tab, oneCustomer)" row-key="id" :default-sort="defaultSort(tab)"
-          :open="beside || open !== null ? open : undefined" :row-to="row => detail(row.id)" :row-actions="beside && open !== null ? undefined : rowMenu" :selectable="bulk !== undefined" :noun="n => t('starter.orders.noun', n)" :search-label="t('starter.orders.search')" :caption="t('starter.orders.title')" :empty-title="t(`starter.orders.empty.${tab ?? 'all'}`)" :known-total="countOf(tab)"
+          :open="beside || open !== null ? open : undefined" :row-to="row => detail(row.id)" :row-actions="stands ? undefined : rowMenu" :selectable="bulk !== undefined" :noun="n => t('starter.orders.noun', n)" :search-label="t('starter.orders.search')" :caption="t('starter.orders.title')" :empty-title="t(`starter.orders.empty.${tab ?? 'all'}`)" :known-total="countOf(tab)"
           searchable sync-query @update:open="id => (open = id ?? null)" @rows="items => (rows = items)">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['orders.distinct']" :base-filter="only(tab)" :search="search" sync-query /></template>
           <!-- On a phone the customer is what one looks for: the name stands in the first line and the number in the second. -->

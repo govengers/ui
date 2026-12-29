@@ -10,7 +10,7 @@ import { rememberFocus } from '../../focus'
 defineProps<{ title: string }>()
 const open = defineModel<boolean>({ required: true })
 /** It closed; true: with the focus in it. */
-const emit = defineEmits<{ close: [held: boolean] }>()
+const emit = defineEmits<{ close: [held: boolean]; /** It is out of the page, and its room free. */ gone: [] }>()
 defineSlots<{ default?: () => unknown; header?: () => unknown; actions?: () => unknown }>()
 
 const id = useId()
@@ -31,7 +31,7 @@ watch(open, async (now, before) => {
 </script>
 
 <template>
-  <Transition name="ui-detail-beside">
+  <Transition name="ui-detail-beside" @after-leave="emit('gone')">
     <aside v-if="open" ref="panel" class="ui-detail-beside" :aria-label="title">
       <DialogFrame :id="id" :asking="false" :title="title" :typed="{}" @close="open = false">
         <template #header><slot name="header" /></template>

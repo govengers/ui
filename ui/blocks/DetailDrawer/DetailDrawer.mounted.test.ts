@@ -549,6 +549,20 @@ test('the list knows what a record will take beside it, so that its rows do not 
   expect(taken()).toBe(0)
 })
 
+test('the list hears that a record stands beside it until that has left', async () => {
+  const id = ref<string | null>('a')
+  const heard: boolean[] = []
+  page = mount(defineComponent(() => () => h(DetailDrawer as Component, { modelValue: id.value, item: { name: 'A-2219' }, title: 'A-2219' }, { list: ({ stands }: { stands: boolean }) => { heard.push(stands); return h('p') } })))
+  await settle()
+  expect(heard.at(-1)).toBe(true)
+  id.value = null
+  await nextTick()
+  expect([heard.at(-1), page.root.querySelector('.ui-detail-beside') !== null]).toEqual([true, true])
+  for (let wait = 0; wait < 50 && page.root.querySelector('.ui-detail-beside'); wait++) await Bun.sleep(10)
+  await settle()
+  expect([heard.at(-1), page.root.querySelector('.ui-detail-beside')]).toEqual([false, null])
+})
+
 test('a value that was refused is there again, with the reason, when somebody comes back to its record', async () => {
   await show({ save: async () => { throw Object.assign(new Error('no'), { status: 422, code: 'invalid', fields: { email: 'This address does not take mail.' } }) } })
   open.value = String(page!.engine.store.tables.customers.find((row) => row.name === names()[0])!.id)

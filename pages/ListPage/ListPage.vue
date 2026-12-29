@@ -254,11 +254,11 @@ function onRows(rows: Customer[]): void {
 
     <FirstCustomer v-if="firstUse" @create="creating = true" />
     <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['customers.item']" :title="customer => customer.name" :figures="figuresOf" :to="hasDetail ? id => detailRoute(String(id)) : undefined" sync-query>
-      <template #list="{ beside }">
+      <template #list="{ beside, stands }">
         <!-- Beside the list a press on a row shows it there, one step from all that its menu has: the names get the room of the
              menus. Where there is no room for that, a press leads to the customer. -->
         <SearchTable ref="list" v-model:selected="selected" v-model:search="search" :target="live.customers" way="customers" :filter="filter" :columns="columnChoice.shown.value" :order-by="columnChoice.all.value" row-key="id" :default-sort="defaultSort"
-          :open="beside || open !== null || !hasDetail ? open : undefined" :row-to="hasDetail ? row => detailRoute(row.id) : undefined" :row-actions="beside && open !== null ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
+          :open="beside || open !== null || !hasDetail ? open : undefined" :row-to="hasDetail ? row => detailRoute(row.id) : undefined" :row-actions="stands ? undefined : rowMenu" :noun="n => t('customers.list.noun', n)" :search-label="t('customers.list.searchLabel')" :caption="t('customers.list.title')" :empty-title="t('customers.list.emptyView')"
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #tools><ColumnsPicker :choice="columnChoice" /></template>

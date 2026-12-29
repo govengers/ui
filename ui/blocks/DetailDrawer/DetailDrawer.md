@@ -94,7 +94,7 @@ are functions or undefined, `focus` gives the focus to the row. `walkOf(ids, ope
 | `status` | `{ item }` | a `Badge` beside the name; only for what is not the normal case |
 | default | `{ item }` | what is known: a [DescriptionList](../../DescriptionList/DescriptionList.md) with `:columns="1"`, whose `edit` and `save` change a value where it stands |
 | `actions` | `{ item }` | the foot, in sight also where the panel beside the list ends below the window. With nothing in it for this record there is no foot |
-| `list` | `{ beside }` | the list, with its toolbar and its pager. `beside`: from 56rem of its own width a record stands beside it |
+| `list` | `{ beside, stands }` | the list, with its toolbar and its pager. `beside`: from 56rem of its own width a record stands beside it. `stands`: one does, also on its way out: what the list leaves out beside a record, the menus of its rows, comes back when that is false, in one step with the room |
 
 The slots of the record are asked only while there is a record: loading, failed, refused and gone are the drawer's.
 
@@ -122,7 +122,7 @@ gives it back to the row that was open last, not to the one it began with, and s
 
 ## Motion
 
-Beside the list it slides in from the end in 200 ms and fades out in 120; the list has its new width at once, and no row
+Beside the list it slides in from the end in 200 ms and fades out in 120; the list has its new width at once when it comes, and in one step when it has gone, and no row
 moves up or down: a [FilterBar](../../FilterBar/FilterBar.md) over it puts its chips where they have room beside a record, too.
 A step with the mouse lets the next record come from its side; with a key it stands there at once. From the lower edge of
 a phone the sheet keeps the height of the highest record it has shown, so the button that goes on stays under the finger.

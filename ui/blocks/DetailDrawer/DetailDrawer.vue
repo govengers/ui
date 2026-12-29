@@ -55,8 +55,8 @@ const slots = defineSlots<{
   default?: (props: { item: Item }) => unknown
   /** What is done with it, at the foot. */
   actions?: (props: { item: Item }) => unknown
-  /** The list, with its toolbar and its pager. `beside`: there is room for a record beside it. */
-  list?: (props: { beside: boolean }) => unknown
+  /** The list, with its toolbar and its pager. `beside`: there is room for a record beside it. `stands`: one stands there, until it has gone. */
+  list?: (props: { beside: boolean; stands: boolean }) => unknown
 }>()
 
 const { t, locale } = useI18n()
@@ -180,6 +180,10 @@ const heading = ref<HTMLElement | null>(null)
 /** The name has scrolled away: it goes on in the head. */
 const away = useBeyond(heading, 'top', () => 0)
 const isOpen = computed(() => props.modelValue !== null)
+/** Beside the list, and on its way out. What the list has only without it comes back with its room: at once with the press the columns would move twice. */
+const leaving = ref(false)
+watch([isOpen, beside], ([open, now], [was, before]) => { leaving.value = was && !open && now === true && before === true }, { flush: 'sync' })
+const stands = computed(() => beside.value === true && (isOpen.value || leaving.value))
 
 /** The last key in the list was one that leads from row to row. */
 let walking = false
@@ -268,8 +272,8 @@ if (props.syncQuery) {
 
 <template>
   <div ref="box" class="ui-detail-drawer" :data-list="$slots.list ? '' : undefined" @click.capture="early" :style="beside ? { '--_share': `${share}px` } : undefined">
-    <div v-if="$slots.list" class="ui-detail-drawer__list" @keydown.capture="onListKey"><slot name="list" :beside="beside === true" /></div>
-    <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? {} : { inline, persistent: inline }"
+    <div v-if="$slots.list" class="ui-detail-drawer__list" @keydown.capture="onListKey"><slot name="list" :beside="beside === true" :stands="stands" /></div>
+    <component :is="beside ? DetailBeside : Sheet" v-if="beside !== undefined" class="ui-detail-drawer__panel" :model-value="isOpen" :title="name || t('ui.details')" v-bind="beside ? { onGone: () => (leaving = false) } : { inline, persistent: inline }"
       @update:model-value="(open: boolean) => open || close()" @close="closed">
       <template #header>
         <div ref="tools" class="ui-detail-drawer__tools" @keydown="onArrow">
