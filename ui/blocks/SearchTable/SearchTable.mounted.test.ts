@@ -77,6 +77,39 @@ test('columns that change with the filter come with its rows, all others at once
   expect(heads()).toEqual(['name', 'city'])
 })
 
+test('another list, of another tab: the rows before stay with their columns and boxes until its own are there, in its own order', async () => {
+  const tab = ref<'all' | 'none' | 'berlin'>('all')
+  const filters = { all: {}, none: { where: { and: [{ field: 'name', op: 'eq', value: 'nobody' }] } }, berlin: { search: 'e' } }
+  table = mount(SearchTable as Component, () => ({
+    'target': live.customers, 'of': tab.value, 'filter': filters[tab.value], 'columns': tab.value === 'all' ? [{ key: 'name', label: 'Name' }, { key: 'revenue', label: 'Revenue', sortable: true }] : [{ key: 'name', label: 'Name', sortable: true }],
+    'rowKey': 'id', 'selectable': tab.value === 'all', 'defaultSort': tab.value === 'all' ? { key: 'revenue', direction: 'desc' } : { key: 'name', direction: 'asc' }, 'emptyTitle': `Nobody in ${tab.value}`,
+  }))
+  const { root } = table
+  const heads = () => [...root.querySelectorAll('th[data-column]')].map((each) => each.getAttribute('data-column'))
+  const boxes = () => root.querySelectorAll('.ui-table__row .ui-checkbox').length
+  await settle()
+  const before = names(root)
+  tab.value = 'berlin'
+  await nextTick()
+  await nextTick()
+  expect([heads(), boxes(), names(root)]).toEqual([['name', 'revenue'], before.length, before])
+  await settle()
+  expect([heads(), boxes()]).toEqual([['name'], 0])
+  expect(names(root)).toEqual([...names(root)].sort(byName))
+  expect(names(root)).not.toEqual(before)
+  // An empty one says so, and the next one does not say it of itself before it knows.
+  tab.value = 'none'
+  await settle()
+  expect(root.textContent).toContain('Nobody in none')
+  tab.value = 'all'
+  await nextTick()
+  await nextTick()
+  expect(root.textContent).not.toContain('Nobody')
+  expect(root.querySelector('tbody[aria-hidden="true"]')).not.toBeNull()
+  await settle()
+  expect(names(root)).toEqual(before)
+})
+
 const sortable = [{ key: 'name', label: 'Name', sortable: true }, { key: 'revenue', label: 'Revenue', sortable: true }]
 const revenues = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => Number(row.querySelectorAll('td')[0]!.textContent))
 const names = (root: HTMLElement) => [...root.querySelectorAll('.ui-table__row')].map((row) => row.querySelector('th')!.textContent!.trim())

@@ -144,7 +144,7 @@ useShortcuts(() => t('erp.order.title'), () => [
 
     <DetailDrawer v-model="open" :walk="list?.walk" :item="list?.walk.row" :target="live['sales.item']" :title="(order) => `${order.id}, ${order.customerName}`" :gone="t('erp.order.gone', { order: open })" :to="pageOf" sync-query>
       <template #list>
-        <SearchTable :key="tab" ref="list" :open="tab === 'drafts' ? undefined : open" v-model:selected="selected" v-model:search="search" :target="live.sales" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: tab === 'drafts' ? 'wanted' : over ? 'closedAt' : 'promised', direction: over ? 'desc' : 'asc' }"
+        <SearchTable ref="list" :of="tab" :open="tab === 'drafts' ? undefined : open" v-model:selected="selected" v-model:search="search" :target="live.sales" :filter="filter" :columns="columns" row-key="id" :default-sort="{ key: tab === 'drafts' ? 'wanted' : over ? 'closedAt' : 'promised', direction: over ? 'desc' : 'asc' }"
           way="sales" :row-name="(order) => `${order.id}, ${order.customerName}`" :row-to="(order) => pageOf(order.id)" :selectable="tab === 'late'" :row-actions="menu" searchable :search-label="t('erp.order.search')" :known-total="narrowed ? undefined : countOf(tab)" :caption="t('erp.order.title')" sync-query @update:open="open = $event ?? null" @rows="see">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facets" :distinct="live['sales.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #cell-customerName="{ row }"><span class="who">{{ row.customerName }}<span class="short">{{ row.id }}</span><span v-if="foundBy(row)" class="theirs">{{ row.reference }}</span></span></template>

@@ -140,7 +140,8 @@ Each key of the address has one owner, and no filter may be called like one of t
 | `<filter>`, `<filter>.not` | `FacetFilter` | leaves the list |
 | `item` | `DetailDrawer` | closes the record |
 
-A view is a link (`to: { query: { ...route.query, tab, page: undefined, item: undefined } }`) and makes an entry in the history, and so
+A view with an order or columns of its own is said to `SearchTable` with `:of="tab"`, not with a `:key`: the rows before stay until its own are
+there. A view is a link (`to: { query: { ...route.query, tab, page: undefined, item: undefined } }`) and makes an entry in the history, and so
 does the first record that is opened; the next one takes its place. What is searched, filtered and sorted takes the entry of the
 page: whoever comes Back to the list finds it as it was.
 

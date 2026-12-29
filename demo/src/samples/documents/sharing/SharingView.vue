@@ -125,7 +125,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
     <EmptyState v-if="never" kind="first-use" :title="t('documents.sharing.empty')" :description="t('documents.sharing.emptyText')"><template #action><Button variant="primary" @click="make()"><template #icon><Icon name="plus" /></template>{{ t('documents.sharing.new') }}</Button></template></EmptyState>
     <DetailDrawer v-else v-model="open" :walk="list?.walk" :item="current" :target="live['shares.item']" :title="(row) => row.forWhom" :gone="t('documents.sharing.gone')" sync-query>
       <template #list>
-        <SearchTable :key="kind" ref="list" v-model:open="open" :target="live.shares" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :row-actions="menuOf"
+        <SearchTable ref="list" :of="kind" v-model:open="open" :target="live.shares" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :row-actions="menuOf"
           :searchable="many" :search-label="t('documents.sharing.search')" :caption="t('documents.sharing.title')" :noun="(n) => t('documents.sharing.noun', n)" :known-total="head.data.value?.[kind]" sync-query>
           <template #cell-forWhom="{ row }">
             <DocumentCell large :pile="row.items.length > 1" :page="row.items[0]?.page" :title="row.forWhom" :note="row.items.length > 1 ? t('documents.sharing.several', { title: row.title, n: row.items.length }) : row.title"><span v-if="guard(row)" class="guard"><Icon name="lock" size="sm" />{{ guard(row) }}</span><span v-if="row.active" class="seen">{{ seen(row) }}</span></DocumentCell>

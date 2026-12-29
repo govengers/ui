@@ -119,16 +119,22 @@ const toOpen = computed(() => tabs.value.find(({ value }) => value === 'open')!.
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
 
 // ---- the rows on screen, the one shown beside them, and the ticked ones ----
-const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Order> }>('list')
+const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Order>; old: boolean }>('list')
 const listElement = (): HTMLElement | undefined => list.value?.$el
+interface Foot { total: string; gross: string | undefined; overdue: string | undefined }
+let last: Foot | undefined
+/** What stands under the rows is about these rows: while those of the step before are still there, so are their sums. */
+const foot = computed<Foot | undefined>(() => {
+  if (list.value?.old) return last
+  const all = sum.exact.value
+  const now = summed.value ? { total: all ? money(all.total) : '', gross: tab.value !== 'open' ? undefined : all ? money(grossOf([all])) : '', overdue: overdue.value } : undefined
+  if (all || !now || sum.refused.value) last = now
+  return now
+})
 const open = ref<TableKey | null>(null)
 const selected = ref<TableKey[]>([])
-watch(tab, () => {
-  // The list of another step is a new one and reads the address: what that does not name is not carried over.
-  selected.value = []
-  clauses.value = []
-  search.value = ''
-})
+// The search and the filters follow the address: what that does not name is not carried over.
+watch(tab, () => { selected.value = [] })
 
 /** Whose customer was on hold when their row was last here: a tick stays when a search takes its row away. */
 const held = shallowReactive(new Map<TableKey, boolean>())
@@ -190,7 +196,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
       <template #list="{ beside, stands }">
         <!-- Beside the list a press on a row shows it there, with all that its menu has: the names get the room of the menus.
              Where there is no room for that, a press leads to the order. -->
-        <SearchTable :key="tab ?? 'all'" ref="list" v-model:selected="selected" v-model:search="search" :target="live.orders" way="orders" :filter="filter" :columns="columns(t, tab, oneCustomer)" row-key="id" :default-sort="defaultSort(tab)"
+        <SearchTable ref="list" :of="tab" v-model:selected="selected" v-model:search="search" :target="live.orders" way="orders" :filter="filter" :columns="columns(t, tab, oneCustomer)" row-key="id" :default-sort="defaultSort(tab)"
           :open="beside || open !== null ? open : undefined" :row-to="row => detail(row.id)" :row-actions="stands ? undefined : rowMenu" :selectable="bulk !== undefined" :noun="n => t('starter.orders.noun', n)" :search-label="t('starter.orders.search')" :caption="t('starter.orders.title')" :empty-title="t(`starter.orders.empty.${tab ?? 'all'}`)" :known-total="countOf(tab)"
           searchable sync-query @update:open="id => (open = id ?? null)" @rows="items => (rows = items)">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['orders.distinct']" :base-filter="only(tab)" :search="search" sync-query /></template>
@@ -204,10 +210,9 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
           <template #cell-gross="{ row }">{{ formatCurrency(grossOf([row]), locale, row.currency) }}</template>
-          <!-- Under rows of the search before, no sum of the next one. -->
-          <template v-if="overdue" #total-dueAt="{ old }"><span v-if="!old" class="overdue narrow">{{ overdue }}</span></template>
-          <template v-if="summed" #total-total="{ old }">{{ sum.exact.value && !old ? money(sum.exact.value.total) : '' }}</template>
-          <template v-if="tab === 'open'" #total-gross="{ old }">{{ sum.exact.value && !old ? money(grossOf([sum.exact.value])) : '' }}<span v-if="overdue && !old" class="overdue wide under">{{ overdue }}</span></template>
+          <template v-if="foot?.overdue" #total-dueAt><span class="overdue narrow">{{ foot?.overdue }}</span></template>
+          <template v-if="foot" #total-total>{{ foot?.total }}</template>
+          <template v-if="foot?.gross !== undefined" #total-gross>{{ foot?.gross }}<span v-if="foot?.overdue" class="overdue wide under">{{ foot?.overdue }}</span></template>
           <template #selection="{ words, rows: picked }">{{ pickedText(words, picked) }}</template>
           <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" :disabled="staying.length === selected.length" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
         </SearchTable>

@@ -145,7 +145,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 
     <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['routes.item']" :title="(row) => row.title" :to="current && documentAt(current.document, { tab: 'approval' })" :gone="t('documents.approvals.gone')" sync-query>
       <template #list>
-        <SearchTable :key="`${kind} ${order}`" ref="list" v-model:open="open" :target="live.routes" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :group-by="kind === 'finished' || byDate ? undefined : 'holder'"
+        <SearchTable ref="list" :of="`${kind} ${order}`" v-model:open="open" :target="live.routes" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :group-by="kind === 'finished' || byDate ? undefined : 'holder'"
           :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" :known-total="kind !== 'finished' || thisYear ? head.data.value?.[kind] : undefined" sync-query>
           <template v-if="kind === 'finished'" #toolbar><RangePicker v-model="range" required sync-query :presets="['thisMonth', 'thisYear', 'lastYear']" /></template>
           <template v-else #tools>

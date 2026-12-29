@@ -30,6 +30,11 @@ const props = withDefaults(defineProps<{
   target: LiveTarget<Query, ListResponse<Item>>
   /** The page's filter document (FacetFilter's toFilterDocument, tabs); the search is added beside its where. */
   filter?: Query['filter'] | undefined
+  /**
+   * What it is a list of, where one place shows several: the tab. Never a `:key` for that: the rows of the one before stay until those
+   * of the new one are there, with its columns, groups and boxes, and the order begins as `defaultSort` says.
+   */
+  of?: unknown
   columns: TableColumn[]
   rowKey: keyof Item | ((row: Item) => TableKey)
   defaultSort?: TableSort | undefined
@@ -162,12 +167,28 @@ watch(() => composeFilter(props.filter, search.value), (filter) => {
   // Other rows match now than the ones that were chosen.
   allMatching.value = false
 })
-/** Columns that change with the filter, as in a view of one status that needs none for it, come with its rows: with the press the old rows would jump, and the new ones back. */
-const heldColumns = shallowRef<TableColumn[]>()
-const release = (): void => { if (!list.stale.value) heldColumns.value = undefined }
-watch([() => props.columns, () => JSON.stringify(composeFilter(props.filter, search.value))], ([columns, question], [had, before]) => {
-  if (columns === had) return
-  heldColumns.value = question !== before && items.value.length > 0 ? heldColumns.value ?? had : undefined
+/**
+ * How the rows are laid out. What of it changes with the filter or the tab, as in a view of one status that needs no column for it,
+ * comes with its rows: with the press the old rows would jump, and the new ones back.
+ */
+const layout = computed(() => ({ columns: props.columns, selectable: props.selectable, groupBy: props.groupBy }))
+const held = shallowRef<typeof layout.value>()
+const laid = computed(() => held.value ?? layout.value)
+/** Another list than the one that had no rows: whether this one has any is not known yet. */
+const other = ref(false)
+function release(): void {
+  if (list.stale.value) return
+  held.value = undefined
+  other.value = false
+}
+watch([layout, () => JSON.stringify(composeFilter(props.filter, search.value)), () => props.of], ([, question, of], [had, before, was]) => {
+  // What the page changes on the way waits as well: its counts come before the rows.
+  held.value = (question !== before || of !== was || (held.value && !error.value)) && items.value.length > 0 ? held.value ?? had : undefined
+  if (of !== was) {
+    other.value = true
+    // With an address the link to the tab says it (useListAddress).
+    if (!address) sort.value = props.defaultSort ?? null
+  }
   void nextTick(release)
 })
 watch(() => list.stale.value, release)
@@ -205,7 +226,7 @@ function next() {
 // Null until the first page.
 const shownTotal = computed(() => total.value ?? null)
 /** All of them, on one page, under a count that stands there already. A search finds fewer, and then the foot says how many. */
-const saidAbove = computed(() => props.knownTotal === shownTotal.value && props.knownTotal <= perPage.value)
+const saidAbove = computed<boolean>((before) => (before !== undefined && list.stale.value ? before : props.knownTotal === shownTotal.value && props.knownTotal <= perPage.value))
 const rows = computed(() => (cursor ? window.value.rows : items.value))
 watch(rows, (value) => emit('rows', value), { immediate: true })
 
@@ -281,7 +302,7 @@ const counted = computed(() => {
 // Offset mode: an empty page of a list that has rows lies past the last page and is about to step
 // back (below); it shows placeholders, not an empty state for a query nobody asked (D101).
 const pastEnd = computed(() => !cursor && rows.value.length === 0 && (total.value ?? 0) > 0)
-const loading = computed(() => !error.value && (list.loading.value || pastEnd.value || (cursor && rows.value.length === 0 && list.stale.value)))
+const loading = computed(() => !error.value && (list.loading.value || pastEnd.value || ((cursor || other.value) && rows.value.length === 0 && list.stale.value)))
 /** Rows of the query before stand there while the new ones are on their way. */
 const reading = computed(() => loading.value || (rows.value.length > 0 && !error.value && status.value === 'open' && list.stale.value))
 /** The pager stands on another page than the rows, also while the connection is away and nothing can be read. */
@@ -440,9 +461,9 @@ const nameOf = (row: Item) => props.rowName?.(row) || String((row as Record<stri
   <div ref="root" class="ui-search-table" @focusout="settleSearch" @keydown.down="goToRows" @click.capture="onName">
     <span ref="head" class="ui-search-table__head" />
     <p v-if="searchable" class="ui-visually-hidden" role="status">{{ found }}</p>
-    <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="heldColumns ?? columns" :rows="rows" :row-key="rowKey" :selectable="selectable" one-stop
+    <Table v-model:sort="sort" v-model:selected="selected" v-model:all-matching="allMatching" v-model:current="marked" :columns="laid.columns" :rows="rows" :row-key="rowKey" :selectable="laid.selectable" one-stop
       :phone-bar="!(searchable || $slots.toolbar || $slots.tools)" :loading="reading" :loading-rows="Math.max(1, Math.min(size, knownTotal ?? size))" :error="sentence" :on-retry="refused ? undefined : retry" :stale="stale ? t('ui.stale') : undefined" :caption="caption" :on-row-click="pressed" :row-to="rowTo" :row-name="rowName"
-      :matching="selectMatching && !old && shownTotal !== null ? counted.sum : undefined" :capped="counted.capped" :group-by="groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
+      :matching="selectMatching && !old && shownTotal !== null ? counted.sum : undefined" :capped="counted.capped" :group-by="laid.groupBy" :groups="groups" :group-totals-only="groupTotalsOnly" :children="children" :has-detail="hasDetail" :row-attrs="rowAttrs" :density="density" :frameless="frameless">
       <template v-if="searchable || $slots.toolbar || $slots.tools" #toolbar>
         <FilterBar ref="bar" v-model:search="typed" v-model:order="sort" :searchable="searchable" :search-label="searchLabel" :order-by="orders" :total="error || counted.capped ? null : shownTotal" :noun="noun?.(shownTotal ?? 0)" :old="reading" @clear="emit('clear')">
           <template v-if="$slots.toolbar" #default><slot name="toolbar" /></template>

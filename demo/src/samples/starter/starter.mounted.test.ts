@@ -80,12 +80,16 @@ describe('the orders list', () => {
     const { customerId } = waiting.find((order) => waiting.filter((other) => other.customerId === order.customerId).length === 1)!
     const all = euro(waiting.reduce((cents, { total }) => cents + Math.round(total * 100), 0) / 100)
     expect(text(root, 'tfoot')).toContain(all)
-    const seen: string[] = []
-    engine.show('slow')
+    const rows = (): number => root.querySelectorAll('tbody [data-key]').length
+    const seen: boolean[] = []
+    const watching = new MutationObserver(() => seen.push(rows() > 1 === text(root, 'tfoot').includes(all)))
+    watching.observe(root, { childList: true, characterData: true, subtree: true })
     await go(`/orders?tab=open&customerId=${customerId}`)
-    seen.push(text(root, 'tfoot'))
-    engine.show('normal')
-    expect(seen.join()).not.toContain(all)
+    await until(() => rows() === 1)
+    await settle(4)
+    watching.disconnect()
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen).not.toContain(false)
   })
 
   test('the ticked orders say what they come to with the VAT, as a transfer does', async () => {
