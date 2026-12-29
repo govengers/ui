@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Plugin } from 'vite'
 import { readCards } from '../../scripts/cards'
+import { fontFiles } from '../../scripts/fonts'
 import { frontMatter, list, plain, sections, table } from '../../scripts/markdown'
 import { addressOf, prose } from '../../scripts/pieces/prose'
 import type { Guide, GuidePage, LookFiles, TokenGroup } from '../src/site/guides/virtual'
@@ -18,7 +19,7 @@ export function lookFiles(root: string): Record<string, LookFiles> {
   return Object.fromEntries(readdirSync(join(root, 'ui', 'presets')).filter(name => name.endsWith('.css')).map(name => {
     const css = `ui/fonts/${name}`
     const text = read(root, css)
-    const faces = [...new Set([...text.matchAll(/url\("\.\/([^"]+)"\)/g)].map(match => join(dirname(css), match[1]!)))].map(path => file(root, path))
+    const faces = fontFiles(text).map(path => file(root, join(dirname(css), path)))
     // The first line of each family's block names its version, its licence and where it comes from.
     const families = [...text.matchAll(/^\/\* (.+?) ([\d.]+), (OFL-1\.1), (https:\/\/\S+?),/gm)].map(([, family, version, licence, source]) => ({ family: family!, version: version!, licence: licence!, source: source! }))
     return [name.replace('.css', ''), { shared, fonts: file(root, css), faces, families, preset: file(root, `ui/presets/${name}`) }]

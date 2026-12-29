@@ -7,6 +7,7 @@ import { join, posix } from 'node:path'
 import { addressOf, home, repository } from '../../demo/src/site/files/prompts'
 import { clientImports } from '../client'
 import { foundation, type Contract, type Message } from '../contract'
+import { fontFiles } from '../fonts'
 import { startPage, type Look } from '../../demo/src/looks'
 import { stillMissing } from '../not-here'
 import { lookData } from './looks'
@@ -76,7 +77,7 @@ function foundationItem(collection: Collection): Item {
 function lookItem(collection: Collection, look: Look): Item {
   const { preset } = look
   const css = `ui/fonts/${preset}.css`
-  const folders = existsSync(join(collection.root, css)) ? [...new Set([...read(collection, css).matchAll(/url\("\.\/([\w-]+)\//g)].map(([, folder]) => folder!))] : []
+  const folders = existsSync(join(collection.root, css)) ? [...new Set(fontFiles(read(collection, css)).map(file => posix.dirname(file)))] : []
   // In one order on every disk: the same commit gives the same files.
   const beside = folders.flatMap(folder => readdirSync(join(collection.root, 'ui/fonts', folder)).sort().map(file => posix.join('ui/fonts', folder, file)))
   return item(collection, {

@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Plugin } from 'vite'
+import { facesOf } from '../../scripts/fonts'
 import { applications, first, type First, type Known } from '../src/first'
 
 /** Look: the address of its stylesheet, of its faces, and of the file with the letters of running text. */
@@ -52,9 +53,8 @@ export function head(root: string): Plugin {
         const presets = [...new Set(assets.flatMap(asset => asset.originalFileNames).flatMap(name => /ui\/presets\/([\w-]+)\.css$/.exec(name)?.[1] ?? []))].sort((a, b) => Number(b === 'neutral') - Number(a === 'neutral') || a.localeCompare(b))
         for (const look of presets) {
           const face = /--ui-font-sans:\s*"([^"]+)"/.exec(readFileSync(join(root, 'ui', 'presets', `${look}.css`), 'utf8'))?.[1]
-          const fonts = readFileSync(join(root, 'ui', 'fonts', `${look}.css`), 'utf8')
           // The last file of a family is its Latin one (ui/tokens.md, Fonts).
-          const file = [...fonts.matchAll(/font-family:\s*"([^"]+)"[\s\S]*?url\("\.\/([^"]+)"\)/g)].filter(([, family]) => family === face).at(-1)?.[2]
+          const file = facesOf(readFileSync(join(root, 'ui', 'fonts', `${look}.css`), 'utf8')).filter(({ family }) => family === face).at(-1)?.files[0]
           files[look] = [href(`ui/presets/${look}.css`)!, href(`ui/fonts/${look}.css`), file && href(`ui/fonts/${file}`)] as Files[string]
         }
         if (presets.length === 0) throw new Error('first-paint: no preset in the bundle')

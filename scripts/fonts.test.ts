@@ -4,21 +4,13 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { looks } from '../demo/src/looks'
 import { readTokens } from './contrast-core'
+import { facesOf, fontFiles } from './fonts'
 
 const ui = join(import.meta.dir, '..', 'ui')
 const read = (...path: string[]): string => readFileSync(join(ui, ...path), 'utf8')
 const names = looks.map(look => look.preset)
 
-/** `files`: every one its `src` names, however it is quoted; none for a face of the reader's own system. */
-interface Face { family: string; files: string[]; file: string | undefined; range: string | undefined; rule: string }
-const filesOf = (rule: string): string[] => [...rule.matchAll(/\burl\(\s*(["']?)(.*?)\1\s*\)/g)].map(([, , file]) => file!.replace(/^\.\//, ''))
-const faces = (css: string): Face[] => [...css.matchAll(/@font-face \{([\s\S]*?)\n\}/g)].map(([, rule]) => ({
-  family: /font-family: "([^"]+)"/.exec(rule!)![1]!,
-  files: filesOf(rule!),
-  file: filesOf(rule!)[0],
-  range: /unicode-range: ([^;]+);/.exec(rule!)?.[1],
-  rule: rule!,
-}))
+const faces = (css: string) => facesOf(css).map(face => ({ ...face, file: face.files[0], range: /unicode-range: ([^;]+);/.exec(face.rule)?.[1] }))
 /** The signs a face is for, as numbers: U+30-39 and U+0030-0039 say the same. */
 const signs = (range: string): Set<number> => new Set(range.split(',').flatMap(part => {
   const [from, to] = part.trim().replace(/^U\+/i, '').split('-').map(code => parseInt(code, 16))
@@ -33,6 +25,12 @@ function stack(tokens: Map<string, string>, name: string): string[] {
 }
 
 describe('fonts', () => {
+  test('a file is found however it is quoted, and one in a comment is none', () => {
+    const css = `/* url("./old/a.woff2") */\n@font-face { font-family: 'A'; src: url('./a/a.woff2') format('woff2'), url(a/b.woff2); }\n@font-face{font-family:B;src:url("./a/a.woff2")}\n@font-face { font-family: "C"; src: local("Arial"); }`
+    expect(facesOf(css).map(({ family, files }) => [family, ...files])).toEqual([['A', 'a/a.woff2', 'a/b.woff2'], ['B', 'a/a.woff2'], ['C']])
+    expect(fontFiles(css)).toEqual(['a/a.woff2', 'a/b.woff2'])
+  })
+
   test('ledger writes no figure in Epunda Sans, whose nought is its capital O', () => {
     const lent = faces(read('fonts', 'ledger.css')).filter(face => face.family === 'Epunda Sans' && face.range === 'U+30-39, U+20AC')
     expect(lent.map(face => face.file)).toEqual(['ancizar-serif/ancizar-serif-latin-wght-normal.woff2'])
