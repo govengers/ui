@@ -97,7 +97,8 @@ test('something without a button is done by hand or by keys, and is done when it
   expect(heard).toEqual(['step 0'])
   delete by('card').dataset['lifted']
   await wait(700)
-  expect([words(), buttons()]).toEqual(['move 2', ['Back', 'Do it for me']])
+  // What was moved is there: going back to it would only come forward again.
+  expect([words(), buttons()]).toEqual(['move 2', ['Do it for me']])
   button('Do it for me')!.click()
   await wait(1700)
   expect([list.dataset['at'], heard]).toEqual(['2', ['step 0', 'step 1', 'done']])
@@ -226,6 +227,19 @@ test('where a press leads is left alone, and Back opens the page of before', asy
   button('Back')!.click()
   await wait(40)
   expect(router().currentRoute.value.fullPath).toBe('/orders')
+  end()
+})
+
+test('Back never leads to a press that took its button along: a request that was approved, also from another page', async () => {
+  const { by, page, router, end } = stage('<button id="a" type="button">Approve</button><p id="b">B</p>', [{ kind: 'navigate', path: '/orders' }, press('a'), { kind: 'navigate', path: '/board' }, look('b')], { acts: true })
+  by('a').addEventListener('click', () => { by('a').remove() })
+  await wait(40)
+  button('Do it for me')!.click()
+  await wait(1700)
+  expect([words(), buttons(), router().currentRoute.value.fullPath]).toEqual(['look b', ['Done'], '/board'])
+  key(button('Done')!, 'ArrowLeft')
+  await wait(40)
+  expect([words(), page.querySelector('#a')]).toEqual(['look b', null])
   end()
 })
 

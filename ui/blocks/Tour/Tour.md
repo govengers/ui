@@ -117,7 +117,8 @@ The card carries `data-agent-ui`: no plan can press its buttons. The plan is the
 - A target that is gone for another reason offers Back to the last stop that can be shown, and Skip; the
   tour goes on by itself once the target is there. On another page it offers the way back, also where
   something with the same name stands on that page.
-- Back leads to the stop before, and not past one that is over: once a form is sent and closed there is no Back.
+- Back leads to the stop before, and not past one that is over: once a form is sent and closed, a request approved
+  or a card moved, there is no Back. What was done is taken back by the page, with Undo.
 - With `acts` a button that is out of use, or one of the agent's own, is no step done: the card says why and stays.
 - A press goes on once the page has answered: it waits while the button, its form or its dialog says
   `aria-busy`, and its buttons are out of use meanwhile. A form that refuses leads back to the field it means, where the

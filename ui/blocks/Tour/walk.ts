@@ -74,6 +74,8 @@ export function useWalk(options: WalkOptions) {
   let stays = false
   /** The pages the stops were seen on: a tour that began here comes back here. */
   const seenOn = new Map<number, string>()
+  /** Stops whose deed is done and took its button along: a request that was approved, a card that was moved. */
+  const spent = new Set<number>()
 
   const here = (): string | undefined => router?.currentRoute.value.fullPath
   const pathOf = (at: number): string | undefined => seenOn.get(at) ?? stops.value[at]?.path
@@ -96,6 +98,7 @@ export function useWalk(options: WalkOptions) {
     const next = stops.value[to]
     if (!next) return options.ends()
     index.value = to
+    if (to === 0) spent.clear()
     sight.value = 'looking'
     refused.value = ''
     back.value = undefined
@@ -133,6 +136,7 @@ export function useWalk(options: WalkOptions) {
     clearTimeout(long)
     if (mine !== turn) return
     if (refusal) return refuse(refusal)
+    if (isSpent()) spent.add(index.value!)
     const next = taken() ? past() : to
     const page = pathOf(next)
     if (after > 0 && page !== undefined && page !== here()) {
@@ -167,10 +171,17 @@ export function useWalk(options: WalkOptions) {
     return at < 0 ? stops.value.length : at
   }
 
-  /** Where Back leads: the stop before, while it can still be shown. Past a form that is closed there is nothing to go back to. */
+  /** This stop cannot be done a second time: what was pressed is gone, or what it was to bring is there. */
+  function isSpent(): boolean {
+    const { until, target, brings } = stop.value!
+    if (brings !== undefined) return came(brings)
+    // Where the press led to another page or opened something over this one, the button is still there behind it.
+    return until === 'press' && here() === from?.path && openDialog() === from?.dialog && resolveTarget(target) === null
+  }
+  /** Where Back leads: the stop before, while it can still be shown and done. Past a form that is closed there is nothing to go back to. */
   function behind(): number | undefined {
     const at = before()
-    return at !== undefined && stops.value.slice(at + 1, index.value).every(({ until }) => until === 'there') ? at : undefined
+    return at !== undefined && !spent.has(at) && stops.value.slice(at + 1, index.value).every(({ until }) => until === 'there') ? at : undefined
   }
   /** The nearest stop before this one that can be shown: what a press opened may lie over the button that opened it. */
   function before(): number | undefined {
