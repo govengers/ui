@@ -8,7 +8,7 @@ import { useLiveConnection, type LiveList } from '@/api/vue'
 import { calls, type Order, type OrdersListQuery } from '@/fake/api'
 import { dayOf } from '../../ui/dates'
 import { dueIn } from '../../ui/due'
-import { formatCurrency, formatNumber } from '../../ui/format'
+import { formatCountry, formatCurrency, formatNumber } from '../../ui/format'
 import { useNow } from '../../ui/now'
 import { useUndo } from '../../ui/undo'
 import type { Sentence } from './Says.vue'
@@ -21,7 +21,10 @@ export interface ToShipProps {
 }
 export interface Shipment {
   id: string
+  customerId: string
   title: string
+  /** The town and the country it goes to. */
+  place: string
   to: string
   number: string
   text: string
@@ -41,7 +44,7 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
   /** "today", "3 days ago", after a week the date. */
   const when = (at: string | null): string => (at ? dueIn(dayOf(new Date(at)), locale.value, minute.value).text : '')
   const items = computed(() => props.orders.items.value.map((order) => ({
-    id: order.id, title: order.customerName, to: `/orders/${order.id}`, number: order.number, picture: order.customerPicture,
+    id: order.id, customerId: order.customerId, title: order.customerName, place: [order.city, formatCountry(order.country, locale.value)].filter(Boolean).join(', '), to: `/orders/${order.id}`, number: order.number, picture: order.customerPicture,
     text: t('home.mosaic.toShip.row', { number: order.number, when: when(order.paidAt) }), end: formatCurrency(order.total, locale.value, order.currency),
   })))
   const sentence = computed<Sentence>(() => {

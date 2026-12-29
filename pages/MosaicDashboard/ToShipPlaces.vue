@@ -2,7 +2,7 @@
 // The work of the day as pictures of the places it goes to, for a product whose people know them by sight. The
 // sentence stands on the page itself, under it the three that have waited longest, the first with the
 // primary Button. What was shipped leaves, the others close up, and the next one comes in.
-import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { initialsOf, toneOf } from '../../ui/Avatar/initials'
@@ -11,6 +11,7 @@ import Skeleton from '../../ui/Skeleton/Skeleton.vue'
 import { rememberFocus } from '../../ui/focus'
 import { formatNumber } from '../../ui/format'
 import { useRows } from '../../ui/rows'
+import PlaceContents from './PlaceContents.vue'
 import Says from './Says.vue'
 import { useSecondClick, useToShip, type ToShipProps } from './shipments'
 
@@ -21,6 +22,8 @@ const { to, total, items, sentence, shipping, ship } = useToShip(props)
 /** As many as stand side by side. */
 const shown = computed(() => items.value.slice(0, 3))
 const more = computed(() => (total.value ?? 0) - shown.value.length)
+/** Pictures that did not come: the initials stand there then. */
+const broken = ref<string[]>([])
 
 const list = useTemplateRef<HTMLElement>('list')
 const ids = (): string[] => shown.value.map(({ id }) => id)
@@ -41,12 +44,13 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
       <ul ref="list" class="places__row" :data-one="shown.length === 1 || undefined" @click.capture="onSecond">
         <li v-for="(item, index) in shown" :key="item.id" class="place" :data-row="item.id">
           <div class="place__picture" :data-tone="toneOf(item.title)">
-            <img v-if="item.picture" :src="item.picture" alt="" decoding="async">
+            <img v-if="item.picture && !broken.includes(item.picture)" :src="item.picture" alt="" decoding="async" @error="broken.push(item.picture)">
             <span v-else class="ui-display" aria-hidden="true">{{ initialsOf(item.title) }}</span>
           </div>
           <div class="place__words">
             <h2 class="place__name"><RouterLink :to="item.to" class="place__link">{{ item.title }}</RouterLink></h2>
             <p class="place__text">{{ item.text }}</p>
+            <PlaceContents :id="item.id" />
           </div>
           <p class="place__sum">{{ item.end }}</p>
           <Button class="place__act" :variant="index === 0 ? 'primary' : 'secondary'" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button>
@@ -80,7 +84,7 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
 }
 /* On its way out it fades where it stood. */
 .place.ui-list-leave-active { position: absolute; }
-.place[data-blank] > .place__words { min-height: 8rem; }
+.place[data-blank] > .place__words { min-height: 11rem; }
 /* The same name has the same ground as on an Avatar. */
 .place__picture { grid-area: picture; display: grid; place-items: center; aspect-ratio: 16 / 10; overflow: clip; border-radius: 0; background: color-mix(in srgb, var(--_tone, var(--ui-muted)) 24%, var(--ui-surface)); font-size: var(--ui-text-2xl); line-height: 1; }
 .place__picture[data-tone="1"] { --_tone: var(--ui-chart-1); }
@@ -119,10 +123,11 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
 /* A phone: rows, the picture small in front and the Button under the thumb. */
 @container mosaic (max-width: 39.99rem) {
   .places__row { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
-  .place { grid-template: "picture words act" auto "picture sum act" auto / 4.5rem minmax(0, 1fr) auto; gap: 0 var(--ui-space-3); overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
-  .place .place__picture { aspect-ratio: 1; border-radius: min(var(--ui-radius-control), 26%); font-size: var(--ui-text-lg); }
+  .place { grid-template: "picture words words" 1fr "picture sum act" auto / 4.5rem minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-3); overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .place .place__picture { align-self: start; aspect-ratio: 1; border-radius: min(var(--ui-radius-control), 26%); font-size: var(--ui-text-lg); }
   .place__words, .place__sum { padding: 0; }
-  .place__sum { align-self: start; font-size: var(--ui-text-sm); }
+  .place__sum { font-size: var(--ui-text-sm); }
+  .place :deep(.contents) { min-height: 1lh; }
   .place .place__act { margin: 0; }
 }
 @media (pointer: coarse) { .places__more { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }

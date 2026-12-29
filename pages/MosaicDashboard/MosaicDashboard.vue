@@ -10,6 +10,7 @@ import { calls, live, type CustomersFilter } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
+import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import { useAgentAction } from '../../ui/agent/registry'
 import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
@@ -35,19 +36,24 @@ const connection = useLiveConnection()
 
 // A few rows of each list, the most urgent first; its total counts them all. The server adds up (D117).
 const paid = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'paid' } }, sort: ['paidAt'], limit: 5, mode: 'cursor' })
-const open = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 5, mode: 'cursor' })
+// With one job at a time its tile is as high as three others together: there is room for two more.
+const open = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: arrange === 'next' ? 7 : 5, mode: 'cursor' })
 const sums = useLive(live.ordersWaiting)
 const months = useLive(live.ordersPerMonth)
 const arrivals = useLiveList(live.customers, { filter: { where: { and: rangeToConditions('createdAt', calendarRange('thisMonth')) } } as CustomersFilter, sort: ['-createdAt'], limit: 12 })
 const largest = useLiveList(live.customers, { filter: { where: { field: 'revenue', op: 'gt', value: 0 } }, sort: ['-revenue'], limit: 7 })
-/** Nobody ever ordered: another sentence than "nothing to ship". */
-const blank = computed(() => months.data.value?.every(({ orders }) => orders === 0) ?? false)
+const all = useLive(live.ordersSum)
+/** Nobody ever ordered: one tile says so and what to do, instead of each its own nothing. */
+const blank = computed(() => all.data.value?.orders === 0)
 
 /** With nothing to ship there is none to show: the block with the drawing of the look says so. */
 const Lead = computed(() => (paid.total.value === 0 ? ToShip : pictures ? ToShipPlaces : arrange === 'next' ? ToShipNext : ToShip))
 
-const reads = [paid, open, sums, months, arrivals, largest]
+const reads = [paid, open, sums, all, months, arrivals, largest]
 const { failure, trying } = useFailure(...reads)
+const none = computed(() => [sums, all, months].every(({ data }) => data.value === undefined) && [paid, open, arrivals, largest].every(({ total }) => total.value === undefined))
+/** Nothing came at all: one notice and one Retry, not one in each tile, and it stays while Retry is on its way. */
+const nothing = computed<boolean>((before) => none.value && failure.value !== undefined && (before === true || reads.every(({ error }) => error.value !== undefined)))
 const stale = computed(() => reads.some((read) => read.stale.value && !read.loading.value && read.error.value === undefined))
 function retry(): void {
   for (const read of reads) if (read.error.value !== undefined) read.retry()
@@ -58,20 +64,23 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
 
 <template>
   <Page data-page="home.dashboard">
-    <Banner v-if="failure" variant="danger">
+    <EmptyState v-if="nothing" kind="failed" page :title="t('home.mosaic.unread')"><template #action><Button data-action="retry" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <Banner v-else-if="failure" variant="danger">
       {{ t('home.mosaic.failed') }}
       <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
     <Badge v-else-if="stale" variant="warning" dot>{{ t('ui.stale') }}</Badge>
 
     <!-- No PageHeader: the sentence of the large tile is the h1. -->
-    <div class="mosaic" data-panes>
+    <div v-if="!nothing" class="mosaic" data-panes>
       <div class="mosaic__grid" data-panes :data-arrange="arrange">
         <component :is="Lead" class="mosaic__lead" :orders="paid" :blank="blank" />
-        <MonthSoFar :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
-        <Arrivals :customers="arrivals" />
-        <Waiting class="mosaic__wide" :orders="open" :sums="sums.data.value" :blank="blank" />
-        <Largest class="mosaic__wide" :customers="largest" />
+        <MonthSoFar v-if="!blank" :months="months.data.value" :loading="months.loading.value" :failed="months.error.value !== undefined" />
+        <Arrivals v-if="!blank || arrivals.total.value" :customers="arrivals" :pictures="pictures" />
+        <template v-if="!blank">
+          <Waiting class="mosaic__wide" :orders="open" :sums="sums.data.value" />
+          <Largest class="mosaic__wide" :customers="largest" :ranked="!pictures" />
+        </template>
       </div>
     </div>
   </Page>
@@ -90,5 +99,8 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
   /* The one job has the width, and beside the money that is waited for the other three stand in two rows. */
   .mosaic__grid[data-arrange="next"] > .mosaic__lead { grid-column: 1 / -1; grid-row: auto; }
   .mosaic__grid[data-arrange="next"] > .mosaic__lead ~ .mosaic__wide:not(:last-child) { grid-column: 3 / -1; grid-row: 2 / span 2; }
+  .mosaic__grid > .mosaic__lead:last-child { grid-column: 1 / -1; }
 }
+/* Before the first order there are the lead and who is new, at most. */
+@container (min-width: 40rem) and (max-width: 55.99rem) { .mosaic__grid > .mosaic__lead + :last-child { grid-column: 1 / -1; } }
 </style>

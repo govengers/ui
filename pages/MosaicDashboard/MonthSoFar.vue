@@ -29,7 +29,8 @@ const sentence = computed<Sentence>(() => {
 })
 /** Twelve months without an order have no course to show. */
 const course = computed(() => props.loading || (props.months ?? []).some(({ orders }) => orders > 0))
-const ends = computed<[string, string]>(() => [props.months?.[0], now.value].map((month) => (month ? nameOf(month.month, { month: 'short', year: 'numeric' }) : '')) as [string, string])
+/** The last bar is a month that runs: without its word it looks like a fall. */
+const ends = computed<[string, string]>(() => [props.months?.[0] ? nameOf(props.months[0].month, { month: 'short', year: 'numeric' }) : '', now.value ? t('home.mosaic.month.running', { month: nameOf(now.value.month, { month: 'short' }) }) : ''])
 </script>
 
 <template>
@@ -43,5 +44,5 @@ const ends = computed<[string, string]>(() => [props.months?.[0], now.value].map
 
 <style scoped>
 /* Beside its sentence it is no wider than its words, and while it loads it has none. */
-.course { min-width: 7rem; }
+.course { align-self: stretch; min-width: 7rem; }
 </style>

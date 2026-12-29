@@ -24,9 +24,13 @@ const { t } = useI18n()
 .tile { display: flex; flex-direction: column; gap: var(--ui-space-4); height: 100%; }
 .tile__about { flex: 1 0 auto; display: grid; }
 .tile__about:empty { display: none; }
-.tile[data-small] > .tile__about:not(:empty) { flex: none; display: block; margin-block-start: auto; }
-/* Flat and wide while the page has one or two columns; in four the tile is as tall as half the lead. */
-@container mosaic (min-width: 21rem) and (max-width: 55.99rem) {
+/* One thing takes the height there is; two stand together, or a link to the rest hangs in the middle of a tall tile. */
+.tile__about:has(> :nth-child(2)) { align-content: start; }
+/* At the foot, or as high as the room is where it can use it: a course does. */
+.tile[data-small] > .tile__about { align-items: end; }
+/* Flat and wide on a tablet, whose page has one or two columns; in four the tile is as tall as half the lead, and on a phone
+   the sentence would stand in as many short lines as it has words. */
+@container mosaic (min-width: 26rem) and (max-width: 55.99rem) {
   .tile[data-small]:not(:has(> .tile__unread)) { flex-direction: row; justify-content: space-between; }
   .tile[data-small] > * { flex: 1 1 0; min-width: 0; }
   .tile[data-small] > .tile__about:not(:empty) { display: flex; align-items: center; justify-content: flex-end; margin-block-start: 0; }

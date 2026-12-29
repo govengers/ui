@@ -60,7 +60,7 @@ function showOrder(context: Context): (row: OrderRow) => Order {
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
   const now = context.now()
   return (row) => ({
-    ...row, customerName: customers.get(row.customerId)?.name ?? '', customerPicture: customers.get(row.customerId)?.picture ?? null, held: customers.get(row.customerId)?.status === 'onHold',
+    ...row, customerName: customers.get(row.customerId)?.name ?? '', customerPicture: customers.get(row.customerId)?.picture ?? null, city: customers.get(row.customerId)?.city ?? '', country: customers.get(row.customerId)?.country ?? '', held: customers.get(row.customerId)?.status === 'onHold',
     total: totalOf(row), vat: vatOf(row), currency: 'EUR', late: row.status === 'open' && row.dueAt !== null && row.dueAt < now,
   })
 }

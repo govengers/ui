@@ -375,9 +375,17 @@ export interface CustomersExportQuery {
   format?: 'csv'
 }
 
+export interface OrdersExportQuery {
+  filter?: OrdersFilter
+  filterId?: string
+  sort?: readonly OrdersSortTerm[]
+  format?: 'csv'
+}
+
 /** Every export (D35), REST only. */
 export const downloads = {
   customers: runtime.exportTarget<CustomersExportQuery>({ target: 'customers', path: '/customers/export' }),
+  orders: runtime.exportTarget<OrdersExportQuery>({ target: 'orders', path: '/orders/export' }),
 } as const
 
 /** GET /api/v1/customers (socket target 'customers'). */

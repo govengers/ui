@@ -2,6 +2,9 @@
 // order out and Undo brings it back, and what failed or is empty is told in words that are true.
 import { expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, type Component } from 'vue'
+import { createFakeEngine } from '../../demo/src/fake/engine'
+import { Refusal } from '../../demo/src/fake/query'
+import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
 import { provideUndo, type Undo } from '../../ui/undo'
 import MosaicDashboard from './MosaicDashboard.vue'
@@ -33,7 +36,7 @@ test('the sentences count what the lists behind them hold', async () => {
   expect(month!.querySelector('a')!.getAttribute('href')).toBe('/orders?createdAt=thisMonth')
   expect(fresh!.querySelector('a')!.getAttribute('href')).toBe('/customers?createdAt=thisMonth')
   const sum = orders(view, 'open').flatMap(order => order.lines).reduce((total, line) => total + line.quantity * Math.round(line.price * 100), 0) / 100
-  expect(text(waiting)).toStartWith(`${new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(sum)} to come in.`)
+  expect(text(waiting)).toStartWith(`${new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format(sum)} net to come in.`)
   // The rows under it and the ones it leaves out are all of them.
   const rows = waiting!.closest('.tile')!.querySelectorAll('.ui-item').length
   expect(text(waiting!.closest('.tile')!.querySelector('.more'))).toBe(`${orders(view, 'open').length - rows} more`)
@@ -46,7 +49,7 @@ test('Ship takes the order out of the list and the sentence, and Undo brings it 
   const view = await show()
   const before = says(view.root)[0]
   const button = view.root.querySelector<HTMLButtonElement>('[data-action="shipOrders"]')!
-  const number = button.getAttribute('aria-label')!.replace('Ship ', '')
+  const number = button.getAttribute('aria-label')!.replace('Mark as shipped, ', '')
   // One thing comes next: the order that has waited longest, and after it the one behind it.
   const next = () => [...view.root.querySelectorAll<HTMLElement>('[data-action="shipOrders"]')].flatMap((each, place) => each.dataset['variant'] === 'primary' ? [place] : [])
   expect(next()).toEqual([0])
@@ -54,12 +57,12 @@ test('Ship takes the order out of the list and the sentence, and Undo brings it 
   await settle(8)
   expect(next()).toEqual([0])
   expect(view.engine.store.tables.orders.find(order => order.number === number)?.status).toBe('shipped')
-  expect(view.root.querySelector(`[aria-label="Ship ${number}"]`)).toBeNull()
+  expect(view.root.querySelector(`[aria-label="Mark as shipped, ${number}"]`)).toBeNull()
   expect(says(view.root)[0]).not.toBe(before)
   await history.undo()
   await settle(8)
   expect(says(view.root)[0]).toBe(before)
-  expect(view.root.querySelector(`[aria-label="Ship ${number}"]`)).not.toBeNull()
+  expect(view.root.querySelector(`[aria-label="Mark as shipped, ${number}"]`)).not.toBeNull()
 })
 
 test('one order, and none to ship while others wait', async () => {
@@ -74,36 +77,79 @@ test('one order, and none to ship while others wait', async () => {
   expect((await show()).root.querySelector('.to-ship .ui-brand-panel__drawing')).toBeNull()
 })
 
-test('an empty workspace says so in every tile and leads on', async () => {
+test('an empty workspace says so once and leads on; who is new already stands beside it', async () => {
   const { root, engine } = mount(App)
   engine.show('empty')
   await settle(8)
-  expect(says(root)).toEqual([
-    'No orders yet. The first one stands here as soon as it is paid.', expect.stringMatching(/^No orders so far in \w+\.$/), expect.stringMatching(/^No new customer in \w+ so far\.$/),
-    'Nothing to come in. Orders waiting for payment will stand here.', 'No customer has paid yet. The largest ones will stand here.',
-  ])
+  expect(says(root)).toEqual(['No orders yet. What is paid stands here to be shipped. The first order starts with a customer.'])
   expect(text(root.querySelector('.to-ship a[href="/customers"]'))).toBe('Go to customers')
   expect(root.querySelector('.ui-sparkline')).toBeNull()
+
+  const view = await show(({ engine: { store } }) => { for (const { id } of [...store.tables.orders]) store.remove('orders', id) })
+  const fresh = view.engine.store.tables.customers.filter(({ createdAt }) => new Date(createdAt) >= new Date(new Date(view.engine.context.clock.now()).setDate(1)))
+  expect(says(view.root)).toHaveLength(fresh.length > 0 ? 2 : 1)
 })
 
-test('one Banner with one Retry, and no tile claims something it could not read', async () => {
+test('a workspace whose orders are older than its months is not told that it never had one', async () => {
+  const view = await show(({ engine: { store } }) => {
+    const long = '2020-03-02T09:00:00.000Z'
+    for (const { id, status } of [...store.tables.orders]) if (status === 'shipped') store.update('orders', id, { createdAt: long, paidAt: long, shippedAt: long }); else store.remove('orders', id)
+  })
+  expect(says(view.root)[0]).toBe('Nothing to ship. Everything that is paid is on its way.')
+  expect(says(view.root)).toHaveLength(5)
+  view.unmount()
+  // One that was cancelled years ago is an order, too.
+  const cancelled = await show(({ engine: { store } }) => {
+    const [first, ...others] = [...store.tables.orders]
+    for (const { id } of others) store.remove('orders', id)
+    store.update('orders', first!.id, { status: 'cancelled', createdAt: '2020-03-02T09:00:00.000Z', paidAt: null, shippedAt: null })
+  })
+  expect(says(cancelled.root)[0]).toStartWith('Nothing to ship.')
+})
+
+const retries = (root: Element) => [...root.querySelectorAll<HTMLButtonElement>('button')].filter(button => text(button) === 'Retry')
+
+test('when nothing comes at all the page says it once, and one Retry brings everything', async () => {
   const { root, engine } = mount(App)
   engine.show('error')
   await settle(8)
-  expect(root.querySelectorAll('.ui-banner')).toHaveLength(1)
-  expect([...root.querySelectorAll('button')].filter(button => text(button) === 'Retry')).toHaveLength(1)
-  expect(says(root)).toEqual(['Orders to ship', 'Orders this month', 'New customers', 'Orders waiting for payment', 'Largest customers'])
-  for (const tile of root.querySelectorAll('.to-ship, .tile')) expect(tile.textContent).toContain('This could not be loaded')
+  expect(text(root)!.match(/could not be loaded/g)).toHaveLength(1)
+  expect(root.querySelectorAll('h1')).toHaveLength(1)
+  expect(says(root)).toEqual([])
   engine.show('normal')
   await settle(2)
-  const retry = root.querySelector<HTMLButtonElement>('.ui-banner button')!
-  retry.click()
+  const [retry, ...others] = retries(root)
+  expect(others).toHaveLength(0)
+  retry!.focus()
+  retry!.click()
   await nextTick()
   // While it is on its way nobody knows yet whether all is well.
-  expect([retry.isConnected, retry.getAttribute('aria-busy')]).toEqual([true, 'true'])
+  expect([retry!.isConnected, retry!.getAttribute('aria-busy')]).toEqual([true, 'true'])
+  await settle(8)
+  expect(retries(root)).toHaveLength(0)
+  expect(says(root)[0]).toContain('to ship.')
+  expect(root.contains(document.activeElement)).toBe(true)
+})
+
+test('what fails beside others is told in a Banner with one Retry and in its tiles, and no tile claims something it could not read', async () => {
+  let refuse = true
+  const { reads } = starter.handlers
+  const refusing = Object.fromEntries(['ordersPerMonth', 'ordersWaiting'].map((name) => {
+    const read = reads[name]!
+    return [name, ((...given) => { if (refuse) throw new Refusal('internal'); return read(...given) }) as typeof read]
+  }))
+  const { root } = mount(App, () => ({}), {}, createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, ...refusing } } }, { latency: 0 }))
+  await settle(8)
+  expect(root.querySelectorAll('.ui-banner')).toHaveLength(1)
+  expect(retries(root)).toHaveLength(1)
+  expect(says(root)[0]).toContain('to ship.')
+  expect(says(root)[1]).toBe('Orders this month')
+  expect(root.querySelector('.tile')!.textContent).toContain('This could not be loaded')
+  refuse = false
+  root.querySelector<HTMLButtonElement>('.ui-banner button')!.click()
   await settle(8)
   expect(root.querySelector('.ui-banner')).toBeNull()
-  expect(says(root)[0]).toContain('to ship.')
+  expect(says(root)[1]).toMatch(/orders so far in/)
 })
 
 test('with pictures: three places at the most, the longest waiting first and with the primary Button, and a second click is not for the next one', async () => {
@@ -121,6 +167,15 @@ test('with pictures: three places at the most, the longest waiting first and wit
   expect(buttons().map(button => button.dataset['variant'])).toEqual(['primary', 'secondary', 'secondary'])
   expect(text(view.root.querySelector('.places__more'))).toBe(`${all.length - 3} more`)
   for (const card of cards()) expect(card.querySelector('.place__picture')!.childElementCount).toBe(1)
+  // What goes into it, by the first two articles, and initials where a picture does not come.
+  const [{ lines }] = all as [typeof all[number]]
+  expect(text(cards()[0]!.querySelector('.contents'))).toStartWith(`${lines[0]!.quantity} × ${lines[0]!.name}`)
+  const picture = cards().map(card => card.querySelector('.place__picture img')).find(Boolean)!
+  const holder = picture.parentElement!
+  picture.dispatchEvent(new Event('error'))
+  await nextTick()
+  expect(holder.querySelector('img')).toBeNull()
+  expect(text(holder)).not.toBe('')
 
   const [first, second] = cards().map(card => card.dataset['row']!)
   buttons()[0]!.focus()
@@ -160,10 +215,12 @@ test('one job at a time: the longest waiting one with what goes into it, one But
   expect(rest.length).toBeGreaterThan(0)
   expect(view.root.querySelector('.next h1')).not.toBeNull()
   expect(name).toBe(first!.customer)
+  const { city } = view.engine.store.tables.customers.find(({ id }) => id === first!.customerId)!
+  expect(text(view.root.querySelector('.next__place'))).toStartWith(`${city}, `)
   expect(view.root.querySelector('.next__name a')!.getAttribute('href')).toBe(`/orders/${first!.id}`)
-  expect(ship.map(button => [button.getAttribute('aria-label'), button.dataset['variant']])).toEqual([[`Ship ${first!.number}`, 'primary']])
+  expect(ship.map(button => [button.getAttribute('aria-label'), button.dataset['variant']])).toEqual([[`Mark as shipped, ${first!.number}`, 'primary']])
   expect(lines).toEqual(first!.lines.map(line => `${line.quantity} ${line.name}`))
-  expect(then.map(text)).toEqual(rest.slice(0, 4).map(order => order.customer))
+  expect(then.map(text)).toEqual(rest.slice(0, 4).map(order => `${order.customer}${order.number}`))
   expect(text(view.root.querySelector('.next__more'))).toBe(rest.length > 4 ? `${rest.length - 4} more` : undefined)
   expect(then[0]!.getAttribute('aria-label')).toContain(rest[0]!.number)
 })
@@ -196,7 +253,7 @@ test('another one is taken first with a press on its name, and the focus goes on
   await settle(8)
   expect(bench(view).name).toBe(second!.customer)
   expect(bench(view).lines).toEqual(second!.lines.map(line => `${line.quantity} ${line.name}`))
-  expect(bench(view).then.map(text)).toContain(first!.customer)
+  expect(bench(view).then.map(text)).toContain(`${first!.customer}${first!.number}`)
   expect(document.activeElement).toBe(bench(view).ship[0]!)
   bench(view).ship[0]!.click()
   await settle(8)
@@ -213,6 +270,38 @@ test('a long order names five articles and says how many there are more', async 
   await settle(8)
   expect(bench(view).lines).toHaveLength(6)
   expect(bench(view).lines.at(-1)).toBe('4 more articles')
+  // What one cannot read whole here is not marked from here.
+  expect(bench(view).ship).toHaveLength(0)
+  expect(text(view.root.querySelector('.next__act a'))).toBe('Open the whole order')
+})
+
+test('an order that somebody else ships does not slip the next one under the same Button', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first, second] = queue(view)
+  view.engine.store.update('orders', first!.id, { status: 'shipped' })
+  await settle(8)
+  expect(bench(view).name).toBe(second!.customer)
+  expect(bench(view).ship).toHaveLength(0)
+  expect(text(view.root.querySelector('.next [role="status"]'))).toContain(first!.number)
+  view.root.querySelector<HTMLButtonElement>('.next__act button')!.click()
+  await settle(4)
+  expect(bench(view).ship[0]!.getAttribute('aria-label')).toContain(second!.number)
+  expect(document.activeElement).toBe(bench(view).ship[0]!)
+})
+
+test('without what goes into it an order is not marked shipped: it is asked for again', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  view.engine.show('error')
+  bench(view).then[0]!.click()
+  await settle(8)
+  expect(bench(view).name).toBe(queue(view)[1]!.customer)
+  expect(bench(view).ship).toHaveLength(0)
+  view.engine.show('normal')
+  view.root.querySelector<HTMLButtonElement>('.next__act button')!.click()
+  await settle(8)
+  expect(bench(view).ship).toHaveLength(1)
 })
 
 test('the last one shipped leaves the drawing of the look and the focus on the page', async () => {
