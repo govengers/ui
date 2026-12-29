@@ -27,6 +27,9 @@ function goes(talk: Huddle | undefined): void {
 /** The bar has its place at the foot of the column, and over the page where there is none. While the pane of the talk is open it is there. */
 export const inColumn = ref(true)
 
+/** So many bars stand at the foot of a conversation that covers the frame of a phone. Where both have room it covers nothing and has none. */
+export const atFoot = ref(0)
+
 /** The conversation whose Button to call stands on the screen: the shortcut does the same as it, and nothing where there is none. */
 export const callable = shallowRef<{ readonly id: Id }>()
 

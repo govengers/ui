@@ -44,7 +44,7 @@ watch(() => props.message, async (id) => {
 /** After the names in it have become links. */
 watch([() => props.query, messages], async ([query = '']) => {
   await nextTick()
-  requestAnimationFrame(() => markFound(log.value?.querySelectorAll('[data-message] .text') ?? [], query))
+  requestAnimationFrame(() => markFound(log.value?.querySelectorAll('[data-message] :is(.text, .ui-decision-card, .call)') ?? [], query))
 }, { immediate: true, flush: 'post' })
 onBeforeUnmount(() => markFound([], ''))
 </script>

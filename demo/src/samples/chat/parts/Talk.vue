@@ -227,7 +227,7 @@ defineExpose({
     </MessageList>
     <div ref="foot" class="write">
       <!-- Where the conversation covers the frame, the talk that runs stands over the field; opened, it has the bar at its own foot. -->
-      <HuddleBar v-if="covers && !talks" class="talking" />
+      <HuddleBar v-if="covers && !talks" foot class="talking" />
       <Write ref="field" :talk="talk" :place="place" :signs="signs" :send-options="sendOptions" @last="editLast" />
     </div>
     <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files, call }) => [...(files ?? []), ...(call?.files ?? [])])" :label="t('chat.file.all', { name: words.titleOf(place) })" />

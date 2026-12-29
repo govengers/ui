@@ -213,7 +213,7 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
         <AboutDirect v-else-if="direct" :key="direct.id" :conversation="direct" />
         <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" :beside="panes?.room === 'wide'" />
         <!-- It covers the field with its bar: mute and leave come along. -->
-        <PaneFoot v-if="single && !side && !huddling && (talking.talk.value || talking.ended.value)"><HuddleBar class="along" /></PaneFoot>
+        <PaneFoot v-if="single && !side && !huddling && (talking.talk.value || talking.ended.value)"><HuddleBar foot class="along" /></PaneFoot>
       </template>
     </Panes>
     <DropOverlay v-if="main" :title="t('chat.send.drop', { name: words.titleOf(side ?? main) })" :paste="false" @files="(talks.side.value ?? talks.main.value)?.take($event)" />

@@ -1,21 +1,25 @@
 <script setup lang="ts">
 // The talk that runs, on every view: who speaks, how long, mute and leave. Its name leads back to it. One
 // that has ended says so for a moment.
-import { computed } from 'vue'
+import { computed, onBeforeUnmount } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../../../../ui/Avatar/Avatar.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import CallBar from '../../../../../ui/blocks/CallBar/CallBar.vue'
 import { personIn } from '../derive/places'
 import { state } from '../state'
-import { useTalking } from '../talking'
+import { atFoot, useTalking } from '../talking'
 import { useWords } from '../words'
 
-defineProps<{ /** In the pane of the talk: who speaks stands with the people there. */ here?: boolean }>()
+const props = defineProps<{ /** In the pane of the talk: who speaks stands with the people there. */ here?: boolean; /** At the foot of what covers the frame, which then shows none. */ foot?: boolean }>()
 const { t } = useI18n()
 const words = useWords()
 const talking = useTalking()
 const { talk, ended, speaker, muted } = talking
+if (props.foot) {
+  atFoot.value += 1
+  onBeforeUnmount(() => { atFoot.value -= 1 })
+}
 
 /** A call that nobody took is said in its pane, or in a toast. */
 const shown = computed(() => (talk.value?.state === 'unanswered' ? undefined : talk.value) ?? ended.value?.talk)

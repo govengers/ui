@@ -4,7 +4,7 @@
 // comes in while one is elsewhere (notices.ts).
 import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import AppShell, { type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
@@ -29,7 +29,7 @@ import HuddleBar from './parts/HuddleBar.vue'
 import { isMine } from './derive/places'
 import { Refused } from './server'
 import { state } from './state'
-import { callable, inColumn, useTalking } from './talking'
+import { atFoot, callable, inColumn, useTalking } from './talking'
 import { useWaiting } from './store'
 import { useAccount } from './account'
 import { useAct } from './act'
@@ -52,15 +52,21 @@ const account = useAccount()
 // A phone shows one region at a time: the list of conversations is an area there. An open one covers the frame (Panes).
 const phone = usePhone()
 
+/** On a phone a tap on the tab one is on goes back to its top: what was looked for there is not lost with it. */
+function toTab(name: string): RouteLocationRaw {
+  if (!phone.value || route.name !== name || !['search', 'files'].includes(name)) return { name }
+  const { row: _, file: __, ...query } = route.query
+  return { name, query }
+}
 const areas = computed<NavEntry[]>(() => {
-  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value, countLabel: waiting.here.value > 0 ? t('chat.catchUp.waiting', waiting.here.value) : undefined } : {}) }))
+  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? toTab(name), ...(name === 'catchUp' ? { count: waiting.here.value, countLabel: waiting.here.value > 0 ? t('chat.catchUp.waiting', waiting.here.value) : undefined } : {}) }))
   if (!phone.value) return all
   // Four tabs: all channels are behind the list of one's own.
   const [first, ...rest] = all.filter(({ name }) => name !== 'channels')
   return [
     first!,
     { label: t('chat.nav.chats'), icon: 'message-square', to: '/chats', match: ['/c', '/d', '/channels'] },
-    { label: t('chat.results.title'), icon: 'search', to: { name: 'search' } },
+    { label: t('chat.results.title'), icon: 'search', to: toTab('search') },
     ...rest,
   ]
 })
@@ -105,7 +111,7 @@ const footWidth = useWidth(() => foot.value, foot)
 watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { flush: 'post' })
 /** On a phone an open conversation lies over the frame and has the bar at its own foot. */
 const covered = computed(() => phone.value && (route.params['id'] !== undefined || (route.name === 'catchUp' && route.query['open'] !== undefined)))
-const over = computed(() => rings.value && !inColumn.value && !talking.opened.value && !covered.value)
+const over = computed(() => rings.value && !inColumn.value && !talking.opened.value && !(covered.value && atFoot.value > 0))
 
 /** On a phone the conversation one has left is still in its pane, beside the list one sees. */
 const calls = computed(() => (phone.value && !covered.value ? undefined : callable.value))
