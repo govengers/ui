@@ -10,6 +10,7 @@ import { createI18n } from 'vue-i18n'
 import type { NavigationGuardWithThis, RouteRecordRaw, Router } from 'vue-router'
 import { useLeaveGuard } from '../ui/blocks/LiveForm/leaveGuard'
 import { messages } from '../ui/messages'
+import * as outdated from '../ui/outdated'
 
 const starter = join(import.meta.dir, '../templates/project')
 
@@ -32,6 +33,7 @@ for (const key of ['href', 'origin', 'protocol', 'host', 'pathname', 'search', '
 }
 
 mock.module('../templates/project/session', () => ({ session, providers }))
+mock.module('../templates/project/ui/outdated', () => outdated)
 mock.module('../templates/project/ui/session', () => ({ safeRedirect: () => '/' }))
 mock.module('../templates/project/ui/Toast/toast', () => ({
   toast: (options: { message: string; action?: { label: string; run: () => void } }) => (toasts.set(++lastToast, options), lastToast),

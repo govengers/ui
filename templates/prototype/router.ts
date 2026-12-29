@@ -1,6 +1,7 @@
 // The pages of the application. Every route says what it is (`meta`): scripts/app-map.ts makes the
 // agent's map from it. Pages are lazy imports, so this file loads without a browser.
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
+import { loadAnew } from './ui/outdated'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -35,6 +36,7 @@ export function createAppRouter(): Router {
     // Back returns to the place, a filter or a tab in the address stays where it is, a new page starts at its top.
     scrollBehavior: (to, from, saved) => (saved ? whenItIsThere(saved, () => router.currentRoute.value === to) : to.path === from.path ? false : { top: 0 }),
   })
+  loadAnew(router)
   // vue-router notes the place as the page goes (pagehide), which Chrome and Firefox drop on a reload: it is noted before that, too.
   window.addEventListener('beforeunload', () => {
     if (history.state) history.replaceState({ ...history.state, scroll: { left: window.scrollX, top: window.scrollY } }, '')

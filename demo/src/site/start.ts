@@ -4,6 +4,7 @@ import { createApp, watch } from 'vue'
 import { createI18n } from 'vue-i18n'
 import { createRouter } from 'vue-router'
 import { messages } from '../../../ui/messages'
+import { loadAnew } from '../../../ui/outdated'
 import { keepPlaceOnReload, whenItIsThere } from '../landing'
 import { dressedHistory } from '../samples/address'
 import { ready } from '../presets'
@@ -23,6 +24,7 @@ export async function start(): Promise<void> {
     scrollBehavior: (to, from, saved) => (saved ? whenItIsThere(saved, () => router.currentRoute.value === to) : scroll(to, from, saved)),
   })
   keepPlaceOnReload()
+  loadAnew(router)
   // The site speaks English; the pieces can speak German too, which their pages offer.
   const i18n = createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages })
   const app = createApp(SiteFrame).use(i18n)

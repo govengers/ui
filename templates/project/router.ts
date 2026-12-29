@@ -5,6 +5,7 @@
 import { shallowRef, watch } from 'vue'
 import { createRouter, createWebHistory, isNavigationFailure, NavigationFailureType, type LocationQueryValue, type RouteLocationNormalized, type RouteRecordRaw, type Router, type RouterScrollBehavior } from 'vue-router'
 import { providers, session } from './session'
+import { loadAnew } from './ui/outdated'
 import { safeRedirect } from './ui/session'
 import { toast } from './ui/Toast/toast'
 import type { LoginAnswer, LoginCredentials } from './ui/blocks/LoginForm/LoginForm.vue'
@@ -126,6 +127,8 @@ const scrollBehavior: RouterScrollBehavior = (to, from, saved) => {
 /** The router with the guard: a route that is not public needs an identity, else the login page with the way back. */
 export function createAppRouter(): Router {
   router = createRouter({ history: createWebHistory(), routes, scrollBehavior })
+  // A page whose file a release took away comes with the new version; `logout` loads its own once the session has ended.
+  loadAnew(router, (to) => { if (to.name !== 'auth.loggedOut') location.assign(to.fullPath) })
   // vue-router notes the place as the page goes (pagehide), which Chrome and Firefox drop on a reload: it is noted before that, too.
   window.addEventListener('beforeunload', () => {
     if (history.state) history.replaceState({ ...history.state, scroll: { left: window.scrollX, top: window.scrollY } }, '')

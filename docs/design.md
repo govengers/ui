@@ -1752,3 +1752,16 @@ switchable style presets.
   together in four groups (`demo/vite.config.ts`): 71 requests, and a walk through seven pages takes
   294 instead of 447 and weighs less. `copy.mjs` waits when it is refused, three times, and then says
   what to do. Whoever checks the published site opens it once; long series run on a local build.
+
+- **D206 An open tab survives a release.** A release takes the files of the one before away, and a tab that was open asked
+  for them in vain: every link to a page it had not loaded yet was dead, without a word. `ui/outdated.ts`
+  loads such a page as a whole, with the new files, never in a circle and never without a connection. The
+  site, the samples and both templates have it. A project that began earlier copies `outdated` and calls
+  `loadAnew(router)` where its router is made. `UpdateHint` still says that a new version is there.
+
+- **D207 Nothing is published that does not start.** The groups of D205 were blank for six minutes on the published site.
+  They matched `/ui/` anywhere in a path, and the pipeline works in a folder `ui/ui`: every file fell
+  into the wrong group and the files waited for each other in a circle. Types, tests, links and the
+  build on another machine were all green. A rule about paths now begins at the root of the repository,
+  and `scripts/opens.ts` opens a page of every kind and every sample of the built site in the pipeline,
+  before the upload. `just opens` does it here.
