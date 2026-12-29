@@ -86,8 +86,8 @@ Do not load:
 ## Motion
 
 Another `variant` fades over in `--ui-duration`. A number that changes is there at once. Around tags that come and go
-the page puts `<TransitionGroup name="ui-list">` (`ui/motion.css`), its box `position: relative`, and sets `inert` on the one that
-leaves (`@before-leave`).
+the page puts `<TransitionGroup name="ui-list">` (`ui/motion.css`). They stand beside each other, so one that is taken away goes at
+once and the others close up: `@leave="(_tag, done) => done()"`.
 
 ## Texts
 

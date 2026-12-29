@@ -34,12 +34,11 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
   inset-inline-start: var(--ui-space-4);
   z-index: var(--ui-z-sticky);
   box-sizing: border-box;
-  display: grid;
   width: min(24rem, 100% - 2 * var(--ui-space-4));
   max-height: 50%;
   overflow-y: auto;
   margin: 0;
-  padding: var(--ui-space-2) var(--ui-space-4);
+  padding: var(--ui-space-2) 0;
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
@@ -47,5 +46,6 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
   list-style: none;
   animation: uploads-in var(--ui-duration) var(--ui-ease-out) backwards;
 }
+.uploads > li { padding-inline: var(--ui-space-4); }
 @keyframes uploads-in { from { opacity: 0; translate: 0 var(--ui-travel-lg); } }
 </style>

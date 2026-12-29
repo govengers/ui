@@ -60,8 +60,9 @@ function takeAway(id: Id): void {
 <style scoped>
 .own { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: var(--ui-space-3); }
 .none { margin: 0; color: var(--ui-muted); }
-.rules { position: relative; display: grid; gap: var(--ui-space-1); width: 100%; margin: 0; padding: 0; list-style: none; }
+.rules { position: relative; width: 100%; margin: 0; padding: 0; list-style: none; }
 .rules li { display: grid; grid-template: "icon name level take" auto / auto minmax(0, 1fr) 14rem auto; align-items: center; column-gap: var(--ui-space-2); width: 100%; }
+.rules li + li { margin-block-start: var(--ui-space-1); }
 .rules li > .ui-icon { color: var(--ui-muted); }
 .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .level { grid-area: level; }

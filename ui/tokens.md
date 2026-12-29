@@ -235,7 +235,7 @@ Use the class; do not write a second transition beside it.
 |-------------------------|-----|
 | `.ui-panel` | an anchored popover grows out of its trigger |
 | `.ui-modal`, `.ui-sheet` | a `<dialog>` in the middle; one from an edge (`data-side`) |
-| `<TransitionGroup name="ui-list">` | rows that come, go and change places after something the person did |
+| `<TransitionGroup name="ui-list">` | rows that come, go and change places after something the person did; blocks one under the other in a list with `position: relative`. In a flex or a grid box the one that goes goes at once: `@leave="(_row, done) => done()"` |
 | `<Transition name="ui-swap">` in `.ui-swap` | one thing for another in the same box: icon and tick, label and spinner |
 | `.ui-turn` with `data-turn`, in `.ui-turns` | the next or previous step, record or month; the box around it clips the way |
 | `.ui-arrive` | the parts of a dashboard, once, after a Skeleton |

@@ -85,7 +85,7 @@ const tags = ref([...all])
   <section>
     <h2>One that can be taken away</h2>
     <div class="row">
-      <TransitionGroup tag="div" name="ui-list" class="row row--tags" @before-leave="($event as HTMLElement).inert = true">
+      <TransitionGroup tag="div" name="ui-list" class="row row--tags" @leave="(_tag, done) => done()">
         <Badge v-for="tag in tags" :key="tag" removable @remove="tags = tags.filter((each) => each !== tag)">{{ tag }}</Badge>
       </TransitionGroup>
       <Button size="sm" variant="ghost" :disabled="tags.length === all.length" @click="tags = [...all]"><template #icon><Icon name="undo-2" /></template>Put them back</Button>

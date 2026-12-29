@@ -108,7 +108,8 @@ const { form, busy, error, errors } = useSubmit(async () => {
 .goal { font-size: var(--ui-text-md); }
 .lead, .by { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-1) var(--ui-space-3); }
 h3 { display: flex; align-items: center; justify-content: space-between; min-height: var(--ui-control-h-sm); font-size: var(--ui-text-sm); }
-.notes { position: relative; display: grid; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }
+.notes { position: relative; margin: 0; padding: 0; list-style: none; }
+.notes > li + li { margin-block-start: var(--ui-space-4); }
 .by > span, .quiet { color: var(--ui-muted); }
 ul { display: grid; gap: var(--ui-space-2); margin: 0; padding: 0; list-style: none; }
 .answer { display: flex; gap: var(--ui-space-2); }

@@ -25,7 +25,7 @@ const running = (chip: ComposerChip): boolean => chip.progress !== undefined && 
 </script>
 
 <template>
-  <TransitionGroup tag="ul" name="ui-list" class="ui-composer-chips" role="list" @before-leave="(row) => row.setAttribute('inert', '')">
+  <TransitionGroup tag="ul" name="ui-list" class="ui-composer-chips" role="list" @leave="(_chip, done) => done()">
     <li v-for="chip in chips" :key="chip.id" class="ui-composer-chips__chip" :data-state="chip.error ? 'failed' : running(chip) ? 'running' : undefined">
       <img v-if="chip.preview" class="ui-composer-chips__preview" :src="chip.preview" alt="">
       <Icon v-else :name="chip.error ? 'circle-exclamation-point' : (chip.icon ?? 'file')" size="sm" />

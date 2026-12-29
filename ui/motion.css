@@ -89,14 +89,17 @@
 
 /* ---- ui-list: <TransitionGroup name="ui-list">, a list that keeps the eye on its rows ----
    A row slides to its new place, a new one drops in, a removed one gives up its place at once and
-   fades there: the list is `position: relative` and a row that fills it has `width: 100%`. Set
-   `inert` on the leaving one. Not for a push the person did not cause (D118). */
+   fades there. The list is `position: relative` and its rows are blocks, one under the other: out of
+   the flow of a flex or a grid box the removed one would stand at its beginning, so there it goes at
+   once, `@leave="(_row, done) => done()"`. Set `inert` on the leaving one. Not for a push the person
+   did not cause (D118). */
 .ui-list-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
 .ui-list-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), transform var(--ui-duration-move) var(--ui-ease-out); }
-/* Its place is still being left by another row (ui/rows.ts): it comes when that one is off it, and both are there together. */
-.ui-list-enter-active[data-follows] { transition: opacity calc(0.6 * var(--ui-duration)) var(--ui-ease-out) calc(0.4 * var(--ui-duration-move)), transform calc(0.6 * var(--ui-duration-move)) var(--ui-ease-out) calc(0.4 * var(--ui-duration-move)); }
+/* Its place is still being left by another row (ui/rows.ts says so, or one beside it moves): it comes when that one is off it, and both are there together. */
+.ui-list-enter-active[data-follows], :has(> .ui-list-move) > .ui-list-enter-active:not(.ui-list-move) { transition: opacity calc(0.6 * var(--ui-duration)) var(--ui-ease-out) calc(0.4 * var(--ui-duration-move)), transform calc(0.6 * var(--ui-duration-move)) var(--ui-ease-out) calc(0.4 * var(--ui-duration-move)); }
 .ui-list-enter-from { opacity: 0; transform: translateY(calc(-1 * var(--ui-travel))); }
-.ui-list-leave-active { position: absolute; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+/* Whatever the rule of the row says: with its own `position: relative` it would keep its place to the end, and the rows below jump. */
+.ui-list-leave-active { position: absolute !important; width: 100%; transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
 .ui-list-leave-to { opacity: 0; }
 
 /* ---- .ui-swap: two states in one box, <Transition name="ui-swap"> around a keyed child ----
