@@ -10,9 +10,12 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-test('what others keep under this address stays', () => {
+test('what others keep under this address stays, another application too', () => {
   localStorage.setItem('other-site', 'theirs')
-  noteWrites()
+  noteWrites('accounting')
+  localStorage.setItem('strazze.bills', '{"list":280}')
+  Storage.prototype.setItem = setItem
+  noteWrites('erp')
   localStorage.setItem('erp.receiving', '{"list":320}')
   localStorage.setItem('ui.single-keys', 'off')
   localStorage.setItem('demo.locale', 'de')
@@ -21,4 +24,5 @@ test('what others keep under this address stays', () => {
   forgetAll()
   expect(['other-site', 'erp.receiving', 'ui.single-keys', 'demo.locale'].map((key) => localStorage.getItem(key))).toEqual(['theirs', null, 'off', 'de'])
   expect(sessionStorage.getItem('ui.way.production')).toBeNull()
+  expect(localStorage.getItem('strazze.bills')).toBe('{"list":280}')
 })

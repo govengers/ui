@@ -218,7 +218,9 @@ const nextDue = computed(() => {
 .due > p { margin: 0; max-inline-size: 34rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
-.came { color: var(--ui-success-ink); }
+.came { position: relative; color: var(--ui-success-ink); }
+/* The rest of the row leads to the invoice. */
+@media (pointer: coarse) { .came::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(-1 * var(--ui-space-2)); } }
 /* As long as the table has no column for it (`from` in list.ts) it stands behind the day. */
 .behind { display: none; }
 @container (max-width: 43.99rem) { .behind { display: inline; margin-inline-start: var(--ui-space-3); color: var(--ui-ink-2); } }

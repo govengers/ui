@@ -25,7 +25,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   const framed = window.parent !== window
   const still = place.settings.still === '1'
 
-  noteWrites()
+  noteWrites(entry.id)
   const clock = createClock(() => momentOf(entry.now))
   installClock(clock)
   if (still) clock.hold()

@@ -72,4 +72,6 @@ const all = computed(() => {
 .stands { color: var(--ui-ink-2); }
 .stands[data-late] { color: var(--ui-danger); }
 .more { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.more > a { position: relative; }
+@media (pointer: coarse) { .more > a::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(-1 * var(--ui-space-2)); } }
 </style>
