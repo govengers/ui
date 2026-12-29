@@ -51,6 +51,28 @@ describe('to check', () => {
     expect(books.bills['b14']).toMatchObject({ stage: 'approved', net: 46320, vat: 8801, read: { net: 51240, vat: 9736 } })
   })
 
+  test('the price that went up is in sight when its paper comes up; one with nothing to look at begins at its top', async () => {
+    const { scrollTo, getBoundingClientRect } = Element.prototype
+    // Only the paper has a size here, so that its places are found. Counted is how often it is moved: to its top, and from there to a place.
+    let moves = 0
+    const sheet = { left: 0, top: 0, x: 0, y: 0, width: 794, height: 1123, right: 794, bottom: 1123, toJSON: () => null }
+    Element.prototype.getBoundingClientRect = function (this: Element) { return this.matches('.ui-page-sheet') ? sheet : getBoundingClientRect.call(this) }
+    const { getBoundingClientRect: ofWords } = Range.prototype
+    Range.prototype.getBoundingClientRect = () => ({ ...sheet, width: 0, height: 0 })
+    Element.prototype.scrollTo = function (this: Element) { if (this.matches('.ui-pages__box')) moves += 1 } as typeof scrollTo
+    try {
+      const { root } = await open('/bills')
+      const to = async (name: string): Promise<void> => press(all(root, '[data-pane="list"] [data-row]').find((each) => words(each).includes(name))?.querySelector<HTMLElement>('.ui-item__press'))
+      await to('Price up')
+      expect(moves).toBe(2)
+      await to('Tankstelle')
+      expect(moves).toBe(3)
+    } finally {
+      Object.assign(Element.prototype, { scrollTo, getBoundingClientRect })
+      Object.assign(Range.prototype, { getBoundingClientRect: ofWords })
+    }
+  })
+
   test('somebody else sent it: the account goes along, the desk says the new name, and the paper stays whose it is', async () => {
     const { root } = await open('/bills?id=b16')
     const paper = (): string => words(root.querySelector('[data-pane="main"] [data-mark="supplier"]'))

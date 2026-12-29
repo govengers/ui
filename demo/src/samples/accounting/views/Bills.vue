@@ -169,7 +169,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
 .thumb { display: block; inline-size: 1.875rem; }
 .thumb[data-slip] { inline-size: 1.625rem; margin-inline: .125rem; }
 
-.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(23rem, 41%, 28rem); }
+.work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(24.25rem, 41%, 28rem); }
 .paper { order: -1; min-height: 0; }
 .taller { display: none; }
 .side { container: desk / inline-size; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; border-inline-start: var(--ui-border-width) solid var(--ui-divider); }
@@ -189,8 +189,9 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value ? [{ keys
   .content :deep(:is(input, button, textarea)) { scroll-margin-block: calc(36dvh + var(--ui-space-8)) calc(var(--ui-control-h) + var(--ui-space-8)); }
   .content:has(> .pane-form) { --_pane-p: var(--ui-page-p); }
   .foot, .content:has(> .pane-form) :deep(.ui-pane-foot) { padding-inline: var(--ui-page-p); }
-  .foot .main { flex: 1; }
 }
+/* The width of a hand, not of a desk. */
+@container ui-pane (max-width: 30rem) { .foot .main { flex: 1; } }
 .talk { margin-block-end: var(--ui-space-4); }
 .with { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>
