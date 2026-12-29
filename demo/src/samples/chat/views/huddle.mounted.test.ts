@@ -1,11 +1,13 @@
 // A talk with Seun: it begins beside the conversation, goes on over other views, and leaves how long it was
 // and the notes.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, onTestFinished, test } from 'bun:test'
 import type { Ref } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
+import { dismiss, toasts } from '../../../../../ui/Toast/toast'
 import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
 import { openWorkspace } from '../commands/settings'
+import { walkRegions } from '../regions'
 import { state } from '../state'
 
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -104,6 +106,42 @@ describe('a huddle', () => {
     await settle(20)
     expect(Object.keys(state.huddles)).toEqual(['drawings'])
     expect(pane(root)).toBeDefined()
+  })
+
+  test('that nobody takes while one looks at something else is said once, and leaves no bar behind', async () => {
+    const { root, context: { clock }, router } = await call('wiebke')
+    await router.push('/files')
+    clock.set(clock.now() + 6000)
+    await settle(24)
+    expect(state.huddles).toEqual({})
+    expect(root.querySelector('.ui-call-bar')).toBeNull()
+    expect(toasts.map(({ message, action }) => [message, action?.label])).toEqual([['Wiebke Ohm did not answer', 'Call again']])
+    for (const { id } of [...toasts]) dismiss(id)
+  })
+
+  test('leaves the key that begins one without a use where only the list is on the screen of a phone', async () => {
+    const usual = globalThis.matchMedia
+    onTestFinished(() => { globalThis.matchMedia = usual })
+    globalThis.matchMedia = ((media: string) => ({ media, matches: media.includes('max-width'), onchange: null, addEventListener: () => undefined, removeEventListener: () => undefined })) as unknown as typeof matchMedia
+    const { root, router } = await openSample('chat', '/d/wiebke')
+    expect(root.querySelector('main .chats')).toBeTruthy()
+    await router.push('/chats')
+    await settle(12)
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', code: 'KeyH', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }))
+    await settle(12)
+    expect(state.huddles).toEqual({})
+  })
+
+  test('is one stop among the parts of the screen, whose bar is the next: the keys lead round to all of them', async () => {
+    const { root, context: { clock } } = await call('seun')
+    clock.set(clock.now() + 3000)
+    await settle(12)
+    const where = (): string => { const all = [...root.querySelectorAll('[data-region], [data-pane]')].filter((part) => part.contains(document.activeElement)); const last = all.at(-1) as HTMLElement | undefined; return last?.dataset['region'] || last?.dataset['pane'] || 'bar' }
+    const round = (by: 1 | -1): string[] => Array.from({ length: 4 }, () => { walkRegions(by); return where() })
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    expect(round(1)).toEqual(['conversations', 'main', 'side', 'bar'])
+    expect(round(1)[0]).toBe('conversations')
+    expect(round(-1).at(-1)).toBe('bar')
   })
 
   test('that nobody takes offers a message instead', async () => {

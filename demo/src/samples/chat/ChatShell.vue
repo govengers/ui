@@ -97,7 +97,8 @@ function go({ group, id }: { group: string; id: string }): void {
 // ---- the talk that runs ----
 const talking = useTalking()
 /** There is a bar to show. */
-const rings = computed(() => talking.talk.value !== undefined || talking.ended.value !== undefined)
+const rings = computed(() => (talking.talk.value !== undefined && talking.talk.value.state !== 'unanswered') || talking.ended.value !== undefined)
+talking.followMissed()
 const foot = useTemplateRef<HTMLElement>('foot')
 const footWidth = useWidth(() => foot.value, foot)
 /** A column that is folded, a rail or not there has no room for it. */
@@ -106,15 +107,17 @@ watch([footWidth, rings], () => { inColumn.value = footWidth.value >= 12 }, { fl
 const covered = computed(() => phone.value && (route.params['id'] !== undefined || (route.name === 'catchUp' && route.query['open'] !== undefined)))
 const over = computed(() => rings.value && !inColumn.value && !talking.opened.value && !covered.value)
 
+/** On a phone the conversation one has left is still in its pane, beside the list one sees. */
+const calls = computed(() => (phone.value && !covered.value ? undefined : callable.value))
 /** The same as the Button of the conversation on the screen, which asks before it leaves a talk elsewhere; where that talk runs, or none can begin, it ends it. */
 function startOrLeave(): void {
   const running = talking.talk.value?.state === 'unanswered' ? undefined : talking.talk.value
-  if (callable.value !== undefined && callable.value.id !== running?.id) void talking.start(callable.value.id)
+  if (calls.value !== undefined && calls.value.id !== running?.id) void talking.start(calls.value.id)
   else if (running !== undefined) void talking.leave()
 }
 useShortcuts(() => t('chat.keys.everywhere'), () => [
   { keys: '/', label: t('chat.keys.filters'), run: () => void router.push({ name: 'search' }) },
-  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: startOrLeave, when: talking.talk.value !== undefined || callable.value !== undefined, inFields: true },
+  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: startOrLeave, when: talking.talk.value !== undefined || calls.value !== undefined, inFields: true },
   { keys: 'ctrl+shift+space', label: t('chat.huddle.keyMute'), run: () => { talking.muted.value = !talking.muted.value }, when: talking.runs.value, inFields: true },
 ])
 </script>

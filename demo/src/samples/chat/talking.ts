@@ -1,10 +1,11 @@
 // The talk that runs, as the bar, its pane and the Button of a conversation need it: who is in it, who
 // speaks, where it leads back to, and what one does with it.
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import { useConfirm } from '../../../../ui/Dialog/confirm'
 import { useNow } from '../../../../ui/now'
+import { toast } from '../../../../ui/Toast/toast'
 import { useAct } from './act'
 import { huddle, leaveHuddle, muteHuddle, startHuddle } from './commands/huddle'
 import { speakerIn } from './derive/talks'
@@ -46,8 +47,10 @@ export function useTalking() {
   /** "Seun Adeyi", "#harbour-museum". */
   const nameOf = ({ id }: Pick<Huddle, 'id'>): string => words.where(id)
   const titleOf = (one: Huddle): string => t(one.state === 'calling' ? 'chat.huddle.calling' : one.state === 'unanswered' ? 'chat.huddle.unanswered' : inChannel(one) ? 'chat.huddle.titleRoom' : 'chat.huddle.title', { name: nameOf(one) })
-  /** Its pane is open and has the bar at its foot: beside its own conversation, not beside another one with an old address. */
-  const opened = computed(() => route.query['side'] === 'huddle' && talk.value !== undefined && route.params['id'] === talk.value.id && talk.value.state !== 'unanswered')
+  /** Its pane is open: beside its own conversation, not beside another one with an old address. */
+  const beside = computed(() => route.query['side'] === 'huddle' && talk.value !== undefined && route.params['id'] === talk.value.id)
+  /** And has the bar at its foot. */
+  const opened = computed(() => beside.value && talk.value?.state !== 'unanswered')
   /** The conversation with the talk beside it. */
   const placeOf = (id: Id): RouteLocationRaw => {
     const at = addressOf({ conversation: id }) as { path: string }
@@ -72,6 +75,15 @@ export function useTalking() {
   }
   const leave = (): Promise<void> => { const last = talk.value; return quietly(() => { leaveHuddle(); goes(last) }) }
   const muted = computed({ get: () => talk.value?.muted ?? false, set: (now) => void quietly(() => muteHuddle({ muted: now })) })
-  return { talk, ended, runs, opened, speaker, nameOf, titleOf, inChannel, show, start, leave, muted }
+  /** A call that nobody took is over when its pane is not open. While one looked at something else it is said once, with the way to try again. */
+  function followMissed(): void {
+    watch(() => [talk.value?.state, beside.value] as const, ([now, open], [before]) => {
+      const call = talk.value
+      if (call === undefined || now !== 'unanswered' || open) return
+      void quietly(leaveHuddle)
+      if (before !== 'unanswered') toast({ message: titleOf(call), action: { label: t('chat.huddle.again'), run: () => void start(call.id) } })
+    })
+  }
+  return { talk, ended, followMissed, runs, opened, speaker, nameOf, titleOf, inChannel, show, start, leave, muted }
 }
 export type Talking = ReturnType<typeof useTalking>

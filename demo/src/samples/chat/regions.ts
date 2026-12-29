@@ -11,7 +11,8 @@ const stops = ['[data-message][tabindex="0"]', '[aria-current="page"]']
 
 export function walkRegions(by: 1 | -1): void {
   const all = [...document.querySelectorAll<HTMLElement>(parts)].filter((part) => first(part) !== undefined)
-  const at = all.findIndex((part) => part.contains(document.activeElement))
+  // The bar of a huddle stands in its pane: where one is, is the innermost of them, which comes last.
+  const at = all.map((part) => part.contains(document.activeElement)).lastIndexOf(true)
   const next = all[at < 0 ? (by > 0 ? 0 : all.length - 1) : (at + by + all.length) % all.length]
   if (next === undefined) return
   (stops.map((stop) => next.querySelector<HTMLElement>(stop)).find((stop) => stop !== null) ?? first(next))?.focus()
