@@ -138,6 +138,25 @@ describe('rooms', () => {
     expect(await reason(() => createChannel({ name: 'Kofi' }))).toBe('taken')
   })
 
+  test('a channel may be called like a message, and is made in the workspace it was asked for in', async () => {
+    const { id } = await createChannel({ name: 'M7' })
+    expect(state.messages[id]).toBeUndefined()
+    expect(state.conversations[id]).toMatchObject({ name: 'm7' })
+    const { workspace } = state
+    openWorkspace({ id: 'partners' })
+    const other = await createChannel({ name: 'night-shift', workspace })
+    expect(state.conversations[other.id]).toMatchObject({ workspace })
+    expect(state.seats[other.id]!.rank).toBeGreaterThan(state.seats[id]!.rank)
+  })
+
+  test('a rule somebody gives a muted channel is not overruled by the one it had', () => {
+    setChannelLevel({ id: 'drawings', level: 'all' })
+    muteChannel({ id: 'drawings', muted: true })
+    setChannelLevel({ id: 'drawings', level: 'addressed' })
+    muteChannel({ id: 'drawings', muted: true })
+    muteChannel({ id: 'drawings', muted: false })
+    expect(rulesOf().levels['drawings']).toBe('addressed')
+  })
   test('the sound of a muted channel comes back with the rule it had', () => {
     setChannelLevel({ id: 'deliveries', level: 'all' })
     muteChannel({ id: 'deliveries', muted: true })
@@ -161,6 +180,15 @@ describe('files', () => {
     await addVersion({ file: 'f1', place })
     expect(state.drafts['seun']?.text).toBe('About the floor')
     expect(newsOf(state, 'seun').messages).toBe(fresh)
+  })
+  test('the old plan is not posted as the new one, and a later revision keeps its letter', async () => {
+    const place = { conversation: 'drawings' }
+    const files = Object.keys(state.files).length
+    expect(await reason(() => addVersion({ file: 'f1', place, picked: 'HM-204_floor-plan_rev-C.pdf', bytes: 1000 }))).toBe('outdated')
+    expect(await reason(() => addVersion({ file: 'f1', place, picked: 'HM-204_floor-plan_rev-d.pdf', bytes: 1000 }))).toBe('outdated')
+    expect(Object.keys(state.files)).toHaveLength(files)
+    const { id } = await addVersion({ file: 'f1', place, picked: 'plan_rev-F.pdf', bytes: 1000 })
+    expect(state.files[id]!.name).toBe('HM-204_floor-plan_rev-F.pdf')
   })
   test('a new version is a file of the same type', async () => {
     const files = Object.keys(state.files).length
@@ -553,6 +581,16 @@ describe('the colleagues', () => {
     expect(state.threads['m7']!.outcome).toBeUndefined()
   })
 
+  test('Kofi reads the height however it is written', async () => {
+    for (const text of ['1 050 mm', '1050mm please', '1.050 mm']) {
+      const { sending } = sendMessage({ place: plan, text })
+      await sending
+      here!.pass(5)
+      expect([text, last(plan)?.text]).toEqual([text, '1,050 it is. 7 to 14 are cut by 11:00.'])
+      here!.end()
+      here = stand()
+    }
+  })
   test('Kofi cuts at the height he is given', async () => {
     const { sending } = sendMessage({ place: plan, text: '1150 mm, please.' })
     await sending

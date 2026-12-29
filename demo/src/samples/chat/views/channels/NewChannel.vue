@@ -46,7 +46,7 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (taken.value !== undefined) throw Object.assign(new Said(taken.value, 422), { fields: { channelName: taken.value } })
   let id = ''
   // Redo makes the same again, whatever stands in the form by then.
-  const given = { name: name.value, purpose: purpose.value, private: who.value === 'private', members: [...members.value] }
+  const given = { workspace: state.workspace, name: name.value, purpose: purpose.value, private: who.value === 'private', members: [...members.value] }
   const done = await change({
     text: t('chat.channels.wasCreated', { name: name.value.replace(/-$/, '') }),
     onFailure: 'throw',
@@ -66,6 +66,9 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   await router.push(addressOf({ conversation: id }))
 })
 
+/** People who were chosen stand in no field of their own: the dialog would not know that they are lost. */
+const dirty = computed(() => name.value !== channelName(props.named ?? '') || purpose.value !== '' || who.value !== 'open' || members.value.length > 0)
+
 /** An empty form each time it opens. */
 watch(open, (now) => {
   if (!now) return
@@ -78,7 +81,7 @@ watch(open, (now) => {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('chat.channels.create')" :form="form" :busy="busy" :error="error">
+  <Dialog v-model="open" :title="t('chat.channels.create')" :form="form" :dirty="dirty" :busy="busy" :error="error">
     <div class="fields">
       <Field :label="t('chat.channels.form.name')" :error="busy ? undefined : taken ?? errors['channelName']" required>
         <template v-if="there && readable && !busy" #aside><RouterLink :to="addressOf({ conversation: there.id })">{{ t('chat.channels.form.open', { name: there.name }) }}</RouterLink></template>

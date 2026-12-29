@@ -67,7 +67,7 @@ export function useRooms() {
   const columns = computed<TableColumn[]>(() => [
     { key: 'name', label: t('chat.channels.column.name'), sortable: true, kind: 'text', width: looked.value === '' ? '42%' : '36%', phone: 'title' },
     { key: 'text', label: t(looked.value === '' ? 'chat.channels.column.said' : 'chat.channels.column.found'), phone: 'detail' },
-    { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', kind: 'number', width: '1%', hideOnPhone: true, from: 46 },
+    { key: 'people', label: t('chat.channels.column.people'), sortable: 'desc', kind: 'number', width: '1%', hideOnPhone: true, from: 50 },
     { key: 'when', label: t(tab.value === 'archived' ? 'chat.channels.column.archived' : 'chat.channels.column.last'), sortable: 'desc', kind: 'date', width: '1%', phone: 'figure' },
   ])
 

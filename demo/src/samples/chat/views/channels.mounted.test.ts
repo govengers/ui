@@ -194,6 +194,16 @@ describe('a new channel', () => {
     expect(state.conversations['night-shift']).toBeTruthy()
   })
 
+  test('asks before it forgets whom one has chosen', async () => {
+    await open('/channels?new=')
+    const people = document.querySelector<HTMLInputElement>('dialog[open] input[role="combobox"]')!
+    people.focus()
+    await type(people, 'wieb')
+    await press([...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) => said(option).includes('Wiebke')))
+    await press(labelled(document.querySelector('dialog[open]')!, 'Cancel'))
+    expect(document.querySelector('dialog[open] .ui-dialog__question')).toBeTruthy()
+  })
+
   test('with a name that is taken offers the one that is there, and is not made', async () => {
     await open('/channels?new=')
     await type(field('channelName'), 'Kelder Library')

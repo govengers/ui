@@ -36,8 +36,8 @@ export const isChannel = (conversation: Conversation | undefined): conversation 
 /** You are in it: a direct conversation, or a channel you have a place in. */
 export const isMine = (state: State, conversation: Id): boolean => state.conversations[conversation]?.kind === 'direct' || state.seats[conversation] !== undefined
 /** The channel of this name in the workspace on screen. Its id is often the name, but a person may have that one. */
-export const channelNamed = (state: State, name: string): Channel | undefined =>
-  Object.values(state.conversations).find((each): each is Channel => isChannel(each) && each.workspace === state.workspace && each.name === name)
+export const channelNamed = (state: State, name: string, workspace = state.workspace): Channel | undefined =>
+  Object.values(state.conversations).find((each): each is Channel => isChannel(each) && each.workspace === workspace && each.name === name)
 export const memberCount = (channel: Channel): number => channel.members.length + channel.others
 
 /** You may write there, and call: not in what is archived, nor where one person posts. */

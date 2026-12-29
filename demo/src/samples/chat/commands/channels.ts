@@ -11,13 +11,13 @@ const channelOf = (id: Id): Channel => {
   if (!isChannel(channel)) throw new Refused('gone')
   return channel
 }
-const seated = (): Seat[] => Object.values(state.seats).filter(({ id }) => state.conversations[id]?.workspace === state.workspace).sort((one, other) => one.rank - other.rank)
-const nextRank = (): number => (seated().at(-1)?.rank ?? 0) + 1
+const seated = (workspace = state.workspace): Seat[] => Object.values(state.seats).filter(({ id }) => state.conversations[id]?.workspace === workspace).sort((one, other) => one.rank - other.rank)
+const nextRank = (workspace?: Id): number => (seated(workspace).at(-1)?.rank ?? 0) + 1
 
-/** An id one can read in the address; with a number where somebody or something has that one already: a channel may be called like a person. */
+/** An id one can read in the address; with a number where somebody or something has that one already: a channel may be called like a person, or like the message a thread hangs on. */
 function idFor(name: string): Id {
   let id = name
-  for (let n = 2; state.conversations[id] !== undefined; n++) id = `${name}-${n}`
+  for (let n = 2; state.conversations[id] !== undefined || state.messages[id] !== undefined; n++) id = `${name}-${n}`
   return id
 }
 
@@ -25,7 +25,7 @@ function idFor(name: string): Id {
 export const channelName = (typed: string): string => typed.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '').slice(0, 60)
 
 function sit(rows: Writer, channel: Channel, section: string): void {
-  rows.put('seats', { id: channel.id, section, rank: nextRank(), followed: false })
+  rows.put('seats', { id: channel.id, section, rank: nextRank(channel.workspace), followed: false })
   if (!channel.members.includes(state.me)) rows.patch('conversations', channel.id, { members: [...channel.members, state.me] })
   // What was written before is not new to somebody who comes in.
   rows.put('reads', { id: channel.id, until: now() })
@@ -39,17 +39,17 @@ export function joinChannel({ id }: { id: Id }): Inverse {
   return state.seats[id] === undefined ? change((rows) => sit(rows, channel, sections.rest)) : () => undefined
 }
 
-export interface NewChannel { name: string; purpose?: string; private?: boolean; members?: readonly Id[] }
+export interface NewChannel { name: string; purpose?: string; private?: boolean; members?: readonly Id[]; /** The one on the screen when it was asked for: Redo makes it there again. */ workspace?: Id }
 /** A name that is taken is refused with who is there, so that the form can offer to open it. */
-export async function createChannel({ name, purpose = '', private: closed = false, members = [] }: NewChannel): Promise<Inverse & { id: Id }> {
+export async function createChannel({ name, purpose = '', private: closed = false, members = [], workspace = state.workspace }: NewChannel): Promise<Inverse & { id: Id }> {
   const given = channelName(name).replace(/-$/, '')
   if (given === '') throw new Refused('nameless')
-  const there = channelNamed(state, given)
+  const there = channelNamed(state, given, workspace)
   if (there !== undefined) throw new Refused('taken', { name: there.name, people: there.members.length + there.others })
   await answered()
   const id = idFor(given)
   const back = change((rows) => {
-    const channel: Channel = { kind: 'channel', id, name: given, workspace: state.workspace, purpose: purpose.trim(), private: closed, createdBy: state.me, createdAt: now(), members: [...new Set([state.me, ...members])], others: 0 }
+    const channel: Channel = { kind: 'channel', id, name: given, workspace, purpose: purpose.trim(), private: closed, createdBy: state.me, createdAt: now(), members: [...new Set([state.me, ...members])], others: 0 }
     rows.put('conversations', channel)
     sit(rows, channel, sections.rest)
   })

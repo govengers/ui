@@ -76,6 +76,8 @@ async function enter(event: KeyboardEvent): Promise<void> {
 
     <Input v-model="query" class="find" type="search" name="query" :aria-label="t('chat.channels.find')" :placeholder="t('chat.channels.find')" @keydown.down="enter" @keydown.enter="enter" />
 
+    <p class="ui-visually-hidden" role="status">{{ looked !== '' && read === 'ready' ? t('chat.results.count', rows.length) : '' }}</p>
+
     <div ref="list">
       <Table
         v-model:sort="sort" v-model:folded="folded" class="rooms" :columns="columns" :rows="read === 'ready' ? rows : []" row-key="id" :caption="t('chat.channels.label', { workspace: state.workspaces[state.workspace]!.name })" :row-to="toOf"
@@ -84,7 +86,7 @@ async function enter(event: KeyboardEvent): Promise<void> {
         <template #cell-name="{ row }">
           <span class="room">
             <Icon :name="placeIcon(row.channel)" class="sign" />
-            <span class="lines"><span class="name"><Marked :text="row.name" :query="looked" /><span v-if="muted(row)" class="muted" :title="t('chat.list.muted')"><Icon :name="listIcons.muted" size="sm" /><span class="ui-visually-hidden">{{ t('chat.list.muted') }}</span></span></span><span v-if="row.channel.purpose" class="about"><Marked :text="row.channel.purpose" :query="looked" /></span></span>
+            <span class="lines"><span class="name"><Marked :text="row.name" :query="looked" /><span v-if="muted(row)" class="muted" :title="t('chat.list.muted')"><Icon :name="listIcons.muted" size="sm" /><span class="ui-visually-hidden">{{ t('chat.list.muted') }}</span></span></span><span v-if="row.channel.purpose" class="about" :data-found="looked !== '' || undefined"><Marked :text="row.channel.purpose" :query="looked" /></span></span>
           </span>
         </template>
         <template #cell-text="{ row }">
@@ -126,12 +128,12 @@ async function enter(event: KeyboardEvent): Promise<void> {
 .lines { min-width: 0; align-self: baseline; }
 .name { display: block; font-weight: var(--ui-weight-medium); }
 .muted { display: inline-block; margin-inline-start: var(--ui-space-2); color: var(--ui-muted); vertical-align: middle; line-height: 1; }
-/* A box of its own in the line: the underline of the link stays with the name. */
-.about { display: inline-block; max-width: 100%; vertical-align: top; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); text-overflow: ellipsis; white-space: nowrap; }
+/* A box of its own in the line: the underline of the link stays with the name. Two lines tell one project from the other. */
+.about { display: -webkit-inline-box; max-width: 100%; vertical-align: top; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: normal; text-wrap: pretty; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* Two lines, as the name and the purpose have. */
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); font-size: var(--ui-text-sm); white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 /* The word one looked for is never the part that is cut. */
-.said[data-found] { -webkit-line-clamp: 3; line-clamp: 3; }
+:is(.said, .about)[data-found] { -webkit-line-clamp: 3; line-clamp: 3; }
 a.said { text-decoration: none; }
 @media (hover: hover) { a.said:hover { color: var(--ui-link); text-decoration: underline; } }
 /* A finger has the whole row, which leads to the channel. */
@@ -143,7 +145,6 @@ a.said { text-decoration: none; }
 @container (max-width: 34rem) {
   :is(.said, .more) { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); }
   .more { display: block; }
-  .about { white-space: normal; }
   /* The list has those one is in; of the others it tells whether they are worth it. */
   .said[data-joined]:not([data-found]) { display: none; }
   time { color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
