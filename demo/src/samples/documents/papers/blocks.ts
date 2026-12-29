@@ -7,7 +7,12 @@ export interface Block extends Para {
   heading?: true
   /** A name and its value: "Technician on duty +49 4931 80447-99" begins with it. */
   label?: string
+  /** A row of a table, cell by cell; `text` says the same in one line. */
+  cells?: string[]
+  /** With its first row: what the columns are called. */
+  head?: string[]
 }
+const table = (head: string[], rows: { id: string; cells: string[] }[]): Block[] => rows.map(({ id, cells }, index) => ({ id, text: cells.join(' '), cells, ...(index === 0 ? { head } : {}) }))
 const fact = ({ id, label, text }: { id: string; label: string; text: string }): Block => ({ id, label, text: `${label} ${text}` })
 const sums = ({ net, vat, gross }: { net: number; vat: number; gross: number }): Block[] => [
   { id: 'net', text: `Net ${printMoney(net)}` },
@@ -24,7 +29,7 @@ export function blocksOf(sheet: Sheet): Block[] {
         ...sheet.facts.map(fact),
         { id: 'subject', text: sheet.subject, heading: true },
         { id: 'intro', text: sheet.intro },
-        ...sheet.lines.map((line) => ({ id: line.id, text: [line.text, line.detail, `${printNumber(line.quantity)} ${line.unit}`, printMoney(line.price), printMoney(lineAmount(line))].filter(Boolean).join(' ') })),
+        ...table(['Description', 'Quantity', 'Price EUR', 'Amount EUR'], sheet.lines.map((line) => ({ id: line.id, cells: [line.detail ? `${line.text} ${line.detail}` : line.text, `${printNumber(line.quantity)} ${line.unit}`, printMoney(line.price), printMoney(lineAmount(line))] }))),
         ...sums(lineTotals(sheet.lines)),
         ...sheet.closing,
       ]
@@ -34,7 +39,7 @@ export function blocksOf(sheet: Sheet): Block[] {
         { id: 'date', text: printDay(sheet.date) },
         { id: 'period', text: `Electricity ${sheet.period}` },
         ...sheet.facts.map(fact),
-        ...sheet.meters.map((meter) => ({ id: meter.id, text: `${meter.site} ${meter.meter} ${printNumber(meter.before)} ${printNumber(meter.after)}${meter.estimated ? ' estimated' : ''} ${printNumber(meter.after - meter.before)} ${printMoney(energyAmount(meter, sheet.rate))}` })),
+        ...table(['Meter', 'Reading before', 'Reading now', 'Used, kWh', 'EUR'], sheet.meters.map((meter) => ({ id: meter.id, cells: [`${meter.site} ${meter.meter}`, printNumber(meter.before), `${printNumber(meter.after)}${meter.estimated ? ' estimated' : ''}`, printNumber(meter.after - meter.before), printMoney(energyAmount(meter, sheet.rate))] }))),
         ...sums(totals(sheet.meters.reduce((sum, meter) => sum + energyAmount(meter, sheet.rate), 0))),
         ...sheet.closing,
       ]
@@ -42,8 +47,8 @@ export function blocksOf(sheet: Sheet): Block[] {
       return [
         { id: 'report-title', text: `Delivery note and service report ${sheet.number}`, heading: true },
         ...sheet.facts.map(fact),
-        ...sheet.goods.map(({ id, text, article, quantity }) => ({ id, text: `${article} ${text} ${quantity}` })),
-        ...sheet.hours.map(({ id, day, who, time, hours }) => ({ id, text: `${printShortDay(day)} ${who} ${time} ${hours} h` })),
+        ...table(['Article', 'Description', 'Quantity'], sheet.goods.map(({ id, text, article, quantity }) => ({ id, cells: [article, text, quantity] }))),
+        ...table(['Day', 'Technician', 'From, to', 'Hours'], sheet.hours.map(({ id, day, who, time, hours }) => ({ id, cells: [printShortDay(day), who, time, `${hours} h`] }))),
         ...sheet.remarks,
         { id: 'report-signed', text: `${sheet.signedBy}, ${printShortDay(sheet.signedOn)}` },
       ]
@@ -59,7 +64,7 @@ export function blocksOf(sheet: Sheet): Block[] {
         ...sheet.facts.map(fact),
         { ...sheet.subject, heading: true },
         ...sheet.body,
-        ...(sheet.table?.rows.map(({ id, cells }) => ({ id, text: cells.join(' ') })) ?? []),
+        ...(sheet.table ? table(sheet.table.head, sheet.table.rows) : []),
         ...(sheet.after ?? []),
         { id: 'signature', text: `${sheet.signature.name}, ${sheet.signature.role}` },
       ]
@@ -67,7 +72,7 @@ export function blocksOf(sheet: Sheet): Block[] {
       return [
         { id: 'title', text: `${sheet.title} ${sheet.number}`, heading: true },
         ...sheet.facts.map(fact),
-        ...sheet.tests.map(({ id, what, required, found }) => ({ id, text: `${what} ${required} ${found}` })),
+        ...table(['Test', 'Required', 'Found'], sheet.tests.map(({ id, what, required, found }) => ({ id, cells: [what, required, found] }))),
         ...sheet.findings,
         sheet.result,
         fact(sheet.next),
@@ -76,7 +81,7 @@ export function blocksOf(sheet: Sheet): Block[] {
     case 'log':
       return [
         { id: 'title', text: `Temperature log ${sheet.site} ${sheet.month}`, heading: true },
-        ...sheet.days.map(({ id, day, values }) => ({ id, text: `${day} ${values.map(([low, high]) => `${printTenths(low)} ${printTenths(high)}`).join(' ')}` })),
+        ...table(['Day', ...sheet.rooms.map(({ name, target }) => `${name}, ${target.replace(' ', '\u00a0')}`).flatMap((room) => [`${room}, lowest`, `${room}, highest`])], sheet.days.map(({ id, day, values }) => ({ id, cells: [`${day}`, ...values.flat().map(printTenths)] }))),
         ...sheet.remarks,
         { id: 'signed', text: `${sheet.signedBy}, ${printShortDay(sheet.signedOn)}` },
       ]
@@ -84,13 +89,13 @@ export function blocksOf(sheet: Sheet): Block[] {
       return [
         { id: 'title', text: `Statement ${sheet.number}`, heading: true },
         { id: 'opening', text: `Balance brought forward ${printMoney(sheet.opening)}` },
-        ...sheet.entries.map(({ id, day, text, amount }) => ({ id, text: `${printShortDay(day)} ${text} ${printMoney(amount)}` })),
+        ...table(['Day', 'Text', 'EUR'], sheet.entries.map(({ id, day, text, amount }) => ({ id, cells: [printShortDay(day), text, printMoney(amount)] }))),
         { id: 'closing', text: `Balance on ${printDay(sheet.date)} ${printMoney(sheet.entries.reduce((sum, { amount }) => sum + amount, sheet.opening))}` },
       ]
     case 'accounts':
       return [
         { id: `title-${sheet.page}`, text: sheet.title, heading: true },
-        ...sheet.groups.flatMap(({ rows }) => rows.map(({ id, label, value, before }) => ({ id, text: `${label} ${printMoney(value)} ${printMoney(before)}` }))),
+        ...sheet.groups.flatMap(({ name, rows }) => table([name, `${sheet.year}, EUR`, `${sheet.year - 1}, EUR`], rows.map(({ id, label, value, before }) => ({ id, cells: [label, printMoney(value), printMoney(before)] })))),
         sheet.note,
         ...(sheet.signed ? [{ id: 'from', text: `${sheet.signed.name}, ${sheet.signed.role}` }] : []),
       ]
@@ -112,7 +117,7 @@ export function blocksOf(sheet: Sheet): Block[] {
       return [
         ...(sheet.page === 1 ? [{ id: 'title', text: `Record of destruction ${sheet.number}`, heading: true as const }] : []),
         ...sheet.facts.map(fact),
-        ...sheet.rows.map(({ id, number, title, date, rule }) => ({ id, text: `${number} ${title} ${printShortDay(date)} ${rule}` })),
+        ...table(['Number', 'Document', 'Date', 'Rule'], sheet.rows.map(({ id, number, title, date, rule }) => ({ id, cells: [number, title, printShortDay(date), rule] }))),
         ...(sheet.closing ? [sheet.closing] : []),
       ]
   }

@@ -131,6 +131,14 @@ describe('the page behind a link', () => {
     window.print = print
     expect(printed).toBe(1)
   })
+  test('read as text, on a phone, a figure of the log still stands under what it is', async () => {
+    const { root } = await openView('/s/x7kq2mvn84hrtb')
+    await press(button('Text', root))
+    const table = root.querySelector('.ui-pages__text table')!
+    expect([...table.querySelectorAll('th')].slice(0, 3).map(text)).toEqual(['Day', 'Hall 1, \u221222 \u00b0C, lowest', 'Hall 1, \u221222 \u00b0C, highest'])
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(31)
+    expect(text(root.querySelector('.ui-pages__text'))).toContain('All values inside the tolerance')
+  })
   test('ended while somebody has it, never been: both say what to do, neither what it was', async () => {
     const { root, go, engine } = await openView('/s/t2vd8bmx4rqh7g')
     expect(text(root)).toContain('This link ended on Jan 11, 2027')

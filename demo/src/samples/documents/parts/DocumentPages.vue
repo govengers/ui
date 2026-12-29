@@ -8,6 +8,7 @@ import type { MarkLink, PageInfo, PageMark } from '../../../../../ui/blocks/Page
 import { a4 } from '../../../../../ui/blocks/PageViewer/pages'
 import { sheetsOf, textOf } from '../papers'
 import Sheet from '../sheets/Sheet.vue'
+import PageText from './PageText.vue'
 import type { Note, Version } from '../model/types'
 
 /** Where on the page a note is put, and at which block. */
@@ -75,9 +76,7 @@ function place({ page, x, y }: { page: number; x: number; y: number }): void {
     <template v-if="slots.start" #start><slot name="start" /></template>
     <template v-if="slots.lead" #lead><slot name="lead" /></template>
     <template v-if="sheets.length > 0" #page="{ number }"><Sheet v-if="sheets[number - 1]" :sheet="sheets[number - 1]!" /></template>
-    <template v-if="sheets.length > 0 && !unread" #text>
-      <component :is="block.heading ? 'h3' : 'p'" v-for="(block, index) in text" :key="index" lang="en" :data-mark="block.id">{{ block.text }}</component>
-    </template>
+    <template v-if="sheets.length > 0 && !unread" #text><PageText :blocks="text" /></template>
     <template v-if="slots.tools" #tools><slot name="tools" /></template>
   </PageViewer>
 </template>
