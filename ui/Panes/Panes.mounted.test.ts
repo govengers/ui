@@ -442,3 +442,23 @@ test('what is opened covers the screen of a phone from the way in to the end of 
   await resize(1280)
   expect(covers()).toBeUndefined()
 })
+
+test('what stands in the slot of the second line is said in full when it is cut', async () => {
+  const wide = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')!
+  Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get(this: Element) { return this.classList.contains('ui-pane-head__subtitle') ? 2000 : 0 } })
+  try {
+    const text = ref('KARTENZAHLUNG 26.11.')
+    const { root } = mount(defineComponent(() => () => h(Panes as Component, { main: { label: 'Line' } }, { main: () => h(PaneHead, { title: 'Fuel' }, { subtitle: () => h('span', { lang: 'de' }, text.value) }) })))
+    await settle()
+    const line = root.querySelector('.ui-pane-head__subtitle')!
+    line.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse' }))
+    await settle()
+    const tip = (): string | undefined => line.querySelector('.ui-tooltip')?.textContent.trim()
+    expect(tip()).toBe('KARTENZAHLUNG 26.11.')
+    text.value = 'RE 0183 + 0189'
+    await settle()
+    expect(tip()).toBe('RE 0183 + 0189')
+  } finally {
+    Object.defineProperty(Element.prototype, 'scrollWidth', wide)
+  }
+})

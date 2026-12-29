@@ -2,7 +2,7 @@
 // The head of a pane: what stands in it, how many, and its actions. It stays while the pane scrolls,
 // and it has by itself what the room asks for: the way back on a phone, the way to a pane that is not
 // on the screen, the X of one that lies over another.
-import { computed, inject, onBeforeUnmount, useTemplateRef } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
@@ -31,6 +31,12 @@ const heading = useTemplateRef<HTMLElement>('heading')
 const cut = useCut(heading, true)
 const second = useTemplateRef<HTMLElement>('second')
 const secondCut = useCut(second)
+/** What the slot says, for the Tooltip: read once it stands there. */
+const said = useTemplateRef<HTMLElement>('said')
+const whole = ref('')
+const read = (): void => { whole.value = said.value?.textContent.trim() ?? '' }
+onMounted(read)
+onUpdated(read)
 /** The other way comes up in the same place: the second half of a double click would take back the first. */
 const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 2) go() }
 </script>
@@ -46,7 +52,7 @@ const press = (event: MouseEvent, go: () => void): void => { if (event.detail < 
         <span v-if="count !== undefined" class="ui-pane-head__count">{{ new Intl.NumberFormat(locale).format(count) }}</span>
         <Tooltip v-if="cut" kind="label" press="show" :text="title" />
       </component>
-      <p v-if="subtitle || $slots.subtitle" ref="second" class="ui-pane-head__subtitle"><slot name="subtitle">{{ subtitle }}</slot><Tooltip v-if="secondCut && subtitle" kind="label" press="show" :text="subtitle" /></p>
+      <p v-if="subtitle || $slots.subtitle" ref="second" class="ui-pane-head__subtitle"><span ref="said"><slot name="subtitle">{{ subtitle }}</slot></span><Tooltip v-if="secondCut && whole" kind="label" press="show" :text="whole" /></p>
     </div>
     <div v-if="$slots.actions || ways.side || ways.close || ways.fold" class="ui-pane-head__actions">
       <slot name="actions" />
