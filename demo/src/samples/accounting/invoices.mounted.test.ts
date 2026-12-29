@@ -5,7 +5,7 @@ import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { toasts } from '../../../../ui/Toast/toast'
 import { invoiceTotals } from './rules/posting'
-import { books } from './state/books'
+import { books, write } from './state/books'
 import { openOf } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
@@ -87,7 +87,7 @@ describe('money that has come and is not confirmed', () => {
     const banner = dialog('Send 3 reminders').querySelector('.ui-banner')
     expect(words(banner)).toContain('500.00 from Marten Ahlers came in and has no place yet.')
     await go('/')
-    books.lines['t29'] = { ...books.lines['t29']!, how: 'answer', match: { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] } }
+    write((to) => to.patch('lines', 't29', { how: 'answer', match: { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] } }))
     await go('/invoices')
     await settle(8)
     expect(rows(root).find((row) => row.includes('RE-2026-0185'))).toContain('Part paid 30.11., to confirm')

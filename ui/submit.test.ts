@@ -319,7 +319,7 @@ describe('what the server refuses', () => {
   })
   test('about an empty Combobox goes with the first letter: a name half typed is no error, nor one that Enter has chosen', async () => {
     const chosen = ref<string | null>(null)
-    const form = show(call().send, () => [h(Combobox, { 'modelValue': chosen.value, 'onUpdate:modelValue': (value: string | null) => { chosen.value = value }, 'name': 'customer', 'required': true, 'options': [{ value: 'quay', label: 'Kontor Nord' }], 'create': () => ({ value: 'new', label: 'New' }) })])
+    const form = show(call().send, () => [h(Combobox, { 'modelValue': chosen.value, 'onUpdate:modelValue': (value: string | number | null | undefined) => { chosen.value = value as string | null }, 'name': 'customer', 'required': true, 'options': [{ value: 'quay', label: 'Kontor Nord' }], 'create': () => ({ value: 'new', label: 'New' }) })])
     await form.send()
     expect(form.job.errors['customer']).toBe('Fill this in.')
     const field = form.field('customer')
