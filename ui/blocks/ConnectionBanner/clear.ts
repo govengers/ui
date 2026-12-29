@@ -23,6 +23,8 @@ export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNod
   const words = document.createRange()
   words.selectNodeContents(title)
   const said = words.getBoundingClientRect()
+  // It begins lower than the notice ends at the edge of the page: in a card, or under a line of its own.
+  if (said.top - line.top >= gap / 4 + notice.offsetHeight) return undefined
   const back = getComputedStyle(place).direction === 'rtl'
   const from = (box: DOMRect): number => (back ? line.right - box.right : box.left - line.left)
   const to = (box: DOMRect): number => (back ? line.right - box.left : box.right - line.left)

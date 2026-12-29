@@ -31,9 +31,15 @@ test('measured: the words of the title, not its box, and the buttons on its line
   const title = document.querySelector('h1')!
   title.getClientRects = () => [box(0, 0, 1, 1)] as unknown as DOMRectList
   Object.defineProperty(notice, 'offsetWidth', { configurable: true, value: 300 })
+  Object.defineProperty(notice, 'offsetHeight', { configurable: true, value: 40 })
   expect(clearOf(place, notice, document, 16)).toEqual({ start: 516 })
   Object.defineProperty(notice, 'offsetWidth', { configurable: true, value: 380 })
   expect(clearOf(place, notice, document, 16)).toEqual({ start: 604, down: 60 })
+  // The words stand lower than the notice reaches: it stays at the edge, over the margin of the page.
+  Object.defineProperty(notice, 'offsetHeight', { configurable: true, value: 16 })
+  expect(clearOf(place, notice, document, 16)).toBeUndefined()
+  Object.defineProperty(notice, 'offsetHeight', { configurable: true, value: 40 })
+  expect(clearOf(place, notice, document, 16)).toBeDefined()
   title.remove()
   expect(clearOf(place, notice, document, 16)).toBeUndefined()
 })
