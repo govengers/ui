@@ -11,7 +11,7 @@ export interface NoticeRow extends Notice {
   title: string
   body: string | null
   byName: string | null
-  /** Its order still waits for a yes, and the last day (`2027-01-19`) that one helps in time. */
+  /** Its order still waits for a yes, and until when (`2027-01-19`) it can. */
   open: boolean
   due: string | null
 }
@@ -29,9 +29,10 @@ export function showNotice(context: Context): (notice: Notice) => NoticeRow {
     const byName = notice.by === null ? null : nameOf(notice.by)
     const facts = { ...spoken(notice.about, calendar), ...(byName === null ? {} : { by: byName }) }
     const waits = order?.status === 'approval'
+    const { decideBy, decideWhy } = waits ? showPurchase(context)(order) : { decideBy: null, decideWhy: null }
     return {
       ...notice, title: say(`erp.notice.${notice.what}.title`, facts), body: say(`erp.notice.${notice.what}.body`, facts) || null,
-      byName, open: waits, due: waits ? showPurchase(context)(order).approveBy?.slice(0, 10) ?? null : null,
+      byName, open: waits, due: decideWhy === 'price' ? null : decideBy?.slice(0, 10) ?? null,
     }
   }
 }

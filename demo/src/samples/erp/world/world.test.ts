@@ -181,10 +181,11 @@ describe('what a change does to the others', () => {
 
   test('a notice waits for as long as its order does', async () => {
     const waits = () => engine.context.rows('notices').filter(({ open }) => open).map(({ order, due }) => [order, due])
-    expect(waits()).toEqual([['PO-3324', '2027-01-19']])
-    expect(await read<{ needsYou: number }>('noticeCount')).toMatchObject({ needsYou: 1 })
+    // As many as purchasing has under "To approve": a price that rises is no day by which to answer.
+    expect(waits()).toEqual([['PO-3324', '2027-01-19'], ['PO-3325', null], ['PO-3326', '2027-01-29']])
+    expect([(await read<{ needsYou: number }>('noticeCount')).needsYou, (await read<{ toApprove: { orders: number } }>('buying')).toApprove.orders]).toEqual([3, 3])
     await call('approvePurchase', undefined, 'PO-3324')
-    expect(waits()).toEqual([])
+    expect(waits().map(([order]) => order)).toEqual(['PO-3325', 'PO-3326'])
   })
 
   test('a supplier who is asked answers a moment later: late goods get a day, a part may come faster, the rest stays', async () => {
@@ -213,7 +214,7 @@ describe('what a change does to the others', () => {
     const titles = () => engine.context.rows('notices').map(({ title }) => title)
     expect(titles()[0]).toBe('Vestrup Motion moved PO-3307 to 26\u00a0Jan')
     await call('saveLanguage', { language: 'de' })
-    expect(titles()).toEqual(['Vestrup Motion liefert PO-3307 erst am 26.\u00a0Jan.', 'Tamara Wiesing bittet dich, PO-3324 zu genehmigen', 'Rohrcharge R-88304 gemessen, 2,9 mm', 'MO-2202 ist beim Prüfen und Packen'])
+    expect(titles()).toEqual(['Vestrup Motion liefert PO-3307 erst am 26.\u00a0Jan.', ...['PO-3324', 'PO-3325', 'PO-3326'].map((id) => `Tamara Wiesing bittet dich, ${id} zu genehmigen`), 'Rohrcharge R-88304 gemessen, 2,9 mm', 'MO-2202 ist beim Prüfen und Packen'])
   })
 
   test('the earliest date of a new order', async () => {

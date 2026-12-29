@@ -78,10 +78,11 @@ watch(() => row.value?.op, async (now, before) => {
 })
 
 const facts = computed(() => {
-  const { order = null, customerName = null, ships = '', daysLate = 0 } = row.value ?? {}
+  const { order = null, customerName = null, promised = null, ships = '', daysLate = 0 } = row.value ?? {}
+  const kept = promised === null ? [] : [ships === promised ? t('erp.asPromised') : words.value.say('erp.production.look.promised', { day: promised })]
   return [
     { label: t('erp.production.at.facts.customer'), value: row.value && (order === null ? t('erp.production.columns.stock') : t('erp.production.at.forOrder', { order, customer: customerName })), ...(order === null ? {} : { to: recordRoute(order) }) },
-    { label: t('erp.production.at.facts.ships'), value: ships === '' ? undefined : [words.value.weekday(ships), ...(daysLate > 0 ? [t('erp.daysLate', { n: daysLate }, daysLate)] : order === null ? [] : [t('erp.asPromised')])].join(', '), ...(daysLate > 0 ? { tone: 'danger' as const } : {}) },
+    { label: t('erp.production.at.facts.ships'), value: ships === '' ? undefined : [words.value.weekday(ships), ...(daysLate > 0 ? [t('erp.daysLate', { n: daysLate }, daysLate)] : kept)].join(', '), ...(daysLate > 0 ? { tone: 'danger' as const } : {}) },
   ]
 })
 const drawing = ref(false)

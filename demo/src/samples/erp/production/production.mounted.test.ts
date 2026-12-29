@@ -120,6 +120,8 @@ describe('at the machine', () => {
 
   test('the last pieces of a step are reported with one press, and the next step stands there', async () => {
     const { root, engine } = await open('/production/MO-2207')
+    expect(read(root.querySelector('.ui-page-header__facts'))).toContain('ShipsThu 28 Jan, 7 days late')
+    expect(read((await open('/production/MO-2218')).root.querySelector('.ui-page-header__facts'))).toContain('ShipsTue 2 Feb, promised 3 Feb')
     expect(step(root)).toContain('Since 06:45. Done at about 09:01, at this pace.5 of 8 done')
     expect(step(root)).toContain('Report 3 pieces')
     // How much of its time is used stands with the step, and the saw is told what is left to cut, not what it had to cut this morning.
