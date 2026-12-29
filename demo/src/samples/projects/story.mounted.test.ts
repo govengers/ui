@@ -2,9 +2,8 @@
 // last undo leaves the date of the test lab as it was. That it finds its targets is held in ../samples.test.ts.
 import { expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
-import { openSample } from '../testing'
+import { havingRead, openSample } from '../testing'
 import type { Shown, Tables } from './model'
-import { havingRead } from './testing'
 
 // The views come when they are opened; here compiling them would take longer than the story waits.
 await Promise.all([import('./Issues.vue'), import('./Workload.vue'), import('./Cycle.vue'), import('./Timeline.vue')])
@@ -46,7 +45,7 @@ test('every figure of the story is the one on the page, and what was done stands
   ])
   const sentence = (part: string): string => steps.find(({ text }) => text.includes(part))!.text
   // 70 less 54 are 16, and 67 less 54 are 13.
-  expect([sentence('stay open'), sentence('given way')]).toEqual([expect.stringContaining('13 days stay open on Friday instead of 16'), expect.stringContaining('5 working days too early')])
+  expect([sentence('stay open'), sentence('given way')]).toEqual([expect.stringContaining('13 days stay open on Friday instead of 16'), expect.stringContaining('the lab comes too early')])
 
   expect(['FW-209', 'HW-88', 'FW-214', 'FW-219', 'APP-138'].map(issue).map(({ status, assignee, cycle }) => [status, assignee, cycle])).toEqual([
     ['done', 'leyla', 29], ['done', 'matteo', 29], ['review', 'tomasz', 29], ['todo', 'jonas', 29], ['todo', 'priya', 30],

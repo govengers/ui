@@ -3,6 +3,7 @@
 import { computed, effectScope, ref } from 'vue'
 import { createMemoryHistory, type Router } from 'vue-router'
 import { onUnmountAll, settle } from '../../../scripts/test/mount'
+import { unread } from '../../../ui/steady'
 import { createClock, installClock } from '../fake/clock'
 import type { FakeEngine } from '../fake/engine'
 import { looks } from '../looks'
@@ -11,6 +12,12 @@ import { createSampleApp } from './app'
 import { momentOf, provideSample, type Sample, type SampleContext, type Showing } from './sample'
 import type { StoryRun } from './story'
 import { followTitle } from './title'
+
+let ahead = 0
+const now = performance.now.bind(performance)
+performance.now = () => now() + ahead
+/** What stands there has been read: a press right after a change does nothing (ui/steady.ts). */
+export const havingRead = (): void => { ahead += unread }
 
 export interface OpenSample<Tables, Shown> {
   root: HTMLElement

@@ -72,7 +72,7 @@ export const en = {
 
   // What the toast says after a command.
   did: {
-    created: '“{title}” is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed | {id} is changed | {id} are changed', commented: 'Your comment is on {id}',
+    created: '“{title}” is created', createdAs: '{id} “{title}” is created', deleted: '{id} is deleted', deletedMany: '{n} issues are deleted | {n} issue is deleted | {n} issues are deleted', changed: '{id} is changed | {id} is changed | {id} are changed', commented: 'Your comment is on {id}',
     status: '{id} is now “{to}” | {id} is now “{to}” | {id} are now “{to}”', inReview: '{id} is in review | {id} is in review | {id} are in review', done: '{id} is done | {id} is done | {id} are done', assigned: '{id} goes to {name} | {id} goes to {name} | {id} go to {name}', unassigned: '{id} has nobody now | {id} has nobody now | {id} have nobody now',
     toCycle: '{id} moved to cycle {number}', toBacklog: '{id} moved to the backlog', estimated: '{id}: {days}', priority: '{id}: priority {to}', due: '{id} is due {day} | {id} is due {day} | {id} are due {day}', noDue: '{id} has no due date now | {id} has no due date now | {id} have no due date now',
     project: '{id} belongs to {name} | {id} belongs to {name} | {id} belong to {name}', noProject: '{id} belongs to no project now | {id} belongs to no project now | {id} belong to no project now', taskDone: 'Ticked: {text}', taskOpen: 'Open again: {text}',
@@ -177,8 +177,8 @@ export const en = {
   flow: {
     title: 'Half of the issues are done within {half}, {done} of {of} within {most}', few: '{issues} are finished so far', none: 'Nothing is finished yet', noneText: 'After {n} finished issues this page says how long one takes, and which open one takes longer.',
     since: '{issues} finished since {day}', teams: 'Teams', allTeams: 'All teams',
-    label: 'Working days until an issue is done', axis: 'Working days', counted: 'Finished', open: 'Open now', half: 'Half within {days}', most: '{done} of {of} within {days}', tooFew: 'Too few finished issues for a statement ({n} of {enough}).',
-    late: 'Open for more than {days}', lateText: '{done} of {of} issues were done by then.', tookNone: 'No issue took {days}, and none is open for {days} now.', lateNone: 'Nothing takes that long at the moment.', took: 'Issues of {days}', back: 'What takes too long', planned: '{days} planned', doing: 'in progress', review: 'with {name} for review',
+    label: 'Working days until an issue is done', axis: 'Working days', counted: 'Finished', open: 'Under way', more: '{days} and more', half: 'Half within {days}', most: '{done} of {of} within {days}', tooFew: 'Too few finished issues for a statement ({n} of {enough}).',
+    late: 'Under way for more than {days}', lateText: '{done} of {of} issues were done by then.', tookNone: 'No issue took {days}, and none has been under way for {days}.', lateNone: 'Nothing takes that long at the moment.', took: 'Issues of {days}', back: 'What takes too long', planned: '{days} planned', doing: 'in progress', review: 'with {name} for review',
     cycles: 'All teams finish {days} a cycle', cyclesText: 'On average of the last three', chart: 'Days done and not done per cycle', done: 'Done', left: 'Not done', average: 'Average', toCycle: 'Show its issues', toCycleLong: 'Show its issues, cycle {number}',
   },
   timeline: {
@@ -245,7 +245,7 @@ export const en = {
     hand: 'Tomasz has two days more than fits, Jonas has two free. Drag FW-219 down to Jonas, in this week.', handPhone: 'Tomasz has two days more than fits, Jonas has two free. Hold FW-219 and carry it down to Jonas, in this week.',
     tick: 'Not everything will be done by Friday. Tick APP-138: it can wait.', forecast: 'Without it 13 days stay open on Friday instead of 16. Nothing has moved yet.', move: 'Now move it to the next cycle.',
     slip: 'The test lab is booked for 8 March. Pull the end of Radio freeze three weeks to the right, to 5 March.', slipPhone: 'The test lab is booked for 8 March. What if the radio freeze takes three weeks more? Press “A week later” three times.', slipSave: 'The lab would come five working days too early. Move it anyway.',
-    undo: 'Two phases have given way, and the lab comes 5 working days too early. Take it back with {keys}.', undoPhone: 'The lab comes 5 working days too early now. Take it back with Undo.',
+    undo: 'What waits for the radio freeze has given way, and the lab comes too early. Take it back with {keys}.', undoPhone: 'The lab comes too early now. Take it back with Undo below, or let the button here do it.',
     yours: 'The lab keeps its day, with five working days to spare. This menu has eight looks, and what you have done stays in each of them. A reload starts over.',
   },
 }

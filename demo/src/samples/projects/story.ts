@@ -20,7 +20,8 @@ const headline = '[data-page="timeline"] .headline'
 export const story: Story = {
   goal: messages.en.projects.story.goal,
   steps: [
-    { path: '/?item=review:FW-209', target: { action: 'approveReview' }, say: say('approve') },
+    // Approved by its key it is done, too: then it has left the list.
+    { path: '/?item=review:FW-209', target: { action: 'approveReview' }, say: say('approve'), until: { selector: '[data-page="today"]:not(:has([data-row="review:FW-209"]))' } },
     // Until the heading names what is in the way next.
     { path: '/issues', target: { selector: '[data-page="issues"] h1 a[href*="FW-214"]' }, say: say('antenna'), wait: true },
     { target: { selector: card }, say: byHand('review'), keys: ['Space', 'ArrowRight', 'Space'], until: { selector: `[data-board-column="review"] ${card}` } },
@@ -32,7 +33,8 @@ export const story: Story = {
     { path: '/timeline', when: () => !phone(), target: { selector: '[data-lane-item="fw-radio"]' }, say: say('slip'), keys: ['Space', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'Space'], until: { selector: `${headline}[data-short]` } },
     { path: '/timeline?phase=fw-radio', when: phone, target: { action: 'later' }, say: say('slipPhone'), keys: ['Enter', 'Enter', 'Enter'], until: { selector: '.margin[data-short]' } },
     { when: phone, target: { action: 'movePhase' }, say: say('slipSave') },
-    { path: '/timeline', target: { selector: headline }, say: byHand('undo'), keys: ['Mod+z'], until: { selector: `${headline}:not([data-short])` } },
+    // Only the dates of the seed are the ones it speaks of in the end.
+    { path: '/timeline', target: { selector: headline }, say: byHand('undo'), keys: ['Mod+z'], until: { selector: `${headline}[data-margin="5"]` } },
     { target: { selector: '.ui-shell-account' }, say: say('yours'), look: true },
   ],
 }

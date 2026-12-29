@@ -7,7 +7,7 @@ import { calls, live } from '../fake/api'
 import { samples } from '.'
 import { reserved } from './address'
 import { momentOf, type Sample, type Showing } from './sample'
-import { openSample } from './testing'
+import { havingRead, openSample } from './testing'
 
 const keysOf = (value: unknown, path = ''): string[] => (typeof value === 'object' && value !== null ? Object.entries(value).flatMap(([key, inner]) => keysOf(inner, `${path}.${key}`)) : [path])
 const flat = (routes: readonly RouteRecordRaw[]): RouteRecordRaw[] => routes.flatMap((route) => [route, ...flat(route.children ?? [])])
@@ -98,6 +98,7 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
     for (let step = 1; step <= (story.current.value?.total ?? 0); step++) {
       expect(story.current.value).toMatchObject({ number: step })
       expect([step, story.lost.value]).toEqual([step, false])
+      havingRead()
       await story.go()
       // The runner hears what Go pressed and goes on by itself, as soon as what comes of it is there: up to its patience.
       // What somebody else does comes with the time.

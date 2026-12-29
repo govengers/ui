@@ -41,6 +41,9 @@ test('a new issue keeps what was written, also without a title, and is filled an
   await write('title', 'Rattle of the lid')
   await press(document.querySelector<HTMLElement>('dialog[open] [data-action="createIssue"]'))
   expect(app.engine.store.tables.issues.at(-1)).toMatchObject({ title: 'Rattle of the lid', text: 'It rattles above 40 Hz.', cycle: 29, status: 'todo' })
+  // It stands somewhere else than where it was written: the toast has the way to it.
+  const { id } = app.engine.store.tables.issues.at(-1)!
+  expect([said(document.querySelector('[data-toast] a')), document.querySelector('[data-toast] a')?.getAttribute('href')]).toEqual([id, expect.stringContaining(`/issues/${id}`) as never])
   await begin()
   expect([field('text').value, cycle()]).toEqual(['', 'Backlog'])
 })

@@ -6,7 +6,8 @@ import { ApiError, type LiveCallOptions, type MutationTarget } from '@/api/runti
 import { useLiveConnection } from '@/api/vue'
 import type { Undo } from '@/fake/world'
 import { errorText } from '../../../../ui/submit'
-import { useUndo } from '../../../../ui/undo'
+import { useUndo, type Change } from '../../../../ui/undo'
+import { to } from './areas'
 import type { Day } from './days'
 import { useDirectory, type Directory } from './directory'
 import type { Cycle, Gate, Health, Issue, IssueRow, Phase, Project, Status } from './model'
@@ -55,14 +56,20 @@ export function useCommands(directory: Directory = useDirectory()) {
     const reason = failure instanceof ApiError ? failure.fields['reason'] : undefined
     return reason !== undefined && te(`projects.refused.${reason}`, 'en') ? new Refused(t(`projects.refused.${reason}`, { ...(failure as ApiError).fields }), (failure as ApiError).status, (failure as ApiError).code) : failure
   }
-  /** Sends it with its way back; the answer, or undefined when it was refused and the toast has said why. */
-  async function run<Parameters extends object, Given, Answer extends Undo>(text: string, target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, { onFailure }: Options = {}, atOnce?: Omit<Answer, 'undo'>): Promise<Answer | undefined> {
+  /** Sends it with its way back; the answer, or undefined when it was refused and the toast has said why. `atOnce`: what the lists show meanwhile; `named`: what the toast says once the answer is there. */
+  async function run<Parameters extends object, Given, Answer extends Undo>(text: string, target: MutationTarget<Parameters, Given, Answer>, parameters: Parameters, body: Given, { onFailure }: Options = {}, { atOnce, named }: { atOnce?: Omit<Answer, 'undo'> | undefined; named?: ((answer: Answer) => Pick<Change<Promise<Answer>>, 'text' | 'link'>) | undefined } = {}): Promise<Answer | undefined> {
     let answer: Answer | undefined
-    await change({
+    const wanted: Change<Promise<Answer>> = {
       text, onFailure,
-      do: async () => (answer = await send(target, parameters, body, atOnce === undefined ? {} : { optimistic: atOnce as Answer })),
+      do: async () => {
+        answer = await send(target, parameters, body, atOnce === undefined ? {} : { optimistic: atOnce as Answer })
+        // What was made has its number only now, and under it the way to it.
+        Object.assign(wanted, named?.(answer))
+        return answer
+      },
       undo: takeBack,
-    })
+    }
+    await change(wanted)
     return answer
   }
 
@@ -99,9 +106,9 @@ export function useCommands(directory: Directory = useDirectory()) {
     /** For a block that sends the call itself and keeps the history. */
     takeBack,
 
-    createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options),
+    createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options, { named: ({ id }) => ({ text: say('createdAs', { id, title: issue.title }), link: { text: id, to: to('issue', { params: { id } })! } }) }),
     /** `textWas`: the text a new one was written from (rules/issues.ts, `caughtUp`). */
-    updateIssue: (issue: Named | Issue, patch: IssuePatch, { textWas, ...options }: Options & { textWas?: string | null | undefined } = {}) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, { ...patch, ...(textWas === undefined ? {} : { textWas }) }, options, planned(issue, patch)),
+    updateIssue: (issue: Named | Issue, patch: IssuePatch, { textWas, ...options }: Options & { textWas?: string | null | undefined } = {}) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, { ...patch, ...(textWas === undefined ? {} : { textWas }) }, options, { atOnce: planned(issue, patch) }),
     /** It waits for the other one from now on, or no longer. */
     linkIssue: ({ id }: Named, other: string, remove = false) => run(say(remove ? 'unlinked' : 'waits', { phase: id, other }), calls.linkIssue, { id }, { other, remove }),
     bulkUpdateIssues: (ids: readonly string[], patch: IssuePatch, options?: Options) => run(ids.length === 1 ? changed(ids[0]!, patch) : manyChanged(ids.length, patch), calls.bulkUpdateIssues, {}, { ids: [...ids], ...patch }, options),
@@ -130,8 +137,8 @@ export function useCommands(directory: Directory = useDirectory()) {
     postUpdate: ({ id, name }: Pick<Project, 'id' | 'name'>, health: Health, text: string, options?: Options) => run(say('noted', { project: name }), calls.postUpdate, { id }, { health, text }, options),
     /** To somebody, to another week, or with null out of the plan; the toast names what changes. */
     planIssue: ({ id, assignee, week: was }: Pick<Issue, 'id' | 'assignee' | 'week'>, person: string | null, week: Day | null, options?: Options) => {
-      const to = { id, name: nameOf(person), week: week === null ? '' : words.week(week) }
-      return run(say(person === null || week === null ? 'unplanned' : person === assignee ? 'plannedWeek' : week === was ? 'planned' : 'plannedBoth', to), calls.planIssue, { id }, { person, week }, options)
+      const about = { id, name: nameOf(person), week: week === null ? '' : words.week(week) }
+      return run(say(person === null || week === null ? 'unplanned' : person === assignee ? 'plannedWeek' : week === was ? 'planned' : 'plannedBoth', about), calls.planIssue, { id }, { person, week }, options)
     },
     applyPlan: (moves: readonly Move[], options?: Options) => run(t('projects.did.balanced', { n: moves.length }, moves.length), calls.applyPlan, {}, { moves: [...moves] }, options),
     closeCycle: ({ id, number }: Pick<Cycle, 'id' | 'number'>, backlog: readonly string[] = [], options?: Options) => run(say('closed', { number }), calls.closeCycle, { id }, { backlog: [...backlog] }, options),

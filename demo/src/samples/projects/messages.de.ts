@@ -71,7 +71,7 @@ export const de: Same<typeof en> = {
   },
 
   did: {
-    created: '„{title}“ ist angelegt', deleted: '{id} ist gelöscht', deletedMany: '{n} Aufgaben sind gelöscht | {n} Aufgabe ist gelöscht | {n} Aufgaben sind gelöscht', changed: '{id} ist geändert | {id} ist geändert | {id} sind geändert', commented: 'Dein Kommentar steht bei {id}',
+    created: '„{title}“ ist angelegt', createdAs: '{id} „{title}“ ist angelegt', deleted: '{id} ist gelöscht', deletedMany: '{n} Aufgaben sind gelöscht | {n} Aufgabe ist gelöscht | {n} Aufgaben sind gelöscht', changed: '{id} ist geändert | {id} ist geändert | {id} sind geändert', commented: 'Dein Kommentar steht bei {id}',
     status: '{id} ist jetzt „{to}“ | {id} ist jetzt „{to}“ | {id} sind jetzt „{to}“', inReview: '{id} ist im Review | {id} ist im Review | {id} sind im Review', done: '{id} ist erledigt | {id} ist erledigt | {id} sind erledigt', assigned: '{id} geht an {name} | {id} geht an {name} | {id} gehen an {name}', unassigned: '{id} gehört jetzt niemandem | {id} gehört jetzt niemandem | {id} gehören jetzt niemandem',
     toCycle: '{id} ist jetzt in Zyklus {number} | {id} ist jetzt in Zyklus {number} | {id} sind jetzt in Zyklus {number}', toBacklog: '{id} liegt jetzt im Backlog | {id} liegt jetzt im Backlog | {id} liegen jetzt im Backlog', estimated: '{id}: {days}', priority: '{id}: Priorität {to}', due: '{id} ist fällig: {day} | {id} ist fällig: {day} | {id} sind fällig: {day}', noDue: '{id} hat keinen Termin mehr | {id} hat keinen Termin mehr | {id} haben keinen Termin mehr',
     project: '{id} gehört zu {name} | {id} gehört zu {name} | {id} gehören zu {name}', noProject: '{id} gehört zu keinem Projekt mehr | {id} gehört zu keinem Projekt mehr | {id} gehören zu keinem Projekt mehr', taskDone: 'Abgehakt: {text}', taskOpen: 'Wieder offen: {text}',
@@ -172,8 +172,8 @@ export const de: Same<typeof en> = {
   flow: {
     title: 'Die Hälfte der Aufgaben ist in {half} fertig, {done} von {of} in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',
     since: '{issues} fertig seit {day}', teams: 'Teams', allTeams: 'Alle Teams',
-    label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Jetzt offen', half: 'Die Hälfte in {days}', most: '{done} von {of} in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
-    late: 'Seit mehr als {days} offen', lateText: '{done} von {of} Aufgaben waren bis dahin fertig.', tookNone: 'Keine Aufgabe hat {days} gebraucht, und keine ist gerade {days} offen.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'im Review bei {name}',
+    label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Angefangen', more: '{days} und mehr', half: 'Die Hälfte in {days}', most: '{done} von {of} in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
+    late: 'Seit mehr als {days} in Arbeit', lateText: '{done} von {of} Aufgaben waren bis dahin fertig.', tookNone: 'Keine Aufgabe hat {days} gebraucht, und keine ist seit {days} in Arbeit.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'im Review bei {name}',
     cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Aufgaben ansehen', toCycleLong: 'Aufgaben ansehen, Zyklus {number}',
   },
   timeline: {
@@ -240,7 +240,7 @@ export const de: Same<typeof en> = {
     hand: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Zieh FW-219 nach unten zu Jonas, in diese Woche.', handPhone: 'Tomasz hat zwei Tage mehr, als passt, Jonas hat zwei frei. Halte FW-219 gedrückt und trag es nach unten zu Jonas, in diese Woche.',
     tick: 'Bis Freitag wird nicht alles fertig. Hak APP-138 an: Das kann warten.', forecast: 'Ohne APP-138 bleiben am Freitag 13 Tage offen statt 16. Noch ist nichts verschoben.', move: 'Verschieb es jetzt in den nächsten Zyklus.',
     slip: 'Das Prüflabor ist für den 8. März gebucht. Zieh das Ende von Radio freeze drei Wochen nach rechts, auf den 5. März.', slipPhone: 'Das Prüflabor ist für den 8. März gebucht. Was, wenn Radio freeze drei Wochen länger dauert? Drück dreimal „Eine Woche später“.', slipSave: 'Das Labor käme fünf Arbeitstage zu früh. Verschieb es trotzdem.',
-    undo: 'Zwei Phasen sind mitgerückt, und das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Das Labor kommt jetzt 5 Arbeitstage zu früh. Nimm es mit „Rückgängig“ zurück.',
+    undo: 'Was auf den Radio freeze wartet, ist mitgerückt, und das Labor kommt jetzt zu früh. Nimm es mit {keys} zurück.', undoPhone: 'Das Labor kommt jetzt zu früh. Nimm es unten mit „Rückgängig“ zurück, oder lass es den Knopf hier machen.',
     yours: 'Das Labor behält seinen Tag, mit fünf Arbeitstagen Puffer. In diesem Menü stehen acht Looks, und was du getan hast, bleibt in jedem. Neu laden beginnt von vorn.',
   },
 }
