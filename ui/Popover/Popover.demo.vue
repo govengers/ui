@@ -74,7 +74,7 @@ const shown = computed(() => carriers.filter(({ name }) => chosen.value.length =
         <span class="what"><strong>{{ delivery.customer }}</strong><span class="quiet">{{ whenOf(delivery) }}</span></span>
         <Popover :model-value="moving === delivery.number" :title="`Delivery to ${delivery.customer}`" align="end" @update:model-value="(open) => { if (open) { sending[delivery.number]!.clear(); moving = delivery.number } else if (moving === delivery.number) moving = undefined }">
           <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" :aria-label="`Move the delivery to ${delivery.customer}`" @click="toggle">Move</Button></template>
-          <form :id="`move-${delivery.number}`" v-bind="sending[delivery.number]!.form" :inert="sending[delivery.number]!.busy || undefined" class="form">
+          <form :id="`move-${delivery.number}`" v-bind="sending[delivery.number]!.form" class="form">
             <p class="quiet">Planned for {{ whenOf(delivery) }}. Elbe Kurier confirms a new day by email.</p>
             <Field label="Day" :error="sending[delivery.number]!.errors['date']" required><DateField v-model="wanted[delivery.number]!.date" name="date" min="2027-01-04" /></Field>
             <Field label="Between" group><RadioGroup v-model="wanted[delivery.number]!.window" name="window" :options="windows" /></Field>

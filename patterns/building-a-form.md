@@ -45,9 +45,8 @@ new row.
 - One primary action per form; `danger` only for destructive ones, behind a confirm `Dialog`.
 - The `ActionBar` comes after the fields in DOM order, or it does not stick.
 - Never disable the submit button while something is missing, nor the fields while it saves: they go grey for a moment, lose
-  the focus, and a refusal stands beside the button, too. What is typed meanwhile in a record that stays is a change of its own.
-  Fields that go with the answer are `inert` while it runs: Dialog and Sheet do that themselves, elsewhere `:inert="busy"`
-  stands on the box around them, not around the Button.
+  the focus, and a refusal stands beside the button, too. The call takes what the fields hold before its first `await`; what is
+  typed after that is the next change. A Dialog or a Sheet, which goes with the answer, keeps its fields out of reach by itself.
 - A form that makes something new sends the same call again after no answer (`once` of `useSubmit`), or "try again" makes
   two of it.
 
