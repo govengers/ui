@@ -14,6 +14,7 @@ import type { Cents, Id } from '../model'
 import AgentCell from '../parts/AgentCell.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
+import { strainOf } from '../rules/costs'
 import type { CostRow, OpenCosts } from './useCosts'
 
 const props = defineProps<{ shown: OpenCosts; loading: boolean }>()
@@ -69,10 +70,10 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
     <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
     <template #cell-meter="{ row }"><Meter class="used" show="bar" size="sm" :label="t('agents.costs.usedBy', { agent: row.agent.name })" :value="row.spent" :limit="limitOf(row)" :format="euro" :reach="reach" :warn-at="1" v-bind="row.pace === null ? {} : { mark: { value: row.pace, label: t('agents.costs.paceMark', { cost: euro(row.pace) }) } }" /></template>
     <template #cell-budget="{ row }">
-      <Field v-if="mode === 'month'" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id]"><MoneyInput :model-value="limitOf(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
+      <Field v-if="mode === 'month'" class="budget" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id]"><MoneyInput :model-value="limitOf(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
       <template v-else>{{ euro(row.budget!) }}</template>
     </template>
-    <template #cell-pace="{ row }"><span :data-over="(row.pace ?? 0) > (row.budget ?? 0) || undefined">{{ row.pace === null || row.spent === row.pace && row.results === 0 ? '' : euro(row.pace) }}</span></template>
+    <template #cell-pace="{ row }"><span :data-strain="strainOf(row.pace ?? 0, row.budget ?? 0)">{{ row.pace === null || row.spent === row.pace && row.results === 0 ? '' : euro(row.pace) }}</span></template>
     <template #cell-results="{ row }">{{ number(row.results ?? 0) }} <span class="unit">{{ row.agent.makes[row.results === 1 ? 0 : 1] }}</span></template>
     <template #cell-perResult="{ row }">{{ row.perResult === null ? '' : euro(row.perResult) }}</template>
     <template #cell-runs="{ row }">{{ number(row.runs.length) }}</template>
@@ -87,8 +88,14 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 .dearest { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 .used { min-inline-size: 9rem; }
 @media (max-width: 48rem) { .used { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } }
+/* A report with eight figures in it that can be changed, not a form with eight fields: at rest the line under them says
+   so, the box comes when somebody does. */
+.budget { --ui-field-ground: transparent; --ui-field-box: 0; --ui-radius-control: 0; }
+.budget:focus-within { --ui-field-box: 1; --ui-radius-control: var(--ui-radius-sm); }
+@media (hover: hover) { .budget:hover { --ui-field-box: 1; --ui-radius-control: var(--ui-radius-sm); } }
 .unit { color: var(--ui-muted); font-family: var(--ui-font-sans); }
-[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+[data-strain] { color: var(--ui-warning-ink); }
+[data-strain="over"] { color: var(--ui-danger); }
 .bar { display: flex; align-items: center; gap: var(--ui-space-3); min-block-size: var(--ui-control-h-sm); }
 h2 { margin: 0; font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 </style>

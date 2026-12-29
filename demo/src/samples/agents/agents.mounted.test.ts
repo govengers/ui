@@ -213,9 +213,9 @@ describe('the costs', () => {
     const { root } = await open('/costs')
     expect(text(root.querySelector('.sum'))).toContain('of €500.00 for the month. October was €412.87.')
     expect(text(root.querySelector('.sum'))).toContain('Day 19 of 30. At this pace €391.08 by 30 November.')
-    expect(all(root, '.out li').map((each) => text(each.querySelector('a')))).toEqual(['Checkout test fails at random', 'Site mechanic'])
+    expect(all(root, '.out li').map((each) => text(each.querySelector('a')))).toEqual(['Checkout test fails at random'])
     expect(named(root, 'Limit a run to €8.00')!.getAttribute('href')).toBe('/agents/site?tab=limits&perRun=800')
-    expect(text(row(root, 'Site mechanic'))).toContain('€153.52')
+    expect(all(root, '[data-strain]').map((each) => [text(each), each.dataset['strain']])).toEqual([['€153.52', 'tight']])
   })
 
   test('a budget is changed where it stands, says when it is used up, and is taken back', async () => {
@@ -263,5 +263,6 @@ describe('the costs', () => {
     const sheet = document.querySelector<HTMLElement>('dialog[open]')!
     expect(text(sheet)).toContain('The 5 dearest runs')
     expect(text(sheet)).toContain('€98.16 of €160.00')
+    expect(text(sheet.querySelector('.ui-chart'))).toContain('An ordinary day')
   })
 })

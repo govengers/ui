@@ -104,5 +104,5 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
 .document { max-inline-size: 26rem; }
 .former { display: inline-flex; align-items: center; justify-self: start; gap: var(--ui-space-2); min-block-size: var(--ui-touch-floor); color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .former > .ui-icon { color: var(--ui-muted); }
-.former[aria-current] { font-weight: var(--ui-weight-semibold); color: var(--ui-ink); }
+.former[aria-current] { color: var(--ui-ink); }
 </style>

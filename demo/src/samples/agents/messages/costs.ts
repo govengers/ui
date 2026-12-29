@@ -8,7 +8,7 @@ export const costs = {
     late: 'Without today: the provider reports with a delay of an hour.', dearestRuns: 'The dearest run | The {n} dearest runs', monthBefore: '{month} was {cost}.', close: 'Close', toLimits: 'Set limits',
     out: {
       title: 'Stands out', none: 'Nothing stands out.', run: '{cost} in one run of {agent}, {share} of the month.', times: 'It did the same step {n} times.', limit: 'Limit a run to {limit}', held: 'A run now stops at {limit}.', heldSteps: 'A run now stops when it does a step a second time. | A run now stops after the same step {n} times.',
-      close: 'At this pace {pace} of {budget}.', reached: 'At this pace its {budget} are used up on {day}.',
+      reached: 'At this pace its {budget} are used up on {day}.',
     },
   },
   de: {
@@ -19,7 +19,7 @@ export const costs = {
     late: 'Ohne heute: Der Anbieter meldet mit einer Stunde Verzug.', dearestRuns: 'Der teuerste Lauf | Die {n} teuersten Läufe', monthBefore: 'Im {month} waren es {cost}.', close: 'Schließen', toLimits: 'Grenzen setzen',
     out: {
       title: 'Fällt auf', none: 'Nichts fällt auf.', run: '{cost} in einem Lauf von {agent}, {share} des Monats.', times: 'Er hat denselben Schritt {n}-mal getan.', limit: 'Einen Lauf auf {limit} begrenzen', held: 'Ein Lauf hält jetzt bei {limit} an.', heldSteps: 'Ein Lauf hält jetzt an, wenn er einen Schritt zum zweiten Mal tut. | Ein Lauf hält jetzt an, wenn er denselben Schritt {n}-mal getan hat.',
-      close: 'In diesem Tempo {pace} von {budget}.', reached: 'In diesem Tempo sind seine {budget} am {day} aufgebraucht.',
+      reached: 'In diesem Tempo sind seine {budget} am {day} aufgebraucht.',
     },
   },
 }

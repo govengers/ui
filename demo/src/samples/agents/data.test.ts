@@ -14,7 +14,7 @@ import { cancelled } from './data/titles'
 import { amountOf, deskOf, invoiced, yourTurn } from './rules/desk'
 import { fareOf, sumOf } from './rules/fares'
 import { csvOf } from './costs/csv'
-import { costsOf, standsOut, stoppedBy } from './rules/costs'
+import { costsOf, ordinaryDay, standsOut, stoppedBy, strainOf } from './rules/costs'
 import { changeOf } from './rules/lines'
 import { outputOf } from './rules/outputs'
 import { isWorking } from './rules/runs'
@@ -60,11 +60,18 @@ describe('the runs of November', () => {
     expect(known).toMatchObject({ spent: 24454 - 989, pace: 39108, day: 19, of: 30 })
   })
 
-  test('two things stand out: one dear run, and one agent that comes close to its budget', () => {
-    const { dear, tight } = standsOut(state, opening)
+  test('one thing stands out, the dear run; an agent that keeps to its budget does not, its pace is only marked as tight', () => {
+    const { dear, over } = standsOut(state, opening)
     expect(dear.map(({ run, share }) => [run.id, Math.round(share * 100)])).toEqual([[loopRun, 13]])
-    expect(tight.map((each) => [each.agent.id, each.pace, each.reached])).toEqual([['site', 15352, null]])
+    expect(over).toEqual([])
+    expect(costsOf(state, opening).agents.flatMap(({ agent, pace, budget }) => (strainOf(pace, budget) ? [[agent.id, strainOf(pace, budget)]] : []))).toEqual([['site', 'tight']])
+    const less = { ...state, agents: state.agents.map((agent) => (agent.id === 'night' ? { ...agent, budget: 7000 } : agent)) }
+    expect(standsOut(less, opening).over.map(({ agent }) => agent.id)).toEqual(['night'])
     expect(stoppedBy(state, null, 800, opening)).toMatchObject({ of: 243, runs: [{ id: loopRun }] })
+  })
+
+  test('an ordinary day is the middle one of those before today', () => {
+    expect([ordinaryDay([100, 900, 200, 5], 4), ordinaryDay([5], 1)]).toEqual([200, 0])
   })
 
   test('October adds up as well', () => expect(sum(Object.values(october.spent))).toBe(41287))

@@ -12,6 +12,7 @@ import { october } from '../data/people'
 import type { Id } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
+import { ordinaryDay } from '../rules/costs'
 import { get } from '../rules/tables'
 import { addDays, startOfMonth } from '../rules/time'
 import { useStore } from '../store'
@@ -30,6 +31,9 @@ const own = computed(() => costs.value.agents.find((each) => each.agent.id === l
 const from = computed(() => startOfMonth(now.value.getTime()))
 const before = computed(() => { const spent = october.spent[last.value ?? '']; return spent === undefined ? '' : t('agents.costs.monthBefore', { month: monthName(addDays(from.value, -1)), cost: euro(spent) }) })
 const categories = computed(() => costs.value.days.map((_, at) => { const moment = addDays(from.value, at); return { key: dayOf(new Date(moment)), label: longDay(moment), short: String(at + 1) } }))
+/** The dearest day, and what the others are like: without a pointer on it the chart says that. */
+const highlight = computed(() => (own.value === undefined ? undefined : categories.value[own.value.days.indexOf(Math.max(...own.value.days))]?.key))
+const usual = computed(() => (own.value === undefined ? 0 : ordinaryDay(own.value.days, costs.value.day)))
 const dearest = computed(() => state.value.runs.filter((run) => run.agent === last.value && run.startedAt >= from.value).sort((left, right) => right.cost - left.cost).slice(0, 5))
 const columns = computed<TableColumn[]>(() => [{ key: 'title', label: t('agents.agent.runs.run'), wrap: true }, { key: 'at', label: t('agents.agent.runs.started'), phone: 'detail' }, { key: 'cost', label: t('agents.agent.runs.cost'), align: 'end' }])
 const rows = computed(() => dearest.value.map((run) => ({ id: run.id, title: run.title, at: when(run.startedAt), cost: euro(run.cost) })))
@@ -43,7 +47,7 @@ const outlook = computed(() => (own.value === undefined ? '' : own.value.reached
         <Meter :label="t('agents.agent.limit.spent')" :value="own.spent" :limit="own.budget" :format="euro" :warn-at="1" :mark="{ value: own.pace, label: outlook }" />
         <p v-if="before">{{ before }}</p>
       </div>
-      <Chart type="bar" size="sm" :label="t('agents.costs.perDayOf', { agent: own.agent.name })" :categories="categories" :series="[{ key: 'spent', label: t('agents.costs.spentShort'), values: own.days }]" :format="(value) => euro(Math.round(value))" :tick-format="(value) => euro(value).replace(/[.,]00/, '')" />
+      <Chart type="bar" size="sm" :label="t('agents.costs.perDayOf', { agent: own.agent.name })" :categories="categories" :series="[{ key: 'spent', label: t('agents.costs.spentShort'), values: own.days }]" :format="(value) => euro(Math.round(value))" :tick-format="(value) => euro(value).replace(/[.,]00/, '')" :highlight="highlight" :rest="{ label: t('agents.costs.usualDay'), value: euro(usual) }" />
       <section v-if="rows.length > 0">
         <h3>{{ t('agents.costs.dearestRuns', { n: rows.length }, rows.length) }}</h3>
         <Table :columns="columns" :rows="rows" row-key="id" :caption="t('agents.costs.dearestRuns', { n: rows.length }, rows.length)" frameless density="compact" :row-to="(row) => linkTo('runs.trace', { id: row.id }) ?? linkTo('runs.detail', { id: row.id })" />
@@ -58,7 +62,7 @@ const outlook = computed(() => (own.value === undefined ? '' : own.value.reached
 </template>
 
 <style scoped>
-.own { display: grid; gap: var(--ui-space-6); }
+.own { display: grid; gap: var(--ui-space-6); /* The runs begin where their heading begins. */ --ui-table-inset: var(--ui-table-bleed); --ui-table-out: var(--ui-table-bleed); }
 .sum { display: grid; gap: var(--ui-space-2); }
 p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 h3 { margin: 0 0 var(--ui-space-2); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }

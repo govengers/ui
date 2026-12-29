@@ -58,11 +58,18 @@ export function costsOf(state: State, now: Moment, late = false): Costs {
   }
 }
 
-/** What stands out this month: single dear runs, and agents that will not keep to their budget or come close to it. */
-export function standsOut(state: State, now: Moment, late = false): { dear: { run: Run; share: number }[]; tight: AgentCosts[] } {
+/** What stands out this month: single dear runs, and agents whose budget does not last at their pace. */
+export function standsOut(state: State, now: Moment, late = false): { dear: { run: Run; share: number }[]; over: { agent: Agent; budget: Cents; reached: Moment }[] } {
   const costs = costsOf(state, now, late)
   const dear = state.runs.filter((run) => run.startedAt >= startOfMonth(now) && run.cost > costs.spent * 0.05).sort((left, right) => right.cost - left.cost)
-  return { dear: dear.map((run) => ({ run, share: run.cost / costs.spent })), tight: costs.agents.filter((agent) => agent.pace > agent.budget * 0.9) }
+  return { dear: dear.map((run) => ({ run, share: run.cost / costs.spent })), over: costs.agents.flatMap(({ agent, budget, reached }) => (reached === null ? [] : [{ agent, budget, reached }])) }
+}
+/** How the pace goes with the budget: it does not last, it only just does, or there is nothing to say. */
+export const strainOf = (pace: Cents, budget: Cents): 'over' | 'tight' | undefined => (pace > budget ? 'over' : pace > budget * 0.9 ? 'tight' : undefined)
+/** The middle of the days before today, to hold a dear one against; today is not over and does not count. */
+export function ordinaryDay(days: readonly Cents[], today: number): Cents {
+  const full = days.slice(0, today - 1).sort((left, right) => left - right)
+  return full[Math.floor(full.length / 2)] ?? 0
 }
 
 /** What a limit per run would have done this month. */
