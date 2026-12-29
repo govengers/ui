@@ -1,7 +1,7 @@
 // The month that is looked at, a single day of it, and the agent that is open: all of it in the address.
 import { computed, type ComputedRef, type WritableComputedRef } from 'vue'
 import { textIn, useAddress } from '../../../../../ui/address'
-import { dayOf, type Day } from '../../../../../ui/dates'
+import { dayOf, isDay, type Day } from '../../../../../ui/dates'
 import { isPeriod, type Period } from '../../../../../ui/blocks/PeriodPicker/period'
 import { agents as seeded, october } from '../data/people'
 import type { Agent, Cents, Id } from '../model'
@@ -63,7 +63,7 @@ export function useCosts(): OpenCosts {
   const isNow = computed(() => month.value === current.value)
   const from = computed(() => startOfMonth(now.value.getTime()))
   const day = computed<Day | null>({
-    get: () => { const given = textIn(query.value, 'day'); const at = Number(given?.slice(8)); return isNow.value && given?.startsWith(current.value) && at >= 1 && at <= costs.value.days.length ? given : null },
+    get: () => { const given = textIn(query.value, 'day'); return isNow.value && isDay(given) && given.startsWith(current.value) && Number(given.slice(8)) <= costs.value.days.length ? given : null },
     set: (next) => write({ day: next ?? undefined }, step(day.value, next)),
   })
   /** Of a month before only the sums are kept: there is nothing an agent could open with. */

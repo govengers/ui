@@ -30,8 +30,8 @@ export interface AgentCosts {
 }
 export interface Costs { spent: Cents; budget: Cents; pace: Cents; days: Cents[]; day: number; of: number; agents: AgentCosts[]; runs: number }
 
-/** The full days before today, carried on to the end of the month. */
-const paceOf = (days: readonly Cents[], full: readonly Cents[], of: number): Cents => (full.length === 0 ? sum(days) : Math.round((sum(full) / full.length) * of))
+/** The full days before today, carried on to the end of the month; never less than what is spent by now. */
+const paceOf = (days: readonly Cents[], full: readonly Cents[], of: number): Cents => Math.max(sum(days), full.length === 0 ? 0 : Math.round((sum(full) / full.length) * of))
 
 /** The day a budget is used up: the one on which that happened, else the one it comes to at the pace of the full days. */
 export function reachedOn(days: readonly Cents[], budget: Cents, now: Moment): Moment | null {

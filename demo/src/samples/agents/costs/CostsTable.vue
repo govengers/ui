@@ -34,7 +34,7 @@ const columns = computed<TableColumn[]>(() => [
     { key: 'budget', label: t('agents.costs.budget'), align: 'end' as const, sortable: 'desc' as const, ...(mode.value === 'month' ? { edit: true, width: '8.5rem', hideOnPhone: true } : { phone: 'detail' as const }) },
     ...(mode.value === 'month' ? [
       { key: 'pace', label: t('agents.costs.by', { day: date(lastDay.value) }), align: 'end' as const, sortable: 'desc' as const, hideOnPhone: true }, { key: 'results', label: t('agents.costs.results'), align: 'end' as const, sortable: 'desc' as const, from: 58, hideOnPhone: true },
-      { key: 'perResult', label: t('agents.costs.perResult'), align: 'end' as const, sortable: 'desc' as const, phone: 'detail' as const },
+      { key: 'perResult', label: t('agents.costs.perResult'), align: 'end' as const, sortable: 'desc' as const, hideOnPhone: true },
     ] : []),
   ]),
 ])
@@ -77,7 +77,8 @@ async function settle(row: CostRow, next: Cents | null): Promise<void> {
   asked.delete(row.id)
   const { [row.id]: _, ...others } = errors.value
   errors.value = refused === null ? others : { ...others, [row.id]: refused.text }
-  if (refused === null) { const { [row.id]: __, ...rest } = typed.value; typed.value = rest }
+  // What is typed by now is newer than what was saved.
+  if (refused === null && typed.value[row.id] === next) { const { [row.id]: __, ...rest } = typed.value; typed.value = rest }
 }
 /** Of a month that is over there is nothing to set any more: what counts is how far off it was. */
 const against = (spent: Cents, of: Cents): string => t(spent > of ? 'agents.costs.overBy' : 'agents.costs.underBy', { rest: euro(Math.abs(of - spent)), of: euro(of) })
@@ -89,7 +90,7 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
     <template #toolbar><div class="bar"><h2 aria-live="polite">{{ heading }}</h2><Button v-if="day !== null" size="sm" @click="day = null">{{ t('agents.costs.wholeMonth') }}</Button><span v-else-if="mode === 'month' && !loading" class="key" aria-hidden="true">{{ t('agents.costs.key', { day: longDay(lastDay) }) }}</span><p v-for="row in rows.filter(({ id }) => errors[id])" :key="row.id" class="refused" role="alert">{{ row.agent.name }}: {{ errors[row.id] }}</p></div></template>
     <template #cell-agent="{ row }"><AgentCell :agent="row.agent" /></template>
     <template #cell-spent="{ row }">{{ euro(row.spent) }}</template>
-    <template #cell-meter="{ row }"><Meter class="used" show="bar" size="sm" :label="t('agents.costs.usedBy', { agent: row.agent.name })" :value="row.spent" :limit="limitOf(row)" :format="euro" :reach="reach" :warn-at="1" v-bind="row.pace === null ? {} : { mark: { value: row.pace, label: t('agents.costs.paceMark', { cost: euro(row.pace) }) } }" /></template>
+    <template #cell-meter="{ row }"><Meter class="used" show="bar" size="sm" :label="t('agents.costs.usedBy', { agent: row.agent.name })" :value="row.spent" :limit="limitOf(row)" :format="euro" :reach="reach" :warn-at="1" v-bind="row.pace === null ? {} : { mark: { value: row.pace, label: t('agents.costs.paceMark', { cost: euro(row.pace) }) } }" /><span v-if="mode === 'month'" class="small">{{ t('agents.costs.small', { of: euro(row.budget ?? 0), cost: euro(row.pace ?? 0), day: date(lastDay) }) }}</span></template>
     <template #cell-budget="{ row }">
       <Field v-if="mode === 'month'" class="budget" :label="t('agents.costs.budgetOf', { agent: row.agent.name })" hide-label :error="errors[row.id] && t('agents.costs.notSaved')"><MoneyInput :model-value="limitOf(row)" size="sm" hide-currency :min="1" :name="`budget.${row.id}`" data-action="setBudget" @update:model-value="typed[row.id] = $event" @change="settle(row, $event)" /></Field>
       <Button v-if="mode === 'month' && errors[row.id]" size="sm" variant="ghost" @click="settle(row, limitOf(row))">{{ t('ui.retry') }}</Button>
@@ -109,7 +110,12 @@ const heading = computed(() => (day.value === null ? t('agents.costs.caption') :
 <style scoped>
 .dearest { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 .used { min-inline-size: 9rem; }
-@media (max-width: 48rem) { .used { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); } }
+/* On a phone the two columns the bar is held against have no room: it says them itself. */
+.small { display: none; }
+@media (max-width: 48rem) {
+  .used, .small { margin-inline-start: calc(var(--ui-icon-md) + var(--ui-space-3)); }
+  .small { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+}
 /* A report with eight figures in it that can be changed, not a form with eight fields: at rest the line under them says
    so, the box comes when somebody does. */
 .budget { --ui-field-ground: transparent; --ui-field-box: 0; --ui-radius-control: 0; }

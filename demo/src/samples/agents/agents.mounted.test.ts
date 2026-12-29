@@ -417,6 +417,19 @@ describe('the costs', () => {
     expect(field().value).toBe('70.00')
   })
 
+  test('a day that is none in the address is the whole month', async () => {
+    for (const day of ['2026-11-1', '2026-11-31', '2026-11-20']) expect(text((await open(`/costs?day=${day}`)).root.querySelector('.ui-table h2'))).toBe('By agent')
+  })
+
+  test('a budget that does not last stands before what is over', async () => {
+    const { root } = await open('/costs')
+    await fill(root.querySelector('[name="budget.site"]'), '120')
+    root.querySelector('[name="budget.site"]')!.dispatchEvent(new Event('change', { bubbles: true }))
+    root.querySelector('[name="budget.site"]')!.dispatchEvent(new FocusEvent('blur'))
+    await settle(8)
+    expect(all(root, '.out li .name').map(text)[0]).toBe('Site mechanic')
+  })
+
   test('a day has its own table, with the dearest run of each; a month before it only sums', async () => {
     const { root } = await open('/costs?day=2026-11-12')
     expect(text(root.querySelector('.ui-table h2'))).toBe('On 12 November')

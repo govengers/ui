@@ -64,6 +64,14 @@ describe('the runs of November', () => {
     expect(lines).toHaveLength(19 * 8)
     expect(sum(lines.map((line) => Math.round(Number(line.split(',')[2]) * 100)))).toBe(24454)
   })
+  test('a month never ends below what is spent by now, also of an agent that has only begun', () => {
+    const now = nov(19, '12:00')
+    const run = { ...state.runs.find(({ agent }) => agent === 'reviews')!, id: 'R-9001', startedAt: now, cost: 900 }
+    const costs = costsOf({ ...state, runs: [...state.runs.filter(({ agent }) => agent !== 'reviews'), run] }, now)
+    expect(costs.agents.find(({ agent }) => agent.id === 'reviews')).toMatchObject({ spent: 900, pace: 900, reached: null })
+    // Both say the same: over its budget by the end of the month, or not.
+    for (const { pace, budget, reached } of costs.agents) expect(reached !== null).toBe(pace > budget)
+  })
   test('as long as today has not been reported, everything ends with yesterday and the pace stays', () => {
     const [all, known] = [costsOf(state, opening), costsOf(state, opening, true)]
     expect(known.days).toEqual(all.days.slice(0, -1))

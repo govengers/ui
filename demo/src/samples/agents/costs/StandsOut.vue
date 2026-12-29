@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// What got out of hand, and the limit that would have held it. Once there is one, it says that instead.
+// First what somebody can still turn: a budget that does not last. Then what got out of hand, and the limit that would have
+// held it; once there is one, it says that instead.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -24,6 +25,9 @@ function limitFor(agent: Agent, run: Run): number {
   return Math.min(Math.ceil(Math.max(100, ...others) / 100) * 100, run.cost - 1)
 }
 const items = computed(() => [
+  ...out.value.over.map(({ agent, spent, budget, reached }) => ({
+    id: agent.id, held: null, title: agent.name, to: linkTo('costs', {}, { agent: agent.id })!, text: t(`agents.costs.out.${spent >= budget ? 'used' : 'reached'}`, { budget: euro(budget), day: longDay(reached) }), limit: null, says: '',
+  })),
   ...out.value.dear.map(({ run, share }) => {
     const agent = get(state.value, 'agents', run.agent)
     const { most } = effectOf(state.value, agent.id, 'sameStep', null, now())
@@ -34,9 +38,6 @@ const items = computed(() => [
       limit: linkTo('agents.detail', { id: agent.id }, { tab: 'limits', perRun: String(limitFor(agent, run)) })!, says: t('agents.costs.out.limit', { limit: euro(limitFor(agent, run)) }),
     }
   }),
-  ...out.value.over.map(({ agent, spent, budget, reached }) => ({
-    id: agent.id, held: null, title: agent.name, to: linkTo('costs', {}, { agent: agent.id })!, text: t(`agents.costs.out.${spent >= budget ? 'used' : 'reached'}`, { budget: euro(budget), day: longDay(reached) }), limit: null, says: '',
-  })),
 ])
 </script>
 

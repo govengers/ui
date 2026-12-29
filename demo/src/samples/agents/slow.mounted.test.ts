@@ -91,6 +91,18 @@ test('Save sets the limit that stands in its field', async () => {
   expect(get(state(), 'agents', 'site').perRun).toBe(800)
 })
 
+test('an amount that is typed while the one before is saved stays in its field', async () => {
+  const { root } = await open('/costs', 'slow')
+  await later(2600)
+  await budget(root, 'site', '120')
+  const field = () => root.querySelector<HTMLInputElement>('[name="budget.site"]')!
+  field().focus()
+  field().value = '130'
+  field().dispatchEvent(new Event('input', { bubbles: true }))
+  await later(1700)
+  expect([get(state(), 'agents', 'site').budget, field().value]).toEqual([12000, '130'])
+}, 15_000)
+
 test('a budget that was refused stays in the field and can be sent again', async () => {
   const { root, context } = await open('/costs', 'refuse')
   await budget(root, 'site', '120')
