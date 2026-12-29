@@ -39,6 +39,8 @@ Two measures with different units are two charts below each other, never two axe
 - One number leads, in one place: a `Chart size="figure"`, a `StatusTile size="lg"` or a `Figure size="lg"`.
 - Every number has something to judge it by: what it was, a target, a limit, or a sentence. A number alone is a
   question.
+- A page with one question may have the answer as its title: "Ships on 28 Jan, 7 days late", "Four things wait for you". The
+  navigation has the name of the area, the title in the browser's tab keeps it.
 - Colour points. One series has the look's own colour, what it is compared with is grey, and a state has a
   word beside its tone. Ten coloured tiles point at nothing.
 - A figure people act on leads to the rows behind it, with the filter that counts the same ones.
