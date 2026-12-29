@@ -47,7 +47,12 @@ describe('opening', () => {
     await settle(1)
     expect(document.activeElement).toBe(find('input'))
   })
-  test('autofocus on an element is left to the browser', async () => {
+  test('autofocus on an element that cannot take it changes nothing', async () => {
+    const { find } = show(ref(true), {}, () => [h('button', { 'data-modal-close': '' }, 'X'), h('input', { name: 'off', autofocus: '', disabled: true }), h('dialog', h('input', { name: 'inner', autofocus: '' })), h('input', { name: 'title' })])
+    await settle(1)
+    expect(document.activeElement).toBe(find('input[name="title"]'))
+  })
+  test('autofocus on an element decides, whatever the browser makes of it', async () => {
     const proto = HTMLDialogElement.prototype
     const { showModal } = proto
     // What a browser does with it.
@@ -158,6 +163,22 @@ describe('closing by the person', () => {
     await settle(1)
     expect(open.value).toBe(false)
   })
+  test('nor about the next record, for which it was closed and opened again in one go', async () => {
+    const open = ref(true)
+    const answers: ((may: boolean) => void)[] = []
+    const { find } = show(open, { mayClose: () => new Promise((resolve) => answers.push(resolve)) })
+    await settle(1)
+    escape(find('dialog'))
+    open.value = false
+    open.value = true
+    answers[0]!(true)
+    await settle(1)
+    expect(open.value).toBe(true)
+    escape(find('dialog'))
+    answers[1]!(true)
+    await settle(1)
+    expect(open.value).toBe(false)
+  })
   test('a question that fails leaves it open and can be asked again', async () => {
     const open = ref(true)
     let asked = 0
@@ -264,6 +285,25 @@ describe('closing by the person', () => {
     force()
     await settle(1)
     expect([asked, open.value, dialog.open, closed, topModal.value]).toEqual([2, false, false, 1, null])
+  })
+  test('nor does it close one that only its buttons close, or while a call runs', async () => {
+    const [open, persistent, busy] = [ref(true), ref(true), ref(false)]
+    let asked = 0
+    const { dialog } = show(open, { persistent, busy, mayClose: () => { asked++; return true } })
+    await settle(1)
+    const force = (): void => { dialog.dispatchEvent(new Event('cancel')); dialog.close() }
+    force()
+    await settle(1)
+    expect([asked, open.value, dialog.open]).toEqual([0, true, true])
+    persistent.value = false
+    busy.value = true
+    force()
+    await settle(1)
+    expect([asked, open.value, dialog.open]).toEqual([0, true, true])
+    busy.value = false
+    force()
+    await settle(1)
+    expect([asked, open.value, dialog.open]).toEqual([1, false, false])
   })
   test('mayClose is asked once, and its no keeps it open', async () => {
     const open = ref(true)

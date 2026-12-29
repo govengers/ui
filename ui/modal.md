@@ -51,7 +51,7 @@ ref, in a piece `defineModel<boolean>({ default: false })`.
 | `busy` | a call runs: Escape, a press on the ground and `close()` do nothing until it is over. The page can still close it through the model |
 | `persistent` | Escape and the ground do nothing; the buttons are the only way out |
 | `inline` | stands open in the page, no modal: a preview |
-| `mayClose` | asked when the person closes it; `false`, or a promise of it, keeps it open (unsaved text). So does one that throws, and an answer that comes after it was closed and opened again counts for nothing |
+| `mayClose` | asked when the person closes it; `false`, or a promise of it, keeps it open (unsaved text). So does one that throws, and an answer that comes after it was closed and opened again counts for nothing. A page that puts another record into an open dialog gives the dialog the `key` of the record |
 | `closed` | it closed, whoever did it; not when the component that holds it goes |
 
 `busy`, `persistent` and `inline` take a value, a ref or a function. The answer:
@@ -85,7 +85,7 @@ gives it no focus.
 ## Keys
 
 - Escape and the back gesture of a phone close the upper modal.
-- The first focus: an element with `autofocus`; else a box with `data-modal-text` that scrolls and holds no control, so that the
+- The first focus: an element with `autofocus` that can take it; else a box with `data-modal-text` that scrolls and holds no control, so that the
   arrow keys move the text; else the first control that is not the X
   (`data-modal-close`); the dialog itself when that control is out of sight, or is a text field on a
   touch screen, whose keyboard would cover what just opened.

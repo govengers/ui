@@ -67,12 +67,13 @@ function closeInside(outer: Entry): void {
 export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open: Ref<boolean>, options: ModalOptions = {}): Modal {
   const inline = (): boolean => toValue(options.inline) === true
   const busy = (): boolean => toValue(options.busy) === true
+  const persistent = (): boolean => toValue(options.persistent) === true
   let entry: Entry | undefined
   let openedAt = 0
-  /** One more with every opening and closing: an answer or an exit that is still on its way belongs to one of them. */
+  /** One more with every opening and closing: an exit that is still on its way belongs to one of them. */
   let turn = 0
-  /** The turn whose question to the person is out. */
-  let asking: number | undefined
+  /** The question to the person that is out: an answer to any other is about something that is not open any more. */
+  let asking: object | undefined
   let pressedGround = false
   /** The browser closes it although it asks first, and what had the focus then. */
   let forced: { focus: Element | null } | undefined
@@ -96,15 +97,17 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     lock()
     // The dialog itself first, so the browser neither lands on the X nor scrolls to a control below. It
     // can hold the focus only with a tabindex, and has that no longer than the focus.
-    const chosen = dialog.querySelector('[autofocus]')
-    if (!chosen) {
-      dialog.autofocus = true
-      dialog.tabIndex = -1
-      dialog.addEventListener('blur', () => dialog.removeAttribute('tabindex'), { once: true })
-    }
+    dialog.autofocus = true
+    dialog.tabIndex = -1
+    dialog.addEventListener('blur', () => dialog.removeAttribute('tabindex'), { once: true })
     dialog.showModal()
-    if (!chosen) {
-      dialog.autofocus = false
+    dialog.autofocus = false
+    // One that is named takes it, unless it cannot: disabled, or in a dialog inside this one that is shut.
+    const named = [...dialog.querySelectorAll<HTMLElement>('[autofocus]')].some((one) => {
+      if (one.closest('dialog') === dialog) hold(one)
+      return document.activeElement === one
+    })
+    if (!named) {
       const first = longText(dialog) ?? firstStop(dialog)
       if (first) hold(first, true)
       else dialog.focus({ preventScroll: true })
@@ -153,7 +156,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     dialog.autofocus = false
     if (focus instanceof HTMLElement && dialog.contains(focus)) focus.focus({ preventScroll: true })
     dialog.removeAttribute('tabindex')
-    void close()
+    if (!persistent()) void close()
   }
 
   /** Closes the element and gives back what it took: the scrolling, the focus. */
@@ -180,9 +183,9 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   }
 
   async function close(): Promise<void> {
-    if (inline() || busy() || !entry || asking === turn) return
+    if (inline() || busy() || !entry || asking) return
     if (options.mayClose) {
-      const asked = (asking = turn)
+      const mine = (asking = {})
       let answer = false
       try {
         answer = await options.mayClose()
@@ -190,9 +193,9 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
         // It could not find out: nothing is lost, it stays open, and the next try asks again.
         reportError(failure)
       }
-      if (asking === asked) asking = undefined
-      // The answer is about what was open then, not about what stands there now.
-      if (!answer || busy() || turn !== asked) return
+      if (asking !== mine) return
+      asking = undefined
+      if (!answer || busy()) return
     }
     open.value = false
   }
@@ -208,9 +211,9 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   function onCancel(event: Event): void {
     if (event.target !== element.value) return
     // Chrome lets a page refuse one Escape. A second one without a press in between closes it, whatever the page says.
-    if (!event.cancelable && options.mayClose) return void (forced = { focus: document.activeElement })
+    if (!event.cancelable && (options.mayClose || persistent() || busy())) return void (forced = { focus: document.activeElement })
     event.preventDefault()
-    if (toValue(options.persistent) !== true) void close()
+    if (!persistent()) void close()
   }
 
   /** The ground is the dialog's own box outside its panel. */
@@ -224,7 +227,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     pressedGround = onGround(event) && !(event.pointerType === 'touch' && performance.now() - openedAt < settling)
   }
   function onClick(event: MouseEvent): void {
-    if (pressedGround && onGround(event) && toValue(options.persistent) !== true) void close()
+    if (pressedGround && onGround(event) && !persistent()) void close()
     pressedGround = false
   }
 
@@ -238,6 +241,8 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
     void close()
   }
 
+  // At once: closed and opened again in one go it may hold another record, and the render sees no change.
+  watch([open, element], () => (asking = undefined), { flush: 'sync' })
   // After the render, so that what it shows is there when the first focus is chosen. Another <dialog> in
   // the place of the first is another opening; none at all (`v-if` on it) means that it is closed.
   watch([open, element], ([now, dialog]) => {
@@ -253,6 +258,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
   /** Off the page: an answer that is still out is about nothing any more. */
   const off = (end: () => unknown) => (): void => {
     turn += 1
+    asking = undefined
     end()
   }
   onBeforeUnmount(off(release))
@@ -261,7 +267,7 @@ export function useModal(element: Readonly<Ref<HTMLDialogElement | null>>, open:
 
   const bind = computed(() => ({
     open: inline() || undefined,
-    closedby: inline() || busy() || toValue(options.persistent) === true ? 'none' : 'closerequest',
+    closedby: inline() || busy() || persistent() ? 'none' : 'closerequest',
     'aria-busy': busy() || undefined,
     onCancel,
     onClose,
