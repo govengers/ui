@@ -99,6 +99,21 @@ test('as text there is no place for a pin of a page: its share of the page is an
   expect(view.root.querySelectorAll('.ui-marks__pin')).toHaveLength(0)
 })
 
+test('read as text, the next document without a text shows its page with the tools for it, and one after that its text again', async () => {
+  const doc = ref('lease')
+  view = mount(defineComponent(() => () => h(PageViewer as Component, { title: 'Lease', pages: 1, doc: doc.value, asText: true }, { page: drawn, ...(doc.value === 'photo' ? {} : { text: () => h('p', 'Rent') }) })))
+  await settle()
+  expect(find('.ui-pages').dataset['state']).toBe('text')
+  doc.value = 'photo'
+  await settle()
+  expect(find('.ui-pages').dataset['state']).toBe('pages')
+  expect(find('.ui-page-sheet')).not.toBeNull()
+  expect(find('.ui-page-bar__zoom')).not.toBeNull()
+  doc.value = 'offer'
+  await settle()
+  expect(find('.ui-pages').dataset['state']).toBe('text')
+})
+
 test('a note is put down with the keys, and Escape leaves it', async () => {
   const placing = ref(true)
   const put: unknown[] = []

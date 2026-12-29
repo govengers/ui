@@ -89,7 +89,7 @@ fields keep clear of it:
 | `error` | `string` | none | why it could not be loaded; with a listener for `retry` there is a Button to try again |
 | `page` | `number` | `1` | `v-model:page`, from 1; it follows the scroll |
 | `zoom` | `auto \| width \| whole \| number` | `auto` | `v-model:zoom`; `auto` is the width, never past 100% |
-| `asText` | `boolean` | `false` | `v-model:as-text`, with the slot `text` |
+| `asText` | `boolean` | `false` | `v-model:as-text`, with the slot `text`; a document without that slot shows its pages, and the next one with it is text again |
 | `query` | `string` | `''` | `v-model:query`: set, the search is open with these words, at the first place |
 | `placing` | `boolean` | `false` | `v-model:placing`: the next press on a page is the place of a note |
 

@@ -2,7 +2,7 @@
 // PageViewer: the pages of a document, to read and to check: how large, which page, words to find, and
 // marks that light up together with the fields beside it. The pages come from the slot or as pictures;
 // they stay light paper in the dark theme. It fills the height it is given and scrolls inside.
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onBeforeUpdate, ref, shallowRef, useSlots, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../Button/Button.vue'
 import EmptyState from '../../EmptyState/EmptyState.vue'
@@ -82,7 +82,12 @@ const bar = ref<InstanceType<typeof PageBar> | null>(null)
 const sheets = ref<{ root: HTMLElement | null }[]>([])
 const reading = ref<{ root: HTMLElement | null } | null>(null)
 const list = computed<readonly PageInfo[]>(() => (typeof props.pages === 'number' ? Array.from({ length: props.pages }, () => ({})) : props.pages))
-const state = computed(() => (props.loading ? 'loading' : props.error ? 'failed' : list.value.length === 0 ? 'none' : asText.value && slots['text'] ? 'text' : 'pages'))
+/** Slots tell nobody that they have changed: the next document may have no text. */
+const hasText = ref(slots['text'] !== undefined)
+onBeforeUpdate(() => { hasText.value = slots['text'] !== undefined })
+/** One without a text shows its pages, and their tools; the next one that has a text is read as text again. */
+const textual = computed({ get: () => asText.value && hasText.value, set: (on) => { asText.value = on } })
+const state = computed(() => (props.loading ? 'loading' : props.error ? 'failed' : list.value.length === 0 ? 'none' : textual.value ? 'text' : 'pages'))
 
 // ---- How large ----
 const zoom = useZoom(box, {
@@ -374,8 +379,8 @@ defineExpose({ go, zoomTo: zoom.to, print })
 <template>
   <div ref="root" class="ui-pages" role="group" :aria-label="title" :aria-busy="loading || undefined" :data-state="state">
     <PageBar
-      v-if="state === 'pages' || state === 'text'" ref="bar" v-model:as-text="asText" v-model:finding="finding" v-model:query="query"
-      :pages="list" :page="page" :zoom="zoom" :chosen="zoomed" :has-text="$slots.text !== undefined" :searchable="searchable" :placing="placing" :thumbnails="thumbnails !== 'none'"
+      v-if="state === 'pages' || state === 'text'" ref="bar" v-model:as-text="textual" v-model:finding="finding" v-model:query="query"
+      :pages="list" :page="page" :zoom="zoom" :chosen="zoomed" :has-text="hasText" :searchable="searchable" :placing="placing" :thumbnails="thumbnails !== 'none'"
       :hits="words === '' ? undefined : { at: at + 1, of: hits.length, said }" @go="go" @step="step" @cancel="placing = false"
     >
       <template #thumb="{ page: info, number }"><slot name="page" :page="info" :number="number" :thumb="true" :near="true" /></template>
