@@ -18,6 +18,9 @@ html {
   caret-color: var(--ui-accent);
   accent-color: var(--ui-accent);
   scrollbar-color: var(--ui-border-strong) transparent;
+  /* After a tap the browser lays a blue box where the finger was, over the sheet that comes up there. The pieces say by
+     their own ground that they are pressed. */
+  -webkit-tap-highlight-color: transparent;
   /* A focused field or a jump target never ends up under what sticks to the page's edges. */
   scroll-padding-block: calc(max(0px, var(--ui-sticky-top)) + var(--ui-pagebar, 0px) + var(--ui-space-3)) calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3));
 }
@@ -39,6 +42,8 @@ h1, h2, h3, h4, .ui-display { font-family: var(--ui-font-display); font-weight: 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--ui-link); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+/* A link in a text has no ground: it keeps the box, in the ink of the look. */
+a:not([class]) { -webkit-tap-highlight-color: color-mix(in srgb, var(--ui-ink) 12%, transparent); }
 code, pre, kbd { font-family: var(--ui-font-mono); font-size: 0.9em; }
 img, svg { display: block; max-width: 100%; }
 

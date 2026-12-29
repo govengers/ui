@@ -13,8 +13,6 @@
   font-size: var(--ui-text-sm);
   /* Keys bring a row clear of what sticks over it, above and below. */
   scroll-margin-block: calc(var(--ui-sticky-top) + var(--_head)) calc(var(--ui-sticky-bottom) + var(--_foot) + var(--ui-space-2));
-  /* It says by its ground that it is pressed; the flash of the browser would stay over what slides in. */
-  -webkit-tap-highlight-color: transparent;
 }
 .ui-item::before { content: ""; position: absolute; inset: 0 var(--_beyond) auto; border-block-start: var(--ui-item-rule) solid var(--ui-table-rule); pointer-events: none; }
 .ui-item:first-child::before { border-block-start-width: var(--_first, var(--ui-item-rule)); }
