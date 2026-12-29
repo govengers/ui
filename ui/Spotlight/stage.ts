@@ -6,6 +6,7 @@ import { controlOf, isSubmit } from '../agent/control'
 import { moves, useGlide } from '../agent/glide'
 import { useLayer } from '../agent/layer'
 import { resolveTarget, type DriveTarget } from '../agent/types'
+import { controlsIn } from '../focus'
 import { along, between, dockBubble, narrow, placeBubble, ringOf, ringRadius, scrollFor, sharedCorners, tipOf, type Box, type Corners, type Point, type Side } from './spotlight'
 
 /** Px between the target and its ring: where a focus ring runs, so that a focused field has one line around it, not two. */
@@ -66,6 +67,8 @@ export function useStage(options: StageOptions) {
   let room = pad
   /** What it belongs to and stays readable with it: the dialog or panel it is in, else the form it sends or the request it answers. */
   let surround: HTMLElement | null = null
+  /** What stands in one line with it and can be pressed as well. */
+  let neighbours: readonly HTMLElement[] = []
   /** Where ring, light and pointer stood when they set off, and where they stand. */
   let from: Marks | undefined
   let at: Marks | undefined
@@ -161,6 +164,7 @@ export function useStage(options: StageOptions) {
     shape = shapeOf(now)
     room = roomOf(shape)
     surround = surroundOf(now)
+    neighbours = besideOf(shape)
     const layer = options.layer.value
     bring(shape)
     brought = { until: time + settling, top: Number.NaN, since: time }
@@ -251,7 +255,7 @@ export function useStage(options: StageOptions) {
       side: options.side() ?? side ?? usual,
       usual, others,
       around: goal?.around,
-      gap, above: gap + words.above, below: Math.max(options.pointer.value ? pointerGap : gap, gap + words.below), rtl,
+      beside: neighbours.map(other => other.getBoundingClientRect()), gap, above: gap + words.above, below: Math.max(options.pointer.value ? pointerGap : gap, gap + words.below), rtl,
     })
     side = went
     bubble.dataset['side'] = side ?? 'none'
@@ -351,6 +355,15 @@ function cornersOf(element: HTMLElement): Corners {
   let corners = read(element)
   for (let node = element.parentElement, up = 0; node && node !== document.body && up < 8 && corners.includes(0); node = node.parentElement, up += 1) corners = sharedCorners(box, corners, node.getBoundingClientRect(), read(node))
   return corners
+}
+
+/** The other controls in its row, in the same line: what one chooses between has to be seen while one of them is spoken of. */
+function besideOf(shape: HTMLElement): HTMLElement[] {
+  const { top, bottom } = shape.getBoundingClientRect()
+  return controlsIn(shape.parentElement ?? shape).filter(control => {
+    const box = control.getBoundingClientRect()
+    return !shape.contains(control) && box.top < bottom && box.bottom > top
+  })
 }
 
 /** One of several things to fill in. */

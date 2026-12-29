@@ -130,7 +130,8 @@ sentence, which is read out when it changes.
   from what is there to be read, not used (`tabindex="-1"`): the main part of a new page, a receipt. After a press of the pointer it
   leaves the focus where the page put it, but the first Enter or Space on a control that is not the one shown, a box to tick among them, brings it to the card.
 - A link that is opened in another tab or window (Ctrl, Cmd or Shift with the press) is not used: this page has not moved.
-- The card keeps the field's label and its hint readable, not the fields around it.
+- The card keeps the field's label and its hint readable, not the fields around it. The buttons in one line with its target it leaves
+  free where another side has room: whoever is asked to press Save can press Cancel, too.
 - Its layer is a manual popover that moves into the open dialog: it stands above menus and toasts that
   open later. Do not add a z-index. A card at the lower edge (`wide`, `acting`) stands above the toasts, so that their Undo can be pressed,
   and one that opens later beside the one that stands there. One at its target goes to another side of it then.

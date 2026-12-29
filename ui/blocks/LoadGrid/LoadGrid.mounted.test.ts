@@ -60,7 +60,9 @@ describe('what stands there', () => {
     expect([sum('jonas', 'w6'), place('c').dataset['unknown'], place('n').dataset['unknown'], place('n').style.getPropertyValue('--nth'), place('m').style.getPropertyValue('--nth')]).toEqual(['2 of 4', undefined, 'true', '0', '1'])
   })
   test('every thing says all of it, where it stands included', () => {
-    expect(show().piece('b').getAttribute('aria-label')!.replace(/\s/g, ' ')).toBe('219 Table, 2 d, Planned, Tomasz, This week')
+    const { piece } = show()
+    const name = (id: string): string => piece(id).getAttribute('aria-label')!.replace(/\s/g, ' ')
+    expect([name('b'), name('d')]).toEqual(['219 Table, 2 d, Planned, Tomasz, This week', '180 Bench, 3 d, Not planned yet'])
   })
   test('the number of a short last one can stand behind it: past the line, and only where there is room for that', () => {
     const last = (amount: number, before = 0.5, text = '206', most = 1): string | undefined => {

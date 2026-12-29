@@ -278,7 +278,8 @@ function press(item: LoadItem, event?: MouseEvent): void {
   if (opens && !movable(item)) return emit('open', item)
   pressed.value = pressed.value === item.id ? undefined : item.id
 }
-const stateText = (item: LoadItem): string => ({ planned: item.fixed ? t('ui.lanesFixed') : t('ui.lanesPlanned'), running: t('ui.running'), done: t('ui.lanesDone') })[item.state ?? 'planned']
+/** What stands under the rows says that it is not planned; there `placeText` is the word for it. */
+const stateText = (item: LoadItem): string | undefined => (placeOf(item) === null && !item.fixed && (item.state ?? 'planned') === 'planned' ? undefined : { planned: item.fixed ? t('ui.lanesFixed') : t('ui.lanesPlanned'), running: t('ui.running'), done: t('ui.lanesDone') }[item.state ?? 'planned'])
 /** While its dialog is open that says why it did not go. */
 const cardItem = computed(() => (card.value && planning.value === undefined ? itemOf.value.get(card.value.id) : undefined))
 /** "Panel saw, Tuesday, proposed for Panel saw, Thursday": it is drawn there, and stands here. */
@@ -294,7 +295,7 @@ const cardLine = computed(() => {
   const item = cardItem.value
   if (!item) return ''
   const proposed = proposedText(item)
-  return [sayOf(item), stateText(item), ...(proposed ? [placeText(item), proposed] : [])].join(', ')
+  return [sayOf(item), stateText(item), ...(proposed || placeOf(item) === null ? [placeText(item)] : []), proposed].filter(Boolean).join(', ')
 })
 /** Who has room for all of it in its period, the most first: the answer to what one asks before moving it. */
 const roomFor = computed(() => {

@@ -177,12 +177,27 @@ test('what the keys could not do can still be done by hand', async () => {
   await wait(40)
   button('Do it for me')!.click()
   await wait(4200)
-  expect([heard, words()?.startsWith('move')]).toEqual([['step 0'], false])
+  // What to do is still said.
+  expect([heard, words()]).toEqual([['step 0'], 'The keys did not get it there. move'])
   page.querySelector('ul')!.dataset['at'] = '1'
   await wait(700)
   expect(heard).toEqual(['step 0', 'done'])
   end()
 }, 10_000)
+
+test('put in the wrong place by hand, it is brought back and then where it belongs', async () => {
+  const { heard, by, page, end } = stage('<ul data-at="3"><li id="card" tabindex="0">Card</li></ul>', [{ kind: 'keys', target: at('card'), from: { selector: 'ul[data-at="0"] #card' }, keys: ['ArrowRight'], until: { selector: 'ul[data-at="1"] #card' }, say: 'move' }], { acts: true })
+  const list = page.querySelector('ul')!
+  by('card').addEventListener('keydown', ({ key: pressed }) => { if (pressed === 'ArrowRight') list.dataset['at'] = String(Number(list.dataset['at']) + 1) })
+  const takeBack = (event: KeyboardEvent): void => { if (event.key === 'z') { event.preventDefault(); list.dataset['at'] = '0' } }
+  document.addEventListener('keydown', takeBack)
+  await wait(40)
+  button('Do it for me')!.click()
+  await wait(1100)
+  document.removeEventListener('keydown', takeBack)
+  expect([list.dataset['at'], heard]).toEqual(['1', ['step 0', 'done']])
+  end()
+})
 
 test('what was done stays in sight a while before the tour leaves the page it was done on', async () => {
   const { by, router, end } = stage('<button id="a" type="button">A</button><button id="b" type="button">B</button>', [press('a'), { kind: 'navigate', path: '/later' }, press('b')])

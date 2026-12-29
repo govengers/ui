@@ -176,7 +176,8 @@ export function useWalk(options: WalkOptions) {
     const field = stops.value.findIndex(({ until, target }, at) => at < index.value! && until === 'value' && wrong(resolveTarget(target)))
     if (field >= 0) return go(field)
     going.value = waits.value = false
-    refused.value = refusalText(refusal, t)
+    // What the keys did not do is still to be done: the sentence of the stop says how.
+    refused.value = refusal.why === 'still' && stop.value?.text ? t('ui.tourStill', { text: stop.value.text }) : refusalText(refusal, t)
     listen()
     // What the button could not do they may do themselves.
     look()
@@ -308,9 +309,9 @@ export function useWalk(options: WalkOptions) {
     if (sight.value === 'gone' && elsewhere.value !== undefined) return go(index.value!)
     const target = resolveTarget(stop.value.target)
     if (!target || !does.value) return go(skips.value ? beyond() : index.value! + 1)
-    const { until, value = '', keys, brings } = stop.value
+    const { until, value = '', keys, from: begins, brings } = stop.value
     // The keys go one after the other, so that they can be seen: that is not yet a page that takes its time.
-    if (keys && brings) return void advance(beat, () => { const mine = turn; return strike(target, keys, brings, () => mine === turn) }, undefined, slow + (keys.length + 1) * stroke)
+    if (keys && brings) return void advance(beat, () => { const mine = turn; return strike(target, keys, brings, () => mine === turn, undefined, begins) }, undefined, slow + (keys.length + 1) * stroke)
     // As for the agent: its own buttons are not pressed, and one that is out of use is no step done.
     const own = controlOf(target)
     if (own.closest('[data-agent-ui]')) return refuse({ why: 'own', name: nameOf(own) })

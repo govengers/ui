@@ -111,7 +111,7 @@ const effects: DriveEffects<HTMLElement> = {
   },
   async strike(element, step, live) {
     await spotlight.value?.press()
-    return live() ? told(strike(element, step.keys, step.until, live)) : undefined
+    return live() ? told(strike(element, step.keys, step.until, live, undefined, step.from)) : undefined
   },
   mark(element) {
     const was = recordOf(element)

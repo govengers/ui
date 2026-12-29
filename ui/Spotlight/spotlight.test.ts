@@ -34,6 +34,13 @@ describe('placeBubble', () => {
     expect(placeBubble(box(60, 300, 200, 40), bubble, view, { side: 'top' }).side).toBe('bottom')
   })
 
+  test('beside a button it does not cover the one next to it, unless no other side has room', () => {
+    const [save, cancel] = [box(300, 100, 80, 36), box(300, 190, 90, 36)]
+    expect(placeBubble(save, bubble, view, { side: 'right' }).side).toBe('right')
+    expect(placeBubble(save, bubble, view, { side: 'right', beside: [cancel] }).side).toBe('bottom')
+    expect(placeBubble(box(20, 0, 260, 760), bubble, view, { beside: [box(20, 270, 90, 36)] }).side).toBe('right')
+  })
+
   test('no room on any side of a low screen: at the end that hides less of the target', () => {
     const low: Box = { top: 0, left: 0, width: 390, height: 280 }
     const card = { width: 358, height: 135 }

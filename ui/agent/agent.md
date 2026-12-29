@@ -78,6 +78,9 @@ Do not load:
   `[data-board-column="review"] [data-board-card="12"]`. The keys are those of the piece's card; while a thing is lifted
   (`data-lifted`) nothing counts as there. No key is pressed once `until` is there: somebody
   who pressed one of three "A week later" by hand gets two more, not three.
+- Keys count from a place, so give it: `from`, the thing where the keys begin (`[data-board-column="doing"] [data-board-card="12"]`).
+  Where somebody has carried it elsewhere, the page's own Undo (Mod+Z, up to three times) brings it back there first. Does
+  that not help, no key is pressed and the answer is `still`.
 - `press` asks once more at the last moment: a button that was taken out of use meanwhile is not pressed. A box that its
   own button covers, a FileTile, is pressed on that button, as a finger would.
 - `fill` leaves the field afterwards, as a person does, so that a rule on blur runs.

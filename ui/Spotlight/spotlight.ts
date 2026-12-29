@@ -23,6 +23,8 @@ export interface BubbleOptions {
   below?: number | undefined
   /** What the target belongs to and a person goes on with: its dialog, its panel, the form a button sends. The bubble stands outside it, level with the target. */
   around?: Box | undefined
+  /** What else can be pressed in the line of the target, Cancel beside Save: covered only where no other side has room. */
+  beside?: readonly Box[] | undefined
   /** Tried first: the side the page asks for, or the one it stands on, so that it does not jump. */
   side?: Side | undefined
   /** What is said there already: the bubble does not stand on it as long as another side is free. */
@@ -43,7 +45,7 @@ const overlap = (a: Box, b: Box) => a.left < b.left + b.width && b.left < a.left
  * less of it. Without a target it stands in the middle.
  */
 export function placeBubble(target: Box | null, bubble: Size, view: Box, options: BubbleOptions = {}): Spot {
-  const { gap = 12, around, others = [], rtl = false } = options
+  const { gap = 12, around, beside = [], others = [], rtl = false } = options
   const { above = gap, below = gap } = around ? {} : options
   const right = view.left + view.width
   const bottom = view.top + view.height
@@ -64,8 +66,10 @@ export function placeBubble(target: Box | null, bubble: Size, view: Box, options
   const sides: Side[] = ['bottom', 'top', ...(rtl ? ['left', 'right'] as const : ['right', 'left'] as const)]
   const first = (tried: (Side | undefined)[], free = (_: Side): boolean => true) => tried.find((each): each is Side => each !== undefined && fits(places[each]) && free(each))
   const wanted = first([options.side, ...sides])
-  const clear = (each: Side) => !others.some(other => overlap({ ...places[each], ...bubble }, other))
-  const side = wanted && !clear(wanted) ? first([options.usual, ...sides], clear) ?? wanted : wanted
+  const clear = (...taken: Box[]) => (each: Side) => !taken.some(other => overlap({ ...places[each], ...bubble }, other))
+  const tried = [wanted, options.usual, ...sides]
+  // What is said already weighs more than a button in the same line.
+  const side = first(tried, clear(...others, ...beside)) ?? first(tried, clear(...others)) ?? wanted
   if (side) return { ...places[side], side }
   // No room beside all of it, as with a keyboard under a sheet: then beside the target alone.
   if (around) return placeBubble(target, bubble, view, { ...options, around: undefined })
@@ -76,7 +80,7 @@ export function placeBubble(target: Box | null, bubble: Size, view: Box, options
 }
 
 /** Px over and under the target that `dockBubble` leaves in sight. */
-const beside = 48
+const near = 48
 
 /**
  * Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is,
@@ -92,7 +96,7 @@ export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?:
   for (const other of toasts ? [toasts, ...others] : others) if (overlap({ ...lower, ...bubble }, other)) lower.top = Math.max(highest, other.top - bubble.height - bubbleEdge)
   for (const other of others) if (overlap({ ...upper, ...bubble }, other)) upper.top = other.top + other.height + bubbleEdge
   const [first, second] = view.width < narrow ? [upper, lower] : [lower, upper]
-  const around = target && { ...target, top: target.top - beside, height: target.height + 2 * beside }
+  const around = target && { ...target, top: target.top - near, height: target.height + 2 * near }
   return around && overlap({ ...first, ...bubble }, around) ? second : first
 }
 

@@ -4,7 +4,7 @@ import { isApple } from '../shortcuts'
 import { answerTo, fieldRefusal, settled } from './answer'
 import { controlOf, isSubmit, nameOf, short } from './control'
 import type { Refusal } from './refusal'
-import { came, type DriveTarget } from './types'
+import { came, resolveTarget, type DriveTarget } from './types'
 
 type Texted = HTMLInputElement | HTMLTextAreaElement
 /** A button that opens a list of values, as ValuePicker is one. */
@@ -66,12 +66,29 @@ function covers(control: HTMLElement, element: HTMLElement): boolean {
 export const stroke = 300
 const follows = 2000
 
+/** So many changes are taken back to find the thing where the keys begin, and how long the page has for each, in ms. */
+const undos = 3
+const returns = 3000
+
+/** Somebody has put it elsewhere: Undo takes back one change after the other until it stands there again, or there is none left. */
+async function backTo(from: DriveTarget, live: () => boolean): Promise<HTMLElement | null> {
+  for (let taken = 0; taken < undos && !came(from) && live(); taken += 1) {
+    if (hit(document.body, 'Mod+z')) break
+    for (let waited = 0; waited < returns && !came(from) && live(); waited += 50) await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  return resolveTarget(from)
+}
+
 /**
  * Keys as a person presses them: on the control that is meant, then wherever the focus is by then, as the thing in the hand
  * takes it along. What has none, a heading or a page, hears them as it is. Answers once `until` is there, or that nothing came of them.
+ * `from`: the thing where the keys begin; from anywhere else they would lead somewhere else.
  */
-export async function strike(element: HTMLElement, keys: readonly string[], until: DriveTarget, live = (): boolean => true, beat = stroke): Promise<Refusal | undefined> {
-  const control = element.matches('[data-page]') ? element : controlOf(element)
+export async function strike(element: HTMLElement, keys: readonly string[], until: DriveTarget, live = (): boolean => true, beat = stroke, from?: DriveTarget): Promise<Refusal | undefined> {
+  const begins = from ? await backTo(from, live) : element
+  if (!live()) return undefined
+  if (!begins) return { why: 'still', name: nameOf(controlOf(element)) }
+  const control = begins.matches('[data-page]') ? begins : controlOf(begins)
   const name = nameOf(control)
   if (control.matches(':disabled, [aria-disabled="true"]')) return { why: 'disabled', name }
   control.focus({ preventScroll: true })
@@ -91,8 +108,8 @@ export async function strike(element: HTMLElement, keys: readonly string[], unti
   return undefined
 }
 
-/** One key, down and up. Of a made event the browser makes nothing: Enter and Space press a button here. */
-function hit(on: HTMLElement, name: string): void {
+/** One key, down and up. Of a made event the browser makes nothing: Enter and Space press a button here. Answers whether the page left the key alone. */
+function hit(on: HTMLElement, name: string): boolean {
   const parts = name.split('+')
   const last = parts.pop()!
   const key = last === 'Space' ? ' ' : last
@@ -101,6 +118,7 @@ function hit(on: HTMLElement, name: string): void {
   const goes = on.dispatchEvent(new KeyboardEvent('keydown', init))
   if (goes && !mod && (key === 'Enter' || key === ' ') && on.matches('button, summary, [role="button"], a[href]')) on.click()
   on.dispatchEvent(new KeyboardEvent('keyup', init))
+  return goes
 }
 
 /** Past the property a framework may have wrapped, then the event it listens to. */

@@ -156,7 +156,7 @@ What moves up in its strip slides there, and the ground of the cell under the po
 ## Agent
 
 Each thing is `[data-load-item="<id>"]`, a button with a name that says all of it: "219 Table for the town
-hall, 2.5 d, Planned, Tomasz Wrona, This week". Each cell is a `td` with `[data-load-row="<id>"]` and
+hall, 2.5 d, Planned, Tomasz Wrona, This week", or "180 Bench, 3 d, Not planned yet". Each cell is a `td` with `[data-load-row="<id>"]` and
 `[data-load-period="<key>"]`, its text the sum: "6.5 of 5, 1.5 d over"; what is not planned lies in
 `[data-load-tray]`. The way without a drag: press the thing, "Plan", then the selects `row` and `period`. Every
 step of a move and its outcome are said in an assertive live region.

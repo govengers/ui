@@ -285,3 +285,35 @@ test('a box that its own button covers is pressed where a finger hits it; a row 
   }
   expect(pressed).toEqual(['plan', 'order'])
 })
+
+test('keys begin where the thing was: put elsewhere, Undo brings it back first, and with nothing to take back none is pressed', async () => {
+  document.body.innerHTML = '<ul id="doing"><li tabindex="0">Card</li></ul><ul id="review"></ul><ul id="done"></ul>'
+  const card = document.querySelector<HTMLElement>('li')!
+  const put = (id: string): void => document.getElementById(id)!.append(card)
+  let heard: string[] = []
+  let before: string[] = []
+  const hear = (event: KeyboardEvent): void => {
+    const last = event.key === 'z' ? before.pop() : undefined
+    heard.push(event.key)
+    if (event.key === 'ArrowRight') put(card.parentElement!.nextElementSibling!.id)
+    if (last === undefined) return
+    event.preventDefault()
+    put(last)
+  }
+  document.addEventListener('keydown', hear)
+  const go = async (): Promise<unknown[]> => {
+    heard = []
+    const refusal = await strike(card, ['ArrowRight'], { selector: '#review li' }, () => true, 0, { selector: '#doing li' })
+    return [refusal, card.parentElement!.id, heard]
+  }
+  try {
+    expect(await go()).toEqual([undefined, 'review', ['ArrowRight']])
+    put('done')
+    before = ['doing']
+    expect(await go()).toEqual([undefined, 'review', ['z', 'ArrowRight']])
+    put('done')
+    expect(await go()).toEqual([{ why: 'still', name: 'Card' }, 'done', ['z']])
+  } finally {
+    document.removeEventListener('keydown', hear)
+  }
+})

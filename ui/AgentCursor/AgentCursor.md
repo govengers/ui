@@ -111,7 +111,7 @@ server is waited for and never sent a second time.
 | `spotlight` | points and shows `say` for 1.5 s |
 | `click` | points, waits, clicks; a mutating control (below) it leaves to the person |
 | `fill` | writes a text; takes an option of a Select, a Combobox or a ValuePicker by value or by its words; `true` and `false` for a Checkbox or a Switch; a radio by value or label |
-| `keys` | asks first, always: nobody has declared what keys do. After Continue it presses them on the target, 300 ms apart, and waits up to 2 s for `until`; what the person moves meanwhile by hand counts |
+| `keys` | asks first, always: nobody has declared what keys do. After Continue it presses them on the target, 300 ms apart, and waits up to 2 s for `until`; what the person moves meanwhile by hand counts, and with `from` it is brought back first where it stands elsewhere |
 | `wait` | up to 15 s until the target is there: the answer of a call |
 | `pause` | points and waits for the person: a press on the target, or Continue in the line |
 
