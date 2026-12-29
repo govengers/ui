@@ -48,7 +48,7 @@ export function sheetsOf(key: string): Sheet[] {
   made.set(key, sheets)
   return sheets
 }
-type RecordContent = Parameters<typeof destructionRecord>[0]
+export type RecordContent = Parameters<typeof destructionRecord>[0]
 export const recordKey = (given: RecordContent): string => `record:${JSON.stringify(given)}`
 /** What a record of destruction says, for a list of them; undefined for any other paper. */
 export const recordOf = (paper: string | null): RecordContent | undefined => (paper?.startsWith('record:') ? JSON.parse(paper.slice('record:'.length)) as RecordContent : undefined)

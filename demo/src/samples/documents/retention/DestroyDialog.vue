@@ -10,6 +10,7 @@ import Input from '../../../../../ui/Input/Input.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommand } from '../useCommand'
 import { calls, type ShownDocument } from '../world'
+import { useKinds } from './kinds'
 
 const props = defineProps<{ documents: readonly ShownDocument[] }>()
 const emit = defineEmits<{ started: [] }>()
@@ -19,11 +20,7 @@ const commands = useCommand()
 
 const number = computed(() => props.documents.length)
 const list = (parts: string[]): string => new Intl.ListFormat(locale.value).format(parts)
-/** "1 set of annual accounts, 16 letters, and 36 vouchers" */
-const kinds = computed(() => list([...new Set(props.documents.map(({ retention }) => retention!))].map((kind) => {
-  const n = props.documents.filter(({ retention }) => retention === kind).length
-  return t(`documents.retention.many.${kind}`, { n }, n)
-})))
+const kinds = useKinds()
 const paper = computed(() => list(props.documents.flatMap(({ title, paperCopy: place }) => (place === null ? [] : [t('documents.retention.ask.copy', { title, place })]))))
 const typed = ref('')
 const { form, busy, error, clear } = useSubmit(async () => {
@@ -41,7 +38,7 @@ watch(open, (is) => {
 <template>
   <Dialog v-model="open" variant="danger" :title="t('documents.retention.ask.title', { n: number }, number)" :description="t('documents.retention.ask.text')" :form="form" :busy="busy" :error="error">
     <div class="fields">
-      <p>{{ t('documents.retention.ask.kinds', { list: kinds }) }}</p>
+      <p>{{ t('documents.retention.ask.kinds', { list: kinds(documents) }) }}</p>
       <p v-if="paper">{{ t('documents.retention.ask.paper', { list: paper }) }}</p>
       <Field :label="t('documents.retention.ask.confirm', { n: number })" required>
         <Input v-model="typed" name="confirm" inputmode="numeric" autocomplete="off" :pattern="String(number)" :title="t('documents.retention.ask.wrong', { n: number })" />

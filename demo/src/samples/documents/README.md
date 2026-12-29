@@ -22,7 +22,7 @@ which pattern of the collection: `../documents.md`.
 | `document/` | one document: pages, details, versions, approval, activity | `documentAt(id, { tab, version, note, find, page })` in `address.ts`: the way to it, or to a place in it |
 | `compare/` | two versions against each other | the route `compare` with `from` and `to` |
 | `approvals/` | who has what and since when | `AskDialog.vue`: asking for an approval, of one `document` or of one that is chosen in it |
-| `retention/` | what may go, what stays, the proof | how something is done that has no way back: `DestroyDialog.vue` asks, `useCommand().runForGood()` does it |
+| `retention/` | what may go, what stays, the proof | how something is done that has no way back: `DestroyDialog.vue` asks, `useCommand().runForGood()` does it, `Destruction.vue` shows the proof being written |
 | `sharing/` | links for people outside, and the page they see (`/s/<token>`) | `ShareDialog.vue`: makes a link, for the `documents` it is given or those chosen in it |
 | `shell/` | the frame: areas with their counts, search, bell, menu | `frame.ts`: `covered` while something fills a phone and the areas make room, `useHome()` for the area a document belongs to |
 
@@ -54,7 +54,7 @@ which pattern of the collection: `../documents.md`.
 | `parts/found.ts` | `marksOf({ fields, changes, checks }, t)`: what was found in a document, as marks on its pages |
 | `parts/place.ts` | `providePlace(useMarkLink())` in the view that shows the pages, `usePlace()` in what stands beside them: `v-bind="of(block)"` ties an element to its place both ways, `show(block)` goes there; `useWayToPage(place, panel)` where a panel covers the page |
 | `parts/PageThumb.vue` | the first page in small, for rows and previews |
-| `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from |
+| `parts/PageButton.vue`, `parts/DocumentCell.vue` | the first page beside the facts, a press reads it; a document in a row of a table: page, name, whom from; `large` where the page is half the answer, `pile` where there are several |
 | `parts/PickFor.vue` | a list to choose from beside whatever asked for it: a folder for five documents, tags; `show(element, what holds now)` |
 | `parts/HandOverDialog.vue` | a step of a route goes to somebody else |
 | `parts/OtherDocument.vue` | another document in a panel; with `against` two side by side, with `walk` one after the other through a list and `actions` to decide about each |

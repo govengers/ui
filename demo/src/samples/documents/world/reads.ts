@@ -11,10 +11,12 @@ import { isOpen, waitingFor } from '../rules/approval'
 import { checksOf, type Check } from '../rules/checks'
 import { changesBetween, type Change } from '../rules/compare'
 import { classOf, isDue, keepUntil, nextDue, retentionClasses } from '../rules/retention'
-import { recordOf, sheetsOf } from '../papers'
+import { recordKey, recordOf, sheetsOf } from '../papers'
+import { pageOfLine } from '../papers/destruction'
 import { filterOf, has, hasWords, inDays, passagesOf, plain, wordsOf, type Passage } from '../rules/search'
 import { tagNames } from '../seed/sharing'
 import { historyOf, type HistoryEntry } from './history'
+import { written } from './record'
 import { contentOf, customersOf, showDocument, showRoute, today, visible, type Context, type Shown, type ShownDocument, type ShownRoute, type ShownShare } from './shown'
 
 const { read } = worldOf<Tables, Shown>()
@@ -225,11 +227,13 @@ export const reads = {
       records: all.filter(({ type }) => type === 'record').sort((one, other) => other.arrivedAt.localeCompare(one.arrivedAt)).map((record) => ({ ...record, destroyed: recordOf(record.paper)?.documents.length ?? 0, by: recordOf(record.paper)?.by ?? '' })),
     }
   }),
-  /** The run that goes on, and the last one that ended with the record it left. */
+  /** The run that goes on, with its record as far as it is written, and the last one that ended with the record it left. */
   destruction: read((context) => {
     const { destructions } = context.tables
     const last = destructions.filter(({ status }) => status !== 'running').at(-1)
-    return { running: destructions.find(({ status }) => status === 'running') ?? null, last: last === undefined ? null : { ...last, left: last.documents.length - last.done, paper: last.record === null ? null : context.shown('documents', last.record) } }
+    const running = destructions.find(({ status }) => status === 'running')
+    const content = running && written(context, running.id)
+    return { running: running && content ? { ...running, paper: recordKey({ ...content, open: true }), page: pageOfLine(content.documents.length) } : null, last: last === undefined ? null : { ...last, left: last.documents.length - last.done, paper: last.record === null ? null : context.shown('documents', last.record) } }
   }),
   /** What can be seen from outside, and which link ends first. */
   sharing: read((context) => {

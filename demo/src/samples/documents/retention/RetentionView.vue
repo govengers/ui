@@ -50,7 +50,12 @@ const subtitle = computed(() => {
   if (periodEnded === null || running.value || counts.value.decide === 0) return undefined
   return [t('documents.retention.over', { n: due, day: words.value.day(periodEnded) }, due), held > 0 ? t('documents.retention.stay', { n: held }, held) : ''].join(' ')
 })
-const next = computed(() => data.value.next)
+/** Nothing is left to decide: until when. */
+const clear = computed(() => {
+  const { decide, next } = data.value
+  if (read.data.value === undefined || running.value || decide.length > 0) return undefined
+  return next ? { title: t('documents.retention.nothing', { day: words.value.day(next.day) }), description: t('documents.retention.nothingText', { n: next.count }, next.count) } : { title: t('documents.retention.nothingAtAll'), description: undefined }
+})
 
 // ---- one beside the list ----
 const open = ref<TableKey | null>(null)
@@ -111,9 +116,9 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
 
     <RulesTable v-if="kind === 'rules'" :data="data" :loading="read.loading.value" :error="error" @retry="read.retry" />
     <div v-else class="view">
-      <Destruction v-if="kind === 'decide' && destruction.data.value && (running || destruction.data.value.last)" :data="destruction.data.value" />
-      <EmptyState v-if="kind === 'decide' && read.data.value && !running && data.decide.length === 0" kind="all-clear" :title="next ? t('documents.retention.nothing', { day: words.day(next.day) }) : t('documents.retention.nothingAtAll')" :description="next ? t('documents.retention.nothingText', { n: next.count }, next.count) : undefined" />
-      <DetailDrawer v-else-if="!(kind === 'decide' && running)" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :to="(id) => documentAt(String(id))" :gone="t('documents.retention.gone')" sync-query>
+      <Destruction v-if="kind === 'decide' && destruction.data.value && (running || destruction.data.value.last)" :data="destruction.data.value" :next="clear && [clear.title, clear.description].filter(Boolean).join('. ')" />
+      <EmptyState v-else-if="kind === 'decide' && clear" kind="all-clear" v-bind="clear" />
+      <DetailDrawer v-if="!(kind === 'decide' && (running || clear))" v-model="open" :ids="ids" :item="item" :target="live['documents.item']" :title="(row) => row.title" :to="(id) => documentAt(String(id))" :gone="t('documents.retention.gone')" sync-query>
         <template #list>
           <DecideList v-if="kind === 'decide'" v-model:open="open" v-model:selected="selected" :data="data" :loading="read.loading.value" :error="error" :menu-of="menuOf" @keep="keep" @destroy="destroy" @retry="read.retry" />
           <HeldList v-else-if="kind === 'hold'" v-model:open="open" :data="data" :loading="read.loading.value" :error="error" @release="keep('release', [$event])" @retry="read.retry" />

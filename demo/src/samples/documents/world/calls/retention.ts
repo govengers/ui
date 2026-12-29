@@ -4,8 +4,8 @@ import { nonEmpty } from '../../../../fake/rules'
 import type { Destruction, Id } from '../../model/types'
 import { classOf, isDue } from '../../rules/retention'
 import { recordKey } from '../../papers'
-import type { Destroyed } from '../../papers/destruction'
-import { nameOf, refuse } from '../refuse'
+import { gone, written } from '../record'
+import { refuse } from '../refuse'
 import { today, type Context } from '../shown'
 import { aDay, call, ids, newDocument, note } from './shared'
 
@@ -13,9 +13,6 @@ const classNames = { vouchers: 'Vouchers, 8 years', letters: 'Letters, 6 years',
 /** All of them in about three seconds, however many there are. */
 const stepTime = 110
 const steps = 27
-
-/** What is gone, by number, for the record; kept outside the tables because the rows are not there any more. */
-const gone = new Map<Id, Destroyed[]>()
 
 function goOn(context: Context, id: Id): void {
   context.after(stepTime, () => {
@@ -39,15 +36,8 @@ function destroy(context: Context, job: Id, id: Id): void {
 }
 function finish(context: Context, id: Id, status: 'completed' | 'stopped'): Destruction {
   if (!gone.has(id)) return context.update('destructions', id, { status })!
-  const day = today(context)
-  const year = day.slice(0, 4)
-  const number = context.tables.documents.filter(({ type, date }) => type === 'record' && date?.startsWith(year)).length + 1
-  const name = `${year}-${String(number).padStart(2, '0')}`
-  const documents = (gone.get(id) ?? []).sort((one, other) => one.rule.localeCompare(other.rule) || one.date.localeCompare(other.date))
-  const record = newDocument(context, { title: `Record of destruction ${name}`, type: 'record', state: 'filed', folder: 'destruction', date: day, source: 'created' }, {
-    size: 41_300 + documents.length * 214,
-    paper: recordKey({ number: name, date: day, by: nameOf(context.user), reason: `End of the retention period on 31 December ${Number(year) - 1}`, documents }),
-  })
+  const content = written(context, id)
+  const record = newDocument(context, { title: `Record of destruction ${content.number}`, type: 'record', state: 'filed', folder: 'destruction', date: content.date, source: 'created' }, { size: 41_300 + content.documents.length * 214, paper: recordKey(content) })
   gone.delete(id)
   return context.update('destructions', id, { status, record: record.id })!
 }

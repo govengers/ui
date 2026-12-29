@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Whatever may go, by kind, the kinds with the fewest first: there no document is like the other, and
 // twelve bank statements are looked through in one go. A tick takes one out of the rest: longer, on
-// hold. Without a tick the Button at the foot is about all of them.
+// hold. Without a tick the Button at the foot is about all of them, and says which kinds those are.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
@@ -10,6 +10,7 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Table, { type TableColumn, type TableKey } from '../../../../../ui/Table/Table.vue'
 import { useWords } from '../words'
 import type { RetentionData, ShownDocument } from '../world'
+import { useKinds } from './kinds'
 import type { Act } from './useKeeping'
 
 const props = defineProps<{ data: RetentionData; loading?: boolean; error?: string | undefined; menuOf: (document: ShownDocument) => MenuItem[] }>()
@@ -19,6 +20,7 @@ const open = defineModel<TableKey | null>('open', { required: true })
 const selected = defineModel<TableKey[]>('selected', { required: true })
 const { t } = useI18n()
 const words = useWords()
+const kinds = useKinds()
 
 const columns = computed((): TableColumn[] => {
   const label = (key: string): string => t(`documents.retention.column.${key}`)
@@ -26,7 +28,6 @@ const columns = computed((): TableColumn[] => {
     { key: 'title', label: label('document'), wrap: true },
     { key: 'from', label: label('from'), width: '9rem', from: 42 },
     { key: 'date', label: label('date'), figures: true, width: '8rem' },
-    { key: 'amount', label: label('amount'), align: 'end', width: '8rem', from: 42 },
   ]
 })
 const groups = computed(() => [...new Set(props.data.decide.map(({ retention }) => retention!))].map((key) => {
@@ -48,7 +49,6 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
   >
     <template #group="{ group }">{{ group.label }}<span class="years">{{ yearsOf(group.key) }}</span></template>
     <template #cell-date="{ row }">{{ row.date && words.day(row.date) }}</template>
-    <template #cell-amount="{ row }">{{ row.amount === null ? '' : words.money(row.amount) }}</template>
     <template #actions="{ row }"><Menu :items="menuOf(row)" /></template>
     <template #bulk="{ selected: keys }">
       <Button size="sm" data-action="extendRetention" @click="emit('keep', 'longer', chosen(keys))">{{ t('documents.retention.keepLonger') }}</Button>
@@ -57,7 +57,7 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
     </template>
   </Table>
   <ActionBar v-if="data.decide.length > 0 && selected.length === 0">
-    <template #lead>{{ t('documents.retention.advice') }}</template>
+    <template #lead>{{ t('documents.retention.advice', { kinds: kinds(data.decide) }) }}</template>
     <Button variant="danger-quiet" data-action="destroyDocuments" @click="emit('destroy', data.decide)">{{ t('documents.retention.destroyMany', { n: data.decide.length }) }}</Button>
   </ActionBar>
 </template>

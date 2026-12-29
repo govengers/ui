@@ -10,8 +10,10 @@ export interface Destroyed {
 }
 const firstPage = 26
 const otherPages = 38
+/** The page the last of so many lines stands on, from 1. */
+export const pageOfLine = (lines: number): number => (lines <= firstPage ? 1 : 1 + Math.ceil((lines - firstPage) / otherPages))
 
-export function destructionRecord(given: { number: string; date: string; by: string; reason: string; documents: readonly Destroyed[]; more?: string }): Sheet[] {
+export function destructionRecord(given: { number: string; date: string; by: string; reason: string; documents: readonly Destroyed[]; more?: string; /** Still being written: nobody has signed it. */ open?: boolean }): Sheet[] {
   const { documents } = given
   const parts = [documents.slice(0, firstPage)]
   for (let start = firstPage; start < documents.length; start += otherPages) parts.push(documents.slice(start, start + otherPages))
@@ -27,6 +29,6 @@ export function destructionRecord(given: { number: string; date: string; by: str
       { id: 'how', label: 'How', text: 'Files deleted from the archive and its backups. Paper shredded, security level P-4.' },
     ],
     rows: rows.map((row, place) => ({ id: `gone-${index === 0 ? place + 1 : firstPage + (index - 1) * otherPages + place + 1}`, ...row })),
-    ...(index === parts.length - 1 ? { closing: { id: 'closing', text: given.more ?? 'The documents listed here can no longer be restored. This record is kept for ten years.' } } : {}),
+    ...(index === parts.length - 1 && !given.open ? { closing: { id: 'closing', text: given.more ?? 'The documents listed here can no longer be restored. This record is kept for ten years.' } } : {}),
   }))
 }

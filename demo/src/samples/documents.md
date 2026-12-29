@@ -17,7 +17,7 @@ application is put together and its rules: `documents/README.md`. States of ever
 | `/documents/DOC-0412` | A record page around a paper: marks, notes on the page, versions and which of them counts, who agrees, what happened | `PageHeader`, `Panes`, `PageViewer`, `Tabs`, `Activity` | `document/DocumentView.vue`, `document/useActions.ts` |
 | `/documents/DOC-0412/compare` | Two versions, clause by clause, each change with what it comes to, and the answer in the same place | `Diff`, `ValuePicker` | `compare/CompareView.vue`, `compare/useComparison.ts` |
 | `/approvals` | Who has what and since when: a table in groups, one record beside it | `SearchTable`, `DetailDrawer`, `ApprovalRoute` | `approvals/ApprovalsView.vue`, `approvals/useRouteActs.ts` |
-| `/retention` | Something without a way back: first what stays and why, then a question that wants the number typed, progress one can stop, the proof | `Table`, `Dialog`, `ProgressBar` | `retention/DestroyDialog.vue`, `retention/Destruction.vue` |
+| `/retention` | Something without a way back: first what stays and why, then a question that wants the number typed, progress one can stop, and the proof, written line by line while it runs | `Table`, `Dialog`, `ProgressBar` | `retention/DestroyDialog.vue`, `retention/Destruction.vue` |
 | `/sharing` | Links for people outside, with an end and a password, and the page they see | `SearchTable`, `DetailDrawer`, `Dialog`, `CopyButton` | `sharing/ShareDialog.vue`, `sharing/GuestPage.vue` |
 
 `patterns/building-a-list-page.md`, `building-a-form.md`, `showing-live-data.md` and `file-uploads-and-jobs.md` of the

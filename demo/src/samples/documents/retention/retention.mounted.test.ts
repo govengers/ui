@@ -114,6 +114,24 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   expect(root.querySelectorAll('.record td:first-child').length).toBeGreaterThanOrEqual(53)
 }, 15_000)
 
+test('the bar says what the red Button is about, and while it runs the record is written beside it, line by line', async () => {
+  const { root, engine } = await openView('/retention')
+  expect(text(root.querySelector('.ui-action-bar'))).toContain('1 set of annual accounts, 16 letters, and 36 vouchers. Tick what has to stay.')
+  await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
+  await write('confirm', '53', dialog())
+  await submit('dialog[open] form')
+  const lines = (): string[] => [...root.querySelectorAll('.running .record tbody td:first-child')].map(text)
+  await until(() => lines().length >= 4)
+  expect(lines()).toHaveLength(engine.context.tables.destructions[0]!.done)
+  expect(text(root.querySelector('.running .record h2'))).toBe('Record of destruction 2027-01')
+  // The first page is full with 26: it goes on with the next one, which nobody has signed yet.
+  await until(() => text(root.querySelector('.running .record')).startsWith('Record of destruction 2027-01, continued'))
+  expect(lines()).toHaveLength(engine.context.tables.destructions[0]!.done - 26)
+  expect(root.querySelector('.running .closing')).toBeNull()
+  await until(() => root.querySelector('.after') !== null)
+  expect(root.querySelectorAll('.after .record tbody tr')).toHaveLength(26)
+}, 15_000)
+
 test('stopped, what is gone has its record and the rest is still there to decide', async () => {
   const { root, engine } = await openView('/retention')
   await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
