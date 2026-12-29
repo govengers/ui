@@ -5,7 +5,7 @@ import { nextTick, reactive, type Component } from 'vue'
 import { company } from '../../demo/src/fake/people'
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { starter } from '../../demo/src/fake/starter'
-import { mount, settle, type Mounted, type StarterEngine } from '../../scripts/test/mount'
+import { mount, settle, until, type Mounted, type StarterEngine } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import { useTheme } from '../../ui/theme'
 import SettingsPage from './SettingsPage.vue'
@@ -159,12 +159,18 @@ test('no part is called what its tab is called: its title says for whom it count
     await settle()
     titles.push(text(root, '.settings-page__body h2'))
   }
-  expect(titles).toEqual(['For everybody who works here', 'How the others see you', 'Only for you, on this device', 'What you get by email', 'For scripts and agents that work as you'])
+  expect(titles).toEqual(['For everybody who works here', 'How the others see you', 'Only on this device', 'What you get by email', 'For scripts and agents that work as you'])
 })
 
 test('the example is a real order, or one that is made up and says so; what did not come is not replaced by it', async () => {
   const first = await open()
   expect(text(first.root, '.mail figcaption')).toBe('What a customer reads')
+  // Nobody is told that a draft has come in.
+  const { orders } = view!.engine.store.tables
+  const newest = (left: typeof orders) => [...left].sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))[0]!
+  view!.engine.store.update('orders', newest(orders).id, { status: 'draft' })
+  await settle(8)
+  expect(text(first.root, '.mail')).toContain(newest(orders.filter(({ status }) => status !== 'draft' && status !== 'cancelled')).number)
   view!.unmount()
   const none = await open({}, (engine) => { for (const { id } of [...engine.store.tables.orders]) engine.store.remove('orders', id) })
   expect(text(none.root, '.mail figcaption')).toBe('What a customer will read, with an order made up for you')
@@ -210,6 +216,38 @@ test('a picture that is still on its way does not undo what was decided after it
   arrive()
   await settle(8)
   expect(me().avatar).toBeNull()
+})
+
+test('of two pictures dropped one after the other the last one counts, and one that is refused behind another part says so', async () => {
+  const { root, props } = await open({ tab: 'profile' })
+  const engine = view!.engine
+  const me = () => engine.store.tables.users.find(({ id }) => id === 'usr-1')!
+  const pair = view!.pair.value
+  const upload = pair.client.upload.bind(pair.client)
+  const sent: string[] = []
+  let answer = (_refused?: boolean): void => undefined
+  pair.client.upload = (async (...given: Parameters<typeof upload>) => {
+    sent.push((given[2] as File).name)
+    if (await new Promise<boolean | undefined>((resolve) => { answer = resolve })) throw new Error('down')
+    return { url: `/files/${(given[2] as File).name}` }
+  }) as unknown as typeof upload
+  const drop = (name: string) => at(root, '.picture').dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [new File(['x'], name, { type: 'image/png' })] } }))
+  drop('first.png')
+  await settle(2)
+  drop('second.png')
+  answer()
+  await until(() => sent.length === 2)
+  expect(me().avatar).not.toBe('/files/first.png')
+  answer()
+  await until(() => me().avatar === '/files/second.png')
+  drop('third.png')
+  await until(() => sent.length === 3)
+  props['tab'] = 'mails'
+  await settle(2)
+  answer(true)
+  await until(() => toasts.length > 0)
+  expect([toasts.at(-1)!.message, me().avatar]).toEqual(['Your new picture was not saved.', '/files/second.png'])
+  toasts.splice(0)
 })
 
 test('a switch that is refused after somebody has gone on says so where they are', async () => {

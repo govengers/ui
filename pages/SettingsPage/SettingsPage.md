@@ -14,7 +14,7 @@ laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-pos
 
 The settings of a workspace and of the person in it, in five parts on `?tab=`: company, profile,
 appearance, emails and API keys. The title of a part says for whom it counts ("For everybody who works
-here", "Only for you, on this device"). What a choice does is seen while it is made: the name of the
+here", "Only on this device"). What a choice does is seen while it is made: the name of the
 company in the email a customer gets, the theme on the page itself, the picture in the shell.
 
 ## When to use it

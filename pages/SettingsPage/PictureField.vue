@@ -13,7 +13,8 @@ import { useLivePair } from '@/api/vue'
 import { calls, uploads } from '@/fake/api'
 import Avatar from '../../ui/Avatar/Avatar.vue'
 import Button from '../../ui/Button/Button.vue'
-import { useSubmit } from '../../ui/submit'
+import { toast } from '../../ui/Toast/toast'
+import { errorText, useSubmit } from '../../ui/submit'
 
 const props = defineProps<{ name: string; src: string | null }>()
 const { t } = useI18n()
@@ -26,7 +27,7 @@ const most = 2 * 1024 * 1024
 const shown = ref<string>()
 const over = ref(false)
 let wanted: File | null = null
-const { submit, busy, error } = useSubmit(async () => {
+const { submit, busy, error } = useSubmit(async (signal) => {
   if (wanted !== null && (!accept.includes(wanted.type) || wanted.size > most)) throw Object.assign(new Error(t('settings.profile.pictureWrong')), { status: 422 })
   const mine = ++latest
   forget()
@@ -37,22 +38,35 @@ const { submit, busy, error } = useSubmit(async () => {
     if (mine === latest) await pair.value.connection.call(calls.updateMe, {}, { avatar })
   } catch (failure) {
     forget()
-    throw failure
+    // Whoever has gone on to another part does not see that the old one is back; about one that was replaced meanwhile there is nothing to say.
+    if (signal.aborted && mine === latest) toast({ message: t('settings.profile.pictureLost'), detail: errorText(failure, t), variant: 'danger' })
+    if (waiting === undefined) throw failure
   }
 })
-function send(file: File | null | undefined): void {
-  if (file === undefined || busy.value) return
+/** Dropped while another one is still on its way: it goes next. */
+let waiting: File | undefined
+async function send(file: File | null | undefined): Promise<void> {
+  if (file === undefined) return
+  if (busy.value) {
+    waiting = file ?? undefined
+    // The one on its way is not wanted any more.
+    if (waiting) latest++
+    return
+  }
   wanted = file
-  void submit()
+  await submit()
+  const next = waiting
+  waiting = undefined
+  if (next) await send(next)
 }
 function choose(event: Event): void {
   const field = event.target as HTMLInputElement
-  send(field.files?.[0])
+  void send(field.files?.[0])
   field.value = '' // the same file again is a new choice
 }
 function drop(event: DragEvent): void {
   over.value = false
-  send(event.dataTransfer?.files[0])
+  void send(event.dataTransfer?.files[0])
 }
 function forget(): void {
   if (shown.value) URL.revokeObjectURL(shown.value)

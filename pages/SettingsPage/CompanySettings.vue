@@ -24,8 +24,8 @@ const emit = defineEmits<{ deleted: [] }>()
 
 const { t, locale } = useI18n()
 const now = useNow('minute')
-/** The newest one: a preview of something real. On the first day, when all of this is set up, there is none yet. */
-const orders = useLive(live.orders, { limit: 1 })
+/** The newest one that was confirmed: a preview of something real, and nobody gets this mail for a draft. On the first day there is none yet. */
+const orders = useLive(live.orders, { filter: { where: { field: 'status', op: 'in', value: ['open', 'paid', 'shipped'] } }, limit: 1 })
 const order = computed(() => orders.data.value?.items[0] ?? (orders.data.value ? example.value : undefined))
 /** REPLACE: an order as your customers place it. */
 const example = computed((): MailOrder => ({ number: 'SO-10001', customerName: t('settings.mail.example'), total: 128.4, currency: 'EUR', createdAt: now.value.toISOString() }))

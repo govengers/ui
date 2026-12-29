@@ -8,7 +8,7 @@ import type { Look } from '../../looks'
 const props = defineProps<{ look: Pick<Look, 'preset' | 'shell'> }>()
 const colours = computed(() => lookColours[props.look.preset] ?? { round: '0', ground: 'var(--ui-bg)', surface: 'var(--ui-surface)', line: 'var(--ui-border)', ink: 'var(--ui-ink)', muted: 'var(--ui-muted)', accent: 'var(--ui-accent)', nav: 'var(--ui-nav)', current: 'var(--ui-nav-current)', here: 'var(--ui-on-nav-current)', chrome: 'var(--ui-chrome)' })
 /** Where the page begins beside or under the navigation. */
-const page = computed(() => ({ sidebar: { x: 13, y: 0 }, bar: { x: 11, y: 5 }, top: { x: 0, y: 8 }, tiles: { x: 0, y: 14 } })[props.look.shell])
+const page = computed(() => ({ sidebar: { x: 13, y: 0 }, bar: { x: 11, y: 5 }, top: { x: 0, y: 8 }, tiles: { x: 9, y: 5 } })[props.look.shell])
 </script>
 
 <template>
@@ -37,9 +37,10 @@ const page = computed(() => ({ sidebar: { x: 13, y: 0 }, bar: { x: 11, y: 5 }, t
       <path d="M0 8h48" class="hair" :style="{ stroke: colours.line }" />
     </template>
     <template v-else>
-      <rect width="48" height="14" :style="{ fill: colours.chrome }" />
-      <rect x="2" y="5" width="10" height="7" :style="{ fill: colours.current }" />
-      <rect v-for="x in [13.5, 25, 36.5]" :key="x" :x="x" y="5" width="10" height="7" :style="{ fill: colours.nav }" stroke-width="0.500" :stroke="colours.line" />
+      <path d="M0 0h48v5h-39v27h-9z" stroke="none" :style="{ fill: colours.chrome }" />
+      <rect y="5" width="9" height="6.500" :style="{ fill: colours.current }" />
+      <path d="M3 8.250h3" stroke-width="2.500" :style="{ stroke: colours.here }" />
+      <path d="M3 15h3M3 21.500h3M3 28h3" stroke-width="2.500" :style="{ stroke: colours.muted }" />
     </template>
     <g :transform="`translate(${page.x} ${page.y})`">
       <path d="M4 5.500h11" stroke-width="2.500" :style="{ stroke: colours.ink }" />
