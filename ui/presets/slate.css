@@ -20,7 +20,7 @@
   --ui-strip: var(--ui-field-ground);
   /* People are told by their letters: colour is for states. */
   --ui-avatar-ground: var(--ui-surface-2);
-  --ui-avatar-tint: 10%;
+  --ui-avatar-tint: 0%;
 
   /* Two grounds: the frame and the pane. The page has the ground of its panes, a line tells them apart; where they end
      the frame comes out below them. By night it stays the lighter one of the two: nearly black it was any dark console. */
@@ -112,7 +112,8 @@
   --ui-text-xl: 1.25rem;
   --ui-text-2xl: 1.375rem;
   --ui-text-3xl: 2.75rem;
-  --ui-leading: 1.45;
+  /* The other titles are as large as what one types under them on a phone. */
+  --ui-dialog-title: var(--ui-text-xl);
 
   --ui-radius-sm: 3px;
   --ui-radius-control: 4px;
@@ -141,7 +142,7 @@
   --ui-row-py: 0.375rem;
   --ui-table-row-min: 2.25rem;
   /* The heads of a table and of its groups have the tone of the frame. */
-  --ui-table-head: var(--ui-sunk);
+  --ui-table-head: light-dark(#d3dde7, #1a222b);
   --ui-table-group: var(--ui-sunk);
   --ui-table-bleed: var(--ui-card-p);
   --ui-topbar-h: 3rem;
