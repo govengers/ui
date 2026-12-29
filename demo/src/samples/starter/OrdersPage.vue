@@ -181,7 +181,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 .narrow { display: none; }
 .usual { color: var(--ui-muted); }
 /* It takes a second line before a column has to go: beside an open order one line cut more than half of the names. */
-.long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 14ch; overflow: hidden; white-space: normal; overflow-wrap: anywhere; line-height: var(--ui-leading-tight); }
+.long { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; min-width: 14ch; overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
 .late { margin-inline-start: var(--ui-space-2); }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
 @media print { .long { display: inline; } }
