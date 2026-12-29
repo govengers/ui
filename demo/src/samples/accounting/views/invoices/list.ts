@@ -72,8 +72,8 @@ export function useInvoiceList() {
     key, label: t(`accounting.invoices.column.${key}`), sortable: true,
     ...(key === 'open' || key === 'gross' ? { align: 'end' as const } : {}),
     ...(key === 'customer' ? { kind: 'text' as const, wrap: true } : key === 'date' || key === 'due' || key === 'paid' ? { kind: 'date' as const } : key === 'reminder' ? { kind: 'number' as const } : {}),
-    // With an invoice open beside it the list is narrow: the names stay whole, the older dates go first.
-    ...(key === 'date' && tab.value !== 'draft' ? { from: 54 } : key === 'reminder' ? { from: 44 } : key === 'number' ? { from: 38 } : {}),
+    // With an invoice open beside it the list is narrow: the names stay whole, the older dates go first. Without its column the last letter stands behind the day, where the number was.
+    ...(key === 'date' && tab.value !== 'draft' ? { from: 54 } : key === 'reminder' ? { from: 44 } : key === 'number' ? { from: columnsOf[tab.value].includes('reminder') ? 42 : 38 } : {}),
     // A phone shows who, since when and how much; the rest is one press away.
     ...((key === 'date' && tab.value !== 'draft') || (key === 'number' && (tab.value === 'overdue' || tab.value === 'open')) ? { hideOnPhone: true } : {}),
   })))
