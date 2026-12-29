@@ -257,7 +257,7 @@ describe('Enter', () => {
     expect(picks).toEqual([])
   })
 
-  test('something that changes data is not run for a text that only describes it, only after an arrow chose it', async () => {
+  test('something that changes data asks for a second Enter while its name is typed in part only; chosen by an arrow or by a press it runs', async () => {
     jest.useFakeTimers()
     const Bare = defineComponent({
       setup() {
@@ -269,18 +269,39 @@ describe('Enter', () => {
     palette = mount(Bare)
     const { root } = palette
     await type(root, 'backlog')
-    expect(listed(root)).toEqual(['Create task'])
+    expect([listed(root), marked(root)]).toEqual([['Create task'], 'Create task'])
+    // Whoever looks for somebody by that beginning means no task: a quick second one is still the first.
     await press(root, 'Enter')
-    expect(ran).toBe(0)
-    await press(root, 'ArrowDown')
+    await press(root, 'Enter')
+    expect([ran, said(root), options(root)[0]!.textContent]).toEqual([0, 'Create task. Press Enter again to run it', expect.stringContaining('Press Enter again to run it')])
+    await pass(600)
+    await press(root, 'Enter')
+    expect([ran, said(root)]).toEqual([1, '1 result'])
+    // Another letter is another question.
+    await press(root, 'Enter')
+    await type(root, 'create ta')
+    await pass(600)
     await press(root, 'Enter')
     expect(ran).toBe(1)
-    await type(root, 'create ta')
-    expect(marked(root)).toBeUndefined()
-    await type(root, 'create task')
-    expect(marked(root)).toBe('Create task')
+    await press(root, 'ArrowDown')
     await press(root, 'Enter')
     expect(ran).toBe(2)
+    await type(root, 'create task')
+    await press(root, 'Enter')
+    expect(ran).toBe(3)
+    await type(root, 'create')
+    options(root)[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+    await flush()
+    expect(ran).toBe(4)
+  })
+
+  test('pressed before the answer it asks as well, when the answer brings nothing but that', async () => {
+    jest.useFakeTimers()
+    const { root } = show({ groups: [remote('people', 'People', async () => [])], commands: [{ id: 'send', label: 'Send reminders', mutating: true, run: () => ran++ }] })
+    await type(root, 'sen', 30)
+    await press(root, 'Enter')
+    await pass(400)
+    expect([ran, said(root)]).toEqual([0, 'Send reminders. Press Enter again to run it'])
   })
 
   test('an arrow on Clear leads back into the field: Enter then means the row, not the Button', async () => {
@@ -295,13 +316,14 @@ describe('Enter', () => {
     expect(marked(root)).toBe('Send reminder')
   })
 
-  test('two that change data begin alike: neither is marked until one was chosen', async () => {
+  test('two that change data begin alike: Enter asks about the first, and an arrow leads to the other', async () => {
     jest.useFakeTimers()
     const { root } = show({ commands: ['invoice', 'reminder'].map((what) => ({ id: what, label: `Send ${what}`, mutating: true, run: () => ran++ })) })
     await type(root, 'send', 0)
-    expect([listed(root).length, marked(root)]).toEqual([2, undefined])
     await press(root, 'Enter')
-    expect(ran).toBe(0)
+    expect([ran, said(root)]).toEqual([0, 'Send invoice. Press Enter again to run it'])
+    await press(root, 'ArrowDown')
+    expect([marked(root), said(root)]).toEqual(['Send reminder', '2 results'])
   })
 
   test('what cannot be undone asks in its row; a double click and a held key are no answer', async () => {
@@ -331,7 +353,8 @@ describe('Enter', () => {
     expect(ran).toBe(0)
     await pass(600)
     await press(root, 'Enter')
-    expect(ran).toBe(1)
+    // Done, it asks no more where the list stays open.
+    expect([ran, options(root)[0]!.textContent]).toEqual([1, expect.not.stringContaining('Cannot be undone')])
   })
 
   test('a yes to one draft is none to the next one that takes its place', async () => {

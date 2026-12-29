@@ -87,8 +87,9 @@ const commands = computed<PaletteCommand[]>(() => [
   opens any more, then it returns nothing and the row goes. Without it a recent pick stands there as it was chosen.
 - `searchGroup` asks for five times as many rows as it shows and puts the nearest on top: the whole name, then a whole word of it,
   then its beginning, then the beginning of a word. The server's own order decides between equals.
-- A command has `to`, `run` or `items` (one level down). `mutating`: a stray Enter does not start it. `danger`: it asks for a second
-  Enter in its row. `action` is the livewire call behind it and takes the place of the page's agent action of that name.
+- A command has `to`, `run` or `items` (one level down). `mutating`: a stray Enter does not start it, its row asks for a second one.
+  `danger`: it asks however it was chosen, by a press as well. `action` is the livewire call behind it and takes the place of the
+  page's agent action of that name.
 - The palette is closed before `run` is called: what came of it, a failure too, the command says itself, with a toast or [undo](../../undo.md).
 - `keys` are shown, not bound. The shell binds them from the same lists, with [shortcuts](../../shortcuts.md). Only ways: a key that
   runs a `danger` or `mutating` command would pass over the question the palette asks.
@@ -150,13 +151,14 @@ The list is a `listbox`, and the field `aria-expanded`, only while there is an o
 ## Gotchas
 
 - Nothing is marked while the field is empty: Enter does nothing until an arrow key. A typed text marks the first row Enter may
-  open: a record, a place, a form; before it the one whose whole name was typed, in whatever group. A command with `mutating` only when all of its name was typed and nothing else is there: whoever looks for "Sensburg" has typed the
-  beginning of "Send reminders". One with `danger`, which asks first, from three letters of its name on.
+  open: a record, a place, a form; before it the one whose whole name was typed, in whatever group. A command with `mutating` or
+  `danger` only when nothing else is there. Enter on a `mutating` one asks for a second Enter, for whoever looks for "Sensburg" has typed
+  the beginning of "Send reminders"; it runs at once when all of its name was typed, or an arrow or a press chose it.
 - A command that is named by its label ("ord" for Orders) stands above the records and follows every letter; one that is only
   described by the text stands below them.
 - Give every command a verb or a group: "Orders" alone, among orders, says nothing. While something is typed its group stands before
   it: "Go to: Orders".
-- The second press for a `danger` command counts from half a second after the first, a double tap is none, and for ten seconds.
+- The second press for a command that asks counts from half a second after the first, a double tap is none, and for ten seconds.
 - A name and what stands behind it take two lines each before they are cut, four where the list is narrow.
 - With nothing to offer, no recent pick, no `nav`, no command, it is its field alone until the first letter. Hand it at least `nav`.
 - Mount it once, in the shell: two would both answer the keys.

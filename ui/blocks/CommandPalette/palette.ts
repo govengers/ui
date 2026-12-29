@@ -74,7 +74,7 @@ export interface PaletteCommand {
   items?: readonly PaletteCommand[] | undefined
   /** The one of its level that is set. */
   checked?: boolean | undefined
-  /** Changes data at once: a stray Enter does not start it. */
+  /** Changes data at once: a stray Enter only asks for a second one. */
   mutating?: boolean | undefined
   /** Cannot be taken back: it asks for a second Enter in its row. */
   danger?: boolean | undefined

@@ -17,9 +17,9 @@ import { moveActive } from '../../listbox'
 import { useModal } from '../../modal'
 import { useShortcuts, type Chord } from '../../shortcuts'
 import PaletteOption from './PaletteOption.vue'
-import { pageCommands, placesOf, type PaletteCommand, type PaletteGroup, type PaletteNav, type RecentPick } from './palette'
+import { closeness, pageCommands, placesOf, type PaletteCommand, type PaletteGroup, type PaletteNav, type RecentPick } from './palette'
 import { useRecent } from './recent'
-import { isAhead, isSafe, listOf, rowOf, type PaletteRow, type PaletteSection } from './rows'
+import { askOf, isAhead, isSafe, listOf, rowOf, type PaletteRow, type PaletteSection } from './rows'
 import { usePaletteSearch } from './search'
 
 const props = withDefaults(defineProps<{
@@ -108,7 +108,7 @@ const failed = computed(() => named(search.failed.value))
 /** Said outside the listbox, which may own options and groups only. */
 const spoken = computed(() => {
   // What the second Enter would do, and to what: the row itself was read before.
-  if (asking.value !== undefined && marked.value) return `${marked.value.label}. ${t('ui.paletteAgain')}`
+  if (asking.value !== undefined && marked.value) return `${marked.value.label}. ${t(askOf(marked.value))}`
   if (slow.value) return t('ui.paletteLate', { what: late.value })
   if (waiting.value || answered.value === '') return ''
   // All of it in one sentence after the other: what is there, who is still searching, and who could not.
@@ -123,11 +123,11 @@ const spoken = computed(() => {
 
 // ---- the marked row ----
 // Kept by its id. What the person marked stays while it is there, and when it goes nothing is marked: the next Enter may already
-// be on its way. Without a choice it is the first one Enter may open.
+// be on its way. Without a choice it is the first one Enter may open, or ask about.
 const chosen = ref<string>()
 const active = computed(() => {
   if (chosen.value !== undefined) return rows.value.findIndex(({ id }) => id === chosen.value)
-  const first = instead.value.find(isSafe) ?? offer.value.first
+  const first = instead.value.find(isSafe) ?? instead.value[0] ?? offer.value.first
   // What changes data is meant only where nothing else can come any more.
   return first && (isSafe(first) || settled.value) ? rows.value.indexOf(first) : -1
 })
@@ -147,7 +147,7 @@ watch(marked, (row, was) => { if (row?.id !== asking.value || (row?.id === was?.
 watch([waiting, rows, search.open], () => {
   if (waiting.value || !pressed) return
   const row = marked.value
-  const found = row !== undefined && isSafe(row) && (chosen.value === undefined || chosen.value === row.id)
+  const found = row !== undefined && (chosen.value === undefined || (chosen.value === row.id && isSafe(row)))
   if (found || search.open.value.length === 0) pressed = false
   if (found) run(row)
 })
@@ -162,15 +162,18 @@ const verb = computed(() => t(asking.value !== undefined ? 'ui.confirm' : marked
 function run(row: PaletteRow): void {
   const { pick, command, to } = row
   if (command?.items) return down(command)
-  if (command?.danger && asking.value !== row.id) {
-    chosen.value = asking.value = row.id
+  // Marked by nobody, and its name typed in part: "sen" for Sensburg finds "Send reminders", and Enter meant the other.
+  const asks = command?.danger || (command?.mutating && chosen.value === undefined && closeness(row.label, typed.value) < 5)
+  if (asks && asking.value !== row.id) {
+    asking.value = row.id
     clearTimeout(justAsked)
     justAsked = setTimeout(() => { justAsked = undefined }, settles)
     clearTimeout(forgotten)
     forgotten = setTimeout(() => { asking.value = undefined }, patience)
     return
   }
-  if (command?.danger && justAsked !== undefined) return
+  if (asks && justAsked !== undefined) return
+  asking.value = undefined
   if (pick) remember(pick)
   open.value = false
   if (pick) return emit('select', pick)
@@ -191,6 +194,7 @@ function hrefOf({ to, pick, command }: PaletteRow): string | undefined {
 function onPress(event: MouseEvent, row: PaletteRow): void {
   if ((event.ctrlKey || event.metaKey || event.shiftKey) && hrefOf(row) !== undefined) return
   event.preventDefault()
+  chosen.value = row.id
   run(row)
 }
 

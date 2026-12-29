@@ -75,6 +75,14 @@ const past: PaletteGroup[] = [{
 const orderOf = (pick: RecentPick | undefined) => bought.find(({ number }) => number === pick?.id)
 const looking = ref(false)
 
+// ---- Two drafts nobody needs any more ----
+const drafts = ref(['SO-10691', 'SO-10694'])
+const removals = computed<PaletteCommand[]>(() => drafts.value.map((number) => ({ id: number, label: `Delete draft ${number}`, icon: 'trash', action: 'deleteOrder', danger: true, run: () => remove(number) })))
+function remove(number: string): void {
+  drafts.value = drafts.value.filter((other) => other !== number)
+  toast({ message: `Draft ${number} deleted` })
+}
+
 // ---- One server that takes its time, one that does not answer ----
 const after = <T>(ms: number, answer: () => T): Promise<T> => new Promise((resolve, reject) => setTimeout(() => { try { resolve(answer()) } catch (error) { reject(error as Error) } }, ms))
 let tries = 0
@@ -130,10 +138,7 @@ const slowly: PaletteGroup[] = [
 
   <section>
     <h2>What cannot be undone asks in its row</h2>
-    <CommandPalette
-      class="low" inline hotkey="" storage-key="" initial-text="delete"
-      :commands="[{ id: 'delete', label: 'Delete draft SO-10691', icon: 'trash', action: 'deleteOrder', danger: true, run: say('Deleted') }]"
-    />
+    <CommandPalette class="low" inline hotkey="" storage-key="" initial-text="delete" :commands="removals" />
   </section>
 </template>
 

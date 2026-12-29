@@ -7,14 +7,14 @@ import Icon from '../../Icon/Icon.vue'
 import Kbd from '../../Kbd/Kbd.vue'
 import { highlight } from '../../listbox'
 import { ariaKeys } from '../../shortcuts'
-import { unquoted, type PaletteRow } from './rows'
+import { askOf, unquoted, type PaletteRow } from './rows'
 
 const props = defineProps<{
   row: PaletteRow
   /** The text the list answers. */
   text: string
   active: boolean
-  /** It cannot be taken back and waits for the second Enter. */
+  /** It waits for the second Enter. */
   asking: boolean
   /** Where it leads: a link then, so that the browser can open it in another tab or copy its address. */
   href?: string | undefined
@@ -39,13 +39,13 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
     :aria-keyshortcuts="row.keys && ariaKeys(row.keys)"
     :data-action="row.command?.action"
     :data-record="row.pick && `${row.pick.group}:${row.pick.id}`"
-    :data-asking="asking || undefined"
+    :data-asking="asking ? (row.command?.danger ? 'danger' : 'run') : undefined"
     :data-all="row.to ? '' : undefined"
   >
     <span class="ui-palette-option__mark"><slot name="mark"><Icon v-if="row.icon" :name="row.icon" size="sm" /></slot></span>
     <span class="ui-palette-option__label"><span v-if="row.before" class="ui-palette-option__before">{{ row.before }}: </span><template v-for="(run, index) in label" :key="index"><mark v-if="run.match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
     <span v-if="row.hint" class="ui-palette-option__hint"><template v-for="(run, index) in hint" :key="index"><mark v-if="run.match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
-    <span v-if="asking" class="ui-palette-option__end">{{ t('ui.paletteAgain') }}</span>
+    <span v-if="asking" class="ui-palette-option__end">{{ t(askOf(row)) }}</span>
     <span v-else-if="row.detail || row.keys || row.command?.items || row.command?.checked" class="ui-palette-option__end">
       <span v-if="row.detail">{{ row.detail }}</span>
       <Kbd v-if="row.keys" :keys="row.keys" hint />
@@ -92,7 +92,8 @@ const hint = computed(() => (props.row.hint ? highlight(props.row.hint, props.ro
 /* No record, a way on. */
 .ui-palette-option[data-all]:not([aria-selected="true"]) { color: var(--ui-link); }
 .ui-palette-option[aria-selected="true"] > *, .ui-palette-option[aria-selected="true"] .ui-palette-option__before { color: inherit; }
-.ui-palette-option[data-asking] > .ui-palette-option__end { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
+.ui-palette-option[data-asking] > .ui-palette-option__end { font-weight: var(--ui-weight-medium); }
+.ui-palette-option[data-asking="danger"] > .ui-palette-option__end { color: var(--ui-danger); }
 mark { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
 
 /* On a phone and beside a preview a row is narrow: what tells it apart stands under its name. */

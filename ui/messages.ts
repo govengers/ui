@@ -689,6 +689,7 @@ export const messages = {
       paletteRun: 'Run',
       paletteBack: 'Back',
       paletteAgain: 'Cannot be undone. Press again',
+      paletteEnterAgain: 'Press Enter again to run it',
       paletteSet: 'Set now',
       // PeriodPicker
       period: 'Period',
@@ -1977,6 +1978,7 @@ export const messages = {
       paletteRun: 'Ausführen',
       paletteBack: 'Zurück',
       paletteAgain: 'Endgültig. Noch einmal drücken',
+      paletteEnterAgain: 'Noch einmal Enter führt es aus',
       paletteSet: 'Jetzt eingestellt',
       // PeriodPicker
       period: 'Zeitraum',

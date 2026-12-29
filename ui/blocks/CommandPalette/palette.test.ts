@@ -130,13 +130,11 @@ describe('the order of the list', () => {
     expect(shown({ text: 'theme' })).toEqual(['Commands: Theme'])
   })
 
-  test('Enter goes to the first row that is safe; to one that changes data only when its name was typed and nothing else is there', () => {
+  test('Enter goes to the first row that is safe; to one that changes data only when nothing else is there', () => {
     const first = (text: string, more: Partial<Offer> = {}) => listOf(offer({ text, ...more })).first?.label
     expect(first('send reminders')).toBe('Send reminders')
-    // Whoever looks for somebody by that beginning means no reminder.
-    expect(first('send rem')).toBeUndefined()
-    expect(first('rem')).toBeUndefined()
-    expect(first('se')).toBeUndefined()
+    expect(first('rem')).toBe('Send reminders')
+    expect(first('e')).toBeUndefined()
     expect(first('send', { found: [found('files', 'Sending.pdf', true)] })).toBe('Sending.pdf')
   })
 })

@@ -31,7 +31,7 @@ export interface PaletteSection {
 
 export interface PaletteList {
   sections: PaletteSection[]
-  /** What Enter opens when the person marked nothing. */
+  /** What Enter means when the person marked nothing. */
   first?: PaletteRow | undefined
 }
 
@@ -64,6 +64,9 @@ function choices(commands: readonly PaletteCommand[], text: string): PaletteComm
 
 /** Records, a place, a form: what a stray Enter may open. */
 export const isSafe = ({ command }: PaletteRow): boolean => !command?.mutating && !command?.danger
+
+/** What the second Enter does, in the words of the row that asks for it. */
+export const askOf = ({ command }: PaletteRow): string => (command?.danger ? 'ui.paletteAgain' : 'ui.paletteEnterAgain')
 
 /** It is named, by words of its own label, and a stray Enter may open it. */
 const isNamed = (command: PaletteCommand | undefined, text: string): boolean => command !== undefined && fit(command, text) >= 2 && isSafe(rowOf(command))
@@ -128,16 +131,10 @@ function recentRow(pick: RecentPick, groups: readonly PaletteGroup[]): PaletteRo
 
 /**
  * The first row that is safe, before it the one whose whole name was typed, in whatever group; not in one that came late, or
- * the mark would jump. One that changes data only when nothing else is left and its own name was typed, all of it: whoever looks for
- * "Sensburg" has typed the beginning of "Send reminders". One that asks before it does it, from three letters on.
+ * the mark would jump. Where all of them change data it is the first: Enter only asks there (CommandPalette.vue).
  */
 function firstRow(sections: readonly PaletteSection[], text: string, late: readonly string[]): PaletteRow | undefined {
   const rows = sections.flatMap((section) => section.rows)
   const named = sections.filter(({ key }) => !late.includes(key)).flatMap((section) => section.rows).find((row) => isSafe(row) && closeness(row.label, text) === 5)
-  const safe = named ?? rows.find(isSafe)
-  if (safe) return safe
-  const [only, second] = rows
-  if (!only?.command || second) return undefined
-  const meant = only.command.danger ? text.length >= 3 && fit(only.command, text) === 3 : closeness(only.label, text) === 5
-  return meant ? only : undefined
+  return named ?? rows.find(isSafe) ?? rows[0]
 }
