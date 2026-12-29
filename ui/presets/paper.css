@@ -21,10 +21,10 @@
   --ui-surface: light-dark(#faf5ec, #42362a);
   --ui-surface-2: light-dark(#e2d7c2, #54473a);
   --ui-sunk: light-dark(#e2d7c2, #281f17);
-  /* A slip laid on it. By day it is a step darker than what one fills in on it: a field in a dialog was duller than the
-     paper around it, as if it were shut. By night the slip is the lightest there is, and a field lies in it. */
+  /* A slip laid on it, a step darker than what one fills in on it: a field in a dialog was duller than the paper around it,
+     as if it were shut. */
   --ui-raised: light-dark(#f7f0e3, #473b2f);
-  --ui-field-ground: light-dark(#fffdf8, var(--ui-surface));
+  --ui-field-ground: light-dark(#fffdf8, #514437);
   --ui-raised-line: light-dark(#a9b7ae, #75685a);
   /* The cover: the ink from edge to edge, on the sign-in and in a tooltip. */
   --ui-chrome: light-dark(#004a5c, #0b4857);
@@ -36,7 +36,7 @@
   --ui-ink: light-dark(#003645, #f3ecdf);
   --ui-ink-2: light-dark(#23515f, #ddd5c6);
   --ui-muted: light-dark(#3e636d, #c0b7a7);
-  --ui-placeholder: light-dark(#52727b, #b3aa9a);
+  --ui-placeholder: light-dark(#52727b, #c0b7a7);
   --ui-border: light-dark(#94afab, #6b7a77);
   --ui-border-strong: light-dark(#5b7b82, #a1978a);
   --ui-divider: light-dark(#bac6bd, #56564c);
