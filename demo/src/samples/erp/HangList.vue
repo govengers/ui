@@ -8,7 +8,7 @@ import RecordLink from './RecordLink.vue'
 import { useWords } from './words'
 import type { ShownHang } from './world/incoming'
 
-const props = withDefaults(defineProps<{ hangs: readonly ShownHang[]; /** The rest is a number that shows them. */ limit?: number }>(), { limit: 4 })
+const props = withDefaults(defineProps<{ hangs: readonly ShownHang[]; /** The rest is a number that shows them. */ limit?: number; /** There is more than one item in it: each is said by name. */ named?: boolean; /** The customer orders that are late because of it. Those that wait for something else as well are not. */ delays?: readonly string[] | undefined }>(), { limit: 4 })
 const { t } = useI18n()
 const words = useWords()
 /** One more takes no more room than the line that says so. */
@@ -22,7 +22,9 @@ async function showAll(): Promise<void> {
   list.value?.children[from]?.querySelector<HTMLElement>('a')?.focus()
 }
 const shown = computed(() => (all.value || props.hangs.length <= props.limit + 1 ? props.hangs : props.hangs.slice(0, props.limit)))
-const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { parts: words.value.list(parts.map((part) => (props.hangs.some((hang) => hang.parts.length > 1) ? `${words.value.quantity(part.quantity, part.unit)} ${part.name}` : words.value.quantity(part.quantity, part.unit)))), op: words.value.fact('op', op), day: words.value.day(day) })
+const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { parts: words.value.list(parts.map((part) => (props.named || props.hangs.some((hang) => hang.parts.length > 1) ? `${words.value.quantity(part.quantity, part.unit)} ${part.name}` : words.value.quantity(part.quantity, part.unit)))), op: words.value.fact('op', op), day: words.value.day(day) })
+/** Red is for a customer who waits because of this order. */
+const isLate = ({ sale }: ShownHang): boolean => sale !== null && sale.daysLate > 0 && (props.delays === undefined || props.delays.includes(sale.id))
 </script>
 
 <template>
@@ -30,7 +32,7 @@ const needs = ({ parts, op, day }: ShownHang): string => t('erp.hangs.needs', { 
     <li v-for="hang in shown" :key="`${hang.order} ${hang.op}`">
       <span class="who"><RecordLink :id="hang.order" /><template v-if="hang.makes">, {{ hang.makes.quantity }} {{ hang.makes.name }}</template></span>
       <span class="needs">{{ needs(hang) }}</span>
-      <span v-if="hang.until" class="until" :data-late="(hang.sale?.daysLate ?? 0) > 0 || undefined">{{ t('erp.hangs.until', { day: words.day(hang.until) }) }}</span>
+      <span v-if="hang.until" class="until" :data-late="isLate(hang) || undefined">{{ t('erp.hangs.until', { day: words.day(hang.until) }) }}</span>
       <span v-if="hang.sale" class="sale"><RecordLink v-if="hang.sale.id !== hang.order" :id="hang.sale.id" /> {{ hang.sale.customer }}</span>
     </li>
     <li v-if="hangs.length > shown.length" class="rest"><Button size="sm" variant="ghost" @click="showAll">{{ t('erp.hangs.more', { n: hangs.length - shown.length }) }}</Button></li>

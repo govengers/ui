@@ -25,10 +25,11 @@ export function verdict({ order, hangs, reach, days }: Purchase, words: Words): 
 }
 
 export function standing(purchase: Purchase, words: Words): string {
-  const { order, hangs, delays } = purchase
+  const { order, hangs } = purchase
   const say = (key: string, facts = {}, count?: number): string => words.say(`erp.buy.now.${key}`, facts, count)
-  const { status, arrivedAt, dock, announced, due, overdue, moved } = order
-  if (status === 'received') return say('received', { day: arrivedAt ?? '', time: words.time(arrivedAt ?? '') })
+  const { status, arrivedAt, dock, announced, due, overdue, moved, delays, offer } = order
+  const isService = order.lines.length === 0
+  if (status === 'received') return say(isService ? 'serviceDone' : 'received', { day: arrivedAt ?? '', time: words.time(arrivedAt ?? '') })
   if (status === 'approval') return verdict(purchase, words)
   if (status === 'returned') return say('returned')
 
@@ -36,12 +37,13 @@ export function standing(purchase: Purchase, words: Words): string {
   const parts = [...new Set(order.lines.filter((line) => line.received < line.quantity).map((line) => line.due))].sort()
   const comes = status === 'arrived' ? say('arrived', { dock: dock ?? '', time: words.time(arrivedAt ?? '') })
     : announced !== null ? say('window', { from: announced[0], to: announced[1] })
-    : order.lines.length === 0 ? words.say('erp.buy.verdict.service')
+    : isService ? due === null ? words.say('erp.buy.verdict.service') : say(overdue > 0 ? 'serviceLate' : 'serviceBy', { day: due }, overdue)
     : overdue > 0 ? say('overdue', { day: due ?? '' }, overdue)
     : parts.length > 1 ? say('parts', { days: words.list(parts.map(words.day)) })
     : moved > 0 ? say('later', { day: due ?? '' }, moved) : say('comes', { day: due ?? '' })
-  if (order.lines.length === 0) return comes
-  if (delays.length > 0) return `${comes} ${say('late', {}, delays.length)}`
+  if (isService) return comes
+  // What the supplier offered is the way out: it stands where the delay is said.
+  if (delays.length > 0) return [comes, say('late', {}, delays.length), ...(offer === null ? [] : [say('offer', { ...offer, freight: words.money(offer.freight) })])].join(' ')
   // Somebody waits without a customer noticing: the list below names who.
   if (hangs.some(({ until }) => until !== null)) return comes
   return `${comes} ${hangs.length > 0 ? say('inTime') : words.say('erp.buy.verdict.nobody')}`

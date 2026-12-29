@@ -34,7 +34,7 @@ const kept = computed(() => t('erp.buy.kept', { n: props.supplier.deliveries - p
       <ul>
         <li v-for="each in supplier.buys" :key="each.item">
           <span>{{ each.name }} <small><RecordLink :id="each.item" /></small></span><strong>{{ words.money(each.price) }}</strong>
-          <small>{{ t('erp.buy.lead', { n: each.lead }, each.lead) }}{{ each.pack > 1 ? `, ${t('erp.buy.packs', { quantity: words.quantity(each.pack, each.unit) })}` : '' }}</small>
+          <small>{{ t('erp.buy.lead', { n: each.lead }, each.lead) }}{{ each.pack > 1 ? `, ${t('erp.buy.packs', { quantity: words.quantity(each.pack, each.unit) })}` : '' }}{{ each.least > each.pack ? `, ${t('erp.buy.atLeast', { quantity: words.quantity(each.least, each.unit) })}` : '' }}</small>
         </li>
       </ul>
     </section>

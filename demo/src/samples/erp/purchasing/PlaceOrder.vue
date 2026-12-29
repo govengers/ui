@@ -10,7 +10,7 @@ import { approvalLimit } from '../data/catalogue'
 import { useWords } from '../words'
 import type { BasketOrder } from './basket'
 
-const props = defineProps<{ order: BasketOrder; /** Something of it has to go out today. */ urgent: boolean; /** What the freight costs, for where its column is not. */ freight: string }>()
+const props = defineProps<{ order: BasketOrder; /** Something of it has to go out today. */ urgent: boolean; /** What the freight costs, for where its column is not. */ freight: string; /** What it was reckoned from: another one says that the plan knows of the last order. */ from: unknown }>()
 const emit = defineEmits<{ placed: [items: string[]]; /** This one is ticked and has no quantity. */ missing: [item: string] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -23,6 +23,13 @@ const busy = ref(false)
 const refused = ref<string>()
 watch(() => JSON.stringify(props.order), () => { refused.value = undefined })
 const id = useId()
+/** Or after three seconds: an answer that does not come holds nobody up. */
+const until = (is: () => boolean): Promise<void> => new Promise((resolve) => {
+  if (is()) return resolve()
+  const end = (): void => { stop(); clearTimeout(timer); resolve() }
+  const timer = setTimeout(end, 3_000)
+  const stop = watch(is, (now) => { if (now) end() })
+})
 async function place(): Promise<void> {
   if (busy.value) return
   const { supplier, lines, empty } = props.order
@@ -32,8 +39,11 @@ async function place(): Promise<void> {
     return emit('missing', empty.item)
   }
   busy.value = true
+  const { from } = props
   try {
     await send('placePurchase', { body: { supplier, lines: lines.map(({ item, quantity }) => ({ item, quantity })) }, onFailure: 'throw' })
+    // Until the plan knows of it the same proposal stands there: another press would order it twice.
+    await until(() => props.from !== from)
     emit('placed', lines.map((line) => line.item))
   } catch (failure) {
     refused.value = errorText(failure, t)

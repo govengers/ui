@@ -7,11 +7,13 @@ import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { dayOf, today } from '../../../../../ui/dates'
 import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import NumberField from '../../../../../ui/NumberField/NumberField.vue'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import RecordLink from '../RecordLink.vue'
+import { useSteady } from '../../../../../ui/steady'
 import { useWords } from '../words'
 import { live } from '../world'
 import { useBasket, type ProposalLine } from './basket'
@@ -40,6 +42,7 @@ const columns = computed((): TableColumn[] => [
 /** Something that goes along has to go out today. */
 const isUrgent = (supplier: string): boolean => rows.value.some((line) => line.supplier === supplier && line.today && pickOf(line).take)
 const reason = (line: Row): string => (line.reason === 'short' ? t(line.grows ? 'erp.shortages.grows' : 'erp.shortages.from', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : dayOf(new Date(line.day)) === today() ? t('erp.stock.lastsLowNow') : t('erp.stock.lastsLow', { day: words.value.day(line.day) }))
+const steady = useSteady(() => all.value.map(({ supplier }) => supplier).join(' ') || undefined)
 const sumOf = (line: Row): string => { const { quantity, take } = pickOf(line); return take && quantity !== null ? words.value.money(quantity * line.price) : '' }
 const toQuantity = (item: string): void => document.querySelector<HTMLElement>(`[data-page="purchasing"] [name="quantity-${item}"]`)?.focus()
 /** Freight, and how near one is to going without. */
@@ -53,14 +56,17 @@ function freightOf(supplier: string): string {
 <template>
   <EmptyState v-if="read.error.value && !read.data.value" kind="failed" :title="t('erp.buy.failed')" :description="t('erp.shortages.failedText')"><template #action><Button @click="read.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
   <EmptyState v-else-if="read.data.value && rows.length === 0" kind="all-clear" :title="t('erp.buy.nothingRunsLow')" :description="t('erp.buy.nothingRunsLowText')" />
-  <Table v-else :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
-    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" @missing="toQuantity" /></template>
+ <template v-else>
+  <Banner :open="read.error.value !== undefined" variant="danger">{{ t('erp.buy.old') }}<template #action><Button size="sm" @click="read.retry">{{ t('ui.retry') }}</Button></template></Banner>
+  <!-- Once an order is out the next supplier stands where its button was: a second quick press is not for him. -->
+  <Table v-bind="steady" :columns="columns" :rows="rows" row-key="id" group-by="supplier" :groups="groups" group-totals-only :loading="read.data.value === undefined" :loading-rows="6" :caption="t('erp.buy.tab.order')">
+    <template #total-sum="{ group }"><PlaceOrder v-if="group" :order="orders.get(String(group.key))!" :from="read.data.value" :urgent="isUrgent(String(group.key))" :freight="freightOf(String(group.key))" @placed="forget" @missing="toQuantity" /></template>
     <template #total-missing="{ group }"><span class="freight">{{ freightOf(String(group!.key)) }}</span></template>
     <template #cell-name="{ row }"><span class="item"><Checkbox :model-value="pickOf(row).take" :name="`take-${row.item}`" :label="row.name" @update:model-value="set(row.item, { take: $event === true })" /><small><RecordLink :id="row.item" /></small></span>
       <!-- With less room for columns it stands under the name, with the day. -->
-      <span class="why"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span :data-today="row.today || undefined">{{ row.today ? t('erp.shortages.orderToday') : t('erp.shortages.orderBy', { day: words.day(row.orderBy) }) }}</span></span>
+      <span class="why"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><span v-if="row.late" data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span><span v-else :data-today="row.today || undefined">{{ row.today ? t('erp.shortages.orderToday') : t('erp.shortages.orderBy', { day: words.day(row.orderBy) }) }}</span><span class="each">{{ t('erp.buy.each', { price: words.money(row.price) }) }}</span></span>
     </template>
-    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span></template>
+    <template #cell-missing="{ row }"><span :data-short="row.reason === 'short' || undefined">{{ reason(row) }}</span><template v-if="row.late">{{ ' ' }}<span data-short>{{ t('erp.buy.tooLate', { day: words.day(row.late) }) }}</span></template></template>
     <template #cell-orderBy="{ row }"><span :data-today="row.today || undefined">{{ row.today ? t('erp.buy.today') : words.day(row.orderBy) }}</span></template>
     <template #cell-quantity="{ row }">
       <Field :label="t('erp.buy.quantityOf', { name: row.name })" hide-label class="quantity"><NumberField :model-value="pickOf(row).quantity" size="sm" block :name="`quantity-${row.item}`" :unit="words.unit(row.unit)" :min="row.least" :pack="row.multiple > 1 ? row.multiple : undefined" :disabled="!pickOf(row).take" @update:model-value="set(row.item, { quantity: $event })" /></Field>
@@ -68,6 +74,7 @@ function freightOf(supplier: string): string {
     <template #cell-price="{ row }">{{ words.money(row.price) }}</template>
     <template #cell-sum="{ row }">{{ sumOf(row) }}</template>
   </Table>
+ </template>
 </template>
 
 <style scoped>

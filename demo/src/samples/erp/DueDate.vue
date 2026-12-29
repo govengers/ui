@@ -19,6 +19,7 @@ const words = useWords()
       <span>{{ words.day(order.due) }}</span>
       <span v-if="order.overdue > 0" class="late">{{ t('erp.receive.daysOverdue', { n: order.overdue }, order.overdue) }}</span>
     </template>
+    <span v-if="order.delays.length > 0" class="holds">{{ t('erp.buy.holdsUp', { n: order.delays.length }, order.delays.length) }}</span>
     <span v-if="order.askedAt && order.status === 'ordered'" class="quiet">{{ t('erp.buy.askedAt', { time: words.time(order.askedAt) }) }}</span>
   </span>
 </template>
@@ -27,5 +28,6 @@ const words = useWords()
 .due { display: inline-flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 s, .quiet { color: var(--ui-muted); }
 .late { color: var(--ui-warning-ink); }
+.holds { color: var(--ui-danger); }
 .here { font-weight: var(--ui-weight-medium); }
 </style>

@@ -1,11 +1,12 @@
 // What a list shows of a row: the stored one with everything the plan knows about it. Days become
 // dates here, so a view formats and never counts.
 import { hoursPer, itemOf, language, onTime, people } from '../data/catalogue'
-import { ops, type Bin, type Charge, type Entry, type Item, type Op, type ProductionOrder, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
+import { ops, type Bin, type Charge, type Entry, type Item, type Op, type ProductionOrder, type PurchaseLine, type PurchaseOrder, type PurchaseStatus, type SalesOrder, type State, type Supplier, type Tables } from '../data/model'
 import { places } from '../data/places'
 import { supplierOf, totalOf } from '../rules/buying'
 import { calendar, type Calendar } from '../rules/calendar'
 import { claimsOn } from '../rules/allot'
+import { delayedBy } from '../rules/incoming'
 import { measuredIn } from '../rules/stock'
 import { offersFor, ordered } from '../rules/promise'
 import { counts, coverage, currentOp, isDone, isFinished, plan, round, sum, type OrderForecast, type SalesState } from '../rules/plan'
@@ -120,7 +121,7 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
   }
 }
 
-export interface ShownPurchaseLine { item: string; name: string; quantity: number; price: number; sum: number; due: string; was: string | null; received: number; /** The price last paid. */ last: number }
+export interface ShownPurchaseLine { item: string; name: string; quantity: number; price: number; sum: number; due: string; was: string | null; received: number; /** What was paid the time before, and in which order; null where that was the same, or nobody knows. */ last: { price: number; order: string } | null }
 export interface PurchaseRow {
   id: string; supplier: string; supplierName: string; contents: string; /** What it brings by name, for the search. */ goods: string; items: string[]; status: PurchaseStatus; overdue: number; due: string | null; total: number; by: string
   note: string | null; returned: string | null; dock: number | null; arrivedAt: string | null; announced: [string, string] | null; lines: ShownPurchaseLine[]; charges: { kind: Charge['kind']; text: string | null; amount: number }[]
@@ -132,6 +133,10 @@ export interface PurchaseRow {
   sentAt: string | null; askedAt: string | null
   /** The day it was due before the supplier moved it, and how many working days that is. */
   was: string | null; moved: number
+  /** The customer orders that are late because it comes later than confirmed. */
+  delays: string[]
+  /** What the supplier offered when he was asked: part of it sooner. */
+  offer: { item: string; name: string; unit: string; quantity: number; day: string; freight: number } | null
 }
 export function showPurchase({ tables }: Context): (order: PurchaseOrder) => PurchaseRow {
   const { dateOf } = visitCalendar()
@@ -141,10 +146,18 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
     const asked = last(id, 'askedEarlier', 'askedWhen')
     return asked !== null && asked > (last(id, 'comes', 'stays', 'offers') ?? '') ? asked : null
   }
+  /** The same item in the order before this one that went out. */
+  const lastPaid = ({ id }: PurchaseOrder, { item, price }: PurchaseLine): ShownPurchaseLine['last'] => {
+    const before = tables.purchases.filter((other) => other.id < id && other.status !== 'approval' && other.status !== 'returned' && other.lines.some((line) => line.item === item)).sort((left, right) => right.id.localeCompare(left.id))[0]
+    const paid = before?.lines.find((line) => line.item === item)?.price ?? price
+    return before === undefined || paid === price ? null : { price: paid, order: before.id }
+  }
   return (order) => {
+    const { express } = order
     // What is there already is not waited for.
     const open = order.lines.filter((line) => (line.received ?? 0) < line.quantity || order.status === 'received')
-    const first = open.length === 0 ? null : Math.min(...open.map((line) => line.due))
+    // A service comes with nobody's truck: it has the day its contract asks for.
+    const first = open.length > 0 ? Math.min(...open.map((line) => line.due)) : order.lines.length === 0 && order.status === 'ordered' ? order.decide?.day ?? null : null
     const needed = order.status !== 'approval' ? [] : order.lines.flatMap((line) => {
       const { firstShort } = coverage(tables, line.item)
       const lead = itemOf(line.item).lead ?? 0
@@ -158,9 +171,11 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
       id: order.id, supplier: order.supplier, supplierName: supplierOf(order.supplier).name, contents: order.lines.length > 0 ? contentsOf(order.lines) : order.charges.map((charge) => charge.text?.[language.value] ?? '').join(', '), goods: [...order.lines.map((line) => itemOf(line.item).name), ...order.charges.map((charge) => charge.text?.[language.value] ?? '')].join(', '), items: [...new Set(order.lines.map((line) => line.item))],
       status: order.status, overdue: order.status === 'ordered' && first !== null && first < 0 ? -first : 0, due: first === null ? null : dateOf(first), total: totalOf(order), by: nameOf(order.by),
       note: order.note?.[language.value] ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges.map(({ kind, text, amount }) => ({ kind, text: text?.[language.value] ?? null, amount })),
-      lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
+      lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: lastPaid(order, line) })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
       sentAt: last(order.id, 'asked', 'ordered'), askedAt: unanswered(order.id), was: date(shifted?.was), moved: shifted === undefined ? 0 : shifted.due - shifted.was!,
+      delays: delayedBy(tables, order),
+      offer: express === undefined || order.status !== 'ordered' || last(order.id, 'offers') === null ? null : { ...express, name: itemOf(express.item).name, unit: itemOf(express.item).unit, day: dateOf(express.due) },
     }
   }
 }

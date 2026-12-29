@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
 import { formatPercent } from '../../../../../ui/format'
 import RecordLink from '../RecordLink.vue'
+import RecordText from '../RecordText.vue'
 import { useWords } from '../words'
 import type { Purchase } from '../world/incoming'
 
@@ -13,11 +14,11 @@ const props = defineProps<{ purchase: Purchase }>()
 const { t, locale } = useI18n()
 const words = useWords()
 
-interface Line { key: string; name: string; item: string | null; quantity: string; due: string; price: number | null; last: number | null; received: string | null; sum: number }
+interface Line { key: string; name: string; item: string | null; quantity: string; due: string; price: number | null; last: Purchase['order']['lines'][number]['last']; received: string | null; sum: number }
 const rows = computed((): Line[] => [
   ...props.purchase.order.lines.map((line, index): Line => {
     const unit = props.purchase.reach.find((each) => each.item === line.item)?.unit ?? 'pcs'
-    return { key: `${line.item} ${index}`, due: line.received < line.quantity ? words.value.day(line.due) : '', name: line.name, item: line.item, quantity: words.value.quantity(line.quantity, unit), price: line.price, last: line.last === line.price ? null : line.last, received: line.received > 0 && line.received < line.quantity ? words.value.quantity(line.received, unit) : null, sum: line.sum }
+    return { key: `${line.item} ${index}`, due: line.received < line.quantity ? words.value.day(line.due) : '', name: line.name, item: line.item, quantity: words.value.quantity(line.quantity, unit), price: line.price, last: line.last, received: line.received > 0 && line.received < line.quantity ? words.value.quantity(line.received, unit) : null, sum: line.sum }
   }),
   ...props.purchase.order.charges.map(({ kind, text, amount }): Line => ({ key: kind, name: text ?? t(`erp.buy.charge.${kind}`), item: null, quantity: '', due: '', price: null, last: null, received: null, sum: amount })),
 ])
@@ -30,14 +31,14 @@ const columns = computed((): TableColumn[] => [
   { key: 'sum', label: t('erp.buy.sum'), align: 'end' },
 ])
 /** "+4.2%" against the price last paid. */
-const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−'}${formatPercent(Math.abs(price! / last! - 1), locale.value, 1)}`
+const change = ({ price, last }: Line): string => `${price! > last!.price ? '+' : '−'}${formatPercent(Math.abs(price! / last!.price - 1), locale.value, 1)}`
 </script>
 
 <template>
   <Table frameless :columns="columns" :rows="rows" row-key="key" :caption="t('erp.buy.lines', { order: purchase.order.id })">
     <template #cell-name="{ row }">{{ row.name }}<small v-if="row.item">{{ ' ' }}<RecordLink :id="row.item" /></small></template>
     <template #cell-quantity="{ row }">{{ row.quantity }}<small v-if="row.received">{{ ' ' + t('erp.buy.receivedOf', { quantity: row.received }) }}</small></template>
-    <template #cell-price="{ row }"><span v-if="row.price !== null" class="price">{{ words.money(row.price) }}<small v-if="row.last !== null" :data-dearer="row.price > row.last || undefined">{{ t('erp.buy.lastPaid', { price: words.money(row.last), change: change(row) }) }}</small></span></template>
+    <template #cell-price="{ row }"><span v-if="row.price !== null" class="price">{{ words.money(row.price) }}<small v-if="row.last !== null" :data-dearer="row.price > row.last.price || undefined"><RecordText :text="t('erp.buy.lastPaid', { price: words.money(row.last.price), order: row.last.order, change: change(row) })" /></small></span></template>
     <template #cell-sum="{ row }">{{ words.money(row.sum) }}</template>
     <template v-if="rows.length > 1" #total-sum>{{ words.money(purchase.order.total) }}</template>
   </Table>

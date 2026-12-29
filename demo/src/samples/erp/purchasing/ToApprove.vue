@@ -5,6 +5,7 @@ import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
+import Banner from '../../../../../ui/Banner/Banner.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
@@ -22,6 +23,7 @@ import { live } from '../world'
 import type { PurchaseRow } from '../world/rows'
 import Approval from './Approval.vue'
 import LastDecisions from './LastDecisions.vue'
+import NotWaiting from './NotWaiting.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -80,8 +82,10 @@ useShortcuts(() => t('erp.buy.tab.approve'), () => [
     <EmptyState kind="all-clear" :title="t('erp.buy.nothingWaits')" :description="t('erp.buy.nothingWaitsText')" />
     <LastDecisions />
   </div>
+ <template v-else>
+  <Banner :open="read.error.value !== undefined" variant="danger">{{ t('erp.buy.old') }}<template #action><Button size="sm" @click="read.retry">{{ t('ui.retry') }}</Button></template></Banner>
   <Panes
-    v-else ref="panes" v-model="pane" covers="opened" remember="erp.approvals"
+    ref="panes" v-model="pane" covers="opened" remember="erp.approvals"
     :list="{ label: t('erp.buy.tab.approve'), size: 22, min: 18, max: 30 }" :main="{ label: open?.order.supplierName ?? t('erp.buy.order'), of: current ?? '', min: 26 }"
   >
     <template #list>
@@ -93,9 +97,10 @@ useShortcuts(() => t('erp.buy.tab.approve'), () => [
         <PaneHead :title="open.order.supplierName"><template #subtitle><RecordLink :id="open.order.id" /></template></PaneHead>
         <Approval ref="approval" :key="open.order.id" :class="{ comes }" :purchase="open" :decide="(decision) => decide(open!.order.id, decision)" />
       </template>
-      <EmptyState v-else kind="not-found" :title="t('erp.buy.decided', { order: current })"><template #action><Button :to="to()">{{ t('erp.buy.others') }}</Button><Button variant="ghost" :to="`/purchasing/${current}`">{{ t('erp.receive.openOrder', { order: current }) }}</Button></template></EmptyState>
+      <NotWaiting v-else-if="current !== undefined" :id="current"><Button :to="to()">{{ t('erp.buy.others') }}</Button></NotWaiting>
     </template>
   </Panes>
+ </template>
 </template>
 
 <style scoped>

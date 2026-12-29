@@ -43,6 +43,13 @@ export function returnPurchase(state: State, { id, reason }: { id: string; reaso
   return new Draft(state).add({ table: 'purchases', id, set: { status: 'returned', returned: reason.trim() } }).note('returned', [id], { reason: reason.trim() })
 }
 
+/** A service comes with nobody's truck: that it was done is what one books. */
+export function finishService(state: State, { id }: { id: string }, at: string): Draft {
+  const order = orderOf(state, id)
+  if (order.status !== 'ordered' || order.lines.length > 0) throw new Refused('noService', { order: id })
+  return new Draft(state).add({ table: 'purchases', id, set: { status: 'received', arrivedAt: at } }).note('serviced', [id], { supplier: order.supplier })
+}
+
 /** Only a question: the plan stays as it is until the supplier answers. Of what is overdue one asks when it comes at all. */
 export function askEarlierDate(state: State, { id }: { id: string }): Draft {
   const order = orderOf(state, id)

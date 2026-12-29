@@ -2,12 +2,10 @@
 // for a yes with everything one needs to give it, and every step can be taken back.
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, enter, key, line, type Open, opens, press, text, texts } from '../testing'
+import { button, enter, key, line, type Open, opens, press, read, readIt, text, texts } from '../testing'
 
 const open = opens('/purchasing')
 const status = ({ engine }: Open, id: string): string => engine.context.shown('purchases', id).status
-/** Longer than a new question refuses an answer (ui/steady.ts). */
-const readIt = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 700))
 
 describe('what runs low', () => {
   test('stands by supplier with what cannot wait first, and says what each order comes to', async () => {
@@ -57,6 +55,36 @@ describe('what runs low', () => {
     await go('/purchasing')
     expect(root.querySelector<HTMLInputElement>('[name="quantity-AC-650"]')!.value).toBe('30')
   })
+  test('two quick presses are one order: neither the same again nor the next supplier, who stands there now', async () => {
+    const all = await open()
+    const sent = (): number => all.engine.store.tables.purchases.filter(({ id }) => id > 'PO-3326').length
+    const first = (): HTMLElement => all.root.querySelector<HTMLElement>('[data-action="placePurchase"]')!
+    const { textContent } = first()
+    first().click()
+    first().click()
+    await settle(12)
+    expect([sent(), first().textContent === textContent]).toEqual([1, false])
+    await press(first())
+    expect(sent()).toBe(1)
+    await readIt()
+    await press(first())
+    expect(sent()).toBe(2)
+  })
+  test('what comes too late even if it goes out now says when it comes', async () => {
+    const { root } = await open()
+    const row = (item: string): string => read(root.querySelector(`[name="take-${item}"]`)!.closest('tr'))
+    expect(row('AC-650')).toContain('Ordered today it is here on 2 Feb.')
+    expect(row('AC-650')).toContain('€118.40 each')
+    expect(row('PC-7016')).not.toContain('Ordered today')
+  })
+  test('old proposals say that they are old, with a way to read them again', async () => {
+    const { root, engine } = await open()
+    engine.show('error')
+    engine.store.update('purchases', 'PO-3326', { status: 'ordered' })
+    await settle(12)
+    expect(root.querySelectorAll('[data-action="placePurchase"]').length).toBeGreaterThan(0)
+    expect(text(root, 'main .ui-banner')).toContain('What stands here may be old.')
+  })
   test('refused, it keeps the ticks and says why at the button', async () => {
     const { root } = await open('/purchasing', { show: 'refuse' })
     await press(root.querySelector<HTMLElement>('[data-action="placePurchase"]'))
@@ -71,7 +99,7 @@ describe('what needs a yes', () => {
     expect(line(root)).toBe('3 orders over the limit wait for you, €17,576.00. The first one needs an answer by 19 Jan.')
     expect(texts(root, '.ui-item-list [data-row]').map((row) => row.split('€')[0])).toEqual(['Moorwald Holzwerk', 'Ebersroth Coatings', 'Radevik Stahl'])
     expect(text(root, '.verdict')).toBe('Approved by 19 Jan, it is here in time for Assembly of MO-2218 on 29 Jan. SO-4139 for Kettwich Drives hangs on it.')
-    expect(text(root, '[data-dearer]')).toBe('€188.60 last time, +4.2%')
+    expect(text(root, '[data-dearer]')).toBe('€188.60 in PO-3315, +4.2%')
     // Said once: the question names what comes, the Button what it costs, the sentence until when.
     expect(text(root, '.ui-decision-card__title')).toBe('Order these 2 items?')
     expect(root.querySelector('.ui-decision-card__due')).toBeNull()
@@ -81,6 +109,8 @@ describe('what needs a yes', () => {
   })
   test('a reason that was begun is there again after a look at the next order', async () => {
     const { root, go } = await open('/purchasing?tab=approve&item=PO-3325')
+    // The price is not checked against a list, but against what was paid: here nothing else was.
+    expect(root.querySelector('[data-dearer]')).toBeNull()
     await press(button('Send back', root))
     await enter(root.querySelector<HTMLTextAreaElement>('textarea')! as unknown as HTMLInputElement, 'Wait for the February list.')
     await go('/purchasing?tab=approve&item=PO-3324')
@@ -132,6 +162,12 @@ describe('what needs a yes', () => {
   })
   test('one that was decided elsewhere says so', async () => {
     expect(text((await open('/purchasing?tab=approve&item=PO-3318')).root, 'main')).toContain('PO-3318 has been decided')
+    expect(text((await open('/purchasing?tab=approve&item=PO-9999')).root, 'main')).toContain('There is no order PO-9999')
+  })
+  test('of several items it is said which one is needed, and that nobody waits for the other', async () => {
+    const { root } = await open('/purchasing?tab=approve&item=PO-3324')
+    expect(text(root, '.hangs .needs')).toBe('12 pcs Worktop beech 1500 × 750 for Assembly on 29 Jan')
+    expect(text(root, '.spare')).toBe('No order waits for Worktop beech 2000 × 800.')
   })
 })
 
@@ -140,12 +176,46 @@ describe('what is on its way', () => {
     const all = await open('/purchasing?tab=open')
     expect(line(all.root)).toBe('8 orders are open, €22,188.20. One is overdue.')
     expect(text(all.root, 'tbody [data-key]')).toContain('2 working days overdue')
-    expect(text(all.root, '[data-key="PO-3307"]')).toContain('14 Jan26 Jan')
+    expect(text(all.root, '[data-key="PO-3307"]')).toContain('14 Jan26 Jan3 customer orders late')
+    // Two orders of one supplier have two menus.
+    expect(new Set([...all.root.querySelectorAll('tbody tr button[aria-haspopup]')].map((menu) => menu.getAttribute('aria-label'))).size).toBe(8)
     await press(all.root.querySelector<HTMLElement>('[data-key="PO-3307"] td'))
     // Not the one in the menu of a row.
     await press([...document.querySelectorAll<HTMLElement>('[data-action="askEarlierDate"]')].filter((each) => !each.closest('tr')).at(-1))
     expect(text(all.root, '[data-key="PO-3307"]')).toContain('asked at 08:10')
     expect(all.engine.context.shown('purchases', 'PO-3307').due).toStartWith('2027-01-26')
+  })
+  test('what the supplier offered stands where one asked for it, and leads to the ways out', async () => {
+    const { root, context: { clock } } = await open('/purchasing/PO-3307')
+    await press(button('Ask for an earlier date', root))
+    clock.set(clock.now() + 41_000)
+    await settle(12)
+    expect(line(root)).toBe('Comes on 26 Jan, 8 working days later than confirmed. 3 customer orders are late because of it. The supplier can bring 30 pcs on 18 Jan for €186.00 freight.')
+    expect(button('See the express part, €186.00', root).getAttribute('href')).toEndWith('/?part=AC-650')
+  })
+  test('red is for the customers this order holds up, not for the one who waits for another as well', async () => {
+    const { root } = await open('/purchasing/PO-3307')
+    expect([...root.querySelectorAll('.hangs li')].filter((row) => row.querySelector('[data-late]')).map((row) => /SO-\d+/.exec(read(row))![0])).toEqual(['SO-4121', 'SO-4125', 'SO-4130'])
+    expect(read(root.querySelector('.hangs'))).toContain('SO-4127')
+  })
+  test('sent back it draws no stock with it and without it', async () => {
+    const { root, engine } = await open('/purchasing/PO-3324')
+    expect(root.querySelectorAll('.charts figure')).toHaveLength(2)
+    engine.store.update('purchases', 'PO-3324', { status: 'returned', returned: 'Later is early enough.' })
+    await settle(12)
+    expect(root.querySelector('.charts')).toBeNull()
+  })
+  test('a service has the day of its contract and is done with one press', async () => {
+    const { root, engine } = await open('/purchasing?tab=open')
+    engine.store.update('purchases', 'PO-3326', { status: 'ordered' })
+    await settle(12)
+    expect(text(root, '[data-key="PO-3326"]')).toContain('29 Jan')
+    const page = await open('/purchasing/PO-3326')
+    page.engine.store.update('purchases', 'PO-3326', { status: 'ordered' })
+    await settle(12)
+    await press(button('The service is done', page.root))
+    expect(line(page.root)).toBe('A service, done on 12 Jan.')
+    expect(text(page.root, '.ui-page-header .ui-badge')).toBe('Done')
   })
   test('a service that was approved brings nothing: nobody is asked when it comes', async () => {
     const { root, engine } = await open('/purchasing?tab=open&item=PO-3326')
@@ -153,7 +223,7 @@ describe('what is on its way', () => {
     await settle(12)
     const drawer = document.querySelector('.look')!.closest<HTMLElement>('.ui-detail-drawer__panel, aside, dialog')!
     expect(drawer).toBeTruthy()
-    expect([drawer.querySelector('[data-action="askEarlierDate"]'), button('Open the delivery', drawer) ?? null, text(document, '.look .lead')]).toEqual([null, null, 'A service, not a part: no order waits for it.'])
+    expect([drawer.querySelector('[data-action="askEarlierDate"]'), button('Open the delivery', drawer) ?? null, text(document, '.look .lead')]).toEqual([null, null, 'A service. It has to be done by 29 Jan.'])
     expect(root.querySelectorAll('tbody tr').length).toBeGreaterThan(0)
   })
   test('is found by what it brings, and keeps its search on the way back', async () => {

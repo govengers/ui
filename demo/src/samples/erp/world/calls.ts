@@ -17,7 +17,7 @@ import { Refusal } from '../../../fake/query'
 import { amount, count, flag, listOf, nonEmpty, nullable, objectOf, oneOf, optional, text, time } from '../../../fake/rules'
 import { worldOf, type Context as ContextOf } from '../../../fake/world'
 import { tell, type NoticeRow } from './notices'
-import { spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type ProductionRow, type PurchaseRow, type SalesRow, type SupplierRow } from './rows'
+import { showPurchase, spoken, visitCalendar, type BinRow, type HistoryRow, type ItemRow, type ProductionRow, type PurchaseRow, type SalesRow, type SupplierRow } from './rows'
 
 export interface Shown { sales: SalesRow; production: ProductionRow; purchases: PurchaseRow; suppliers: SupplierRow; items: ItemRow; bins: BinRow; history: HistoryRow; notices: NoticeRow }
 export type Context = ContextOf<Tables, Shown>
@@ -89,10 +89,16 @@ export const calls = {
   }),
   approvePurchase: call({ run: (context, { id }: Id) => carryOut(context, () => buying.approvePurchase(context.tables, { id })) }),
   returnPurchase: call({ body: { reason: text }, run: (context, { id }: Id, { reason }) => carryOut(context, () => buying.returnPurchase(context.tables, { id, reason })) }),
+  finishService: call({ run: (context, { id }: Id) => carryOut(context, () => buying.finishService(context.tables, { id }, context.now())) }),
   /** The supplier answers a moment later, to Tamara, who writes it down. */
   askEarlierDate: call({
     run(context, { id }: Id) {
-      const answer = carryOut(context, () => buying.askEarlierDate(context.tables, { id }))
+      const answer = carryOut(context, () => {
+        const order = context.tables.purchases.find((each) => each.id === id)
+        // One question has one answer: the second would come after the first and say something else.
+        if (order !== undefined && showPurchase(context)(order).askedAt !== null) throw new Refused('asked', { supplier: order.supplier })
+        return buying.askEarlierDate(context.tables, { id })
+      })
       context.after(supplierAnswers, () => {
         if (context.tables.purchases.find((order) => order.id === id)?.status !== 'ordered') return
         const { kind, data } = carryOut(context, () => buying.answerDate(context.tables, { id }), 'tamara').done[0]!

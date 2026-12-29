@@ -122,6 +122,7 @@ test.each([
   ['reportPieces', { op: 'weld', good: 3, scrap: 0 }, 'MO-2207', { reason: 'notRunning', op: 'weld' }],
   ['applyFixes', { item: 'CS-125', fixes: [{ key: 'transfer' }] }, undefined, { reason: 'fixGone' }],
   ['approvePurchase', undefined, 'PO-3307', { reason: 'decided' }],
+  ['finishService', undefined, 'PO-3307', { reason: 'noService' }],
 ] as const)('%s is refused with its reason', async (name, body, id, fields) => {
   const before = state()
   const answer = await call(name, body, id)
@@ -318,11 +319,15 @@ describe('what a change does to the others', () => {
     pass()
     expect(newest().title).toBe('Radevik Stahl cannot bring PO-3311 before 22\u00a0Jan')
     expect(engine.context.shown('purchases', 'PO-3311').due).toBe(day('01-22'))
+    // One question has one answer.
+    await call('askEarlierDate', undefined, 'PO-3315')
+    expect((await call('askEarlierDate', undefined, 'PO-3315')).body.fields).toMatchObject({ reason: 'asked', supplierName: 'Moorwald Holzwerk' })
+    pass()
     // Taken back before the answer, nobody was asked.
     const { undo } = (await call('askEarlierDate', undefined, 'PO-3315')).body
     await call('undo', { undo })
     pass()
-    expect(newest().title).toContain('PO-3311')
+    expect(engine.context.rows('notices').filter(({ title }) => title.includes('PO-3315'))).toHaveLength(1)
   })
 
   test('the news are written in the language of whoever reads them', async () => {

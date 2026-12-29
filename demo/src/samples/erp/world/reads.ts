@@ -104,7 +104,7 @@ export function shortageDetail({ tables }: Context, { item, fixes = '' }: { item
 }
 
 /** `fee` is what bringing it costs below `freeFrom`, `freight` what it costs as proposed. */
-export interface ToOrder { supplier: string; name: string; goods: number; freight: number; fee: number; freeFrom: number; lines: (Dated<Proposal, 'orderBy' | 'day'> & { /** It cannot wait until tomorrow. */ today: boolean; name: string; unit: string; price: number; multiple: number; least: number })[] }
+export interface ToOrder { supplier: string; name: string; goods: number; freight: number; fee: number; freeFrom: number; lines: (Dated<Proposal, 'orderBy' | 'day'> & { /** It cannot wait until tomorrow. */ today: boolean; /** The day it is here if it goes out now, where that is too late. */ late: string | null; name: string; unit: string; price: number; multiple: number; least: number })[] }
 /** What to buy today, one entry per supplier: the largest order first. */
 export function toOrder({ tables }: Context): ToOrder[] {
   const { dateOf } = visitCalendar()
@@ -114,7 +114,7 @@ export function toOrder({ tables }: Context): ToOrder[] {
     const goods = sum(lines, (line) => line.amount)
     return {
       supplier, name: supplierOf(supplier).name, goods, freight: freightFor(supplier, goods), fee: supplierOf(supplier).freight, freeFrom: supplierOf(supplier).freeFreight,
-      lines: lines.map((line) => ({ ...line, today: line.orderBy === 0, orderBy: dateOf(line.orderBy), day: dateOf(line.day), name: itemOf(line.item).name, unit: itemOf(line.item).unit, price: itemOf(line.item).cost, multiple: itemOf(line.item).multiple ?? 1, least: itemOf(line.item).moq ?? 1 })),
+      lines: lines.map((line) => ({ ...line, today: line.orderBy === 0, late: (itemOf(line.item).lead ?? 0) > line.day ? dateOf(itemOf(line.item).lead ?? 0) : null, orderBy: dateOf(line.orderBy), day: dateOf(line.day), name: itemOf(line.item).name, unit: itemOf(line.item).unit, price: itemOf(line.item).cost, multiple: itemOf(line.item).multiple ?? 1, least: itemOf(line.item).moq ?? 1 })),
     }
   }).sort((left, right) => left.lines.map((line) => line.orderBy).sort()[0]!.localeCompare(right.lines.map((line) => line.orderBy).sort()[0]!) || right.goods - left.goods)
 }

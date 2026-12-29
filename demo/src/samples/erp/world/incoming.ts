@@ -3,7 +3,7 @@
 import { itemOf } from '../data/catalogue'
 import type { Entry, Op, PurchaseOrder, Tables } from '../data/model'
 import { proposals, supplierOf, totalOf } from '../rules/buying'
-import { delayedBy, hangsOn, itemsOf, nextPart, openOf, reachOf } from '../rules/incoming'
+import { hangsOn, itemsOf, nextPart, openOf, reachOf } from '../rules/incoming'
 import { days, plan, sum } from '../rules/plan'
 import { notFound } from '../../../fake/query'
 import { showPurchase, visitCalendar, type PurchaseRow } from './rows'
@@ -98,8 +98,6 @@ export function deliveries({ tables }: Context): Delivery[] {
 
 export interface Purchase {
   order: PurchaseRow; contact: string; city: string; hangs: ShownHang[]
-  /** The customer orders that are late because it comes later than confirmed. */
-  delays: string[]
   /** What it does to the stock of each of its items, day by day. */
   reach: { item: string; name: string; unit: string; safety: number; before: number[]; after: number[]; lasts: number | null }[]
   days: string[]
@@ -109,7 +107,7 @@ export function purchase({ tables }: Context, { id }: { id: string }): Purchase 
   const found = tables.purchases.find((each) => each.id === id) ?? notFound()
   const { contact, city } = supplierOf(found.supplier)
   return {
-    order: showPurchase({ tables })(found), contact, city, hangs: hangsOf({ tables }, found), delays: delayedBy(tables, found), days: days.map(dateOf),
+    order: showPurchase({ tables })(found), contact, city, hangs: hangsOf({ tables }, found), days: days.map(dateOf),
     reach: itemsOf(found).map((item) => ({ ...reachOf(tables, found, item), name: itemOf(item).name, unit: itemOf(item).unit, safety: itemOf(item).safety })),
   }
 }
