@@ -415,6 +415,30 @@ test('another decision in the same place starts anew: nothing written for the la
   expect(sent).toEqual([{ approved: false }])
 })
 
+test('a page that keeps what was written has it there again, with the field open; sent, it is gone, under the name of its own call', async () => {
+  const [shown, kept] = [ref('crane'), reactive<Record<string, string>>({})]
+  const sent: Decision[] = []
+  const { root } = mount(() => h(DecisionCard as Component, { key: shown.value, title: `Hire the ${shown.value}?`, action: 'approveHire', declineAction: 'returnHire', decide: async (decision: Decision) => { sent.push(decision) }, written: kept[shown.value] ?? '', 'onUpdate:written': (words: string) => { kept[shown.value] = words } }))
+  await settle()
+  button(root, 'Decline').click()
+  await settle()
+  const field = root.querySelector('textarea')!
+  field.value = 'The one of the harbour is free.'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await settle()
+  shown.value = 'lorry'
+  await settle()
+  expect(root.querySelector('textarea')).toBeNull()
+  shown.value = 'crane'
+  await settle()
+  expect(root.querySelector('textarea')?.value).toBe('The one of the harbour is free.')
+  await read()
+  expect(button(root, 'Decline').dataset['action']).toBe('returnHire')
+  button(root, 'Decline').click()
+  await settle()
+  expect([sent, kept['crane']]).toEqual([[{ approved: false, reason: 'The one of the harbour is free.' }], ''])
+})
+
 test('once answered it says what follows, keeps who asked, and is no lower than it was', async () => {
   const { root } = await setup({ by: 'Tomasz Wrona', due: '2099-01-01', ifApproved: 'It leaves tonight.', ifDeclined: 'It comes on Monday.' })
   const card = root.querySelector<HTMLElement>('.ui-decision-card')!
