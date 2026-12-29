@@ -12,7 +12,9 @@ The place; the closest existing piece as the pattern.
    or of what stands beside it; pressed, the label in it may go 1 px down, times `--ui-moves` (`Button`). What appears or goes uses a class of
    `ui/motion.css`, what a person does a hundred times a day does not move, and `prefers-reduced-motion` needs no line of its own: `--ui-motion` does it.
    Dropped without a word: a scoped rule that ends in `:is()` or `:where()` under a part of another component (`[dir="rtl"] :is(.a, .b)`; write both
-   out), and in Chromium an `overflow-clip-margin` with one axis clipped alone or with a `calc()` for its length.
+   out), a second `@property` of the same name (it holds for the whole document, so it belongs to one file), and in Chromium an `overflow-clip-margin` with one axis clipped alone or with a `calc()` for its length.
+   What can only be pressed is left out in `@media print`, what is cut or scrolls on the screen is whole there; the rule has to be as strong as the
+   one that lays the part out. Look at it: `page.pdf()` of `launchBrowser` in `scripts/screenshots.ts`.
 3. Solved once already, never again in a piece: `ui/place.ts` puts what floats beside its trigger, `ui/modal.ts` holds what covers the page, `ui/focus.ts` keeps focus,
    `ui/listbox.ts` the keys of a list, `ui/fit.ts` folds what has no room, `ui/drag.ts` moves things, `ui/undo.ts` and `ui/changed.ts` what follows a change, `ui/submit.ts` a call with
    its busy state and error, `ui/format.ts` dates and money, `ui/now.ts` the clock. Label, hint and error come from `Field`.
