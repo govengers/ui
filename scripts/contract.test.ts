@@ -31,8 +31,8 @@ describe('three real cards', () => {
     expect(button.slots.map(({ name }) => name)).toContain('icon')
     expect(button.instead.flatMap(({ pieces }) => pieces)).toContain('Menu')
     expect(button.files[0]).toBe('ui/Button/Button.vue')
-    expect(button.order.at(-1)).toBe('Button')
-    expect(button.order.indexOf('Popover')).toBeLessThan(button.order.indexOf('Tooltip'))
+    // Each behind what it needs.
+    expect(button.order.filter(name => ['Button', 'Icon', 'Kbd', 'Tooltip'].includes(name))).toEqual(['Icon', 'Kbd', 'Tooltip', 'Button'])
     expect(button.packages).toEqual(expect.arrayContaining(['vue', 'vue-router']))
     expect(button.tokens).toContain('--ui-primary')
     expect(button.examples.length).toBeGreaterThan(1)
