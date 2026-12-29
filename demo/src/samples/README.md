@@ -39,7 +39,8 @@ per document, so a store may call it at its top level.
   `?still=1` holds it back. Forward only: Vue drops events that are older than their listener.
 - **States.** `show` is `normal`, `loading`, `empty`, `error`, `slow`, `offline` or `refuse`. A world
   answers all of them by itself. A store of your own reads `show`: the first four come with a fresh
-  document, the last three may change while it runs.
+  document, the last three may change while it runs. While `offline`, a view that is opened again gets what was
+  read last, and one that was never read gets an `error` after two seconds (`lastReads.ts`): it has to say so.
 - **Start over** loads the document again. Nothing has to be reset by hand, module state included;
   what a piece kept in `localStorage` is removed (keys that begin with `demo.` belong to the site).
 - **Once per application.** The root has the toasts, `provideUndo()` and the ShortcutSheet: a view calls

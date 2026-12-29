@@ -33,6 +33,9 @@ const { undo, undoable } = useUndo()
 provideOutbox()
 const me = useLive(live.me)
 const overview = useLive(live.overview)
+// Counting goes on without a line, so what is counted is at hand before anybody goes to the dock.
+useLive(live.deliveries)
+useLive(live.bins, () => ({ limit: 200 }))
 const counts = computed(() => ({ shortages: overview.data.value?.holdUps, 'receiving.list': overview.data.value?.atGate, purchasing: overview.data.value?.toApprove }))
 
 const searching = ref(false)

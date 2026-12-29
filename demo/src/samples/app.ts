@@ -8,6 +8,7 @@ import { createLivePair } from '../api/runtime'
 import { livePlugin } from '../api/vue'
 import { createFakeEngine } from '../fake/engine'
 import { whenItIsThere } from '../landing'
+import { keepLastReads } from './lastReads'
 import { messages as shared } from './messages'
 import { locales, type Sample, type SampleContext, type Showing } from './sample'
 import SampleRoot from './SampleRoot.vue'
@@ -62,12 +63,14 @@ function runWorld(sample: Sample, context: SampleContext, app: App, latency: num
     // What is kept of a forced state never shows in the normal one. A state that is chosen later (slow, refused)
     // changes how this connection answers, not whose it is: with another identity it would end.
     const began = show.value
-    return createLivePair({
+    const made = createLivePair({
       identity: () => [context.entry.id, engine.context.user, ...(began === 'normal' ? [] : [began])].join(':'),
       client: { baseURL: '/api/v1', fetch: engine.fetch },
       // Nothing answers while the loading state is on show: nobody may lose patience meanwhile.
       connection: { url: 'ws://fake/api/v1/socket', WebSocket: engine.WebSocket, ...(began === 'loading' ? { requestTimeout: 86_400_000 } : {}) },
     })
+    keepLastReads(made.connection)
+    return made
   }
   const pair = shallowRef(connect())
   Object.assign(context, {
