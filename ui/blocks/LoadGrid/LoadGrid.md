@@ -123,7 +123,10 @@ for what goes out of the plan.
 - What is saved stands where it was put until `items` say so too, two seconds at most after the answer. A later move of
   the same thing overtakes the answer of the one before; refused, it falls back to where that one put it.
 - The scale does not change while something is in the hand. It goes up in steps, 1.25, 1.5, 2, 2.5 times the
-  largest capacity, so a little more work does not make everything else shorter.
+  largest capacity, so a little more work does not make everything else shorter. It does not go down again while the
+  same rows and periods are shown: after a move only what moved looks different.
+- Put down with the mouse, nothing opens over what the move did: the card of what then lies under the pointer waits
+  until the pointer goes on.
 - A `suggested` move draws the thing where it would go and its old place dashed, and the sums as "13.5 → 6 of
   8". The page has the buttons: apply the same array, or take it away, and after it a way back: the same
   moves with `from` and `to` changed over (the demo).
@@ -163,7 +166,8 @@ step of a move and its outcome are said in an assertive live region.
 - Under 40 rem of its own width there is one period at a time, with two buttons in the head. A finger moves
   things between rows there; into another period they go with the card, or with the arrow keys, which turn the page.
   It turns to where the thing went, and back when that was refused.
-- Where a period has 16 rem or more its sum stands at the end of the strip and a row is one line of 37 px; with less it
+- Where a period has 16 rem or more its sum stands at the end of the strip and a row is one line of 37 px, and what is
+  not planned stands under them on the edges of the periods; with less the sum
   stands over the strip, 58 px. The red figures say "over" then, and by how much is said to a screen reader and on the strip.
 - A period does not get narrower than 9 rem: then it scrolls sideways and the names stay.
 - One scale has an end. What goes beyond 2.5 times the largest capacity is pressed together behind the line, so that

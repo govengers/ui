@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { reactive } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { tooltipDelay } from '../../Tooltip/tooltip'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from './load'
 import LoadGrid from './LoadGrid.vue'
 
@@ -93,6 +94,35 @@ describe('to one scale', () => {
     await point(window, 'pointerup', 300, 60)
     // Nothing else stands there: in the hand and after it was put down it has the same length.
     expect(Number(long('leyla'))).toBeCloseTo(there)
+  })
+  test('one that moved changes no length anywhere: the scale only grows, until other rows are shown', async () => {
+    const { root, props, piece, cell } = show({ items: items().map((item) => (item.id === 'b' ? { ...item, amount: 5 } : item)) })
+    const long = (id: string) => piece(id).closest<HTMLElement>('.ui-load__place')!.style.getPropertyValue('--size')
+    const before = [long('a'), long('c')]
+    await pull(piece('b'), 300, 60)
+    await point(window, 'pointerup', 300, 60)
+    expect(cell('leyla').contains(piece('b'))).toBe(true)
+    expect([long('a'), long('c')]).toEqual(before)
+    props['rows'] = rows.slice(0, 1)
+    await settle(1)
+    expect(root.querySelectorAll('tr[data-load-row]').length).toBe(1)
+    expect(Number(long('a'))).toBeGreaterThan(Number(before[0]))
+  })
+})
+
+describe('put down with the mouse', () => {
+  test('nothing covers what the move did: no card for what now lies under the pointer until it goes on', async () => {
+    const { piece, card } = show()
+    const rest = () => new Promise((resolve) => setTimeout(resolve, tooltipDelay + 40))
+    await pull(piece('b'), 300, 100)
+    await point(window, 'pointerup', 300, 100)
+    await point(piece('b'), 'pointerover', 300, 100)
+    await point(piece('c'), 'pointerover', 303, 102)
+    await rest()
+    expect(card()).toBe('')
+    await point(piece('b'), 'pointerover', 330, 100)
+    await rest()
+    expect(card()).toContain('219 Table')
   })
 })
 

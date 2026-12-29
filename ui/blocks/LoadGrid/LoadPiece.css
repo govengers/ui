@@ -63,7 +63,7 @@
 /* Too short for its number it has none, or, where nothing comes after it, it stands behind it. Asked on the inner
    container and inherited from there: Chrome does not ask the outer one again for what lies inside the inner one. */
 .ui-load__behind { visibility: hidden; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-space-1) + var(--_past)); color: var(--ui-ink-2); line-height: calc(var(--_high) - 2 * var(--ui-border-width)); white-space: nowrap; text-shadow: 0 0 2px var(--ui-table-ground), 0 0 2px var(--ui-table-ground); }
-@container ui-load-place (inline-size < 1.875rem) {
+@container ui-load-place (inline-size < 1.5rem) {
   .ui-load__piece[data-behind="s"] { overflow: visible; }
   .ui-load__piece[data-behind="s"] > .ui-load__text { visibility: hidden; }
   .ui-load__piece[data-behind="s"] > .ui-load__behind { visibility: visible; }
@@ -97,7 +97,7 @@
 }
 
 /* With its whole name, where nothing is to scale. */
-.ui-load__piece[data-whole] { --_high: 2rem; inline-size: auto; max-inline-size: 100%; border-radius: var(--ui-radius-control); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.ui-load__piece[data-whole] { --_high: 2rem; inline-size: auto; max-inline-size: 100%; font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 .ui-load__piece[data-whole] > .ui-load__text { container-type: normal; }
 .ui-load__piece[data-whole] .ui-load__words { flex-wrap: nowrap; }
 .ui-load__piece[data-whole] .ui-load__long { display: block; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }

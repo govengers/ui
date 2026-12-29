@@ -1,7 +1,7 @@
 /* The table of LoadGrid, what stands under it, and the measures its parts share. */
 .ui-load {
   --_strip: 1.5rem;
-  --_name: 14rem;
+  --_name: 13rem;
   min-inline-size: 0;
 }
 .ui-load[data-state="moving"] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
@@ -68,6 +68,10 @@ thead .ui-load__quiet { color: var(--ui-on-table-head); }
 [data-roomy] .ui-load__total { justify-content: flex-end; }
 [data-roomy] .ui-load__group > th { padding-block-start: var(--ui-space-3); }
 [data-roomy] .ui-load__tray { display: grid; grid-template-columns: calc(var(--_name) - var(--ui-space-2)) minmax(0, 1fr); align-items: start; column-gap: var(--ui-space-2); }
+/* On the edges of the periods over it. */
+[data-roomy] .ui-load__tray ul { display: grid; grid-template-columns: repeat(var(--periods), minmax(0, 1fr)); column-gap: var(--ui-space-6); }
+[data-roomy] .ui-load__tray li { max-inline-size: none; }
+[data-roomy] .ui-load__tray li > * { inline-size: 100%; }
 [data-roomy] .ui-load__tray > p { flex-wrap: wrap; margin-block: var(--ui-space-1) 0; line-height: 1.25rem; }
 
 @media (pointer: coarse) { .ui-load { --_strip: var(--ui-touch-min); } }

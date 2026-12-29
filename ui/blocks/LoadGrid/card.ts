@@ -8,6 +8,8 @@ export function useCard({ draft, refused, refusal }: Pick<Moving, 'draft' | 'ref
   const noted = ref<string>()
   const pressed = ref<string>()
   let delay: ReturnType<typeof setTimeout> | undefined
+  /** Put down: what now lies under the pointer was not asked for, and its card would cover what the move did. Until the pointer goes on. */
+  let rests: { x?: number; y?: number } | undefined
   function show(id: string): void {
     noted.value = id
     claim(hide)
@@ -20,6 +22,11 @@ export function useCard({ draft, refused, refusal }: Pick<Moving, 'draft' | 'ref
   }
   function onOver(event: PointerEvent): void {
     if (event.pointerType === 'touch' || draft.value || pressed.value !== undefined) return
+    if (rests) {
+      const { x = event.clientX, y = event.clientY } = rests
+      rests = Math.hypot(event.clientX - x, event.clientY - y) < 8 ? { x, y } : undefined
+      if (rests) return
+    }
     const id = (event.target as Element).closest<HTMLElement>('button[data-load-item]')?.dataset['loadItem']
     if (id === noted.value && id !== undefined) return
     const shown = noted.value !== undefined
@@ -38,6 +45,7 @@ export function useCard({ draft, refused, refusal }: Pick<Moving, 'draft' | 'ref
     return noted.value === undefined ? undefined : { mode: 'rest' as const, id: noted.value }
   })
   watch(draft, (now, last) => {
+    rests = now ? undefined : {}
     if (!now || last) return
     hide()
     pressed.value = undefined

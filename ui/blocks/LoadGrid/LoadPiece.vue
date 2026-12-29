@@ -34,6 +34,8 @@ const behind = computed(() => {
   const room = (props.room ?? 0) - (free > 0 && free < 0.2 ? free : 0)
   return !props.whole && long.value !== undefined && room > (long.value === 's' ? 0.12 : 0.25)
 })
+/** The line runs through it: its number has one part of it only. */
+const crossed = computed(() => (props.over ?? 0) > 0 && props.over! < 0.999)
 const back = computed(() => load.marked()?.has(props.item.id) === false)
 /** The text stands on one side of the line, never under it: before it, or behind it when most of the thing is there. */
 const beyond = computed(() => ((props.over ?? 0) > 0.5 ? 'text' : (props.over ?? 0) > 0 ? '' : undefined))
@@ -44,7 +46,7 @@ const beyond = computed(() => ((props.over ?? 0) > 0.5 ? 'text' : (props.over ??
     v-if="as === 'button'" type="button" class="ui-load__piece" v-bind="load.bind(item)" :data-load-item="item.id" :aria-label="load.sentence(item)" :tabindex="load.stop.value === item.id ? 0 : -1"
     :aria-pressed="load.selected() === item.id || undefined" :aria-expanded="load.open.value === item.id" aria-haspopup="dialog" :aria-keyshortcuts="whole ? 'P' : load.movable(item) ? 'P L' : 'L'"
     :data-state="item.state ?? 'planned'" :data-problem="item.problem !== undefined || undefined" :data-movable="load.movable(item) || undefined" :data-over="beyond" :data-back="back || undefined"
-    :data-comes="(comes && !lift) || undefined" :data-lifted="lift?.by" :data-refused="lift?.refused || undefined" :data-whole="whole || undefined" :data-behind="behind ? (over ? 'm' : long) : undefined" :style="{ '--over': over ?? 0, '--free': free ?? 0, '--letters': least.length }"
+    :data-comes="(comes && !lift) || undefined" :data-lifted="lift?.by" :data-refused="lift?.refused || undefined" :data-whole="whole || undefined" :data-behind="behind ? (crossed ? 'm' : long) : undefined" :style="{ '--over': over ?? 0, '--free': free ?? 0, '--letters': least.length }"
     @click="load.press(item, $event)" @contextmenu.prevent="load.press(item)"
   >
     <span class="ui-load__text"><span class="ui-load__words"><Icon v-if="icon" :name="icon" size="sm" /><span v-if="!whole && item.number" class="ui-load__number">{{ item.number }}</span><span v-if="!whole" class="ui-load__short">{{ text }}</span><span class="ui-load__long">{{ item.label }}</span></span></span>

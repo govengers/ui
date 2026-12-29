@@ -77,7 +77,7 @@ const free = computed(() => {
   // As in LoadPiece.css: too short for its number it has that behind it.
   const end = drawn.value.at(-1)
   const letters = end ? (end.item.number ?? end.item.text ?? end.item.label).length : 0
-  const beside = end && letters <= 6 && end.style['--size'] * load.strip.value < (letters <= 3 ? 34 : 58) ? `${letters + 1}ch` : undefined
+  const beside = end && letters <= 6 && end.style['--size'] * load.strip.value < (letters <= 3 ? 26 : 54) ? `${letters + 1}ch` : undefined
   return { text: t('ui.loadFree', { n: load.say(exact(capacity - used), true) }), style: { '--at': scale.value(used), '--size': scale.value(capacity) - scale.value(used), paddingInlineStart: beside } }
 })
 const place = computed(() => load.placeName(props.cell))

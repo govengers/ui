@@ -109,7 +109,18 @@ const cells = computed(() => {
   }
   return now
 })
-const reach = computed(() => reachOf(base.value.values()))
+/**
+ * How much a strip holds. It only grows while the same rows and periods are shown: the scale for all would change with
+ * one thing that moved, and thirty strips would grow where one got shorter.
+ */
+let shown = ''
+let most = 0
+const reach = computed(() => {
+  const now = [...props.rows, ...props.periods.map(({ key }) => ({ id: key }))].map(({ id }) => id).join(' ')
+  if (now !== shown) most = 0
+  shown = now
+  return most = Math.max(most, reachOf(base.value.values()))
+})
 /** What stands under the rows, and what the pointer took from there: its button has to stay where it is. */
 const loose = computed(() => (props.tray ? unplanned(items.value, moves.value) : []))
 const byPointer = computed(() => lifted.value?.by === 'pointer')
@@ -143,7 +154,7 @@ function look(): void {
   // As the queries in the stylesheets: larger letters need more room.
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   narrow.value = width < 40 * rem
-  const column = Math.max(9 * rem, (width - 14 * rem) / props.periods.length)
+  const column = Math.max(9 * rem, (width - 13 * rem) / props.periods.length)
   roomy.value = !narrow.value && column >= 16 * rem
   strip.value = (narrow.value ? width : column) - (roomy.value ? 7 * rem : 1.5 * rem)
 }
@@ -372,10 +383,10 @@ const blank = (row: LoadRow, key: string) => ({ row: row.id, period: key, capaci
 </script>
 
 <template>
-  <section ref="root" class="ui-load" :data-narrow="narrow || undefined" :data-roomy="roomy || undefined" :data-state="byPointer ? 'moving' : lifted ? 'lifted' : undefined" :data-scrolls="height !== undefined || undefined" :style="{ maxBlockSize: height }" :aria-busy="loading || undefined" @keydown="onKeydown" @focusin="onFocusin" @focusout="hide" @pointerover="onOver" @pointerleave="hide">
+  <section ref="root" class="ui-load" :data-narrow="narrow || undefined" :data-roomy="roomy || undefined" :data-state="byPointer ? 'moving' : lifted ? 'lifted' : undefined" :data-scrolls="height !== undefined || undefined" :style="{ maxBlockSize: height, '--periods': seen.length }" :aria-busy="loading || undefined" @keydown="onKeydown" @focusin="onFocusin" @focusout="hide" @pointerover="onOver" @pointerleave="hide">
     <p v-if="error" class="ui-load__failed" role="alert"><Icon name="circle-exclamation-point" />{{ error }}<Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></p>
     <slot v-if="!loading && !error && rows.length === 0" name="empty"><EmptyState kind="first-use" :title="t('ui.loadEmpty')" /></slot>
-    <div v-else-if="drawn.length > 0" class="ui-load__box" :style="{ '--periods': seen.length }">
+    <div v-else-if="drawn.length > 0" class="ui-load__box">
       <table role="grid" :aria-label="label">
         <thead>
           <tr role="row">

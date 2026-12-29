@@ -69,6 +69,8 @@ describe('what stands there', () => {
     expect([last(2, 0.5, 'FW-206'), last(3, 0.5, 'FW-206')]).toEqual(['m', undefined])
     // Cut by the line it needs more room for a number of its own.
     expect(last(2.5, 2, '206', 6)).toBe('m')
+    // Beyond the line with all of it, it has its whole length for the number.
+    expect(last(1, 5, '206', 8)).toBe('s')
   })
   test('with a number of its own a short strip can say that alone; its sentence keeps the whole name', () => {
     const grid = show({ items: [{ id: 'FW-9', label: 'FW-9 Hinge', text: 'FW-9', number: '9', amount: 1, row: 'tom', period: 'w6' }, ...items] })
