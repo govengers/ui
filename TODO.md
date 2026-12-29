@@ -42,6 +42,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 The starter application on a phone: the sentence over the tabs of Orders has two lines on All and one on Unpaid, so the tabs move up under the finger that pressed one.
 - 29.12.2026 `just look`, `just look-distance` and `just touch-probe` hand their flags to a shell a second time (`{{ args }}`), so a selector with quotes or brackets breaks. `[positional-arguments]` with `"$@"` would keep them; until then `bun scripts/look.ts`.
 - 29.12.2026 `just demo` says at every start that a future Vite wants file endings in the imports that lead from `demo/vite.config.ts` (`scripts/pieces/`, `scripts/contract.ts` and what they read). What a project gets has them.
+- 29.12.2026 PaneFoot lifts the toasts for a button of middle size (`--ui-toast-lift`); over a large one they keep 7 px.
 
 ## Ideas
 
