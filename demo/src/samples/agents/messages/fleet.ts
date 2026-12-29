@@ -17,7 +17,7 @@ export const fleet = {
     run: { started: 'Started', cost: 'Cost', plan: 'Plan', result: 'Result', last: 'Last steps', before: 'Before that', open: 'Open run', decide: 'Decide now', side: 'Run' },
     planned: {
       side: 'Planned run', when: 'When', takes: 'Takes about', rule: 'Rule', uses: 'Works on', bookings: 'Booking system', now: 'Run now', skip: 'Skip once', unskip: 'Run it after all', skipped: 'Left out by you',
-      moved: 'Moved once, from {time}', always: 'From now on {rule}', back: 'Back to {time}', move: 'Move to', date: 'Day', time: 'Time', save: 'Move the run', chooseTime: 'Choose a day and a time.',
+      moved: 'Moved once, from {time}', always: 'From now on {rule}', back: 'Back to {time}', move: 'Move to', date: 'Day', time: 'Time', save: 'Move the run', same: 'It is planned for then already. Choose another time.', chooseTime: 'Choose a day and a time.',
       with: '{other} runs then, too', clash: '{other} runs then, too, until {until}. Both read the booking system, which slows the counter down.', free: 'Move to {time}', change: 'Change the rule', gone: 'This run is not planned any more', goneText: 'It was moved, has begun, or its rule was changed.',
     },
     rules: {
@@ -45,7 +45,7 @@ export const fleet = {
     run: { started: 'Begonnen', cost: 'Kosten', plan: 'Plan', result: 'Ergebnis', last: 'Letzte Schritte', before: 'Davor', open: 'Lauf öffnen', decide: 'Jetzt entscheiden', side: 'Lauf' },
     planned: {
       side: 'Geplanter Lauf', when: 'Wann', takes: 'Dauert etwa', rule: 'Regel', uses: 'Arbeitet mit', bookings: 'Buchungssystem', now: 'Jetzt starten', skip: 'Einmal auslassen', unskip: 'Doch laufen lassen', skipped: 'Von dir ausgelassen',
-      moved: 'Einmal verschoben, vorher {time}', always: 'Ab jetzt {rule}', back: 'Zurück auf {time}', move: 'Verschieben auf', date: 'Tag', time: 'Uhrzeit', save: 'Lauf verschieben', chooseTime: 'Wähle einen Tag und eine Uhrzeit.',
+      moved: 'Einmal verschoben, vorher {time}', always: 'Ab jetzt {rule}', back: 'Zurück auf {time}', move: 'Verschieben auf', date: 'Tag', time: 'Uhrzeit', save: 'Lauf verschieben', same: 'Dafür ist er schon geplant. Wähle eine andere Zeit.', chooseTime: 'Wähle einen Tag und eine Uhrzeit.',
       with: 'Dann läuft auch {other}', clash: 'Bis {until} läuft auch {other}. Beide lesen das Buchungssystem, das bremst die Schalter an den Terminals.', free: 'Auf {time} verschieben', change: 'Regel ändern', gone: 'Dieser Lauf ist nicht mehr geplant', goneText: 'Er wurde verschoben, hat begonnen, oder die Regel wurde geändert.',
     },
     rules: {

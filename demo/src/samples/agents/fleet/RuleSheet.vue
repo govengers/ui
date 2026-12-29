@@ -56,7 +56,7 @@ async function save(): Promise<void> {
     </form>
     <template #actions="{ close }">
       <Button @click="close">{{ t('agents.fleet.rules.cancel') }}</Button>
-      <Button type="submit" form="rule" variant="primary" data-action="updateSchedule" :loading="busy" :disabled="!dirty">{{ t('agents.fleet.rules.save') }}</Button>
+      <Button type="submit" form="rule" variant="primary" data-action="updateSchedule" :loading="busy">{{ t('agents.fleet.rules.save') }}</Button>
     </template>
   </Sheet>
 </template>

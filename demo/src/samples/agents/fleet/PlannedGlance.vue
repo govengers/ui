@@ -56,6 +56,8 @@ const target = computed(() => new Date(`${date.value}T${time.value}`).getTime())
 async function moveTo(to: number): Promise<void> {
   say('move')(Number.isNaN(to) ? { text: t('agents.fleet.planned.chooseTime') } : await act('moveRun', { schedule: props.planned.schedule.id, from: props.planned.from, to }))
 }
+/** The button works at any time; where nothing was chosen it says what is missing. */
+const move = (): void => { if (target.value === props.planned.at) say('move')({ text: t('agents.fleet.planned.same') }); else void moveTo(target.value) }
 </script>
 
 <template>
@@ -72,14 +74,14 @@ async function moveTo(to: number): Promise<void> {
       <Button data-action="skipOnce" @click="skip(planned)">{{ t(planned.skipped ? 'agents.fleet.planned.unskip' : 'agents.fleet.planned.skip') }}</Button>
       <p v-if="refused?.in === 'acts'" class="refused" role="alert">{{ refused.text }}</p>
     </div>
-    <form v-if="!planned.skipped" class="move" @submit.prevent="moveTo(target)">
+    <form v-if="!planned.skipped" class="move" @submit.prevent="move">
       <h3>{{ t('agents.fleet.planned.move') }}</h3>
       <div class="fields">
         <Field :label="t('agents.fleet.planned.date')"><DateField v-model="date" name="date" :min="fleet.today.value" /></Field>
         <Field :label="t('agents.fleet.planned.time')"><TimeField v-model="time" name="time" /></Field>
       </div>
       <p v-if="refused?.in === 'move'" class="refused" role="alert">{{ refused.text }}</p>
-      <Button type="submit" data-action="moveRun" :disabled="target === planned.at">{{ t('agents.fleet.planned.save') }}</Button>
+      <Button type="submit" data-action="moveRun">{{ t('agents.fleet.planned.save') }}</Button>
       <template v-if="moved">
         <p class="so">{{ t('agents.fleet.planned.moved', { time: when(planned.from) }) }}</p>
         <div class="acts">

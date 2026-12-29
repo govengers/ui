@@ -87,6 +87,19 @@ describe('the Fleet', () => {
     expect(sheet()).toMatch(/When .+ runs/)
   })
 
+  test('no button of a form is out of use: one says what is missing, the other has nothing to save and closes', async () => {
+    const { root } = await open('/fleet?item=S-4@2026-11-19T15:10')
+    root.querySelector('[data-pane="side"] form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(4)
+    expect(text(root.querySelector('[data-pane="side"] form [role="alert"]'))).toBe('It is planned for then already. Choose another time.')
+    const { router } = await open('/fleet?view=rules&rule=S-1')
+    const save = named(document.querySelector('dialog[open]')!, 'Save the rule') as HTMLButtonElement
+    expect(save.disabled).toBe(false)
+    document.querySelector('dialog[open] form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await settle(4)
+    expect(router.currentRoute.value.query).toEqual({ view: 'rules' })
+  })
+
   test('two on one system: said on the bar and beside it, and one press moves the run out of the way', async () => {
     const { root } = await open('/fleet?view=week&day=2026-11-24&item=S-3@2026-11-24T02:00')
     const side = () => root.querySelector('[data-pane="side"]')!
