@@ -14,7 +14,7 @@ laws: [choice-overload, cognitive-bias, jakobs-law, mental-model, pareto-princip
 
 Every record of one kind (D32), written for the customers of a shop: views with their counts, one row of
 tools, the list, and beside it the customer one is looking at. A press on a row, on its name too, shows it there, the
-arrow keys go on, Enter and a second press lead to its page. Everything one sees stands in the address, also the filters.
+arrow keys go on, Enter and a double press lead to its page. Everything one sees stands in the address, also the filters.
 
 ## When to use it
 
@@ -86,8 +86,8 @@ The other pages of the area go into the same folder; the second recipe's texts a
   It leads to them. It is no count that stands at a view, in the pager or at the foot. Yours may be another (`sentence`); without one the title stands alone.
 - **Order**: whom one had to do with last comes first, and somebody new counts as had to do with (`activeAt`): without an order the cell says since when, "New, 2 days ago".
 - **The sum** at the foot is that of every row the view, the filters and the search leave, on the other pages too: the server adds up
-  (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). While rows are ticked it is the sum of those. It says that the amounts are net,
-  and in the two lines of a phone, where the figures have no heads, what it adds up: "To be paid by 90 customers, net". It goes with its columns when they are switched off.
+  (`customersSum`: `{ customers, waiting, revenue }`, with the filter of the list). While rows are ticked it is the sum of those. It goes with its
+  columns when they are switched off. It says that the amounts are net, as the orders count them; what somebody transfers stands on the order.
 - **Preview**: with room for both (56rem) a customer stands beside the list, else a press leads to its page. A link with `item`
   shows it over the list on a phone, too, also when another page of the list holds it. What can be changed there is saved at once.
 - **The way through the list** (`way="customers"`): the page of a customer has "3 of 90", the one before and after, and its Back leads
@@ -96,9 +96,10 @@ The other pages of the area go into the same folder; the second recipe's texts a
   the row out, the toast has "Open". The server is asked whether it belongs here, because livewire shows a new row in every
   list until the push arrives.
 - **Hand over to** gives the ticked rows to a colleague at once, with Undo in the toast (`together`, `change`).
-- **Delete** is final, so it asks, and names what goes. When some of many are refused, the question stays and tries only those again. The
+- **Delete** is final, so it asks, and names what goes, of many the first five: a ticked one may stand on another page. When some of many are refused, the question stays and tries only those again. The
   focus then goes to the row that took their place.
-- **Export**, in the menu of the page, takes what the view, the filters and the search leave, or the ticked rows.
+- **Export**, in the menu of the page, takes what the view, the filters and the search leave, or the ticked rows, in the order the list has.
+- **The status** stands there only if it is not as usual; one that is as usual is said to a screen reader.
 
 ## URL keys
 
@@ -121,13 +122,14 @@ No filter may be keyed like one of the others.
 | no customer at all | FirstCustomer alone: what will stand here and one Button. Tabs, tools and the other actions come with the first row. It is known only once the counts have answered for no filter |
 | the read failed | a sentence and Retry under the head; rows that were there stay (SearchTable) |
 
-On a phone a row has two lines: the name and what they have to pay, and under it what they brought in, the last order and the status if it is not as usual.
-In a view of one status that column goes, and beside an open preview the menus of the rows go: the names get the room.
+On a phone a row has two lines: the name over the whole width, and under it the last order, the status if it is not as usual,
+and what is to be paid. What they brought in is in the preview and in the list of who sorts by it. In a view of one status that column goes, and beside an open preview the menus of the rows go: the names get the room.
 
 ## Keys
 
 <kbd>/</kbd> goes to the search, <kbd>C</kbd> makes a new one. In the list the arrow keys go through the rows, <kbd>Space</kbd> ticks,
-<kbd>Enter</kbd> opens the page. <kbd>J</kbd>, <kbd>K</kbd> and <kbd>Escape</kbd> are those of DetailDrawer.
+<kbd>Enter</kbd> opens the page. Where the preview has room, the arrow keys show it, as a press does: what a press and a double press are for the
+pointer, the arrows and Enter are for the keys. <kbd>J</kbd>, <kbd>K</kbd> and <kbd>Escape</kbd> are those of DetailDrawer.
 
 ## Agent
 

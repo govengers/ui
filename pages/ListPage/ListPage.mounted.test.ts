@@ -6,8 +6,12 @@ import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { defineComponent, h, ref, type Component } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { calls, getCustomersSum, live, type CustomersFilter } from '../../demo/src/fake/api'
+import { createFakeEngine } from '../../demo/src/fake/engine'
+import { Refusal } from '../../demo/src/fake/query'
+import { starter } from '../../demo/src/fake/starter'
 import { key, mount, settle } from '../../scripts/test/mount'
 import { TestResizeObserver } from '../../scripts/test/resize'
+import { setClock } from '../../ui/now'
 import { toasts } from '../../ui/Toast/toast'
 import { provideUndo } from '../../ui/undo'
 import { forgetWays, wayOf } from '../../ui/way'
@@ -26,7 +30,7 @@ afterEach(() => {
 })
 
 /** Mounts the page at `url` with the first `keep` customers of the store; the harness router has a catch-all only. */
-async function open(url: string, keep = 30) {
+async function open(url: string, keep = 30, world?: Parameters<typeof mount>[3]) {
   let router!: Router
   const ready = ref(false)
   const view = mount(defineComponent({
@@ -38,7 +42,7 @@ async function open(url: string, keep = 30) {
       router.addRoute({ name: 'customers.detail', path: '/customers/:id', component: empty })
       return () => (ready.value ? h(ListPage as Component) : null)
     },
-  }))
+  }), () => ({}), {}, world)
   const { root, engine } = view
   for (const customer of engine.store.tables.customers.slice(keep)) engine.store.remove('customers', customer.id)
   await router.push(url)
@@ -161,6 +165,23 @@ test('without a page of its own a new customer has the focus on its row', async 
   }
 })
 
+test('whoever opens another customer while the new one is on its way keeps that one', async () => {
+  width = 1100
+  const view = await open('/customers')
+  const [first, second] = view.names() as [string, string]
+  await press(view.row(first).querySelector('td:last-of-type')!.previousElementSibling!)
+  const query = view.connection.query.bind(view.connection)
+  let answer = (): void => {}
+  view.connection.query = (async (...args: Parameters<typeof query>) => { await new Promise<void>(done => (answer = done)); return query(...args) }) as typeof query
+  const created = create(view, 'Kaffeekahn')
+  await until(() => view.engine.store.tables.customers.length === 31 && view.root.querySelector('dialog[open]') === null)
+  const { id } = view.engine.store.tables.customers.find(({ name }) => name === second)!
+  await press(view.row(second).querySelector('td:last-of-type')!.previousElementSibling!)
+  answer()
+  await created
+  expect([view.here().query['item'], toasts[0]!.action?.label]).toEqual([id, 'Open'])
+})
+
 test('deleting several asks once, tries again what was refused, and the focus goes on in the list', async () => {
   const view = await open('/customers')
   const [first, second, third, fourth] = view.names() as [string, string, string, string]
@@ -175,6 +196,7 @@ test('deleting several asks once, tries again what was refused, and the focus go
   for (const name of [second, third]) await press(view.row(name).querySelector('.ui-table__select input')!)
   await press(view.root.querySelector('[data-selecting] [data-action="deleteCustomer"]')!)
   expect(question().querySelector('.ui-dialog__title')!.textContent).toBe('Delete 2 customers?')
+  expect(question().textContent).toContain(`These are ${second} and ${third}.`)
   const go = question().querySelector<HTMLElement>('[data-action="deleteCustomer"]')!
   await press(go)
   // One went, the other one was refused: the question stays, says why, and asks for that one only.
@@ -228,6 +250,42 @@ test('an export that did not come says why in a sentence, not in the words of th
   expect([toasts[0]!.message, toasts[0]!.detail]).toEqual(['The export did not come', 'The server did not answer. Check the connection and try again.'])
 })
 
+test('an export has the order of the list on screen', async () => {
+  const view = await open('/customers?sort=-waiting')
+  const asked: unknown[] = []
+  view.pair.value.client.download = ((_: unknown, query: { sort?: unknown }) => { asked.push(query.sort); return Promise.reject(new TypeError('enough')) }) as never
+  for (const row of view.rows().slice(0, 2)) await press(row.querySelector('.ui-table__select input')!)
+  await press(buttonNamed(view.root.querySelector('[data-selecting]')!, 'Export'))
+  await until(() => toasts.length > 0)
+  await view.router.push('/customers')
+  await settle(8)
+  await press(buttonNamed(view.root.querySelector('[data-selecting]')!, 'Export'))
+  await until(() => toasts.length > 1)
+  expect(asked).toEqual([['-waiting'], ['-activeAt']])
+})
+
+test('who is ticked while a hand-over is on its way stays ticked', async () => {
+  const view = await open('/customers')
+  const boxes = () => view.rows().map((row) => row.querySelector<HTMLInputElement>('.ui-table__select input')!)
+  for (const box of boxes().slice(0, 2)) await press(box)
+  buttonNamed(view.root.querySelector('[data-selecting]')!, 'Bo Li').click()
+  boxes()[2]!.click()
+  await until(() => toasts.length > 0)
+  await settle(4)
+  expect(boxes().slice(0, 3).map(({ checked }) => checked)).toEqual([false, false, true])
+})
+
+test('with the first of a month nobody is new yet', async () => {
+  const view = await open('/customers')
+  const at = new Date()
+  const next = new Date(at.getFullYear(), at.getMonth() + 1, 1, 9)
+  try {
+    setClock(() => next.getTime())
+    await settle(8)
+    expect(view.root.querySelector('.ui-page-header__subtitle')!.textContent).toContain(`Nobody is new in ${new Intl.DateTimeFormat('en', { month: 'long' }).format(next)} yet.`)
+  } finally { setClock() }
+})
+
 test('ticked customers go to another colleague without a question, and back', async () => {
   const view = await open('/customers')
   const [first, second] = view.rows().map((row) => row.dataset['key']!) as [string, string]
@@ -265,6 +323,17 @@ test('with room a press shows the customer beside the list, the arrows go on, an
   expect(view.root.querySelectorAll('.ui-table__row [aria-haspopup="menu"]')).toHaveLength(5)
   // The page of a record goes through this list.
   expect(wayOf('customers')).toMatchObject({ before: 25, total: 30, address: '/customers?page=2' })
+})
+
+test('with room an arrow key shows the next customer beside the list, as a press does, and Enter leads to its page', async () => {
+  width = 1100
+  const view = await open('/customers')
+  const stop = (at: number) => view.rows()[at]!.querySelector<HTMLElement>('a[data-stop]')!
+  stop(0).focus()
+  key(stop(0), 'ArrowDown')
+  await settle(6)
+  expect(view.here().query['item']).toBe(view.rows()[1]!.dataset['key']!)
+  expect(document.activeElement).toBe(stop(1))
 })
 
 test('the preview answers the call: how late they are, in the colour of what is wrong, and the number, which can be filled in there; a press on the name leads to it as well', async () => {
@@ -341,4 +410,25 @@ test('the foot is the sum of every customer the view and the filters leave, not 
   }
   expect(foot()).toEqual(await sums({ where: { field: 'id', op: 'in', value: keys } }))
   expect(view.root.querySelector('.ui-table__foot')!.textContent).toContain('Total of the 2 selected, net')
+})
+
+test('a sum whose rows have not come yet shows nothing, not a word of the code', async () => {
+  let refuse = false
+  const customers = starter.tables.customers!
+  const world = createFakeEngine({ ...starter, tables: { ...starter.tables, customers: { ...customers, item: (row) => { if (refuse) throw new Refusal('internal'); return row } } } }, { latency: 0 })
+  const view = await open('/customers', 90, world)
+  const foot = () => [...view.root.querySelectorAll('.ui-table__foot .ui-table__cell[data-align="end"]')].map((cell) => cell.textContent!.trim())
+  expect(foot()[0]).toStartWith('€')
+  refuse = true
+  await view.router.push('/customers?country=DE')
+  await settle(8)
+  expect(view.rows()).toHaveLength(25)
+  expect(foot()).toEqual(['', ''])
+})
+
+test('of many that go the first five are named', async () => {
+  const view = await open('/customers')
+  for (const row of view.rows().slice(0, 8)) await press(row.querySelector('.ui-table__select input')!)
+  await press(view.root.querySelector('[data-selecting] [data-action="deleteCustomer"]')!)
+  expect(question().textContent).toContain(`These are ${view.names().slice(0, 5).join(', ')} and 3 more.`)
 })

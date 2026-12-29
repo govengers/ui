@@ -6,8 +6,8 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch, type Compon
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveConnection, useLiveList, useLivePair, useLiveStatus } from '@/api/vue'
-// In a project: import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/api/api'
-import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomerStatus } from '@/fake/api'
+// In a project: import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomersSortTerm, type CustomerStatus } from '@/api/api'
+import { calls, downloads, live, type CreateCustomer, type Customer, type CustomersFilter, type CustomersSortTerm, type CustomerStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
 import Button from '../../ui/Button/Button.vue'
 import { useConfirm } from '../../ui/Dialog/confirm'
@@ -28,8 +28,10 @@ import DetailDrawer from '../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import FacetFilter from '../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { toFilterDocument, type FacetClause, type FilterDocument } from '../../ui/blocks/FacetFilter/facets'
 import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
+import { sortTerms, stateOf } from '../../ui/blocks/SearchTable/searchTable'
 import SearchTable from '../../ui/blocks/SearchTable/SearchTable.vue'
 import type { Walk } from '../../ui/blocks/SearchTable/useWalk'
+import { dayOf } from '../../ui/dates'
 import { formatAge, formatCountry, formatCurrency, formatDate, formatDateTime, formatNumber } from '../../ui/format'
 import { useNow } from '../../ui/now'
 import { useShortcuts } from '../../ui/shortcuts'
@@ -86,7 +88,11 @@ const counts = useLive(live['customers.distinct'], () => ({ field: 'status' as c
 const countOf = (status: CustomerStatus | undefined): number | undefined =>
   counts.error.value ? undefined : counts.data.value?.filter(entry => status === undefined || entry.value === status).reduce((sum, entry) => sum + entry.count, 0)
 /** What is worth knowing about all of them, whatever the view leaves: the sentence under the title. */
-const fresh = useLiveList(live.customers, { filter: where(rangeToConditions('createdAt', calendarRange('thisMonth'))) as CustomersFilter, limit: 1 })
+const today = computed(() => dayOf(now.value))
+const sinceTheFirst = (): CustomersFilter => where(rangeToConditions('createdAt', calendarRange('thisMonth', today.value))) as CustomersFilter
+const fresh = useLiveList(live.customers, { filter: sinceTheFirst(), limit: 1 })
+// The month goes on while the page stands open, for the count as for its name.
+watch(() => today.value.slice(0, 7), () => { fresh.filter.value = sinceTheFirst() })
 const sentence = computed(() => (fresh.total.value === undefined ? undefined : t('customers.list.fresh', { month: formatDateTime(now.value, locale.value, { month: 'long' }) }, fresh.total.value)))
 /** Before the first customer there is nothing to search, to filter or to take away: known once the read has answered for no filter at all. */
 const firstUse = ref(false)
@@ -110,22 +116,23 @@ const selected = ref<TableKey[]>([])
 const sums = useLive(live.customersSum, () => ({ filter: selected.value.length > 0 ? ticked(selected.value) : searched(view.value) }))
 /** Never under rows it does not belong to: after another filter there is none until its own has come. Offline the last rows stay, and so does their sum. */
 const sum = computed(() => (sums.error.value || (sums.stale.value && status.value === 'open') ? undefined : sums.data.value))
-const owing = computed(() => columnChoice.shown.value.some(({ key }) => key === 'waiting'))
-/** What the foot adds up. In two lines the figures have no heads: there (`alone`) it names the one across from it. */
-function footText(old: boolean, alone = false): string {
+/** What the foot adds up. */
+function footText(old: boolean): string {
   const n = selected.value.length
   if (n > 0) return t('customers.list.totalTicked', { n }, n)
   // With all of them on one page the sum is that of the rows over it, and the pager says how many.
   const all = old ? 0 : sum.value?.customers ?? 0
-  if (alone ? all > 0 : all > customers.value.length) return t(alone ? 'customers.list.waitingOf' : 'customers.list.total', { n: formatNumber(all, locale.value) }, all)
-  return t('customers.list.net', { what: t(alone ? 'customers.list.fields.waiting' : 'ui.tableTotal') })
+  if (all > customers.value.length) return t('customers.list.total', { n: formatNumber(all, locale.value) }, all)
+  return t('customers.list.net', { what: t('ui.tableTotal') })
 }
 
 const exporting = ref(false)
 async function exportCsv(scope: CustomersFilter): Promise<void> {
   exporting.value = true
+  // In the order one has put the list in: the largest debt is the first line of the file, too.
+  const sort = sortTerms(stateOf(route.query, { sort: defaultSort, size: 0 }).sort) as CustomersSortTerm[]
   try {
-    const { blob } = await pair.value.client.download(downloads.customers, { filter: scope, format: 'csv' })
+    const { blob } = await pair.value.client.download(downloads.customers, { filter: scope, sort, format: 'csv' })
     const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'customers.csv' })
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href))
@@ -144,11 +151,17 @@ const known = new Map<string, Customer>()
 async function handOver(keys: readonly TableKey[], owner: string): Promise<void> {
   const rows = keys.map(key => known.get(String(key))).filter(row => row !== undefined && row.owner !== owner) as Customer[]
   const give = ({ id }: Customer, idempotencyKey: string) => connection.value.call(calls.updateCustomer, { id }, { owner }, { idempotencyKey })
-  if (rows.length === 0 || await change({ text: t('customers.list.handedOver', { n: rows.length, owner: names.owner(owner) }, rows.length), ...together(rows, give, (_, { undo }) => connection.value.call(calls.undo, {}, { undo })) })) selected.value = []
+  // Who was ticked while it was on its way stays ticked.
+  if (rows.length === 0 || await change({ text: t('customers.list.handedOver', { n: rows.length, owner: names.owner(owner) }, rows.length), ...together(rows, give, (_, { undo }) => connection.value.call(calls.undo, {}, { undo })) })) selected.value = selected.value.filter(key => !keys.includes(key))
 }
 
 // Deleting is final: the question names what goes, and what of many was refused can be tried again.
 const confirm = useConfirm()
+/** Ticked on several pages they do not all stand there any more: who goes is said by name, of many the first five. */
+const named = (rows: readonly { name?: string | undefined }[]): string => {
+  const first = rows.slice(0, rows.length > 6 ? 5 : 6).map(({ name }) => name ?? '')
+  return rows.length > first.length ? t('ui.namesMore', { names: first.join(', '), n: formatNumber(rows.length - first.length, locale.value) }) : new Intl.ListFormat(locale.value).format(first)
+}
 async function remove(rows: readonly { id: string; name?: string | undefined }[]): Promise<void> {
   const left = shallowRef(rows)
   const n = rows.length
@@ -156,7 +169,7 @@ async function remove(rows: readonly { id: string; name?: string | undefined }[]
   // Where some of them were refused, the dialog goes on with those that are left.
   const gone = await confirm({
     get title() { return left.value.length === 1 ? t('customers.list.deleteOne', { name: left.value[0]?.name ?? '' }) : t('customers.list.deleteMany', { n: left.value.length }) },
-    get text() { return [left.value.length < n && t('customers.list.deletedSome', { n: n - left.value.length, all: n }), t('customers.list.deleteText', left.value.length)].filter(Boolean).join(' ') },
+    get text() { return [left.value.length < n && t('customers.list.deletedSome', { n: n - left.value.length, all: n }), left.value.length > 1 && t('customers.list.deleteNames', { names: named(left.value) }), t('customers.list.deleteText', left.value.length)].filter(Boolean).join(' ') },
     get action() { return t('customers.list.deleteAction', { n: left.value.length }, left.value.length) },
     danger: true, call: 'deleteCustomer',
     run: async () => {
@@ -181,6 +194,7 @@ const rowMenu = rowActions(t, { remove: row => void remove([row]) })
 // A new one: the list ends up on its row. Where a filter or another page keeps it out, the toast leads to it.
 const creating = ref(false)
 async function showCreated({ id, name }: Customer): Promise<void> {
+  const shown = open.value
   // livewire shows it at once in every list, also where the filter does not let it stay: the server knows.
   const { items } = await connection.value.query(live.customers, { filter: searched([...view.value, { field: 'id', op: 'eq', value: id }]), limit: 1 }).catch(() => ({ items: [] }))
   // It comes with the push, first at the end and then in its place: there it has to stand for a moment.
@@ -189,15 +203,17 @@ async function showCreated({ id, name }: Customer): Promise<void> {
     still = at === (at = ids.value.indexOf(id)) && at >= 0 ? still + 1 : 0
   }
   const there = items.length > 0 && ids.value.includes(id)
-  if (there && open.value !== null) open.value = id
+  // Whoever has gone on to another customer meanwhile stays there.
+  const here = there && open.value === shown
+  if (here && open.value !== null) open.value = id
   await nextTick()
-  const row = there && listElement()?.querySelector(`[data-key="${id}"]`)
+  const row = here && listElement()?.querySelector(`[data-key="${id}"]`)
   if (row) {
     row.scrollIntoView({ block: 'nearest' })
     // Its link, or the row itself where a customer has no page of its own.
     stopOf(row)?.focus({ preventScroll: true })
   }
-  toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!there && { action: { label: t('customers.list.actions.open'), run: () => { if (hasDetail) void router.push(detailRoute(id)); else open.value = id } } }) })
+  toast({ message: t('customers.list.created', { name }), variant: 'success', ...(!here && { action: { label: t('customers.list.actions.open'), run: () => { if (hasDetail) void router.push(detailRoute(id)); else open.value = id } } }) })
 }
 
 const headerActions = computed((): PageAction[] => [
@@ -236,7 +252,7 @@ function onRows(rows: Customer[]): void {
           searchable selectable sync-query @update:open="id => (open = id ?? null)" @rows="onRows">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['customers.distinct']" :base-filter="base" :search="search" sync-query /></template>
           <template #tools><ColumnsPicker :choice="columnChoice" /></template>
-          <template #cell-status="{ row }"><Badge :variant="statusTone[row.status]" :plain="!statusTone[row.status]" :class="{ usual: row.status === 'active' }">{{ t(statusKeys[row.status]) }}</Badge></template>
+          <template #cell-status="{ row }"><span v-if="row.status === 'active'" class="ui-visually-hidden">{{ t(statusKeys.active) }}</span><Badge v-else :variant="statusTone[row.status]" :plain="!statusTone[row.status]">{{ t(statusKeys[row.status]) }}</Badge></template>
           <template #cell-country="{ row }">{{ names.country(row.country) }}</template>
           <template #cell-owner="{ row }">{{ names.owner(row.owner) }}</template>
           <template #cell-activeAt="{ row }"><template v-if="row.lastOrderAt">{{ names.age(row.lastOrderAt) }}</template><span v-else class="none">{{ t('customers.list.noOrder', { age: names.age(row.activeAt) }) }}</span></template>
@@ -244,9 +260,9 @@ function onRows(rows: Customer[]): void {
           <template #cell-waiting="{ row }"><span v-if="row.waiting > 0" class="waiting"><span v-if="row.late" class="late">{{ t(row.overdue < row.waiting ? 'customers.list.partlyLate' : 'customers.list.late') }}</span>{{ names.owed(row.waiting) }}<span class="narrow unit">{{ t('customers.list.toPay') }}</span></span><template v-else>{{ '' }}</template></template>
           <template #cell-revenue="{ row }">{{ names.owed(row.revenue) }}</template>
           <template #cell-createdAt="{ row }">{{ names.day(row.createdAt) }}</template>
-          <template #total-name="{ old }"><span :class="{ wide: owing }">{{ footText(old) }}</span><span v-if="owing" class="narrow">{{ footText(old, true) }}</span></template>
-          <template #total-waiting="{ old }">{{ sum && !old && names.owed(sum.waiting) }}</template>
-          <template #total-revenue="{ old }">{{ sum && !old && names.owed(sum.revenue) }}</template>
+          <template #total-name="{ old }">{{ footText(old) }}</template>
+          <template #total-waiting="{ old }">{{ sum && !old ? names.owed(sum.waiting) : '' }}</template>
+          <template #total-revenue="{ old }">{{ sum && !old ? names.owed(sum.revenue) : '' }}</template>
           <template #bulk="{ selected: keys }">
             <Menu :items="users.items.value.map(user => ({ label: user.name, action: 'updateCustomer', run: () => void handOver(keys, user.id) }))">
               <template #trigger="{ toggle, expanded }"><Button size="sm" v-bind="expanded" @click="toggle"><template #icon><Icon name="user" /></template>{{ t('customers.list.actions.handOver') }}</Button></template>
@@ -265,17 +281,11 @@ function onRows(rows: Customer[]): void {
 </template>
 
 <style scoped>
-/* What is as usual steps back, so that a status somebody has to see is found without reading the column. */
-.none, .usual.usual { color: var(--ui-muted); }
-.narrow { display: none; }
+/* What is as usual says nothing (`status`) or steps back, so that what somebody has to see is found without reading the column. */
+.none { color: var(--ui-muted); }
 .waiting { display: inline-flex; align-items: baseline; gap: 0.5ch; }
-/* In two lines there is room for the status that is not as usual only, and the sum follows its name. */
-@container (max-width: 34rem) {
-  .usual, .wide { display: none; }
-  .narrow { display: inline; }
-  /* The name of the figure stands behind it, for the column has no head there. */
-  .unit { color: var(--ui-muted); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-}
+/* In two lines the sum follows its name. */
+@container (max-width: 34rem) { .waiting { flex-direction: row-reverse; } }
 .late { font-family: var(--ui-font-sans); font-size: var(--ui-table-text); color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 @container (max-width: 34rem) { .late { font-size: inherit; } }
 </style>
