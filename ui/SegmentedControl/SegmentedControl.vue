@@ -147,7 +147,8 @@ watch(() => [props.options, props.iconOnly, props.size], fit, { deep: true, flus
    its width from what is in it counts as the words alone, and the small form would hold itself in place. */
 .ui-segmented[data-tight] { display: grid; width: var(--ui-segmented-needed); }
 .ui-segmented[data-block] { display: grid; width: 100%; }
-.ui-segmented[data-measured] { flex: none; width: max-content; min-width: 0; max-width: none; }
+/* Also where the page gives it a width of its own: that is the room, not what the words need. */
+.ui-segmented[data-measured] { flex: none; width: max-content !important; min-width: 0 !important; max-width: none !important; }
 .ui-segmented::before {
   content: "";
   position: absolute;
