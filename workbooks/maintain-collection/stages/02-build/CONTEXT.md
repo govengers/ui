@@ -22,7 +22,10 @@ The place; the closest existing piece as the pattern.
    `!error && loading`. One whose rows the page has anyway takes them as plain props and has no livewire in it (`Activity`, `Composer`).
 5. Logic that branches goes into a `.ts` beside it with a test. What a person meets through events (focus after an action, keys, what is emitted, what is
    remembered) goes into `<Name>.mounted.test.ts` on `scripts/test/mount.ts`.
-6. Texts are `ui.*` keys in `ui/messages.ts`, icons come from `icons.ts`, `data-action` passes through to the control that changes something. The code compiles under
+6. A look changes where things stand by a token that names a form (`--ui-card-box`, `--ui-header-place`), which the piece reads with `@container style()`:
+   its default draws what was there, and no piece knows the name of a look. Where the markup differs, the page recipe takes a prop (`arrange` of
+   `WatchDashboard`), and `demo/src/looks.ts` and the table in `patterns/choosing-a-look.md` say which look sets it.
+7. Texts are `ui.*` keys in `ui/messages.ts`, the German ones say `du`; icons come from `icons.ts`, `data-action` passes through to the control that changes something. The code compiles under
    `noUnusedLocals` and `erasableSyntaxOnly`: projects have them.
 
 ## Output
