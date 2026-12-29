@@ -26,7 +26,7 @@ export interface JobLike {
   cancelRequested?: boolean | undefined
   /** ISO 8601. */
   createdAt?: string | undefined
-  /** When this attempt began, where the application tells it; else the time counts from `createdAt`. */
+  /** When this attempt began, as govengers/jobs' view tells it. Without it the time counts from `createdAt`, in another run as well. */
   startedAt?: string | null | undefined
   finishedAt?: string | null | undefined
   /** When its worker was last heard. */

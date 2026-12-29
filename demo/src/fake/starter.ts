@@ -291,7 +291,7 @@ const calls = {
   retryJob: call({
     run(context, { id }: { id: string }) {
       if (context.get('jobs', id).status !== 'failed') throw new Refusal('conflict')
-      const retried = context.update('jobs', id, { status: 'queued', attempt: 0, progress: null, progressMessage: '', finishedAt: null }) as Job
+      const retried = context.update('jobs', id, { status: 'queued', attempt: 0, progress: null, progressMessage: '', startedAt: null, finishedAt: null }) as Job
       runJob(context, id)
       return retried
     },

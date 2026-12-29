@@ -59,6 +59,19 @@ test('Retry runs a dead job again, and done fires for each run', async () => {
   expect(done).toEqual([['failed', false], ['failed', true]])
 })
 
+test('one that is run again hours later counts from its new start: the night is not in its time', async () => {
+  view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: 'job-2', retry: calls.retryJob }))
+  const job = () => view!.engine.store.tables.jobs.find(({ id }) => id === 'job-2')!
+  await settle()
+  const before = job().startedAt!
+  button('retryJob')!.click()
+  await settle(8)
+  expect(job().status).toBe('succeeded')
+  expect(Date.parse(job().startedAt!) - Date.parse(before)).toBeGreaterThan(3_600_000)
+  expect(view.root.querySelector('.ui-job__line')!.textContent).toStartWith('Done')
+  expect(view.root.querySelector('.ui-job__line')!.textContent).not.toMatch(/\dh/)
+})
+
 test('Cancel stops a running job', async () => {
   const id = ref('job-1')
   view = mount(JobProgress as Component, () => ({ target: live['jobs.item'], id: id.value, cancel: calls.cancelJob, retry: calls.retryJob }))

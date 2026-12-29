@@ -212,7 +212,7 @@ export interface Job {
   errorClass: JobErrorClass | null
   cancelRequested: boolean
   createdAt: string
-  /** When the last attempt started, null before the first. */
+  /** When the last attempt started, null before the first and while the job waits to run again. */
   startedAt: string | null
   finishedAt: string | null
 }

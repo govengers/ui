@@ -68,9 +68,10 @@ Do not load:
 | `variant` | `default \| inline` | `default` | `default` a panel for the one somebody waits for, `inline` a row |
 
 `JobLike` (`job.ts`) is the part of govengers/jobs' view it reads: `{ id, kind, status, progress (percent or null),
-progressMessage?, result?, error?, errorClass?, cancelRequested?, createdAt?, finishedAt?, attempt?, maximumAttempts? }`.
-Three more say more where the application adds them: `startedAt` (the time left counts from there and not from the first
-look), `heartbeatAt` (after 30 s without a word of its worker it says so) and `ahead` ("Waiting, 2 ahead").
+progressMessage?, result?, error?, errorClass?, cancelRequested?, createdAt?, startedAt?, finishedAt?, attempt?, maximumAttempts? }`.
+The times count from `startedAt`. A job without it counts from `createdAt`: one that is run again in the morning would have the
+night in its time, too. Two more say more where the application adds them: `heartbeatAt` (after 30 s without a word of its
+worker it says so) and `ahead` ("Waiting, 2 ahead").
 `status` and `errorClass` are typed `string`: livewire's generator writes a named Go string type as `string` unless the
 application lists it in `generate.Options.Enums`. A status it does not know shows as it is, in a neutral badge.
 
