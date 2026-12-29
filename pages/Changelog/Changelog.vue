@@ -172,11 +172,11 @@ onBeforeUnmount(() => sight?.disconnect())
 .changelog { container-type: inline-size; }
 .changelog__body { display: grid; grid-template-columns: minmax(0, var(--ui-content-max)); }
 .changelog__notes { grid-column: 1; container-type: inline-size; min-width: 0; }
-.changelog__find { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); }
+.changelog__find { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); margin-block-end: var(--ui-space-3); }
 .changelog__search { flex: 4 1 min(14rem, 100%); min-width: 0; }
 .changelog__audience { flex: 1 1 min(11rem, 100%); min-width: 0; }
-.changelog__count { flex-basis: 100%; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.changelog__count:empty { position: absolute; }
+/* In the room there is over the first line: the notes stay where they are while somebody searches. */
+.changelog__count { position: absolute; inset-block-start: calc(100% + var(--ui-space-2)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .changelog__notes :deep(mark) { border-radius: 2px; background: var(--ui-selected); color: inherit; }
 
 .changelog__line { padding-block-start: var(--ui-space-8); }
