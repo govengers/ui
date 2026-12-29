@@ -23,6 +23,8 @@ const { t } = useI18n()
 <style scoped>
 .tile { display: flex; flex-direction: column; gap: var(--ui-space-4); height: 100%; }
 .tile__about { flex: 1 0 auto; display: grid; }
+/* "11 more" stands under its rows, however tall the tile beside it is. */
+.tile__about:has(> :nth-child(2)) { grid-template-rows: auto 1fr; }
 .tile__about:empty { display: none; }
 /* One thing takes the height there is; two stand together, or a link to the rest hangs in the middle of a tall tile. */
 .tile__about:has(> :nth-child(2)) { align-content: start; }

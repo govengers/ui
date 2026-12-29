@@ -526,6 +526,14 @@ describe('the start pages', () => {
     }
   })
 
+  test('the largest customers lead to them in that order, also in the look whose customers are a directory', async () => {
+    const { root, router, go } = await open('/', { look: 'orchard' })
+    const link = [...root.querySelectorAll<HTMLAnchorElement>('.says__so')].find((each) => /largest customers/.test(each.textContent!))!
+    await go(link.getAttribute('href')!)
+    expect(router.currentRoute.value.query).toMatchObject({ sort: '-revenue', recipe: 'ListPage' })
+    expect(root.querySelector('th[aria-sort="descending"]')!.textContent).toContain('Revenue')
+  })
+
   test('the late orders of the start page open as these alone', async () => {
     const { root, router, go } = await open('/')
     const link = root.querySelector<HTMLAnchorElement>('.waiting__late')!

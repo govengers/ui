@@ -2,7 +2,7 @@
 // MosaicDashboard recipe (D126): unlike tiles on one grid, each with one sentence and what it speaks of.
 // One is large, in the chrome colours, and holds the work of the day. The page reads, the tiles show: to
 // make it yours, put another tile in the place of one.
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
 // In a project: import { calls, live, type CustomersFilter } from '@/api/api'
@@ -14,7 +14,9 @@ import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import { useAgentAction } from '../../ui/agent/registry'
 import { calendarRange, rangeToConditions } from '../../ui/blocks/RangePicker/range'
+import { dayOf } from '../../ui/dates'
 import { useFailure } from '../../ui/failure'
+import { useNow } from '../../ui/now'
 import { shipOrders } from './actions'
 import Arrivals from './Arrivals.vue'
 import Largest from './Largest.vue'
@@ -41,7 +43,12 @@ const paid = useLiveList(live.orders, { filter: { where: { and: [{ field: 'statu
 const open = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: arrange === 'next' ? 7 : 5, mode: 'cursor' })
 const sums = useLive(live.ordersWaiting)
 const months = useLive(live.ordersPerMonth)
-const arrivals = useLiveList(live.customers, { filter: { where: { and: rangeToConditions('createdAt', calendarRange('thisMonth')) } } as CustomersFilter, sort: ['-createdAt'], limit: 12 })
+// The month goes on while the page stands open, and with it what "new" means. As many as the faces can be opened to.
+const now = useNow()
+const today = computed(() => dayOf(now.value))
+const sinceTheFirst = (): CustomersFilter => ({ where: { and: rangeToConditions('createdAt', calendarRange('thisMonth', today.value)) } }) as CustomersFilter
+const arrivals = useLiveList(live.customers, { filter: sinceTheFirst(), sort: ['-createdAt'], limit: 50 })
+watch(() => today.value.slice(0, 7), () => { arrivals.filter.value = sinceTheFirst() })
 const largest = useLiveList(live.customers, { filter: { where: { field: 'revenue', op: 'gt', value: 0 } }, sort: ['-revenue'], limit: 7 })
 const all = useLive(live.ordersSum)
 /** Nobody ever ordered: one tile says so and what to do, instead of each its own nothing. */

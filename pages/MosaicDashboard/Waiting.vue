@@ -29,7 +29,7 @@ const sentence = computed<Sentence>(() => {
   const { sums } = props
   if (!sums) return { says: t('home.mosaic.waiting.list'), to }
   if (sums.orders === 0) return { says: t('home.mosaic.waiting.none'), rest: t('home.mosaic.waiting.noneRest') }
-  return { says: t('home.mosaic.waiting.says', { sum: euro(sums.total) }), rest: sums.late > 0 ? t('home.mosaic.waiting.late', { sum: euro(sums.lateTotal) }) : t('home.mosaic.waiting.onTime'), to }
+  return { says: t('home.mosaic.waiting.says', { sum: euro(sums.total) }), to, ...(sums.late > 0 ? { rest: t('home.mosaic.waiting.late', { sum: euro(sums.lateTotal) }), restTo: { path: '/orders', query: { tab: 'open', dueAt: `..${minute.value.toISOString()}` } } } : { rest: t('home.mosaic.waiting.onTime') }) }
 })
 const items = computed(() => props.orders.items.value.map((order) => {
   const day = dayOf(new Date(order.dueAt ?? order.createdAt))
@@ -40,13 +40,13 @@ const items = computed(() => props.orders.items.value.map((order) => {
     ...(late ? { note: t('home.mosaic.waiting.daysLate', { count: formatNumber(late, locale.value) }, late), tone: 'danger' as const } : {}),
   }
 }))
-const more = computed(() => (props.orders.total.value ?? 0) - items.value.length)
+const total = computed(() => props.orders.total.value ?? 0)
 </script>
 
 <template>
   <Tile :sentence="sentence" :loading="orders.loading.value" :failed="orders.error.value !== undefined && items.length === 0">
     <ItemList v-if="orders.total.value !== 0" class="rows" :label="t('home.mosaic.waiting.list')" :items="items" :follow="false" of="open" :loading="orders.loading.value" :loading-rows="5" />
-    <RouterLink v-if="more > 0" class="more" :to="to">{{ t('home.mosaic.more', { n: formatNumber(more, locale) }) }}</RouterLink>
+    <RouterLink v-if="total > items.length" class="more" :to="to">{{ t('home.mosaic.all', { n: formatNumber(total, locale) }) }}</RouterLink>
   </Tile>
 </template>
 

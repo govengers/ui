@@ -1,6 +1,6 @@
 // The work of the day, for the tile that leads: its sentence, its rows and the act itself. ToShip.vue shows it
 // as rows on the chrome, ToShipPlaces.vue as pictures of the places, ToShipNext.vue one at a time.
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { RouteLocationRaw } from 'vue-router'
 import { useLiveConnection, type LiveList } from '@/api/vue'
@@ -34,7 +34,7 @@ export interface Shipment {
   picture: string | null
 }
 
-export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: ComputedRef<number | undefined>; items: ComputedRef<Shipment[]>; sentence: ComputedRef<Sentence>; shipping: Ref<string[]>; ship: (order: { id: string; number: string }) => Promise<boolean> } {
+export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: ComputedRef<number | undefined>; items: ComputedRef<Shipment[]>; sentence: ComputedRef<Sentence>; shipping: Ref<string[]>; mine: Set<string>; ship: (order: { id: string; number: string }) => Promise<void> } {
   const { t, locale } = useI18n()
   const connection = useLiveConnection()
   const { change } = useUndo()
@@ -58,30 +58,21 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
   })
 
   const shipping = ref<string[]>([])
-  /** Whether it went through. */
-  async function ship({ id, number }: { id: string; number: string }): Promise<boolean> {
-    if (shipping.value.includes(id)) return false
+  /** What was shipped with a press here, until it has left the list. */
+  const mine = new Set<string>()
+  async function ship({ id, number }: { id: string; number: string }): Promise<void> {
+    if (shipping.value.includes(id)) return
     shipping.value.push(id)
+    mine.add(id)
     const done = await change({
       text: t('home.mosaic.toShip.shipped', { number }),
       do: () => connection.value.call(calls.shipOrders, {}, { ids: [id] }),
       // The demo's server keeps the rows as they were. In a project: the call that takes it back.
       undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }),
     })
+    if (!done) mine.delete(id)
     shipping.value = shipping.value.filter((other) => other !== id)
     return done
   }
-  return { to, total, items, sentence, shipping, ship }
-}
-
-/** What was shipped goes, and the next Ship comes under the pointer: the second half of a double click was not meant for it.
-    Bind it with `@click.capture`; `first` says which one has the Button now. */
-export function useSecondClick(first: () => string | undefined): (event: MouseEvent) => void {
-  let changed = Number.NEGATIVE_INFINITY
-  watch(first, () => { changed = performance.now() }, { flush: 'sync' })
-  return (event) => {
-    if (event.detail < 2 || performance.now() - changed > 400) return
-    event.preventDefault()
-    event.stopPropagation()
-  }
+  return { to, total, items, sentence, shipping, mine, ship }
 }

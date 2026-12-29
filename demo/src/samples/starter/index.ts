@@ -13,6 +13,11 @@ function periodToFilter({ path, query: { t, ...query } }: RouteLocationNormalize
   return t === undefined ? undefined : { path, query: { ...query, createdAt: t } }
 }
 
+/** Customers in an order somebody asks for, "the largest": that is a table in every look, a directory of faces has only the alphabet. */
+function orderedToTable({ path, query }: RouteLocationNormalized): RouteLocationRaw | undefined {
+  return query['sort'] === undefined || query['recipe'] !== undefined ? undefined : { path, query: { ...query, recipe: 'ListPage' } }
+}
+
 // The names and paths the page recipes link to.
 // The records are children of their list: the area stays marked in the navigation on them, and the sign-in says it leads there.
 const views: RouteRecordRaw[] = [
@@ -21,7 +26,7 @@ const views: RouteRecordRaw[] = [
     path: '/customers',
     meta: { area: 'starter.nav.customers' },
     children: [
-      { path: '', name: 'customers.list', component: () => import('./CustomersView.vue'), meta: { title: 'starter.nav.customers' } },
+      { path: '', name: 'customers.list', component: () => import('./CustomersView.vue'), beforeEnter: orderedToTable, meta: { title: 'starter.nav.customers' } },
       { path: ':id', name: 'customers.detail', component: () => import('./CustomerView.vue'), props: true },
     ],
   },

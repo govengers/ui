@@ -9,6 +9,8 @@ export interface Sentence {
   joins?: boolean | undefined
   /** The list that holds the same rows. */
   to?: RouteLocationRaw | undefined
+  /** The rows the rest speaks of, where they are fewer. */
+  restTo?: RouteLocationRaw | undefined
 }
 </script>
 
@@ -23,7 +25,7 @@ withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /*
 <template>
   <component :is="leads ? 'h1' : 'h2'" class="says" :data-leads="leads || undefined">
     <Skeleton v-if="loading" :lines="2" />
-    <template v-else><RouterLink v-if="sentence.to" :to="sentence.to" class="says__so">{{ sentence.says }}</RouterLink><template v-else>{{ sentence.says }}</template>{{ sentence.joins ? '' : sentence.rest ? '.' : '' }}<span v-if="sentence.rest" class="says__rest">{{ ` ${sentence.rest}` }}</span></template>
+    <template v-else><RouterLink v-if="sentence.to" :to="sentence.to" class="says__so">{{ sentence.says }}</RouterLink><template v-else>{{ sentence.says }}</template>{{ sentence.joins ? '' : sentence.rest ? '.' : '' }}{{ sentence.rest ? ' ' : '' }}<span v-if="sentence.rest" class="says__rest"><RouterLink v-if="sentence.restTo" :to="sentence.restTo">{{ sentence.rest }}</RouterLink><template v-else>{{ sentence.rest }}</template></span></template>
   </component>
 </template>
 
@@ -35,6 +37,7 @@ withDefaults(defineProps<{ sentence: Sentence; loading?: boolean | undefined; /*
 .says[data-leads]:not(:has(> .says__so)) > .says__rest { max-width: 36ch; margin-block-start: var(--ui-space-3); font-family: var(--ui-font-sans); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-normal); line-height: var(--ui-leading); letter-spacing: normal; }
 .says__so { color: var(--ui-link-name); text-decoration-color: var(--ui-border-strong); text-decoration-thickness: max(1px, 0.04em); text-underline-offset: 0.18em; }
 .says__rest { color: var(--ui-muted); }
-@media (hover: hover) { .says__so:hover { text-decoration-color: currentColor; } }
-@media (pointer: coarse) { .says__so { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }
+.says__rest > a { color: inherit; text-decoration-color: var(--ui-border-strong); text-decoration-thickness: max(1px, 0.04em); text-underline-offset: 0.18em; }
+@media (hover: hover) { .says__so:hover, .says__rest > a:hover { text-decoration-color: currentColor; } }
+@media (pointer: coarse) { .says__so, .says__rest > a { padding-block: calc((var(--ui-touch-min) - 1em) / 2); } }
 </style>

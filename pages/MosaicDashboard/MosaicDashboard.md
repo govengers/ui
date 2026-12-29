@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one
 intent: [bento grid, operations overview, dashboard, mosaic, tiles of different sizes, overview, start page, to do today, morning, one job at a time, packing list, warehouse, workshop screen]
-uses: [Page, Avatar, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ItemList, RangePicker, Skeleton, Sparkline, agent, dates, due, failure, focus, format, now, rows, undo]
+uses: [Page, Avatar, AvatarGroup, Badge, Banner, BarList, BrandPanel, Button, Card, EmptyState, ItemList, RangePicker, Skeleton, Sparkline, address, agent, dates, due, failure, focus, format, now, rows, steady, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, law-of-common-region, goal-gradient-effect]
@@ -57,12 +57,12 @@ Do not load:
 
 | Tile | Place | Says | Leads to |
 |------|-------|------|----------|
-| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", up to five rows, the longest waiting first, each with "Mark as shipped" | the paid orders, without those of a customer on hold |
-| `ToShipNext`, with `arrange="next"` | the whole width, the `h1` of the page | "3 orders to ship", then one order: its customer and the address, since when it is paid, what it holds, "Mark as shipped", and "Then" with the next ones, each with its number | that order, the paid orders |
+| `ToShip` | large, the `h1` of the page | "3 orders to ship. The first was paid 2 days ago.", up to five rows, the longest waiting first, each with "Mark as shipped" | the paid orders |
+| `ToShipNext`, with `arrange="next"` | the whole width, the `h1` of the page | "3 orders to ship", then one order: its customer and the town, since when it is paid, what it holds, "Mark as shipped", and "Then" with the next ones, each with its number | that order, the paid orders. The one that was taken first stands in the address (`?job=<id>`), so it still lies there after a look at its page |
 | `MonthSoFar` | small | "25 orders so far in January. December had 46.", the twelve months before as bars | the orders of this month |
 | `Arrivals` | small | "5 new customers in January.", their faces; with `pictures` the newest three by name, with their places | the customers of this month |
-| `Waiting` | wide | "€7,091.05 net to come in. €3,644.55 of it is late.", up to five rows, seven with `arrange="next"`, the longest late first | the open orders |
-| `Largest` | wide | "The 7 largest customers paid €163,113 so far.", a `BarList` | the customers by revenue |
+| `Waiting` | wide | "€7,091.05 net to come in. €3,644.55 of it is late.", up to five rows, seven with `arrange="next"`, the longest late first | the open orders, and what is late to these alone (`dueAt=..<now>`) |
+| `Largest` | wide | "The 7 largest customers paid €163,113 net so far.", a `BarList` | each customer; "All customers by revenue" under them, where the list is a table |
 
 A tile of your own: the read in `MosaicDashboard.vue`, a component that turns it into a `Sentence` and puts it into
 `<Tile :sentence="sentence">` with what it speaks of in the slot. `small` for one without a list. Which tile stands
@@ -76,13 +76,13 @@ where is the grid's business (`mosaic__lead`, `mosaic__wide`), never the tile's.
 - Nothing to ship: the large tile says so beside the drawing of the look, the reward for the last parcel.
 - Empty: a sentence of its own each. Before the first order of all there is only the lead, "No orders yet", with the way to
   the customers, and beside it who is new, if anybody is: five tiles would say the same absence five times.
-- More than five rows, or three pictures: "11 more" leads to the rest.
-- With `pictures`: under each name stands what goes into the parcel, two articles at most, or that it could not be loaded, with a Retry; a place without a picture, or whose picture does not come, has its initials, the last order has the whole width, and with nothing to ship the block with
+- More than five rows, or three pictures: "All 16" leads to all of them.
+- With `pictures`: under each name stands what goes into the parcel, two articles at most; a place without a picture, or whose picture does not come, has its initials, the last order has the whole width, and with nothing to ship the block with
   the drawing of the look takes the place.
-- With `arrange="next"`: the packing list has its height before it is there. An order is marked shipped only where one could read all of it:
-  while the list comes the Button waits, when it could not be loaded it says "Retry", and past six lines, of which five stand there with
-  "7 more articles", it leads to the page of the order. Without a street it leads to the form where one writes it down. An order that somebody else ships meanwhile is named, and the next one is not
-  under the Button before a press on "Go on with the next one".
+- With `arrange="next"`: the packing list has its height before it is there, and it is there in full, however long: what one does not
+  see is not packed. An order is marked shipped only where one could read it: while the list comes the Button waits, when it did not come
+  the Button says "Retry". When a colleague ships the order one has in front, it stays there and says so, and "Next order" leads on: no
+  other name takes its place while the parcel is in one's hands.
 - Stale: a Badge above the tiles.
 
 ## Layout
@@ -96,7 +96,9 @@ where the lead has under 40rem the Button has the whole width.
 
 "Mark as shipped" takes the row or the card out, the others close up, and the sentence counts along; the toast offers Undo, and Ctrl or
 Cmd and Z does the same. With `arrange="next"` the next job comes from the end and the Button stays where it is, with the
-focus on it; the second press of a double click is not for the next one. Bars go from their old value to the new one. What others do comes without any of it.
+focus on it; and each job has a Button of its own: a press that began on one, the second half of a double click, a held Enter, or a press within
+half a second after it came is not for the next one ([steady](../../ui/steady.md)); the same with rows and with
+`pictures`. Bars go from their old value to the new one. What others do comes without any of it.
 
 ## Agent
 
@@ -123,4 +125,5 @@ the registered action takes several ids at once.
 - `ToShipNext` reads the order itself (`useLive(live['orders.item'], ...)`), for the list has no lines, and the customer, for
   the town. A product without such a list writes there what has to be known to do the job.
 - Orders are added up net, and the sentence says so: what a customer pays is another amount.
+- `Arrivals` reads up to 50 customers for its faces; past that the panel is called "The newest 50".
 - The rounded amounts in `Largest` are rounded before they are added, or the sum would be a euro off what one can add up.

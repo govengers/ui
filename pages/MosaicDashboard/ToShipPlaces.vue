@@ -12,8 +12,9 @@ import { rememberFocus } from '../../ui/focus'
 import { formatNumber } from '../../ui/format'
 import { useRows } from '../../ui/rows'
 import PlaceContents from './PlaceContents.vue'
+import { useSteady } from '../../ui/steady'
 import Says from './Says.vue'
-import { useSecondClick, useToShip, type ToShipProps } from './shipments'
+import { useToShip, type ToShipProps } from './shipments'
 
 const props = defineProps<ToShipProps>()
 const { t, locale } = useI18n()
@@ -21,14 +22,14 @@ const { to, total, items, sentence, shipping, ship } = useToShip(props)
 
 /** As many as stand side by side. */
 const shown = computed(() => items.value.slice(0, 3))
-const more = computed(() => (total.value ?? 0) - shown.value.length)
 /** Pictures that did not come: the initials stand there then. */
 const broken = ref<string[]>([])
 
 const list = useTemplateRef<HTMLElement>('list')
 const ids = (): string[] => shown.value.map(({ id }) => id)
 useRows(list, { ids, of: () => 'paid' })
-const onSecond = useSecondClick(() => ids().join())
+// The next Ship comes to where the last one was, also when somebody else has shipped: a press is for the card one saw.
+const steady = useSteady(() => ids().join() || undefined)
 // The Button that was pressed goes with its card: the one of the next card takes the focus.
 watch(() => ids().join(), () => { if (list.value?.contains(document.activeElement)) void nextTick(rememberFocus()) })
 </script>
@@ -41,7 +42,7 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
       <template #shape>
         <div class="places__row"><div v-for="n in 3" :key="n" class="place" data-blank><Skeleton shape="rect" class="place__picture" height="auto" /><div class="place__words"><Skeleton :lines="2" /></div></div></div>
       </template>
-      <ul ref="list" class="places__row" :data-one="shown.length === 1 || undefined" @click.capture="onSecond">
+      <ul ref="list" class="places__row" :data-one="shown.length === 1 || undefined" v-bind="steady">
         <li v-for="(item, index) in shown" :key="item.id" class="place" :data-row="item.id">
           <div class="place__picture" :data-tone="toneOf(item.title)">
             <img v-if="item.picture && !broken.includes(item.picture)" :src="item.picture" alt="" decoding="async" @error="broken.push(item.picture)">
@@ -57,7 +58,7 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
         </li>
       </ul>
     </Skeleton>
-    <RouterLink v-if="more > 0 && shown.length > 0" class="places__more" :to="to">{{ t('home.mosaic.more', { n: formatNumber(more, locale) }) }}</RouterLink>
+    <RouterLink v-if="total! > shown.length && shown.length > 0" class="places__more" :to="to">{{ t('home.mosaic.all', { n: formatNumber(total!, locale) }) }}</RouterLink>
   </section>
 </template>
 

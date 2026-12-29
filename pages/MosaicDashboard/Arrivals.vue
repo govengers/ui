@@ -34,7 +34,7 @@ const sentence = computed<Sentence>(() => {
     <ul v-else-if="total > 0 && pictures" class="new">
       <li v-for="{ id, name, picture } in customers.items.value.slice(0, 3)" :key="id"><RouterLink :to="`/customers/${id}`"><Avatar kind="company" photo size="sm" :name="name" :src="picture ?? undefined" aria-hidden="true" /><span>{{ name }}</span></RouterLink></li>
     </ul>
-    <AvatarGroup v-else-if="total > 0" size="md" :max="4" :label="t('home.mosaic.arrivals.list')" :people="customers.items.value.map(({ id, name, contact, contactPicture }) => ({ id, name: contact || name, src: contactPicture ?? undefined, detail: contact ? name : undefined }))" />
+    <AvatarGroup v-else-if="total > 0" size="md" :max="4" :label="total > customers.items.value.length ? t('home.mosaic.arrivals.newest', { n: customers.items.value.length }) : t('home.mosaic.arrivals.list')" :people="customers.items.value.map(({ id, name, contact, contactPicture }) => ({ id, name: contact || name, src: contactPicture ?? undefined, detail: contact ? name : undefined }))" />
   </Tile>
 </template>
 
