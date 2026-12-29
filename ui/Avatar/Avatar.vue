@@ -16,6 +16,8 @@ const props = withDefaults(defineProps<{
   /** The accessible name, where it is another one than `name`. */
   alt?: string | undefined
   kind?: 'person' | 'company' | 'agent' | undefined
+  /** The picture of a company is a photograph of it, not its logo: it fills the square. */
+  photo?: boolean | undefined
   /** Stands there instead of the initials: the job of an agent, a mailbox. */
   icon?: IconName | undefined
   size?: 'xs' | 'sm' | 'md' | 'lg' | undefined
@@ -40,7 +42,7 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || unknown.
 </script>
 
 <template>
-  <span class="ui-avatar" :data-size="size" :data-kind="kind" :data-status="status === 'none' ? undefined : status" role="img" :aria-label="label">
+  <span class="ui-avatar" :data-size="size" :data-kind="kind" :data-photo="photo || undefined" :data-status="status === 'none' ? undefined : status" role="img" :aria-label="label">
     <span class="ui-avatar__disc" :data-tone="sign ? undefined : toneOf(name)" :data-picture="src ? picture : undefined">
       <span class="ui-avatar__initials"><Icon v-if="sign" :name="sign" /><template v-else>{{ letters }}</template></span>
       <img v-if="src && picture !== 'failed'" ref="image" :key="src" class="ui-avatar__image" :src="src" alt="" loading="lazy" decoding="async" @load="picture = 'shown'" @error="picture = 'failed'">
@@ -116,7 +118,7 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || unknown.
   opacity: 0;
   transition: opacity var(--ui-duration) var(--ui-ease-out);
 }
-.ui-avatar[data-kind="company"] .ui-avatar__image { object-fit: contain; background: var(--ui-paper); }
+.ui-avatar[data-kind="company"]:not([data-photo]) .ui-avatar__image { object-fit: contain; background: var(--ui-paper); }
 .ui-avatar__disc[data-picture="shown"] { background: none; transition: background 0s var(--ui-duration); }
 .ui-avatar__disc[data-picture="shown"] .ui-avatar__image { opacity: 1; }
 .ui-avatar__disc[data-picture="shown"] .ui-avatar__initials { opacity: 0; transition: opacity calc(var(--ui-duration) / 4) var(--ui-ease-out); }

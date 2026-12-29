@@ -60,6 +60,7 @@ Do not load:
 | `src` | `string` | none | the picture; loaded when it comes near the screen. If it fails the initials stay |
 | `alt` | `string` | `name` | the accessible name, where it is another one; both blank: `ui.unknownPerson`, `ui.unknownCompany` or `ui.unknownAgent` |
 | `kind` | `person \| company \| agent` | `person` | round, square, square with the `bot` icon |
+| `photo` | `boolean` | `false` | the picture of a company is a photograph of it, not its logo: it fills the square |
 | `icon` | `IconName` | none | a sign instead of the initials: the job of an agent, a shared mailbox |
 | `size` | `xs \| sm \| md \| lg` | `md` | 1.25, 1.75, 2.5 and 3.5rem. `xs` goes into a line of text and has one letter |
 | `status` | `online \| offline \| busy \| none` | `none` | a dot, a ring, a dot with a bar; its word joins the accessible name |
@@ -91,7 +92,7 @@ The root is `role="img"` with `aria-label` "<alt>, <status>", e.g. "Ada Lovelace
   bar at the side and on a photo. On a ground of your own that is dark by day too, set `--ui-avatar-scheme: dark` around it, and the
   mark takes its night colour (AppShell does it for its navigation). A shadow or an outline of your own on the disc is cut too.
 - A company's picture is shown whole, on `--ui-paper`, but for the round corners of the square and the notch of a mark: a logo
-  needs a margin in its file. A person's is cropped to the disc. Give people square
+  needs a margin in its file. With `photo` it fills the square, as a person's fills the disc. Give people square
   pictures with the face in the middle, twice the size they are shown in.
 - Something of yours lies over its end: set `--ui-avatar-covered` to that width around it, and the initials
   stand in the middle of what is left (AvatarGroup does).
