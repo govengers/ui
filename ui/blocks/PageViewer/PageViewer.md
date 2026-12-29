@@ -120,7 +120,7 @@ As wide as its box. Without a picture its slot draws the page.
 | `text` | none | all of it as running text, in the size and colours of the application: how one reads a contract on a phone |
 | `lead` | none | above the pages: a [Banner](../../Banner/Banner.md) "Version 3 of 4, not the current one" |
 | `start` | none | before the tools, with the room they leave: the name of the document, the way to the next one |
-| `tools` | none | at the end of the tools: Download, Note |
+| `tools` | none | at the end of the tools: Download, Note. Where the box is too narrow for all of them the zoom goes first, then the page number; two fingers and the keys still do it |
 
 In a page `--pt` and `--mm` are a point and a millimetre of the paper: `font-size: calc(10 * var(--pt))` is ten points at
 every size, in the thumbnail, too: an SVG in it that names a `clipPath` or a `pattern` needs an id from `useId()`, or two of them share the first one's. A page from a PDF library goes into the same slot, drawn at 100% of its box.
