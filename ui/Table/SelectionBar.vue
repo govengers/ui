@@ -53,6 +53,8 @@ useKeptFocus(root, () => root.value?.querySelector<HTMLElement>('.ui-selection-b
 .ui-selection-bar { box-shadow: 0 var(--ui-border-width) var(--ui-border); }
 .ui-selection-bar__lead { display: flex; align-items: center; gap: var(--ui-space-2); padding-inline-start: calc(var(--ui-table-inset) - var(--ui-space-1)); }
 .ui-selection-bar__words { padding-inline: var(--ui-space-1); font-weight: var(--ui-weight-medium); white-space: nowrap; }
+/* A look whose Buttons are a tint: laid over that of the bar it took the contrast from Delete. */
+@container (min-width: 34.01rem) { .ui-selection-bar { --ui-button-ground: var(--ui-surface); } }
 /* Only where there is no head with one. It stands over the boxes of the rows, the words over their names. */
 .ui-selection-bar .ui-selection-bar__check { display: none; }
 .ui-selection-bar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding-inline: var(--ui-space-2) max(var(--ui-space-2), calc(var(--ui-table-inset) - var(--ui-space-1))); }

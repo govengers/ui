@@ -72,8 +72,9 @@
 .ui-table__row[data-pressable] { cursor: pointer; }
 .ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 @media (hover: hover) {
-  .ui-table__rows > .ui-table__row:hover { background: var(--ui-surface-2); }
-  .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 98%, var(--ui-ink)); }
+  .ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):hover { background: var(--ui-surface-2); }
+  /* A chosen one has a line: a ground dark enough to be seen on that of a chosen row takes the contrast from muted and red words. */
+  .ui-table__rows > .ui-table__row[data-state="selected"]:not([aria-current], :focus-visible):hover { outline: var(--ui-border-width) solid var(--ui-border-strong); outline-offset: calc(-1 * var(--ui-border-width)); }
   .ui-table__row:hover .ui-table__link { text-decoration: underline; }
 }
 /* Its menu is open: the row keeps the ground of the one under the pointer while the pointer or the finger is in the menu, and has a
