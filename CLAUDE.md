@@ -59,7 +59,7 @@ Load the workbook's `CONTEXT.md`, the current stage, and what that names. Do not
 7. **What is published is built from here.** Never write into `demo/dist`; a wrong sentence on the site is a wrong sentence on a card. `bun run build` checks
    the addresses of the site, the links in the Markdown and the sizes; a heading after `#` and what leads elsewhere you open yourself.
 8. **Gates before done:** `bun run check`, `just lint`, `just contrast`, `just index`, `just test`, `bun run build`; `just template-check` when a template, a module or
-   the copy command changed; pictures of what changed, looked at (`just look`, judged by `workbooks/review-ui/checklist.md`); `just touch-probe --only=<Name>` for a
+   the copy command changed; `just opens` after the build when the site's start or its bundling changed (D207); pictures of what changed, looked at (`just look`, judged by `workbooks/review-ui/checklist.md`); `just touch-probe --only=<Name>` for a
    piece with controls. Never claim a check you did not run.
 9. **Learn loop.** A workbook run ends with `workbooks/_shared/learn/CONTEXT.md`: always one line in `journal/<yyyy-mm>.md`, and a report when something was
    wrong or missing. A wrong or missing sentence on a card is fixed in the run.
