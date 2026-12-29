@@ -48,10 +48,15 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
     counted: lines.value.flatMap(({ item, laid }) => [...laid.good.map((put) => ({ ...put, item, damaged: false })), ...laid.bad.map((put) => ({ ...put, item, damaged: true }))]),
   }))
 
+  const isUnsaid = ({ count: { damaged, bad, quantity } }: OpenLine): boolean => damaged && ((bad ?? 0) <= 0 || (bad ?? 0) > (quantity ?? 0))
+  const ofThem = ({ name, unit, count: { quantity } }: OpenLine): string => t('erp.receive.noBad', { quantity: words.value.quantity(quantity ?? 0, unit), name })
   /** What still has to be put right, in a sentence. */
   function wrong(): string | undefined {
     const empty = lines.value.find((line) => line.count.quantity === null)
     if (empty !== undefined) { goTo(empty.item); return t('erp.receive.noNumber', { name: empty.name }) }
+    // Without a number every one of them would count as good.
+    const unsaid = lines.value.find(isUnsaid)
+    if (unsaid !== undefined) { goTo(unsaid.item); return ofThem(unsaid) }
     if (booking.value.counted.length === 0) return t('erp.receive.nothing')
     const full = lines.value.find((line) => line.laid.over > 0)
     if (full !== undefined) { goTo(full.item); return t('erp.receive.noRoom', { quantity: words.value.quantity(full.laid.over, full.unit), name: full.name }) }
@@ -59,20 +64,29 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   }
   /** Goods that nobody ordered are kept only on purpose. */
   async function meansMore(): Promise<boolean> {
-    const line = extra.value[0]
+    const [line, ...others] = extra.value
     if (line === undefined) return true
+    if (others.length > 0) {
+      const more = words.value.list(extra.value.map((each) => `${words.value.quantity(round((each.count.quantity ?? 0) - each.open), each.unit)} ${each.name}`))
+      return confirm({ title: t('erp.receive.moreItemsTitle'), text: t('erp.receive.moreItemsText', { more, order: delivery().id }), action: t('erp.receive.keepAllItems'), cancel: t('erp.receive.recount') })
+    }
     const quantity = words.value.quantity(line.count.quantity ?? 0, line.unit)
     return confirm({ title: t('erp.receive.moreTitle', { quantity }), text: t('erp.receive.moreText', { more: words.value.quantity(round((line.count.quantity ?? 0) - line.open), line.unit), name: line.name, order: delivery().id }), action: t('erp.receive.keepAll', { quantity }), cancel: t('erp.receive.recount') })
   }
   const { submit, busy, error, clear } = useSubmit(() => outbox.send('bookReceipt', delivery().id, booking.value))
   const stopped = ref<string>()
-  watch(() => JSON.stringify([count.value.rest, lines.value.map(({ count: { checked: _, ...line } }) => line)]), () => { stopped.value = undefined; clear() }, { flush: 'sync' })
+  watch(() => JSON.stringify([count.value.rest, lines.value.map(({ count: { checked: _, ...line } }) => line)]), () => {
+    stopped.value = undefined
+    // On its way it stays one booking: let go of, a second press would book the delivery twice.
+    if (!busy.value) clear()
+  }, { flush: 'sync' })
   /** The one button: this line is right and on to the next, or all of it into the racks. */
   async function go(): Promise<void> {
     stopped.value = undefined
     const line = current.value
     if (line === undefined || busy.value) return
     if (line.count.quantity === null) return void (stopped.value = wrong())
+    if (isUnsaid(line)) return void (stopped.value = ofThem(line))
     line.count.checked = true
     if (next.value !== undefined) return goTo(next.value.item)
     const why = wrong()
@@ -83,6 +97,7 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   const waiting = computed(() => outbox.of('bookReceipt', delivery().id)[0])
   /** Not sent yet, or refused: the count is there again, to be put right. */
   const takeBack = (): void => { if (waiting.value !== undefined) outbox.drop(waiting.value.key) }
-  return { count, lines, current, next, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, waiting, takeBack }
+  const again = (): void => { if (waiting.value !== undefined) void outbox.again(waiting.value.key) }
+  return { count, lines, current, next, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, waiting, takeBack, again }
 }
 export type BookingOf = ReturnType<typeof useBooking>

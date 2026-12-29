@@ -56,7 +56,8 @@ const bookedToday = (tables: Tables, id: string, midnight: string): Entry[] => t
 function stageOf(order: PurchaseOrder, booked: readonly Entry[]): Stage | undefined {
   if (order.status === 'arrived') return 'gate'
   if (order.status === 'received') return booked.length > 0 ? 'done' : undefined
-  if (order.status !== 'ordered') return undefined
+  // A service brings nothing to the gate.
+  if (order.status !== 'ordered' || order.lines.length === 0) return undefined
   const day = Math.min(...order.lines.filter((line) => (line.received ?? 0) < line.quantity).map((line) => line.due))
   return day < 0 ? 'overdue' : day === 0 ? 'today' : 'later'
 }

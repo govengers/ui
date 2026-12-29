@@ -1,6 +1,7 @@
 // A morning at the dock: a truck is counted with one tap, a scanner finds the way, what is missing or
 // damaged is said, and a lost connection stops nobody.
 import { describe, expect, test } from 'bun:test'
+import { LiveConnection, NetworkError } from '@/api/runtime'
 import { settle } from '../../../../../scripts/test/mount'
 import { button, enter, opens, press, read, text, texts } from '../testing'
 
@@ -88,6 +89,39 @@ describe('the count', () => {
     expect(texts(root, '.booked .bin')[1]).toStartWith('Damaged, apart in')
   })
 
+  test('damaged ones without a number are asked for, not booked as good', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    await press(field(root, 'damaged-CS-125'))
+    await enter(field(root, 'bad-CS-125'), '')
+    await press(go(root))
+    expect(text(root, '.ui-pane-foot [role="alert"]')).toBe('Enter how many of the 60 pcs Castor 125 mm, with brake are damaged.')
+    expect(engine.context.shown('purchases', 'PO-3318').status).toBe('arrived')
+  })
+
+  test('a slow line books one delivery once, whatever one does meanwhile', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    await enter(field(root, 'count-CS-125'), '50')
+    engine.show('slow')
+    go(root).click()
+    await settle(4)
+    expect(field(root, 'count-CS-125').closest('[inert]')).not.toBeNull()
+    // A scan that was on its way already.
+    await enter(field(root, 'count-CS-125'), '49')
+    go(root).click()
+    await new Promise((resolve) => setTimeout(resolve, 5_500))
+    expect(engine.store.tables.purchases.find((each) => each.id === 'PO-3318')?.lines[0]?.received).toBe(50)
+    expect(engine.store.tables.history.filter((entry) => entry.kind === 'booked' && entry.records.includes('PO-3318'))).toHaveLength(1)
+  })
+
+  test('what is more than ordered is named for every item of it', async () => {
+    const { root } = await open('/receiving/PO-3312')
+    await enter(field(root, 'count-LF-M10'), '210')
+    await press(go(root))
+    await enter(field(root, 'count-FK-8'), '105')
+    await press(go(root))
+    expect(text(document, 'dialog[open]')).toContain('That is 10 pcs Levelling foot M10 and 5 pcs Fixing kit M8 more than PO-3312 asks for.')
+  })
+
   test('a count that was begun is still there after a look at another truck', async () => {
     const { root, go: visit } = await open('/receiving/PO-3312')
     await enter(field(root, 'count-LF-M10'), '190')
@@ -112,6 +146,16 @@ describe('a scanner', () => {
     await scan(root, 'XX-1')
     expect(text(root, '.scan [role="alert"], .scan .ui-field__error')).toContain('"XX-1" is not in this delivery.')
   })
+  test('reads a number as a number, and takes no place another item of the delivery goes to', async () => {
+    const { root } = await open('/receiving/PO-3318')
+    await scan(root, '12')
+    expect(field(root, 'count-CS-125').value).toBe('12')
+    const two = await open('/receiving/PO-3312')
+    const place = field(two.root, 'place-LF-M10').value
+    await press(go(two.root))
+    await scan(two.root, place)
+    expect(text(two.root, '.scan [role="alert"], .scan .ui-field__error')).toContain(`${place} is taken: Levelling foot M10 of this delivery goes there.`)
+  })
   test('is heard wherever the focus is', async () => {
     const { root } = await open('/receiving/PO-3318')
     go(root).focus()
@@ -134,6 +178,42 @@ describe('what is not as it should be', () => {
     await settle(8)
     expect(engine.context.shown('purchases', 'PO-3318').status).toBe('received')
     expect(text(root, '.done')).toBe('Assembly of MO-2211 can start on 19 Jan.')
+  })
+  test('a service brings nothing to the gate', async () => {
+    const { root, engine } = await open()
+    engine.store.update('purchases', 'PO-3326', { status: 'ordered' })
+    await settle(12)
+    expect(root.querySelector('[data-row="PO-3326"]')).toBeNull()
+    expect(root.querySelector('[data-row="PO-3318"]')).not.toBeNull()
+  })
+  test('what waits for the line shows what was counted, the damaged ones too', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    await press(field(root, 'damaged-CS-125'))
+    await enter(field(root, 'bad-CS-125'), '4')
+    engine.show('offline')
+    await settle(8)
+    await press(go(root))
+    expect(texts(root, '.held li')).toEqual(['56 pcs Castor 125 mm, with brakeA-05-1', expect.stringMatching(/^4 pcs Castor 125 mm, with brakeDamaged, apart in /) as unknown as string])
+    // It never went out: it can be counted again.
+    await press(button('Count again'))
+    expect(field(root, 'bad-CS-125').value).toBe('4')
+  })
+  test('an answer that was lost is asked for again, and the delivery is booked once', async () => {
+    const { root, engine } = await open('/receiving/PO-3318')
+    const call = LiveConnection.prototype.call
+    LiveConnection.prototype.call = async function (this: LiveConnection, ...given: Parameters<typeof call>) {
+      await call.apply(this, given)
+      throw new NetworkError('the line went after the call had arrived')
+    } as unknown as typeof call
+    await press(go(root))
+    LiveConnection.prototype.call = call
+    expect(text(root, '.ui-banner')).toContain('No answer has come yet. It is sent again by itself and booked in once.')
+    // It may have arrived: taken back, nobody would know.
+    expect(button('Count again', root)).toBeUndefined()
+    await press(button('Send now', root))
+    expect(engine.context.shown('purchases', 'PO-3318').status).toBe('received')
+    expect(engine.store.tables.history.filter((entry) => entry.kind === 'booked' && entry.records.includes('PO-3318'))).toHaveLength(1)
+    expect(root.querySelector('.ui-banner')).toBeNull()
   })
   test('a refused booking stays as it was counted, with the reason at the button', async () => {
     const { root } = await open('/receiving/PO-3318', { show: 'refuse' })

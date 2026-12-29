@@ -1,11 +1,12 @@
 // What was counted at a machine or at the dock without a connection: it is kept, shown as not sent, and
 // goes out in its order as soon as the line is back. What the plan then refuses stays with the reason,
 // until the person sends it again or takes it away. The shell holds it, so it outlives the page it was
-// counted on.
-// Here a reload begins the day anew, for the server as well. In a project it goes into the storage of the browser,
-// and each call takes a key along, so that one whose answer was lost is not booked a second time.
-import { inject, provide, readonly, ref, watch, type InjectionKey } from 'vue'
+// counted on. Each of them has a key of its own from the first try on: one whose answer was lost goes out
+// again and counts once.
+// Here a reload begins the day anew, for the server as well. In a project it goes into the storage of the browser.
+import { inject, onScopeDispose, provide, readonly, ref, watch, type InjectionKey } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { idempotencyKey } from '@/api/runtime'
 import { useLiveStatus } from '@/api/vue'
 import { errorText } from '../../../../ui/submit'
 import { now } from '../../../../ui/now'
@@ -19,19 +20,35 @@ export interface Counts {
   bookReceipt: { counted: Counted[]; rest: 'later' | 'close' }
 }
 type Name = keyof Counts
-export interface Kept<N extends Name = Name> { key: number; name: N; id: string; body: Counts[N]; /** For the plural of its message. */ count: number | undefined; /** ISO; when it was counted. */ at: string; /** Why the plan did not take it. */ refused?: string | undefined }
+export interface Kept<N extends Name = Name> {
+  key: number; name: N; id: string; body: Counts[N]
+  /** For the plural of its message. */
+  count: number | undefined
+  /** ISO; when it was counted. */
+  at: string
+  /** The same for every try: the server books it once. */
+  once: string
+  /** It went out and nobody answered: it may have arrived, so it is sent again and never taken back. */
+  out: boolean
+  /** Why the plan did not take it. */
+  refused?: string | undefined
+}
 export interface Outbox {
   /** What waits of one record, in its order. */
   of: <N extends Name>(name: N, id: string) => readonly Kept<N>[]
   /** Sends it, or keeps it while there is no connection. Rejects when the plan refuses it. */
   send: <N extends Name>(name: N, id: string, body: Counts[N], count?: number) => Promise<void>
+  /** Now, and not only when the line is back or the next try is due. */
   again: (key: number) => Promise<void>
+  /** Takes it back, unless it may have arrived already. */
   drop: (key: number) => void
 }
 const key: InjectionKey<Outbox> = Symbol('erp.outbox')
 
 /** No answer at all, not a refusal. */
 const isUnanswered = (failure: unknown): boolean => (failure as { name?: string } | null)?.name === 'NetworkError' || failure instanceof TypeError
+/** While the line is there and nobody answers: the first try again after that many ms, each next one after twice as long. */
+const [soonest, latest] = [2_000, 30_000]
 
 export function provideOutbox(): void {
   const { t } = useI18n()
@@ -40,23 +57,37 @@ export function provideOutbox(): void {
   const kept = ref<Kept[]>([])
   let last = 0
 
-  const post = ({ name, id, body, count }: Pick<Kept, 'name' | 'id' | 'body' | 'count'>): Promise<boolean> => call(name, { id, body, ...(count === undefined ? {} : { count }), onFailure: 'throw' })
-  const drop = (gone: number): void => { kept.value = kept.value.filter((each) => each.key !== gone) }
+  const post = ({ name, id, body, count, once }: Pick<Kept, 'name' | 'id' | 'body' | 'count' | 'once'>): Promise<boolean> => call(name, { id, body, once, ...(count === undefined ? {} : { count }), onFailure: 'throw' })
+  const set = (which: number, change: Partial<Kept>): void => { kept.value = kept.value.map((each) => (each.key === which ? { ...each, ...change } : each)) }
+  const remove = (gone: number): void => { kept.value = kept.value.filter((each) => each.key !== gone) }
 
   let sending = false
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let pause = soonest
+  /** The line is there and nobody answered: once more in a while. Without a line its return sends it. */
+  function later(): void {
+    clearTimeout(timer)
+    if (status.value === 'reconnecting') return
+    timer = setTimeout(() => void sendAll(), pause)
+    pause = Math.min(latest, pause * 2)
+  }
+  onScopeDispose(() => clearTimeout(timer))
   /** One after the other: the second is counted from where the first ends. */
   async function sendAll(): Promise<void> {
     if (sending) return
+    clearTimeout(timer)
     sending = true
     try {
       for (let next = kept.value.find((each) => each.refused === undefined); next !== undefined; next = kept.value.find((each) => each.refused === undefined)) {
         const { key: sent } = next
+        set(sent, { out: true })
         try {
           await post(next)
-          drop(sent)
+          remove(sent)
+          pause = soonest
         } catch (failure) {
-          if (isUnanswered(failure)) return
-          kept.value = kept.value.map((each) => (each.key === sent ? { ...each, refused: errorText(failure, t) } : each))
+          if (isUnanswered(failure)) return later()
+          set(sent, { out: false, refused: errorText(failure, t) })
         }
       }
     } finally {
@@ -69,21 +100,27 @@ export function provideOutbox(): void {
   provide(key, {
     of: <N extends Name>(name: N, id: string) => shown.value.filter((each) => each.name === name && each.id === id) as unknown as Kept<N>[],
     async send(name, id, body, count) {
-      const keep = (): void => { kept.value = [...kept.value, { key: ++last, name, id, body, count, at: now().toISOString() }] }
+      const once = idempotencyKey()
+      const keep = (out: boolean): void => { kept.value = [...kept.value, { key: ++last, name, id, body, count, at: now().toISOString(), once, out }] }
       // Without a line nobody waits for an answer that cannot come; and nothing goes past what waits already.
-      if (status.value === 'reconnecting' || kept.value.some((each) => each.id === id && each.refused === undefined)) return keep()
+      if (status.value === 'reconnecting' || kept.value.some((each) => each.id === id && each.refused === undefined)) return keep(false)
       try {
-        await post({ name, id, body, count })
+        await post({ name, id, body, count, once })
       } catch (failure) {
         if (!isUnanswered(failure)) throw failure
-        keep()
+        keep(true)
+        later()
       }
     },
     async again(which) {
-      kept.value = kept.value.map((each) => (each.key === which ? { ...each, refused: undefined } : each))
+      // What was refused was heard and is another try; what nobody answered stays the same one.
+      const { refused } = kept.value.find((each) => each.key === which) ?? {}
+      set(which, refused === undefined ? {} : { refused: undefined, once: idempotencyKey() })
       await sendAll()
     },
-    drop,
+    drop(which) {
+      if (kept.value.some((each) => each.key === which && !each.out)) remove(which)
+    },
   })
 }
 export const useOutbox = (): Outbox => inject(key)!

@@ -36,7 +36,8 @@ function end(delivery: Delivery): string {
 /** What to know beyond what is in it: a count that was begun, who waits, how late it is. */
 function note(delivery: Delivery): Pick<ListItem, 'note' | 'tone'> {
   const { id, stage, waits, late, overdue, lines, due } = delivery
-  if (outbox.of('bookReceipt', id).length > 0) return { note: t('erp.receive.notSent'), tone: 'warning' }
+  const [unsent] = outbox.of('bookReceipt', id)
+  if (unsent !== undefined) return unsent.refused === undefined ? { note: t('erp.receive.notSent'), tone: 'warning' } : { note: t('erp.receive.refused'), tone: 'danger' }
   const open = lines.filter((line) => line.open > 0)
   const checked = open.filter((line) => counts[id]?.lines[line.item]?.checked).length
   if (stage === 'gate' && checked > 0 && open.length > 1) return { note: t('erp.receive.countedOf', { n: checked, of: open.length }) }

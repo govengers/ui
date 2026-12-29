@@ -18,6 +18,8 @@ export interface Send {
   count?: number
   /** The key of its sentence where the name of the command says too little: `discardDraft`. */
   says?: string
+  /** The Idempotency-Key of a call that may be sent a second time (outbox.ts). */
+  once?: string
   /** What it did, before the message about it: the number of a new order is in its data. */
   onDone?: (done: Done['done']) => void
   /** `throw` for a dialog that says it at its button. */
@@ -63,7 +65,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
 
   return (name, given = {}) => {
     let said: string[] = []
-    const run = connection.value.call.bind(connection.value) as unknown as (call: unknown, parameters: object, body: unknown) => Promise<Done & { undo: string }>
+    const run = connection.value.call.bind(connection.value) as unknown as (call: unknown, parameters: object, body: unknown, options: { idempotencyKey?: string }) => Promise<Done & { undo: string }>
     return change({
       // Read once the call has answered: what follows from it is the news.
       get text() {
@@ -71,7 +73,7 @@ export function useCommands(): (name: Name, given?: Send) => Promise<boolean> {
       },
       async do() {
         try {
-          const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body)
+          const answer = await run(calls[name], given.id === undefined ? {} : { id: given.id }, given.body, given.once === undefined ? {} : { idempotencyKey: given.once })
           given.onDone?.(answer.done)
           said = await message(name, given, answer)
           return answer

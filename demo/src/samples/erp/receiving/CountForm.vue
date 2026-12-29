@@ -29,7 +29,7 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const words = useWords()
-const { count, lines, current, next, missing, busy, error, go, goTo, waiting, takeBack } = useBooking(() => props.delivery, () => props.bins)
+const { count, lines, current, next, missing, busy, error, go, goTo, waiting, takeBack, again } = useBooking(() => props.delivery, () => props.bins)
 
 const taken = computed(() => lines.value.flatMap(({ laid }) => [...laid.good, ...laid.bad].map((put) => put.bin)))
 /** Feet and fixing kits add up to nothing: of several items it says how many there are. */
@@ -47,12 +47,16 @@ const lost = computed(() => {
 /** What a scanner or a hand put in: a line, a place for it, how many, or another delivery. */
 function take(text: string): string | undefined {
   const code = text.toUpperCase()
-  const line = lines.value.find((each) => each.item === code) ?? one(lines.value.filter((each) => each.name.toUpperCase().includes(code)))
-  if (line !== undefined) return void goTo(line.item)
   const open = current.value
-  if (/^\d+([.,]\d)?$/.test(code)) return void (open && (open.count.quantity = Number(code.replace(',', '.'))))
+  const known = lines.value.find((each) => each.item === code)
+  // A number is a number first: "12" is how many came, though a castor of 125 mm has it in its name.
+  if (known === undefined && open !== undefined && (open.unit === 'pcs' ? /^\d+$/ : /^\d+([.,]\d)?$/).test(code)) return void (open.count.quantity = Number(code.replace(',', '.')))
+  const line = known ?? one(lines.value.filter((each) => each.name.toUpperCase().includes(code)))
+  if (line !== undefined) return void goTo(line.item)
   if (places.some((place) => place.id === code)) {
     if (open === undefined) return undefined
+    const other = lines.value.find((each) => each.item !== open.item && [...each.laid.good, ...each.laid.bad].some((put) => put.bin === code))
+    if (other !== undefined) return t('erp.receive.forOther', { bin: code, name: other.name })
     if (placesFor(props.bins, open.item, [], 'free').some(({ id }) => id === code)) return void (open.count.chosen = [code])
     const there = props.bins.find((bin) => bin.id === code)
     return there === undefined ? t('erp.receive.notThere', { bin: code, name: open.name }) : words.value.say('erp.refused.otherItem', { bin: code, itemName: itemOf(there.item).name })
@@ -60,6 +64,8 @@ function take(text: string): string | undefined {
   if (code.startsWith('PO-')) return props.find(code) ? undefined : t('erp.receive.noDelivery', { order: code })
   return t('erp.receive.notIn', { text })
 }
+/** What was sent, or is to be: not what the racks would suggest by now. */
+const held = computed(() => (waiting.value?.body.counted ?? []).map(({ item, bin, quantity, damaged }) => ({ item, bin, damaged, name: itemOf(item).name, quantity: words.value.quantity(quantity, itemOf(item).unit) })))
 const one = <Row,>(rows: readonly Row[]): Row | undefined => (rows.length === 1 ? rows[0] : undefined)
 
 const scan = useTemplateRef('scan')
@@ -70,20 +76,24 @@ defineExpose({ focus: () => scan.value?.focus() })
 <template>
   <template v-if="waiting">
     <Banner :variant="waiting.refused ? 'danger' : 'warning'" :icon="waiting.refused ? undefined : 'wifi-off'" :title="t(waiting.refused ? 'erp.receive.refused' : 'erp.receive.notSent')">
-      {{ waiting.refused ?? t('erp.receive.notSentText') }}
-      <template #action><Button size="sm" @click="takeBack">{{ t('erp.receive.recount') }}</Button></template>
+      {{ waiting.refused ?? t(waiting.out ? 'erp.receive.noAnswer' : 'erp.receive.notSentText') }}
+      <!-- What may have arrived is not counted a second time. -->
+      <template #action><Button v-if="waiting.out" size="sm" @click="again">{{ t('erp.receive.sendNow') }}</Button><Button v-else size="sm" @click="takeBack">{{ t('erp.receive.recount') }}</Button></template>
     </Banner>
-    <ul class="held"><li v-for="line in lines" :key="line.item"><strong>{{ words.quantity(line.count.quantity ?? 0, line.unit) }}</strong> {{ line.name }}<span>{{ words.list(line.laid.good.map((put) => put.bin)) }}</span></li></ul>
+    <ul class="held"><li v-for="put in held" :key="put.bin"><strong>{{ put.quantity }}</strong> {{ put.name }}<span :data-damaged="put.damaged || undefined">{{ put.damaged ? t('erp.receive.damagedIn', { bin: put.bin }) : put.bin }}</span></li></ul>
   </template>
 
   <template v-else>
-    <ScanField ref="scan" class="scan" ready :label="t('erp.receive.scan')" :take="take" />
-    <ol class="lines">
-      <CountLine v-for="line in lines" :key="line.item" :line="line" :order="delivery.id" :bins="bins" :taken="taken" :open="line.item === current?.item" :alone="lines.length === 1" @open="goTo(line.item)" />
-    </ol>
-    <div v-if="short" class="rest"><Field group :label="t('erp.receive.missing', { quantity: lost })">
-      <RadioGroup v-model="count.rest" name="rest" :options="[{ value: 'later', label: t('erp.receive.later'), description: t('erp.receive.laterText') }, { value: 'close', label: t('erp.receive.close'), description: t('erp.receive.closeText', { supplier: delivery.supplierName }) }]" />
-    </Field></div>
+    <!-- While it is booked nothing of it changes: what one types then would be in no delivery. -->
+    <div :inert="busy || undefined">
+      <ScanField ref="scan" class="scan" ready :label="t('erp.receive.scan')" :take="take" />
+      <ol class="lines">
+        <CountLine v-for="line in lines" :key="line.item" :line="line" :order="delivery.id" :bins="bins" :taken="taken" :open="line.item === current?.item" :alone="lines.length === 1" @open="goTo(line.item)" />
+      </ol>
+      <div v-if="short" class="rest"><Field group :label="t('erp.receive.missing', { quantity: lost })">
+        <RadioGroup v-model="count.rest" name="rest" :options="[{ value: 'later', label: t('erp.receive.later'), description: t('erp.receive.laterText') }, { value: 'close', label: t('erp.receive.close'), description: t('erp.receive.closeText', { supplier: delivery.supplierName }) }]" />
+      </Field></div>
+    </div>
   </template>
   <slot />
 
@@ -101,6 +111,7 @@ defineExpose({ focus: () => scan.value?.focus() })
 .held { margin-block-start: var(--ui-space-4); }
 .held li { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); padding-block: var(--ui-space-2); }
 .held span { margin-inline-start: auto; color: var(--ui-muted); }
+.held span[data-damaged] { color: var(--ui-warning-ink); }
 .wrong { flex: 1 0 100%; display: flex; align-items: baseline; gap: var(--ui-space-2); margin: 0; color: var(--ui-danger); }
 .go { flex: 1; }
 @container ui-pane (min-width: 40rem) { .scan { width: calc(50% - var(--ui-space-3)); } .go { flex: none; margin-inline-start: auto; min-width: 16rem; } }
