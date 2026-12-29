@@ -57,9 +57,7 @@ const letters: Record<string, Keys> = { bank: 'g b', invoices: 'g i', bills: 'g 
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => doings.value.flatMap(({ keys, label, to }) => (keys && to ? [{ keys, label, run: () => void router.push(to) }] : [])))
 useShortcuts(() => t('accounting.keys.go'), () => props.nav.map(({ name, label }) => ({ keys: letters[name]!, label: t('accounting.keys.goTo', { area: label }), run: () => void router.push({ name }) })))
 
-const { theme, shortcutsOpen } = sample
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const { theme, dark, shortcutsOpen } = sample
 const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
 const account = computed<Account>(() => ({ name: words.person('nele'), detail: t('accounting.roles.nele'), menu: [
   { label: t(dark.value ? 'accounting.account.light' : 'accounting.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },

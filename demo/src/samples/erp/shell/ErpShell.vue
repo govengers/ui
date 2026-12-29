@@ -30,7 +30,7 @@ const { t, locale, getLocaleMessage, setLocaleMessage } = useI18n({ useScope: 'g
 setLocaleMessage('en-GB', getLocaleMessage('en'))
 if (locale.value === 'en') locale.value = 'en-GB'
 const router = useRouter()
-const { look, looks, wear, theme, shortcutsOpen, showAround, startOver } = useSample()
+const { look, looks, wear, theme, dark, shortcutsOpen, showAround, startOver } = useSample()
 const { undo, undoable } = useUndo()
 
 provideOutbox()
@@ -56,8 +56,6 @@ useShortcuts(() => t('ui.shortcutsEverywhere'), () => [
   }),
 ])
 
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const named = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
 const other = computed(() => (locale.value === 'de' ? 'en-GB' : 'de'))
 const account = computed<Account>(() => ({

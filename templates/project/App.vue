@@ -48,9 +48,7 @@ const reload = (): void => location.reload()
 const nav: NavEntry[] = [
   { label: 'Home', icon: 'house', to: { name: 'home' } },
 ]
-const { theme, set } = useTheme()
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const { dark, set } = useTheme()
 /** Who is signed in, and what belongs to the person: language and profile go here too. */
 const account = computed<Account | undefined>(() => {
   const who = session.identity.value

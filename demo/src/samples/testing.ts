@@ -29,8 +29,9 @@ export async function openSample<Tables = any, Shown = any>(id: string, path = '
   const clock = createClock(() => momentOf(entry.now))
   const restore = installClock(clock)
   const worn = ref(look ?? entry.look)
+  const theme = ref('light')
   const context = {
-    entry, clock, theme: ref('light'), density: ref(entry.density ?? 'comfortable'), show: ref(show),
+    entry, clock, theme, dark: computed(() => theme.value === 'dark'), density: ref(entry.density ?? 'comfortable'), show: ref(show),
     looks, look: computed(() => looks.find(({ preset }) => preset === worn.value)!), wear: (name: string) => { worn.value = name }, shortcutsOpen: ref(false), showAround: () => undefined, startOver: () => undefined,
   } as unknown as SampleContext<Tables, Shown>
   provideSample(context)

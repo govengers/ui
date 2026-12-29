@@ -43,7 +43,7 @@ const everything: Known = { looks: presets, samples, home: applications(samples)
 const begin = first(location.pathname.slice(import.meta.env.BASE_URL.length), location.search, stored, everything)
 
 /** One theme, density and motion for the switches of the site and of the pieces (ui/theme.ts), which else would each keep their own. */
-export const { theme, density, motion } = useTheme()
+export const { theme, density, motion, dark } = useTheme()
 theme.value = begin.theme
 density.value = begin.density
 motion.value = begin.motion

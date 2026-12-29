@@ -61,9 +61,7 @@ const letters: Record<string, Keys> = { desk: 'g d', fleet: 'g f', chat: 'g c', 
 useShortcuts(() => t('agents.keys.go'), () => props.nav.map(({ name: area, label }) => ({ keys: letters[area]!, label, run: () => void router.push({ name: area }) })))
 useShortcuts(() => t('agents.keys.everywhere'), () => (state.value.agents.length > 0 ? [{ keys: 'c', label: t('agents.task.new'), run: () => { asking.value = true } }] : []))
 
-const { theme, density, shortcutsOpen } = sample
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const { theme, dark, density, shortcutsOpen } = sample
 const account = computed<Account>(() => ({ name: name(you(state.value)), detail: 'Ormsund Ferries', menu: [
   { label: t(dark.value ? 'agents.account.light' : 'agents.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: t(density.value === 'compact' ? 'agents.account.comfortable' : 'agents.account.compact'), icon: 'sliders-horizontal', run: () => { density.value = density.value === 'compact' ? 'comfortable' : 'compact' } },

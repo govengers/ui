@@ -32,7 +32,7 @@ const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const words = useWords()
-const { theme, shortcutsOpen } = useSample()
+const { theme, dark, shortcutsOpen } = useSample()
 
 /** The page of a document belongs to the area it lies in. */
 const areas = computed(() => props.nav.map((area) => (area.name === home.value ? { ...area, match: '/documents' } : area)))
@@ -55,8 +55,6 @@ watch(locale, (language) => { connection.value.call(calls.saveLanguage, {}, { la
 
 answerOtherTabs()
 
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const { name } = personOf(me)
 const account = computed<Account>(() => ({ name, detail: props.title, menu: [
   { label: t(dark.value ? 'documents.shell.light' : 'documents.shell.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },

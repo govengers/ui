@@ -96,6 +96,8 @@ export interface SampleContext<Tables = any, Shown = any> {
   /** Puts another look on. It is on screen a moment later, when its files are here. */
   wear(preset: string): void
   theme: Ref<Theme>
+  /** Whether it is dark on the screen now, by choice or by the system. */
+  dark: Readonly<Ref<boolean>>
   density: Ref<Density>
   /** The state the visitor wants to see. `loading`, `empty` and `error` come with a fresh document, the others while it runs. */
   show: Readonly<Ref<Showing>>

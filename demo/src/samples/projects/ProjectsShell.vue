@@ -33,7 +33,7 @@ defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { look, looks, wear, theme, shortcutsOpen, engine } = useSample<Tables, Shown>()
+const { look, looks, wear, theme, dark, shortcutsOpen, engine } = useSample<Tables, Shown>()
 
 const directory = provideDirectory()
 const { me, projects } = directory
@@ -69,8 +69,6 @@ const { groups, go } = useSearch(directory)
 const story = inject<StoryRun | undefined>('story', undefined)
 watch(() => route.name === 'issues' || route.params['id'] === 'FW-214', (looks) => { if (looks) finishAntenna(engine, story?.running.value ? 5000 : 20_000) }, { immediate: true })
 
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const named = (preset: string): string => preset.charAt(0).toUpperCase() + preset.slice(1)
 const account = computed<Account>(() => ({ name: me.value?.name ?? '', detail: t('projects.frame.company'), menu: [
   { label: t(dark.value ? 'projects.frame.light' : 'projects.frame.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },

@@ -40,3 +40,27 @@ test('a call that takes its time does not bring an old choice back: the next one
   expect(calls).toHaveLength(2)
   useTheme({ persist: () => undefined })
 })
+
+test('whether it is dark follows the choice, and the system as long as nobody has chosen', async () => {
+  const { matchMedia } = globalThis
+  let turn = (): void => undefined
+  const media = { matches: false, addEventListener: (_: string, listener: () => void) => { turn = listener }, removeEventListener: () => undefined }
+  globalThis.matchMedia = (() => media) as never
+  // The module as a page loads it, with this system under it.
+  const { useTheme: fresh } = await import(`${'./theme'}?system`) as { useTheme: typeof useTheme }
+  globalThis.matchMedia = matchMedia
+  const { theme, dark } = fresh()
+  expect(dark.value).toBe(false)
+  media.matches = true
+  turn()
+  expect(dark.value).toBe(true)
+  theme.value = 'light'
+  expect(dark.value).toBe(false)
+  media.matches = false
+  turn()
+  theme.value = 'dark'
+  expect(dark.value).toBe(true)
+  theme.value = 'auto'
+  await nextTick()
+  expect(dark.value).toBe(false)
+})

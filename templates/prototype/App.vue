@@ -17,9 +17,7 @@ const nav: NavEntry[] = [
 /** What is done on a page can be taken back from its toast and by Ctrl or Cmd and Z. */
 provideUndo()
 
-const { theme, set } = useTheme()
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
+const { dark, set } = useTheme()
 const me = useLive(live.me)
 const account = computed<Account>(() => ({
   name: me.data.value?.name ?? '',

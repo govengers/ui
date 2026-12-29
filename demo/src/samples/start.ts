@@ -4,7 +4,7 @@ import { computed, defineAsyncComponent, nextTick, ref, watch, watchEffect, type
 import type { Router } from 'vue-router'
 import { createClock, installClock } from '../fake/clock'
 import { looks } from '../looks'
-import { brandLooks, density, known, motion, preset, ready, store, stored, theme } from '../presets'
+import { brandLooks, dark, density, known, motion, preset, ready, store, stored, theme } from '../presets'
 import { clean, differing, dressed, sampleHistory, showings, type Place, type Settings } from './address'
 import { createSampleApp } from './app'
 import { hear, say, type Asked, type Told } from './bridge'
@@ -60,7 +60,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
 
   const all = [...brandLooks, ...looks]
   const context = {
-    entry, theme, density, show, clock,
+    entry, theme, dark, density, show, clock,
     looks: all,
     look: computed(() => all.find((look) => look.preset === preset.value) ?? looks[0]!),
     wear: (name: string) => { preset.value = name },

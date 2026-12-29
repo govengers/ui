@@ -2,7 +2,8 @@
 // or the system's theme, how close things stand, how much moves. Each is an attribute on <html> (D37)
 // that ui/tokens.css answers to, kept in localStorage, and handed to the application if it wants to
 // keep it with the user.
-import { effectScope, ref, watch, type Ref } from 'vue'
+import { computed, effectScope, ref, watch, type ComputedRef, type Ref } from 'vue'
+import { useMedia } from './media'
 
 export type Theme = 'auto' | 'light' | 'dark'
 export type Density = 'comfortable' | 'compact'
@@ -37,6 +38,9 @@ function apply(name: keyof Appearance, value: string): void {
 const chosen: { [Name in keyof Appearance]: Ref<Appearance[Name]> } = {
   theme: ref(read('theme')), density: ref(read('density')), motion: ref(read('motion')),
 }
+/** The system's own, heard for as long as the page is open: a system that turns dark in the evening. */
+const system = effectScope(true).run(() => useMedia('(prefers-color-scheme: dark)'))!
+const dark = computed(() => chosen.theme.value === 'dark' || (chosen.theme.value === 'auto' && system.value))
 let applied = false
 /** Who keeps the choices with the user: the one that was named last, whoever else had called before. */
 let persist: UseThemeOptions['persist']
@@ -61,7 +65,7 @@ export interface UseThemeOptions {
   persist?: (appearance: Appearance) => Promise<void> | void
 }
 
-export function useTheme(options: UseThemeOptions = {}): typeof chosen & { set: (value: Theme) => void; cycle: () => void } {
+export function useTheme(options: UseThemeOptions = {}): typeof chosen & { dark: ComputedRef<boolean>; set: (value: Theme) => void; cycle: () => void } {
   const { theme, density, motion } = chosen
   if (options.persist) persist = options.persist
   if (!applied) {
@@ -78,7 +82,7 @@ export function useTheme(options: UseThemeOptions = {}): typeof chosen & { set: 
     })
   }
   return {
-    theme, density, motion,
+    theme, density, motion, dark,
     set: value => { theme.value = value },
     cycle: () => { theme.value = theme.value === 'auto' ? 'light' : theme.value === 'light' ? 'dark' : 'auto' },
   }

@@ -77,8 +77,7 @@ const grouped: NavEntry[] = [
 ]
 
 // The person's menu works: theme and language are those of this page.
-const { theme } = useTheme()
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches))
+const { theme, dark } = useTheme()
 const settings = computed<MenuItem[]>(() => [
   { label: dark.value ? 'Light theme' : 'Dark theme', icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
   { label: locale.value === 'de' ? 'English' : 'Deutsch', icon: 'globe', run: () => { locale.value = locale.value === 'de' ? 'en' : 'de' } },

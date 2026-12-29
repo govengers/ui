@@ -28,7 +28,7 @@ import { companyName, signOut } from './session'
 defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
-const { theme, shortcutsOpen } = useSample()
+const { theme, dark, shortcutsOpen } = useSample()
 const { clear: forgetChanges } = useUndo()
 
 const settings = useLive(live.settings)
@@ -49,8 +49,6 @@ const signsOf = ({ by, kind, due }: Notification): NotificationSigns => ({ by: b
 
 const { version, latest, releases, reload } = useRelease()
 
-const system = matchMedia('(prefers-color-scheme: dark)')
-const dark = computed(() => theme.value === 'dark' || (theme.value === 'auto' && system.matches))
 const other = computed(() => (locale.value === 'de' ? 'en' : 'de'))
 const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', src: me.data.value?.avatar ?? undefined, detail: companyName.value, menu: [
   { label: t('starter.account.profile'), icon: 'user', to: { name: 'settings', query: { tab: 'profile' } } },

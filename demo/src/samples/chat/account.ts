@@ -12,14 +12,12 @@ import { languages, useWords } from './words'
 
 export function useAccount(): ComputedRef<Account> {
   const { t, locale } = useI18n()
-  const { theme, shortcutsOpen } = useSample()
+  const { theme, dark, shortcutsOpen } = useSample()
   const words = useWords()
   const { until, entry: pause } = usePause()
-  const system = matchMedia('(prefers-color-scheme: dark)')
 
   return computed(() => {
     const me = personOf(state, state.me)
-    const dark = theme.value === 'dark' || (theme.value === 'auto' && system.matches)
     const other = locale.value === 'de' ? 'en' : 'de'
     return {
       name: me.name,
@@ -31,7 +29,7 @@ export function useAccount(): ComputedRef<Account> {
         pause.value,
         { label: t('chat.notifications.open'), icon: 'settings', to: { name: 'notifications' } },
         { label: '-' },
-        { label: t(dark ? 'chat.account.light' : 'chat.account.dark'), icon: dark ? 'sun' : 'moon', run: () => { theme.value = dark ? 'light' : 'dark' } },
+        { label: t(dark.value ? 'chat.account.light' : 'chat.account.dark'), icon: dark.value ? 'sun' : 'moon', run: () => { theme.value = dark.value ? 'light' : 'dark' } },
         { label: { en: 'English', de: 'Deutsch' }[other], icon: 'globe', run: () => { locale.value = languages[other] } },
         { label: t('chat.account.keys'), icon: 'circle-question-mark', run: () => { shortcutsOpen.value = true } },
       ],
