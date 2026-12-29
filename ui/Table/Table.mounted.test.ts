@@ -395,6 +395,23 @@ test('when the last row goes, the columns stay where they stood', async () => {
   expect(all('col').map((col) => col.style.width)).toEqual(['', '', ''])
 })
 
+test('with a sum at the foot the columns stay where they stand from the first tick on, until it is another list', async () => {
+  const { state, all, box } = show({ selectable: true }, { 'total-owed': () => '€250' })
+  for (const [index, head] of all('th[data-column]').entries()) head.getBoundingClientRect = () => ({ width: 100.5 + index * 50 }) as DOMRect
+  const widths = () => all('col:not([class])').map((col) => col.style.width)
+  expect(widths()).toEqual(['', '', ''])
+  box('Bo Li').click()
+  await nextTick()
+  expect(widths()).toEqual(['100.5px', '150.5px', ''])
+  state['selected'] = []
+  state['rows'] = customers.slice(1)
+  await nextTick()
+  expect(widths()).toEqual(['100.5px', '150.5px', ''])
+  state['rows'] = [{ id: 'x', name: 'Xaver', city: 'Köln', owed: 1 }, { id: 'y', name: 'Yara', city: 'Köln', owed: 2 }]
+  await nextTick()
+  expect(widths()).toEqual(['', '', ''])
+})
+
 test('a row the person deleted lets the next page up, a moment later: that one is not tinted as theirs', async () => {
   const { state, all } = show({ rows: customers.slice(0, 3) })
   await own(async () => {

@@ -25,7 +25,11 @@ export function useWidths(table: Readonly<Ref<HTMLElement | null>>, widths: Ref<
   const total = computed(() => shown().reduce((sum, key) => sum + (given.value[key] ?? least()), 0))
 
   const heads = (): HTMLElement[] => [...(table.value?.querySelectorAll<HTMLElement>('th[data-column]') ?? [])]
-  const measured = (): Widths => Object.fromEntries(heads().map((head) => [head.dataset['column']!, Math.round(head.getBoundingClientRect().width)]))
+  /** In whole pixels to be kept with the user; `exact` to hold them where they stand. */
+  const measured = (exact = false): Widths => Object.fromEntries(heads().map((head) => {
+    const { width } = head.getBoundingClientRect()
+    return [head.dataset['column']!, exact ? width : Math.round(width)]
+  }))
 
   function set(key: string, width: number, from: Widths): void {
     widths.value = { ...widths.value, ...from, [key]: Math.min(most(key), Math.max(least(), Math.round(width))) }

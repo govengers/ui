@@ -14,6 +14,7 @@ import Button from '../Button/Button.vue'
 import { goOnAt } from '../focus'
 import Icon from '../Icon/Icon.vue'
 import { linesOf } from './lines'
+import { stays } from './moves'
 import SelectionBar from './SelectionBar.vue'
 import { absentColumns, absentIn, hasRoom, phoneWidth, type TableColumn, type TableGroup, type TableKey, type TableSort } from './table'
 import TableHead from './TableHead.vue'
@@ -214,6 +215,12 @@ watch([px, shown], () => { if (props.resizable) readWidths() }, { flush: 'post' 
 /** Where the columns stood when the last row went: they stay there until new ones come. */
 const kept = shallowRef<Widths>()
 watch(() => lines.value.length > 0, (some) => { kept.value = some ? undefined : measured() })
+// From the first tick on, too, as long as it is this list: the foot may add up the ticked rows then, and with a shorter sum, or
+// with the longer one again, every column would move.
+watch(selecting, (now) => { if (now && cells().some((name) => name.startsWith('total-'))) kept.value ??= measured(true) })
+watch([() => lines.value.map((line) => line.id), shown, px], ([now, list, room], [was, had, before]) => {
+  if (list !== had || room !== before || (now.length > 0 && !stays(was, now))) kept.value = undefined
+})
 const widthOf = (column: TableColumn, index: number): string | undefined => {
   const wanted = held.value ? made.value[column.key] : kept.value?.[column.key]
   if (!wanted) return column.width
