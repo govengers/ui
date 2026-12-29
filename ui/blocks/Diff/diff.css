@@ -56,7 +56,7 @@
 
 /* Within reach of the thumb: the lower edge of the text, from side to side, so that no words stand beside it. */
 .ui-diff__bar { position: sticky; inset-block-end: max(0px, var(--ui-sticky-bottom)); z-index: var(--ui-z-sticky); margin: var(--ui-space-4) calc(-1 * var(--ui-space-2)) 0; padding: var(--ui-space-2) max(var(--ui-space-2), env(safe-area-inset-right)) max(var(--ui-space-2), env(safe-area-inset-bottom)) max(var(--ui-space-2), env(safe-area-inset-left)); border-block-start: var(--ui-border-width) solid var(--ui-raised-line); background: var(--ui-raised); }
-.ui-diff__bar > :deep(.ui-diff-steps) { justify-content: space-between; }
+.ui-diff__bar > :deep(.ui-diff-steps) { justify-content: space-between; max-width: var(--ui-measure); }
 
 /* A head with nothing in it but the two layouts goes into the line of the labels, over the list. */
 @media not print {
