@@ -265,6 +265,7 @@ describe('contrast', () => {
     ['a nested rule with &', '.p { color: var(--ui-ink); &:hover { color: var(--ui-muted); background: var(--ui-accent-soft); } }', '.p:hover'],
     ['a nested descendant rule', '.d { .row { color: var(--ui-muted); background: var(--ui-accent-soft); } }', '.d .row'],
     ['an at-rule inside a rule', '.m { @media (hover: hover) { color: var(--ui-muted); background: var(--ui-accent-soft); } }', '.m'],
+    ['a variant that sets what the rule paints with', '.v { color: var(--_ink); background: var(--_ground); } .v[data-x] { --_ink: var(--ui-muted); --_ground: var(--ui-accent-soft); }', '.v[data-x]'],
     ['the rules of an at-rule', '@media (hover: hover) { .h:hover { background: var(--ui-accent-soft); color: var(--ui-muted); } }', '.h:hover'],
   ]
   for (const [name, css, selector] of forms) {
@@ -284,6 +285,8 @@ describe('contrast', () => {
       .mix { color: var(--ui-muted); background: color-mix(in srgb, var(--ui-accent-soft) 50%, var(--ui-surface)); }
       .gradient { color: var(--ui-muted); background: linear-gradient(var(--ui-accent-soft), var(--ui-surface)); }
       .outer { background: var(--ui-accent-soft); .inner { color: var(--ui-muted); } }
+      .part { background: var(--_fill); }
+      .whole { --_fill: var(--ui-accent-soft); color: var(--ui-muted); }
     `
     expect(undeclaredPairs(css)).toEqual([])
     // The one that is `!important` is painted, whatever comes after it.

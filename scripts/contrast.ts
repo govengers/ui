@@ -36,16 +36,20 @@ export function undeclaredPairs(source: string): { fg: string; bg: string; selec
   const styles = /<style\b/.test(source) ? [...source.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]!).join('\n') : source
   const known = [...pairs, ...exemptPairs]
   const out: { fg: string; bg: string; selector: string }[] = []
-  for (const rule of styleRules(styles.replace(/\/\*[\s\S]*?\*\//g, ''))) {
+  const rules = styleRules(styles.replace(/\/\*[\s\S]*?\*\//g, ''))
+  // `background: var(--_ground); color: var(--_ink)` in one rule: the variants that set these two set a pair. A ground alone is that of a part inside.
+  const both = rules.filter(({ body }) => /(?:^|[;\s])color\s*:/.test(body) && /(?:^|[;\s])background(?:-color)?\s*:/.test(body))
+  const stands = new Map(both.flatMap(({ body }) => [...body.matchAll(/(?:^|;)\s*(color|background)(?:-color)?\s*:\s*var\(\s*(--_[\w-]+)\s*[,)]/g)].map(match => [match[2]!, match[1]!] as const)))
+  for (const rule of rules) {
     let fg: string | undefined
     let bg: string | undefined
     const firm = new Set<string>()
     // The last declaration of a property wins, as in the cascade, unless one before it is `!important`; a value that does not start with a token is no pair.
     for (const declaration of rule.body.split(';')) {
       const match = /^\s*([\w-]+)\s*:\s*(.*?)\s*$/s.exec(declaration)
-      if (!match) continue
+      if (!match || /^var\(\s*--_/.test(match[2]!)) continue
       const token = /^var\(\s*(--ui-[\w-]+)\s*[,)]/.exec(match[2]!)?.[1]
-      const property = match[1] === 'background-color' ? 'background' : match[1]!
+      const property = stands.get(match[1]!) ?? (match[1] === 'background-color' ? 'background' : match[1]!)
       if (/!\s*important$/.test(match[2]!)) firm.add(property)
       else if (firm.has(property)) continue
       if (property === 'color') fg = token
