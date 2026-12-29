@@ -89,8 +89,8 @@ export function useShortcuts(group: MaybeRefOrGetter<string>, list: MaybeRefOrGe
   }
 }
 
-const closed = 'dialog:not([open]), dialog[data-closing]'
-/** It stands in a dialog that is closed or on its way out, or its part of the page is not there. The keys that open a dialog are the dialog's own. */
+const closed = 'dialog:not([open]), dialog[data-closing], [inert]'
+/** It stands in a dialog that is closed or on its way out, in a part that is inert (the pane a phone does not show), or its part of the page is not there. The keys that open a dialog are the dialog's own. */
 function shut(entry: Entry): boolean {
   const root = entry.root()
   const scope = toValue(entry.scope)

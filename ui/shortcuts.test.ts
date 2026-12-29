@@ -531,6 +531,18 @@ test('the overview leaves out what stands in a closed dialog, and keeps the keys
   expect(seen()).toEqual(['Palette'])
 })
 
+test('a part that is inert does not answer: nobody sees what it would do', async () => {
+  const away = ref(false)
+  const Rows = defineComponent(() => { useShortcuts('Rows', does('j')); return () => h('ul') })
+  page([], () => h('section', { inert: away.value || undefined }, [h(Rows)]))
+  await press('j')
+  expect(ran).toEqual(['j'])
+  away.value = true
+  await settle(2)
+  await press('j')
+  expect(ran).toEqual(['j'])
+})
+
 test('keys as a person and as a screen reader get them', () => {
   const t = (key: string): string => ({ 'ui.keyCtrl': 'Strg', 'ui.keyShift': 'Umschalt', 'ui.keyDelete': 'Entf' })[key] ?? key
   expect(['mod', 'ctrl', 'shift', 'alt', 'z', 'delete', '?', 'f2'].map((key) => keyName(key, t))).toEqual(['Strg', 'Strg', 'Umschalt', 'Alt', 'Z', 'Entf', '?', 'F2'])

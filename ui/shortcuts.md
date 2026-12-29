@@ -84,7 +84,7 @@ useShortcuts(() => t('approvals.title'), () => [
 - In a field, unless `inFields`; while an input method composes; when a piece on the page used it already.
 - Under an open modal, except for what is registered by a component inside it, with a `scope`
   inside it, or with `overModals`. In a dialog that is closed or on its way out nothing answers, and nothing of it is listed;
-  the same where the element of its `scope` is not on the page.
+  the same where the element of its `scope` is not on the page, and in a part that is `inert`, like the pane a phone does not show.
   A component whose root is the `<dialog>` itself is the exception, for its key may be the one that opens it: keys that belong
   inside get a `scope` there.
 - Enter and Space on a focused button or link, arrows on radios and sliders, letters in a menu or a list of
