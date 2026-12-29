@@ -3,7 +3,7 @@ import { addDays, monthOf, sum } from '../rules/money'
 import { discountOn, invoiceTotals, postInvoice } from '../rules/posting'
 import type { Entry, Invoice } from '../rules/types'
 import { books, freshId, isFiled, need, Refused, stamp, today, write, type Back } from '../state/books'
-import { customerOf, daysLate, invoiceState, openOf } from '../state/derived'
+import { arrivedFor, customerOf, daysLate, invoiceState, openOf } from '../state/derived'
 
 export type DraftLine = Invoice['lines'][number]
 
@@ -117,7 +117,9 @@ export function sendReminder(ids: readonly string[], texts: Readonly<Record<stri
       const invoice = need('invoices', id)
       if (invoiceState(invoice) !== 'overdue') throw new Refused('notOverdue', { number: invoice.no })
       if (invoice.reminders?.includes(today())) throw new Refused('remindedToday', { number: invoice.no })
+      if (arrivedFor(invoice)) throw new Refused('moneyCame', { number: invoice.no })
       const text = texts[invoice.customer]
+      if (text !== undefined && text.trim() === '') throw new Refused('noLetter', { customer: customerOf(invoice.customer)?.name ?? '' })
       to.patch('invoices', id, { reminders: [...(invoice.reminders ?? []), today()], ...(text ? { letters: { ...invoice.letters, [today()]: text } } : {}) })
     }
   })

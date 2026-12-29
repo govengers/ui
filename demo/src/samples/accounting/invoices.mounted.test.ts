@@ -20,7 +20,8 @@ describe('the list', () => {
     const { root } = await open('/invoices')
     expect(words(root.querySelector('main .ui-figure'))).toContain('Overdue3,518.60')
     expect(words(root.querySelector('main .ui-figure'))).toContain('of 22,707.85 open')
-    expect(words(root.querySelector('main tfoot'))).toContain('3,518.60')
+    // The figure says what they come to; under a part of them the table does.
+    expect(root.querySelector('main tfoot')).toBeNull()
     expect(tabs(root)).toEqual(['Overdue 5', 'Open 14', 'Draft 1', 'Paid 8', 'All 23'])
     expect(rows(root)).toHaveLength(5)
     expect(rows(root)[0]).toContain('Café ZwiebackRE-2026-016918.09.202667 days late2nd reminder 10.11.2nd reminder 10.11.318.92')
@@ -32,12 +33,14 @@ describe('the list', () => {
   })
 
   test('the bar divides what is open by age, and a part of it filters the open ones', async () => {
-    const { root, router } = await open('/invoices')
+    const { root, router } = await open('/invoices?tab=open')
+    expect(words(root.querySelector('main .ui-figure'))).toContain('Open22,707.85EUR, 3,518.60 of it overdue')
     const parts = (): HTMLElement[] => all(root, 'main button[aria-pressed]')
     expect(parts().map(words).map((part) => /[\d,]+\.\d\d/.exec(part)?.[0])).toEqual(['7,812.30', '11,376.95', '2,514.88', '1,003.72'])
     await press(parts()[3])
     expect(router.currentRoute.value.query).toEqual({ tab: 'open', age: 'more' })
     expect(rows(root).map((row) => /RE-2026-\d{4}/.exec(row)?.[0])).toEqual(['RE-2026-0169', 'RE-2026-0174'])
+    expect(words(root.querySelector('main tfoot'))).toContain('1,003.72')
     await press(parts()[3])
     expect(rows(root)).toHaveLength(14)
     await press(parts()[3])
@@ -97,6 +100,80 @@ describe('money that has come and is not confirmed', () => {
   })
 })
 
+/** What a colleague said, or Bank found out, while something else is on the screen. */
+const comes = async (): Promise<void> => {
+  write((to) => to.patch('lines', 't29', { how: 'answer', match: { kind: 'items', items: [{ of: 'invoice', id: 'RE-2026-0185', amount: 50000 }] } }))
+  await settle(8)
+}
+const everybody = async (root: HTMLElement): Promise<HTMLElement> => {
+  await press(root.querySelector<HTMLElement>('main thead input'))
+  await press(button(root, 'Send 4 reminders'))
+  return dialog('Send 4 reminders')
+}
+const choose = async (letters: HTMLElement, customer: string): Promise<void> => {
+  const select = letters.querySelector('select')!
+  select.value = all(select, 'option').find((each) => words(each).startsWith(customer))!.getAttribute('value')!
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+  await settle(8)
+}
+
+describe('letters and money that crosses with them', () => {
+  test('money that is found while the letters are open takes its invoice out of them, and what goes out is what is shown', async () => {
+    const { root } = await open('/invoices')
+    const letters = await everybody(root)
+    expect(letters.querySelector('textarea')!.value).toContain('RE-2026-0185')
+    await comes()
+    expect(words(letters.querySelector('.ui-banner'))).toContain('Money for RE-2026-0185 has come and waits in Bank. Nobody is reminded of it.')
+    expect(letters.querySelector('textarea')!.value).not.toContain('RE-2026-0185')
+    expect(letters.querySelector('textarea')!.value).toContain('Please transfer 318.92 EUR')
+    await press(button(letters, 'Send 4 reminders'))
+    expect([books.invoices['RE-2026-0185']!.reminders, books.invoices['RE-2026-0169']!.reminders?.at(-1)]).toEqual([undefined, '2026-12-08'])
+  })
+
+  test('a letter in somebody\'s own words keeps them, and waits until they say that it goes', async () => {
+    const { root } = await open('/invoices')
+    const letters = await everybody(root)
+    await type(letters.querySelector('textarea')!, 'Please pay both.')
+    await comes()
+    expect(words(letters.querySelector('.ui-banner'))).toContain('The letter to Café Zwieback still has your words')
+    expect([letters.querySelector('textarea')!.value, words(letters.querySelector('h2'))]).toEqual(['Please pay both.', 'Send 3 reminders'])
+  })
+
+  test('no one reminds of what has come: not from its row, and not by a command', async () => {
+    const { root } = await open('/invoices?id=RE-2026-0185')
+    await comes()
+    expect(button(drawer(), 'Confirm in Bank').getAttribute('href')).toContain('line=t29')
+    expect(button(drawer(), 'Send reminder')).toBeUndefined()
+    expect(button(drawer(), 'Paid in cash')).toBeUndefined()
+    expect(words(root.querySelector('main tbody'))).toContain('Part paid 30.11., to confirm')
+    await expect(findAction('sendReminder')!.run({ invoices: 'RE-2026-0185' })).rejects.toThrow('Money for RE-2026-0185 has come and waits in Bank.')
+  })
+
+  test('one letter can be left out, and an empty one is not sent', async () => {
+    const { root } = await open('/invoices')
+    const letters = await everybody(root)
+    await press(letters.querySelector('[name="goes"]'))
+    expect(words(letters.querySelector('h2'))).toBe('Send 3 reminders')
+    await choose(letters, 'Tischlerei Grothe')
+    await type(letters.querySelector('textarea')!, '  ')
+    await choose(letters, 'Kammerorchester')
+    await press(button(letters, 'Send 3 reminders'))
+    expect(letters.querySelector('select')!.selectedOptions[0]!.textContent).toContain('Tischlerei Grothe')
+    expect(words(letters)).toContain('The letter to Tischlerei Grothe is empty.')
+    await type(letters.querySelector('textarea')!, 'Please pay.')
+    await press(button(letters, 'Send 3 reminders'))
+    expect([books.invoices['RE-2026-0169']!.reminders?.includes('2026-12-08'), books.invoices['RE-2026-0181']!.reminders]).toEqual([false, ['2026-12-08']])
+  })
+
+  test('an invoice that is paid meanwhile leaves the choice', async () => {
+    const { root } = await open('/invoices')
+    await press(root.querySelector<HTMLElement>('main thead input'))
+    await findAction('recordPayment')!.run({ invoice: 'RE-2026-0174' })
+    await settle(8)
+    expect(words(root.querySelector('main'))).toContain('4 selected, 2,833.80 EUR')
+  })
+})
+
 describe('reminders', () => {
   test('one letter per customer, in the tone of the most reminded invoice, and one step to take back', async () => {
     const { root } = await open('/invoices')
@@ -107,8 +184,9 @@ describe('reminders', () => {
     const text = letters.querySelector('textarea')!.value
     expect(text).toContain('Dear Café Zwieback,')
     expect(text).toContain('we have written to you 2 times, and this is still open.')
-    expect(text).toContain('Invoice RE-2026-0169, due 02.10.2026: 318.92 EUR\nInvoice RE-2026-0185, due 27.11.2026: 1,190.00 EUR')
-    expect(text).toContain('Please transfer 1,508.92 EUR by 22.12.2026.')
+    // What was never reminded is asked for along with it, and not threatened with.
+    expect(text).toContain('Invoice RE-2026-0169, due 02.10.2026: 318.92 EUR\n\nThis has fallen due since:\n\nInvoice RE-2026-0185, due 27.11.2026: 1,190.00 EUR')
+    expect(text).toContain('Please transfer 1,508.92 EUR by 22.12.2026. After that day we have to charge interest and the cost of collection for RE-2026-0169.')
     const before = rows(root).length
     await press(button(letters, 'Send 4 reminders'))
     expect([before, rows(root).filter((row) => row.includes('08.12.')).length]).toEqual([5, 5])

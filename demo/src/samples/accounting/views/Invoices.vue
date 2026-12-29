@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Who owes us money, since when, and have we reminded them? What is overdue leads, the bar beside it says how
-// late, and whoever is due for a letter gets it with one press. A row opens the invoice beside the list.
+// Who owes us money, since when, and have we reminded them? A tab answers with a figure and what follows from it:
+// what is overdue with the letters that are due, what is open with the bar that says since when and filters it.
+// A row opens the invoice beside the list.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -44,7 +45,7 @@ const { t } = useI18n()
 const { money, date, shortDate, due } = useWords()
 const route = useRoute()
 const router = useRouter()
-const { discardDraft } = useInvoiceActs()
+const { discardDraft, owed: owedOf } = useInvoiceActs()
 offerInvoiceActs()
 const { doingsOf, remind } = useInvoiceDoings()
 const loading = computed(() => reading.value === 'loading')
@@ -55,18 +56,28 @@ const tabItems = computed(() => tabs.filter((value) => value !== 'draft' || coun
   .map((value) => ({ value, label: t(`accounting.invoices.tabs.${value}`), ...(loading.value ? {} : { count: counts.value[value] }) })))
 
 // ---- What is owed, and since when ----
-/** On a phone the ages stand where they choose something, over the open ones; the rows come first. */
 const phone = useMedia('(max-width: 40rem)')
 const euros = (value: number): string => money(Math.round(value * 100))
 const owed = computed(() => ({ open: sum(openInvoices.value.map((row) => row.open)), late: sum(overdue.value.map((row) => row.open)) }))
+/** What the tab comes to. The other tabs are a store of papers and have no sum anybody asks for. */
+const lead = computed(() => {
+  const { open, late } = owed.value
+  if (tab.value === 'overdue' && (late > 0 || loading.value)) return { value: late, note: t('accounting.invoices.ofOpen', { amount: money(open) }) }
+  if (tab.value === 'open' && (open > 0 || loading.value)) return { value: open, note: late > 0 ? t('accounting.invoices.ofThatLate', { amount: money(late) }) : t('accounting.invoices.noneLate') }
+  return undefined
+})
 const ages = computed(() => (loading.value ? [] : aging.value.filter(({ key, count }) => key !== 'arrived' || count > 0).map(({ key, count, amount }) => ({ key, label: t(`accounting.invoices.age.${key}`), value: amount / 100, ...(key === 'arrived' ? { tone: 'success' as const } : {}), ...(phone.value ? {} : { detail: t('accounting.invoices.count', { n: count }, count) }) }))))
 
 // ---- Letters ----
 const chosen = ref<TableKey[]>([])
 watch(tab, () => { chosen.value = [] })
+/** One that is paid or cancelled meanwhile leaves the choice as well; a search only hides it. */
+watch(overdue, (now) => { chosen.value = chosen.value.filter((id) => now.some(({ row }) => row.id === id)) })
 /** One letter per customer. */
 const lettersFor = (ids: readonly TableKey[]): number => new Set(ids.map((id) => books.invoices[id]?.customer)).size
 const dueNow = computed(() => toRemind.value.map(({ row }) => row.id))
+/** While letters are due they are the work of this tab, and a new invoice waits beside it. */
+const lettersLead = computed(() => tab.value === 'overdue' && !loading.value && dueNow.value.length > 0)
 
 // ---- One of them ----
 const opened = computed(() => books.invoices[at.id])
@@ -87,7 +98,7 @@ watch(() => [route.fullPath, rows.value] as const, ([address, shown]) => { if (r
 
 const actions = computed((): PageAction[] => firstDay.value ? [] : [
   { label: t('accounting.invoices.export'), icon: 'download', disabled: rows.value.length === 0, run: exportRows },
-  { label: t('accounting.invoices.new'), icon: 'plus', primary: true, to: invoiceLink('new') },
+  { label: t('accounting.invoices.new'), icon: 'plus', primary: !lettersLead.value, to: invoiceLink('new') },
 ])
 /** What happened last: the money has come, or a letter went out. */
 const latest = (row: Row): string => {
@@ -97,6 +108,8 @@ const latest = (row: Row): string => {
   if (last === undefined) return ''
   return t(`accounting.invoices.level.${row.reminder <= 3 ? row.reminder : 'more'}`, { n: row.reminder, date: shortDate(last) })
 }
+/** Two invoices of one customer sound alike without it. */
+const nameOf = (row: Row): string => [row.customer || t('accounting.invoices.noCustomer'), row.number, money(row.gross)].filter(Boolean).join(', ')
 function exportRows(): void {
   const shown = columns.value.map(({ key }) => key as keyof Row)
   const file = `strazze-${tab.value}-${today()}.csv`
@@ -119,11 +132,6 @@ const nextDue = computed(() => {
     </EmptyState>
 
     <template v-else>
-      <section v-if="loading || owed.open > 0" class="owed" :aria-label="t('accounting.invoices.age.label')"><div>
-        <Figure :label="t(`accounting.invoices.tabs.${owed.late > 0 || loading ? 'overdue' : 'open'}`)" :value="(owed.late || owed.open) / 100" :format="euros" :note="loading ? undefined : owed.late > 0 ? t('accounting.invoices.ofOpen', { amount: money(owed.open) }) : t('accounting.invoices.noneLate')" :loading="loading" />
-        <ShareBar v-if="!phone" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
-      </div></section>
-
       <DetailDrawer
         ref="drawer" :model-value="opened ? at.id : null" :ids="rows.map(({ id }) => id)" :item="opened" :to="(id) => invoiceLink(String(id))"
         :title="(item) => [item.no || t('accounting.state.invoice.draft'), customerOf(item.customer)?.name].filter(Boolean).join(', ')" @update:model-value="at.id = String($event ?? '')"
@@ -133,18 +141,19 @@ const nextDue = computed(() => {
             <Tabs v-model="at.tab" :items="tabItems" :label="t('accounting.invoices.tabs.label')" />
             <Input v-if="at.q !== '' || (loading ? tab !== 'overdue' : counts[tab] > 5)" v-model="at.q" class="search" type="search" name="q" :aria-label="t('accounting.invoices.search')" :placeholder="t('accounting.invoices.search')"><template #prefix><Icon name="search" /></template></Input>
           </div>
-          <ShareBar v-if="phone && tab === 'open'" v-model="age" class="ages" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
+          <section v-if="lead" class="owed" :aria-label="t(`accounting.invoices.tabs.${tab}`)"><div>
+            <Figure :key="tab" :label="t(`accounting.invoices.tabs.${tab}`)" :value="lead.value / 100" :format="euros" :note="loading ? undefined : lead.note" :loading="loading" />
+            <ShareBar v-if="tab === 'open'" v-model="age" :label="t('accounting.invoices.age.label')" :parts="ages" :format="euros" :loading="loading" ordered />
+            <div v-else-if="loading" class="due"><Skeleton :lines="2" width="24rem" /></div>
+            <div v-else-if="lettersLead" class="due">
+              <p>{{ t('accounting.invoices.remindWhy', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</p>
+              <Button :variant="chosen.length === 0 ? 'primary' : 'secondary'" data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
+            </div>
+          </div></section>
           <Table
-            v-model:selected="chosen" v-model:sort="sort" v-model:current="current" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="5" :caption="t('accounting.invoices.title')"
+            v-model:selected="chosen" v-model:sort="sort" v-model:current="current" :columns="columns" :rows="rows" row-key="id" :selectable="tab === 'overdue'" :loading="loading" :loading-rows="5" :caption="t('accounting.invoices.title')" :row-name="nameOf"
             @row-click="open"
           >
-            <template v-if="tab === 'overdue' && (loading || dueNow.length > 0) && at.q === ''" #toolbar>
-              <div v-if="loading" class="due"><Skeleton width="24rem" /></div>
-              <div v-else class="due">
-                <p>{{ t('accounting.invoices.remindWhy', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</p>
-                <Button data-action="sendReminder" @click="remind(dueNow)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remindDue', { n: lettersFor(dueNow) }, lettersFor(dueNow)) }}</Button>
-              </div>
-            </template>
             <template #cell-customer="{ row }"><span :class="{ quiet: !row.customer }">{{ row.customer || t('accounting.invoices.noCustomer') }}</span></template>
             <template #cell-number="{ row }">{{ row.number || t('accounting.invoices.noNumber') }}</template>
             <template #cell-date="{ row }">{{ date(row.date) }}</template>
@@ -154,10 +163,11 @@ const nextDue = computed(() => {
             <template #cell-state="{ row }"><Badge v-if="row.state === 'overdue'" variant="danger">{{ t(invoiceMarks[row.state].word) }}</Badge><span v-else :class="{ quiet: row.state !== 'open' }">{{ t(invoiceMarks[row.state].word) }}</span></template>
             <template #cell-gross="{ row }">{{ money(row.gross) }}</template>
             <template #cell-open="{ row }">{{ money(row.open) }}</template>
-            <template v-if="rows.length > 1 && (tab === 'overdue' || tab === 'open')" #total-open="{ rows: summed }">{{ money(sum(summed.map((row) => row.open))) }}</template>
+            <!-- The figure over the tab says what all of them come to. -->
+            <template v-if="rows.length > 1 && rows.length < counts[tab] && (tab === 'overdue' || tab === 'open')" #total-open="{ rows: summed }">{{ money(sum(summed.map((row) => row.open))) }}</template>
             <template v-if="rows.length > 1 && tab === 'paid'" #total-gross="{ rows: summed }">{{ money(sum(summed.map((row) => row.gross))) }}</template>
             <template #actions="{ row }"><Menu v-if="menuOf(row).length > 0" :items="menuOf(row)" :label="t('ui.actionsFor', { row: row.number || row.customer || t('accounting.state.invoice.draft') })" /></template>
-            <template #selection="{ words, rows: ticked }">{{ words }}, {{ money(sum(ticked.map((row) => row.open))) }} EUR</template>
+            <template #selection="{ words, selected }">{{ words }}, {{ money(owedOf(selected.map(String))) }} EUR</template>
             <template #bulk="{ selected }">
               <Button size="sm" variant="primary" data-action="sendReminder" @click="remind(selected)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remind', { n: lettersFor(selected) }, lettersFor(selected)) }}</Button>
             </template>
@@ -181,11 +191,12 @@ const nextDue = computed(() => {
 .owed { container-type: inline-size; }
 .owed > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4) var(--ui-space-10); align-items: start; }
 /* Right in the slot, not in a box of their own: where the blocks of a page touch, each finds its edge. */
-.bar, .ages { margin-block-end: var(--ui-space-4); }
+.bar { margin-block-end: var(--ui-space-4); }
+.owed { margin-block-end: var(--ui-space-5); }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ui-space-3) var(--ui-space-4); }
 .search { flex: 0 1 16rem; }
-.due { min-height: var(--ui-control-h); display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); }
-.due > p { margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
+.due { display: grid; justify-items: start; gap: var(--ui-space-3); }
+.due > p { margin: 0; max-inline-size: 34rem; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
 .late { color: var(--ui-danger); }
 .quiet { color: var(--ui-muted); }
 .came { color: var(--ui-success-ink); }

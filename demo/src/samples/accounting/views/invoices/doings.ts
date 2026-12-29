@@ -9,7 +9,9 @@ import { invoiceTotals } from '../../rules/posting'
 import type { Invoice } from '../../rules/types'
 import { invoiceLink } from '../../routes'
 import { books } from '../../state/books'
-import { invoiceState, openOf } from '../../state/derived'
+import { arrivedFor, invoiceState, openOf } from '../../state/derived'
+import { areaIcons } from '../../marks'
+import { placeOf } from '../../parts/places'
 import type InvoiceDialogs from './InvoiceDialogs.vue'
 
 export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined) {
@@ -26,12 +28,15 @@ export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined
     const { id, no, sent, cancels } = invoice
     if (no === '') return []
     const owes = state === 'open' || state === 'overdue'
+    /** Its money is on the account: what is left to do is to say so, and not to ask for it or take it again. */
+    const came = owes ? arrivedFor(invoice) : undefined
     return [
       ...(sent === undefined ? [{ label: say('send'), icon: 'send' as const, action: 'sendInvoice', primary: true, run: () => void sendInvoice(id) }] : []),
-      ...(state === 'overdue' ? [{ label: say('remindOne'), icon: 'send' as const, action: 'sendReminder', primary: sent !== undefined, run: () => remind([id]) }] : []),
-      ...(owes ? [{ label: say('paidCash'), icon: 'wallet' as const, action: 'recordPayment', run: () => dialogs.value?.pay(invoice) }] : []),
+      ...(came ? [{ label: say('confirmInBank'), icon: areaIcons.bank, primary: sent !== undefined, to: placeOf.lines(came.line.id) }] : []),
+      ...(state === 'overdue' && !came ? [{ label: say('remindOne'), icon: 'send' as const, action: 'sendReminder', primary: sent !== undefined, run: () => remind([id]) }] : []),
+      ...(owes && !came ? [{ label: say('paidCash'), icon: 'wallet' as const, action: 'recordPayment', run: () => dialogs.value?.pay(invoice) }] : []),
       ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void router.push(invoiceLink(duplicateInvoice(id))) }]),
-      ...(owes && openOf(invoice) === invoiceTotals(invoice).gross ? [{ label: say('cancel'), icon: 'ban' as const, danger: true, action: 'cancelInvoice', run: () => dialogs.value?.cancel(invoice) }] : []),
+      ...(owes && !came && openOf(invoice) === invoiceTotals(invoice).gross ? [{ label: say('cancel'), icon: 'ban' as const, danger: true, action: 'cancelInvoice', run: () => dialogs.value?.cancel(invoice) }] : []),
     ]
   }
   const actions: ComputedRef<PageAction[]> = computed(() => { const invoice = of(); return invoice ? doingsOf(invoice) : [] })
