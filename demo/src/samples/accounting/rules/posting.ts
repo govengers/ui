@@ -1,7 +1,7 @@
 // From a document to its entry: the posting rules of the chart SKR03. Every function answers postings
 // that add up to nothing; nothing here reads or writes the books.
-import type { Line as InvoiceLine } from '../seed'
-import { lineSum, percentOf, sum, taxWithin } from './money'
+import type { Customer, Line as InvoiceLine } from '../seed'
+import { addDays, lineSum, percentOf, sum, taxWithin } from './money'
 import type { Bill, Entry, Invoice, Line, Match, Posting, Receipt, Tax } from './types'
 
 export type SalesTax = InvoiceLine['tax']
@@ -34,7 +34,8 @@ export function invoiceTotals(invoice: Pick<Invoice, 'lines'>): InvoiceTotals {
     const net = sum(lines.map(lineSum))
     return lines.length === 0 ? [] : [{ tax, net, vat: percentOf(net, sales[tax].rate) }]
   })
-  const net = sum(byTax.map((row) => row.net))
+  // A line without a rate counts without a tax, as in the editor. It cannot be issued.
+  const net = sum(invoice.lines.map(lineSum))
   const vat = sum(byTax.map((row) => row.vat))
   return { net, vat, gross: net + vat, byTax }
 }
@@ -103,6 +104,12 @@ export function postLine(line: Line, match: Exclude<Match, { kind: 'receipt' }>)
 }
 
 const discountGranted: Record<SalesTax, string> = { U19: '8736', U7: '8731', IGL: '8125' }
+
+/** The last day on which a customer may take the discount: as agreed, but not after the whole amount is due. */
+export function discountUntil({ date, due }: Pick<Invoice, 'date' | 'due'>, { days }: Pick<NonNullable<Customer['discount']>, 'days'>): string {
+  const agreed = addDays(date, days)
+  return agreed < due ? agreed : due
+}
 
 /** A discount the customer took: it takes revenue and tax back in the shares of the invoice's rates. */
 export function discountOn(invoice: Pick<Invoice, 'lines'>, amount: number): Posting[] {

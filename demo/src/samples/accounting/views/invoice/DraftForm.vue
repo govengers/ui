@@ -15,6 +15,7 @@ import Textarea from '../../../../../../ui/Textarea/Textarea.vue'
 import { draftProblems, type DraftChange } from '../../commands/invoices'
 import { useWords } from '../../parts/words'
 import { addDays, monthOf, sum } from '../../rules/money'
+import { discountUntil } from '../../rules/posting'
 import type { Customer, Invoice } from '../../rules/types'
 import { books, isFiled, Refused } from '../../state/books'
 import { customerOf, openInvoicesOf } from '../../state/derived'
@@ -55,7 +56,12 @@ const owes = computed(() => {
 // ---- When ----
 const blocked = (day: string): string | undefined => (isFiled(monthOf(day)) ? refusal(new Refused('filedDate', { month: monthOf(day) })) : undefined)
 const choices = computed(() => [...new Set([customer.value?.days ?? 14, 14, 30])].sort((a, b) => a - b).map((n) => ({ label: t('accounting.invoice.inDays', { n }), day: addDays(props.invoice.date, n) })))
-const dueHint = computed(() => (props.invoice.dueByHand ? t('accounting.invoice.dueByHand', { n: customer.value?.days ?? 14 }) : undefined))
+/** What was agreed, and that nobody is offered a discount after the day on which all of it is due. */
+const dueHint = computed(() => {
+  const { discount, days = 14 } = customer.value ?? {}
+  const ends = discount && discountUntil(props.invoice, discount) < addDays(props.invoice.date, discount.days)
+  return [props.invoice.dueByHand && t('accounting.invoice.dueByHand', { n: days }), ends && t('accounting.invoice.discountEnds', { percent: discount.percent })].filter(Boolean).join('. ') || undefined
+})
 
 // ---- Before it is issued ----
 const reasons = (): Record<string, string> => Object.fromEntries(draftProblems(props.invoice).map(({ field, reason, named }) => [field, refusal(new Refused(reason, named))]))
@@ -152,7 +158,7 @@ onMounted(() => { if (props.invoice.id === 'new' && !props.loading && matchMedia
       <p v-if="wrong['lines']" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ wrong['lines'] }}</p>
     </div>
 
-    <Field :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')">
+    <Field :label="t('accounting.invoice.field.note')" optional v-bind="link.of('note')" :hint="t('accounting.invoice.noteHint')">
       <Textarea name="note" :rows="2" :model-value="invoice.note ?? ''" @update:model-value="emit('change', { note: String($event) })" />
     </Field>
   </form>

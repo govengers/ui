@@ -350,7 +350,7 @@ describe('the states', () => {
     }
     await press(root.querySelector<HTMLElement>('[data-action="fetchLines"]'))
     await wait()
-    context.show.value = 'normal'
+    Object.assign(context.show, { value: 'normal' })
     await press(button(document.querySelector('.ui-toast')!, 'Retry'))
     await wait()
     expect(all(document, '.ui-toast').map(words).join(' ')).toContain('Nothing new since')

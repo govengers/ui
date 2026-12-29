@@ -60,7 +60,7 @@ const facts = computed(() => [
         <tr v-if="page.carried !== 0" class="carried"><td /><td colspan="4">{{ say('carried') }}</td><td>{{ money(page.carried) }}</td></tr>
         <template v-for="line in lines" :key="line.at">
           <tr v-if="line.goesOn"><td /><td colspan="5">{{ line.text }}</td></tr>
-          <tr v-else :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ rateOf(line.tax) }} %</td><td>{{ line.qty * line.price === 0 ? '' : money(lineSum(line)) }}</td></tr>
+          <tr v-else :data-mark="`line-${line.at}`"><td>{{ line.at + 1 }}</td><td>{{ line.text }}</td><td>{{ line.qty === 0 ? '' : quantity(line) }}</td><td>{{ line.price === 0 ? '' : money(line.price) }}</td><td>{{ line.tax && `${rateOf(line.tax)} %` }}</td><td>{{ line.qty * line.price === 0 ? '' : money(lineSum(line)) }}</td></tr>
         </template>
         <tr v-if="invoice.lines.length === 0" class="none"><td /><td colspan="5">{{ say('noLines') }}</td></tr>
         <tr v-if="carriedOn !== 0" class="carried"><td /><td colspan="4">{{ say('carry') }}</td><td>{{ money(carriedOn) }}</td></tr>

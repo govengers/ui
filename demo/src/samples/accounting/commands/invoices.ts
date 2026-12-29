@@ -33,8 +33,8 @@ export function changed(before: Invoice, change: DraftChange): Invoice {
     ...(byHand ? { dueByHand: true } : {}), ...(delivered && delivered !== rest.date ? { delivered } : {}), ...(note?.trim() ? { note } : {}),
   }
 }
-/** What is sold to a business in another country of the EU has no tax on it, everything else has. */
-export const taxFor = (customer: string, tax: DraftLine['tax'] = 'U19'): DraftLine['tax'] => (customerOf(customer)?.vatId !== undefined ? 'IGL' : tax === 'IGL' ? 'U19' : tax)
+/** What is sold to a business in another country of the EU has no tax on it, everything else has: the one it had, or none yet. */
+export const taxFor = (customer: string, tax: DraftLine['tax']): DraftLine['tax'] => (customerOf(customer)?.vatId !== undefined ? 'IGL' : tax === 'IGL' ? 'U19' : tax)
 
 /** A draft saves itself, also the first time. */
 export function saveDraft(row: Invoice): Back {
@@ -64,6 +64,7 @@ export function draftProblems(invoice: Invoice): { field: string; reason: string
       ...(line.text.trim() === '' ? [{ field: `lines.${index}.text`, reason: 'lineText', named: { line: index + 1 } }] : []),
       ...(line.qty <= 0 ? [{ field: `lines.${index}.quantity`, reason: 'lineQty', named: { line: index + 1 } }] : []),
       ...(line.price <= 0 ? [{ field: `lines.${index}.price`, reason: 'linePrice', named: { line: index + 1 } }] : []),
+      ...(line.tax === undefined ? [{ field: `lines.${index}.tax`, reason: 'lineTax', named: { line: index + 1 } }] : []),
     ]),
   ]
 }
@@ -74,12 +75,13 @@ export function nextNumber(): string {
   return `RE-${today().slice(0, 4)}-${String(last + 1).padStart(4, '0')}`
 }
 
-/** Gives the draft its number and posts it. `mail`: where this one goes, if not where the customer gets their mail. Final for the visitor: it is asked before, and taken back only by a cancellation. */
-export function issueInvoice(id: string, { send = true, mail }: { send?: boolean; mail?: string | undefined } = {}): Back {
+/** Gives the draft its number and posts it. `number`: the one that was said when it was asked; another one is asked again. `mail`: where this one goes, if not where the customer gets their mail. Final for the visitor: it is asked before, and taken back only by a cancellation. */
+export function issueInvoice(id: string, { send = true, mail, number }: { send?: boolean; mail?: string | undefined; number?: string | undefined } = {}): Back {
   const invoice = draft(id)
   const [problem] = draftProblems(invoice)
   if (problem) throw new Refused(problem.reason, problem.named)
   const no = nextNumber()
+  if (number !== undefined && number !== no) throw new Refused('numberGone', { number, next: no })
   const { dueByHand: _, ...rest } = invoice
   const issued: Invoice = { ...rest, id: no, no, to: { ...customerOf(rest.customer)!, ...(send && mail?.trim() ? { mail: mail.trim() } : {}) }, ...(send ? { sent: today() } : {}) }
   return write((to) => {

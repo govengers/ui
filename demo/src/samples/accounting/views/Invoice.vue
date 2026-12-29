@@ -27,6 +27,7 @@ import { useWords } from '../parts/words'
 import { invoiceTotals } from '../rules/posting'
 import { invoiceLink } from '../routes'
 import { books } from '../state/books'
+import { customerOf } from '../state/derived'
 import { reading } from '../state/start'
 import DraftForm from './invoice/DraftForm.vue'
 import InvoiceSheet from './invoice/InvoiceSheet.vue'
@@ -47,7 +48,10 @@ const id = computed(() => String(route.params['id'] ?? ''))
 const loading = computed(() => reading.value === 'loading')
 const issued = computed(() => { const known = loading.value ? undefined : books.invoices[id.value]; return known && known.no !== '' ? known : undefined })
 const unknown = computed(() => id.value !== 'new' && books.invoices[id.value] === undefined && !loading.value)
-const draft = useDraft(() => id.value, (made) => void router.replace({ params: { id: made } }))
+const draft = useDraft(() => id.value, {
+  named: (made) => void router.replace({ params: { id: made } }),
+  left: ({ id: of, customer }) => toast({ message: t(`accounting.invoice.${customer ? 'left' : 'leftBlank'}`, { customer: customerOf(customer)?.name ?? '' }), variant: 'danger', action: { label: t('accounting.invoice.back'), run: () => void router.push(invoiceLink(of)) } }),
+})
 const shown = computed(() => issued.value ?? draft.row.value)
 const total = computed(() => invoiceTotals(shown.value).gross)
 

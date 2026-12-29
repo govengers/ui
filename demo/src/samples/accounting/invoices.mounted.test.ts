@@ -217,7 +217,7 @@ describe('letters and money that crosses with them', () => {
   test('one letter can be left out, and an empty one is not sent', async () => {
     const { root } = await open('/invoices')
     const letters = await everybody(root)
-    await press(letters.querySelector('[name="goes"]'))
+    await press(letters.querySelector<HTMLElement>('[name="goes"]'))
     expect(words(letters.querySelector('h2'))).toBe('Send 3 reminders')
     await choose(letters, 'Tischlerei Grothe')
     await type(letters.querySelector('textarea')!, '  ')

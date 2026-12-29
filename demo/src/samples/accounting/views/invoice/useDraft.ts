@@ -7,14 +7,17 @@ import type { Line } from '../../../../../../ui/blocks/LineItems/LineItems.vue'
 import { useActs } from '../../acts/acts'
 import { changed, newDraft, saveDraft, type DraftChange, type DraftLine } from '../../commands/invoices'
 import type { Invoice } from '../../rules/types'
-import { books, freshId, stamp } from '../../state/books'
+import { atReset, books, freshId, stamp } from '../../state/books'
 import { toFields, toRow } from './lines'
 
 /** After the last key, in ms. */
 const pause = 600
+/** What the books refused, by draft: it waits here while somebody looks at another one, and is tried again when they are back. */
+const unsaved = new Map<string, { row: Invoice; lines: Line[]; why: string }>()
+atReset(() => unsaved.clear())
 
-/** `at`: the draft of the address, `new` for a blank one. `named`: a blank one is in the books now, under this id. */
-export function useDraft(at: () => string, named: (id: string) => void) {
+/** `at`: the draft of the address, `new` for a blank one. `named`: a blank one is in the books now, under this id. `left`: somebody goes away from one that could not be saved. */
+export function useDraft(at: () => string, { named, left }: { named: (id: string) => void; left: (row: Invoice) => void }) {
   const { run, sentence } = useActs()
   const row = shallowRef<Invoice>(newDraft('new'))
   const lines = shallowRef<Line[]>([])
@@ -34,6 +37,12 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     row.value = known && known.no === '' ? known : newDraft('new')
     lines.value = toFields(row.value.lines, `${row.value.id}-${Date.now()}`)
     savedAt.value = failed.value = ''
+    const kept = unsaved.get(at())
+    if (!kept || (known ? known.no !== '' : at() !== 'new')) return
+    row.value = kept.row
+    lines.value = kept.lines
+    failed.value = kept.why
+    timer = setTimeout(save, 5 * pause)
   }
   /** True when nothing is left to save. */
   function save(): boolean {
@@ -46,20 +55,29 @@ export function useDraft(at: () => string, named: (id: string) => void) {
       run(() => saveDraft(row.value))
       savedAt.value = stamp()
       failed.value = ''
+      unsaved.delete(first ? 'new' : row.value.id)
       if (first && at() === 'new') named(row.value.id)
       return true
     } catch (failure) {
       if (first) row.value = { ...row.value, id: 'new' }
       failed.value = sentence(failure)
+      unsaved.set(row.value.id, { row: row.value, lines: lines.value, why: failed.value })
       timer = setTimeout(save, 5 * pause)
       return false
     }
+  }
+  /** To another draft or another page: nothing goes on behind the back of whoever left. */
+  function leave(): void {
+    if (save()) return
+    clearTimeout(timer)
+    timer = undefined
+    left(row.value)
   }
   // Another draft, or one that is back in the books after an Undo; not the id this one has just been given,
   // and not the address of the page somebody goes to from here.
   watch(() => [at(), books.invoices[at()] !== undefined], () => {
     if (at() === '' || at() === row.value.id) return
-    save()
+    leave()
     load()
   }, { immediate: true, flush: 'sync' })
   // In the other language the lines from the seed say something else (state/language.ts). What could not be saved stays as it was written.
@@ -75,13 +93,13 @@ export function useDraft(at: () => string, named: (id: string) => void) {
     clearTimeout(timer)
     timer = setTimeout(save, pause)
   }
-  onBeforeUnmount(() => { save() })
+  onBeforeUnmount(leave)
 
   return {
     /** What the paper shows. */
     row, paper, savedAt, failed, change, save,
     /** Nothing of it is in the books any more: what waits to be saved is let go. */
-    drop: (): void => { clearTimeout(timer); timer = undefined },
+    drop: (): void => { clearTimeout(timer); timer = undefined; unsaved.delete(row.value.id) },
     lines: computed({ get: () => lines.value, set: (next) => { lines.value = next; change({ lines: next.map(toRow) }) } }),
   }
 }

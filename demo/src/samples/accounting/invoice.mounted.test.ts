@@ -5,9 +5,11 @@ import { settle } from '../../../../scripts/test/mount'
 import { toasts } from '../../../../ui/Toast/toast'
 import { forgetWays } from '../../../../ui/way'
 import type { OpenSample } from '../testing'
+import { cancelInvoice, changed, draftProblems, editDraft, saveDraft } from './commands/invoices'
 import { invoiceTotals } from './rules/posting'
 import { books, write } from './state/books'
 import { all, button, key, open, press, type, words } from './testing'
+import { toRow } from './views/invoice/lines'
 
 type Page = Pick<OpenSample<never, never>, 'root' | 'router'>
 const paper = (root: ParentNode): HTMLElement => root.querySelector('.ui-paper .invoice')!
@@ -226,6 +228,18 @@ describe('issuing', () => {
     expect(root.querySelectorAll('.draft [data-line]:not([data-blank])')).toHaveLength(0)
   })
 
+  test('the number that was said is the one it gets, or it is asked again', async () => {
+    const page = await open('/invoices/draft-1')
+    await issue(page.root)
+    expect(words(question()!.querySelector('h2'))).toContain('RE-2026-0196')
+    cancelInvoice('RE-2026-0195')
+    await press(button(question()!, 'Issue and send'))
+    expect([books.invoices['draft-1'] !== undefined, words(question()!.querySelector('h2')).includes('RE-2026-0197')]).toEqual([true, true])
+    expect(words(question())).toContain('RE-2026-0196 went to another invoice meanwhile. This one gets RE-2026-0197.')
+    await press(button(question()!, 'Issue and send'))
+    expect([at(page), books.invoices['RE-2026-0197']?.sent]).toEqual(['/invoices/RE-2026-0197', '2026-12-08'])
+  })
+
   test('without a mail: it can be sent later', async () => {
     const { root } = await open('/invoices/draft-1')
     await press(button(root, 'Other ways to issue'))
@@ -280,10 +294,48 @@ describe('a draft', () => {
     await settle(8)
     expect(field(root, 'note').value).toBe('Thank you.')
     speaks('en')
-    context.show.value = 'normal'
+    Object.assign(context.show, { value: 'normal' })
     await new Promise((resolve) => setTimeout(resolve, 3100))
     await settle(8)
     expect(books.invoices['draft-1']?.note).toBe('Thank you.')
+  })
+
+  test('what could not be saved is still there when somebody comes back to it', async () => {
+    const page = await open('/invoices/draft-1', { show: 'offline' })
+    await type(field(page.root, 'note'), 'Thank you.')
+    await page.go('/invoices/new')
+    expect(toasts.at(-1)?.message).toBe('The draft for Kulturhaus Kranspeicher e.V. is not saved. What you wrote waits in it.')
+    expect(field(page.root, 'note').value).toBe('')
+    await page.go('/invoices')
+    await new Promise((resolve) => setTimeout(resolve, 3100))
+    Object.assign(page.context.show, { value: 'normal' })
+    expect(books.invoices['draft-1']?.note).toBeUndefined()
+    await page.go('/invoices/draft-1')
+    expect([field(page.root, 'note').value, words(page.root.querySelector('.saved')).slice(0, 9)]).toEqual(['Thank you.', 'Not saved'])
+    await new Promise((resolve) => setTimeout(resolve, 3100))
+    expect(books.invoices['draft-1']?.note).toBe('Thank you.')
+  }, 15_000)
+
+  test('a rate nobody could read is asked for, and never made up', async () => {
+    await open('/invoices/draft-1')
+    const [first, ...others] = books.invoices['draft-1']!.lines
+    expect(toRow({ id: 'a', text: 'Tickets', quantity: 1, unit: 'pcs', price: 10000, tax: undefined }).tax).toBeUndefined()
+    saveDraft({ ...books.invoices['draft-1']!, lines: [{ ...first!, tax: undefined }, ...others] })
+    expect(draftProblems(books.invoices['draft-1']!).map(({ field: at, reason }) => [at, reason])).toEqual([['lines.0.tax', 'lineTax']])
+    // Another customer is no answer to it, one abroad is: there is no tax on it.
+    expect([changed(books.invoices['draft-1']!, { customer: 'zwieback' }).lines[0]!.tax, changed(books.invoices['draft-1']!, { customer: Object.values(books.customers).find(({ vatId }) => vatId)!.id }).lines[0]!.tax]).toEqual([undefined, 'IGL'])
+    const { net, vat } = invoiceTotals(books.invoices['draft-1']!)
+    expect([net, vat]).toEqual([invoiceTotals({ lines: [first!, ...others] }).net, invoiceTotals({ lines: others }).vat])
+  })
+
+  test('no discount is offered after the day on which all of it is due', async () => {
+    const { root, go } = await open('/invoices/draft-1')
+    expect(words(paper(root))).toContain('If you pay by 18.12.2026')
+    await go('/invoices')
+    editDraft('draft-1', { due: '2026-12-15' })
+    await go('/invoices/draft-1')
+    expect(words(paper(root))).toContain('If you pay by 15.12.2026')
+    expect(words(root.querySelector('.draft'))).toContain('The 2 % discount ends on that day, too')
   })
 
   test('the fields, the paper and the books come to the same', async () => {

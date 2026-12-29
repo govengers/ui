@@ -5,7 +5,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { useWords } from '../../parts/words'
-import { addDays, sum } from '../../rules/money'
+import { sum } from '../../rules/money'
+import { discountUntil } from '../../rules/posting'
 import type { Line, Match } from '../../rules/types'
 import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
@@ -24,7 +25,7 @@ const waivedAs = computed(() => {
   if (settled.value?.rest?.why === 'fee') return t('accounting.bank.pays.fee')
   const invoice = books.invoices[settled.value?.rest?.of ?? '']
   const discount = invoice && customerOf(invoice.customer)?.discount
-  return discount ? t('accounting.bank.pays.discount', { percent: discount.percent, date: date(addDays(invoice.date, discount.days)) }) : t('accounting.bank.pays.granted')
+  return discount ? t('accounting.bank.pays.discount', { percent: discount.percent, date: date(discountUntil(invoice, discount)) }) : t('accounting.bank.pays.granted')
 })
 /** What remains on each document after this line, before or after it was placed. */
 const remains = computed(() => (settled.value?.items ?? []).flatMap(({ of, id, amount }) => {

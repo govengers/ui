@@ -1,7 +1,8 @@
 // Why a line is matched the way it is, in words. A reason is a key below `accounting.reason` and what
 // it names; every figure in it is read from the books at that moment. Nothing here says how sure it is.
-import { addDays, sum } from '../rules/money'
+import { sum } from '../rules/money'
 import { isClear } from '../rules/match'
+import { discountUntil } from '../rules/posting'
 import type { Line, Match, MatchItem } from '../rules/types'
 import { books } from './books'
 import { balanceBehind, customerOf, entries, notesOn } from './derived'
@@ -87,7 +88,7 @@ function invoiceReason(line: Line, match: Extract<Match, { kind: 'items' }>): Sa
   if (match.items.length > 1) return { key: 'severalNamed', named: { first: match.items[0]!.amount, second: match.items[1]!.amount } }
   if (match.rest?.why === 'discount' && invoice) {
     const discount = customerOf(invoice.customer)?.discount
-    return { key: 'discount', named: { less: sum(match.rest.postings.map(({ amount }) => amount)), percent: discount?.percent ?? 0, date: addDays(invoice.date, discount?.days ?? 0) } }
+    return { key: 'discount', named: { less: sum(match.rest.postings.map(({ amount }) => amount)), percent: discount?.percent ?? 0, date: discountUntil(invoice, { days: discount?.days ?? 0 }) } }
   }
   const wrong = swappedIn(line)
   if (wrong !== undefined) return { key: 'swapped', named: { number: first!.id, written: wrong } }

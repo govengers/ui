@@ -33,10 +33,9 @@ export function useInvoiceActs() {
       toast({ message: say('cancelled', { number: id }) })
     },
     /** The same: asked before. What the draft is called now is its number, which this answers. */
-    issueInvoice(id: string, way: 'send' | 'another' | 'keep' = 'send', mail?: string): string {
-      const number = command.nextNumber()
+    issueInvoice(id: string, way: 'send' | 'another' | 'keep' = 'send', { mail, number = command.nextNumber() }: { mail?: string; number?: string } = {}): string {
       const name = customer(id)
-      final(() => command.issueInvoice(id, { send: way !== 'keep', mail }))
+      final(() => command.issueInvoice(id, { send: way !== 'keep', mail, number }))
       toast({ message: say(way === 'keep' ? 'issued' : 'issuedSent', { number, customer: name }), ...(way === 'another' ? { action: { label: t('accounting.show'), run: () => void router.push(invoiceLink(number)) } } : {}) })
       return number
     },

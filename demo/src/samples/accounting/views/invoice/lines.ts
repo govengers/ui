@@ -10,7 +10,7 @@ import type { Invoice } from '../../rules/types'
 import { customerOf, sold } from '../../state/derived'
 
 export const toFields = (lines: Invoice['lines'], of: string): Line[] => lines.map(({ text, qty, unit, price, tax }, index) => ({ id: `${of}-${index}`, text, quantity: qty || null, unit, price: price || null, tax }))
-export const toRow = ({ text, quantity, unit, price, tax }: Line): DraftLine => ({ text, qty: quantity ?? 0, unit: unit ?? 'pcs', price: price ?? 0, tax: (tax as DraftLine['tax'] | undefined) ?? 'U19' })
+export const toRow = ({ text, quantity, unit, price, tax }: Line): DraftLine => ({ text, qty: quantity ?? 0, unit: unit ?? 'pcs', price: price ?? 0, tax: tax as DraftLine['tax'] })
 
 const usual = ['pcs', '100 pcs', '1,000 pcs', 'pads', 'hours', 'flat']
 

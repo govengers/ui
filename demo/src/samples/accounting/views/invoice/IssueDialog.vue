@@ -32,9 +32,11 @@ const mail = ref('')
 const verb = computed(() => t(`accounting.invoice.issue.${asked.value?.way === 'keep' ? 'only' : 'send'}`))
 const { form, busy, error, errors, clear } = useSubmit(async () => {
   const { id, way, number } = asked.value!
-  issueInvoice(id, way, mail.value)
+  // Another one took the number meanwhile: this is asked again, with the one that is next.
+  if (nextNumber() !== number) asked.value = { ...asked.value!, number: nextNumber() }
+  const issued = issueInvoice(id, way, { mail: mail.value, number })
   open.value = false
-  emit('issued', number, way)
+  emit('issued', issued, way)
 })
 defineExpose({
   show(invoice: Invoice, way: Way): void {

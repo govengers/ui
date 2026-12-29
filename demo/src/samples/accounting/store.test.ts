@@ -282,7 +282,8 @@ test('a letter is due after a week, and not again within a fortnight', () => {
   const due = (): string[] => is.toRemind.value.map(({ row }) => row.no.slice(-3))
   expect(due()).toEqual(['169', '174', '181', '185'])
   invoices.sendReminder(['RE-2026-0169'])
-  expect(due()).toEqual(['174', '181', '185'])
+  // The other one of the same customer waits as well.
+  expect(due()).toEqual(['174', '181'])
 })
 
 test('a draft follows its customer and its date, and says what it still needs', () => {

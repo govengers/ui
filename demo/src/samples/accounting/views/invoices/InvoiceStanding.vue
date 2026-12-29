@@ -33,7 +33,15 @@ const stands = computed(() => {
 /** It is paid, only the books do not know yet: said before anything else is done about it. */
 const arrived = computed(() => {
   const paid = arrivedFor(props.invoice)
-  return paid && { text: say('arrived', { amount: money(paid.line.amount), date: date(paid.line.date) }), to: placeOf.lines(paid.line.id) }
+  if (!paid) return undefined
+  const { line: { match, amount, date: day, id } } = paid
+  // What was invoiced and does not come needs its name here, or the money looks short.
+  const waived = match?.kind === 'items' && match.items.length === 1 && match.rest ? { why: match.rest.why, less: sum(match.rest.postings.map((posting) => posting.amount)) } : undefined
+  const left = open.value - paid.amount
+  return {
+    text: say('arrived', { amount: money(amount), date: date(day) }), to: placeOf.lines(id),
+    sum: waived ? say(waived.why === 'fee' ? 'withFee' : 'withDiscount', { less: money(waived.less) }) : left > 0 ? say('thenOpen', { amount: money(left) }) : undefined,
+  }
 })
 /** Before the letter or the call: everything this customer owes. */
 const all = computed(() => {
@@ -50,7 +58,7 @@ const all = computed(() => {
     <p class="figure ui-display">{{ money(open || gross) }} <span class="unit">EUR</span></p>
     <p class="stands" :data-late="state === 'overdue' || undefined">{{ stands }}</p>
     <p v-if="open !== 0 && open !== gross" class="more">{{ say('part', { amount: money(gross) }) }}</p>
-    <p v-if="arrived" class="more"><RouterLink :to="arrived.to">{{ arrived.text }}</RouterLink></p>
+    <p v-if="arrived" class="more"><RouterLink :to="arrived.to">{{ arrived.text }}</RouterLink><template v-if="arrived.sum">. {{ arrived.sum }}</template></p>
     <p v-if="all" class="more"><RouterLink :to="all.to">{{ all.text }}</RouterLink></p>
   </div>
 </template>

@@ -38,7 +38,11 @@ export interface Entry {
   before?: readonly { at: string; by: Person; postings: readonly Posting[] }[]
 }
 
-export interface Invoice extends Omit<seed.Invoice, 'no' | 'draft'> {
+/** `tax` is missing while nobody could read the rate that was pasted: it is asked for before the invoice goes out, never made up. */
+export interface InvoiceLine extends Omit<seed.Line, 'tax'> { tax?: seed.Line['tax'] | undefined }
+
+export interface Invoice extends Omit<seed.Invoice, 'no' | 'draft' | 'lines'> {
+  lines: InvoiceLine[]
   /** The number once it is issued, before that `draft-1`. */
   id: string
   /** Empty while it is a draft. */

@@ -2,8 +2,8 @@
 // whoever shows it.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { addDays, percentOf } from '../rules/money'
-import { invoiceTotals } from '../rules/posting'
+import { percentOf } from '../rules/money'
+import { discountUntil, invoiceTotals } from '../rules/posting'
 import type { Invoice } from '../rules/types'
 import { company } from '../seed'
 import { customerOf } from '../state/derived'
@@ -27,7 +27,7 @@ export function useInvoicePages(invoice: () => Invoice) {
       ...own,
       ...(vatId ? [say('abroad')] : []),
       ...(cancels ? [say('takesBack', { number: cancels })] : [
-        ...(discount && totals.value.gross > 0 ? [say('discount', { percent: discount.percent, date: date(addDays(day, discount.days)), amount: money(totals.value.gross - percentOf(totals.value.gross, discount.percent)) })] : []),
+        ...(discount && totals.value.gross > 0 ? [say('discount', { percent: discount.percent, date: date(discountUntil({ date: day, due }, discount)), amount: money(totals.value.gross - percentOf(totals.value.gross, discount.percent)) })] : []),
         say('pay', { date: date(due), bank: company.iban }),
       ]),
     ]

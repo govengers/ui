@@ -34,7 +34,7 @@ const en = {
   },
   detail: {
     late: '{days}, due {date}', due: 'Due {date}', settled: 'Paid in full on {date}', draft: 'Not issued yet', part: 'Part of {amount}, the rest is paid', cancelledBy: 'Cancelled by {number}', cancels: 'Cancels {number}',
-    owesInAll: '{amount} in {n} open invoices of this customer', arrived: '{amount} came in on {date}. Confirm it in Bank', history: 'History', paper: 'Invoice {number} as the customer gets it', entry: 'Entry',
+    owesInAll: '{amount} in {n} open invoices of this customer', arrived: '{amount} came in on {date}. Confirm it in Bank', withDiscount: 'With the discount of {less} it is paid in full.', withFee: 'A bank kept {less}, nothing stays open.', thenOpen: '{amount} stay open after that.', history: 'History', paper: 'Invoice {number} as the customer gets it', entry: 'Entry',
   },
   happened: { issued: 'Issued', sent: 'Sent', issuedSent: 'Issued and sent', sentTo: 'Sent to {mail}', issuedSentTo: 'Issued and sent to {mail}', reminded: 'Reminder {level} sent', paid: '{amount} paid', discount: '{amount} discount granted', fee: '{amount} kept by a bank', cancelled: 'Cancelled with {number}', fromBank: 'bank line' },
   letter: {
@@ -104,7 +104,7 @@ const de: typeof en = {
   },
   detail: {
     late: '{days}, fällig am {date}', due: 'Fällig am {date}', settled: 'Vollständig bezahlt am {date}', draft: 'Noch nicht ausgestellt', part: 'Teil von {amount}, der Rest ist bezahlt', cancelledBy: 'Storniert durch {number}', cancels: 'Storniert {number}',
-    owesInAll: '{amount} in {n} offenen Rechnungen dieses Kunden', arrived: '{amount} sind am {date} eingegangen. Bei Bank bestätigen', history: 'Verlauf', paper: 'Rechnung {number}, wie sie der Kunde bekommt', entry: 'Buchung',
+    owesInAll: '{amount} in {n} offenen Rechnungen dieses Kunden', arrived: '{amount} sind am {date} eingegangen. Bei Bank bestätigen', withDiscount: 'Mit {less} Skonto ist sie ganz bezahlt.', withFee: 'Eine Bank hat {less} einbehalten, es bleibt nichts offen.', thenOpen: 'Danach bleiben {amount} offen.', history: 'Verlauf', paper: 'Rechnung {number}, wie sie der Kunde bekommt', entry: 'Buchung',
   },
   happened: { issued: 'Ausgestellt', sent: 'Versendet', issuedSent: 'Ausgestellt und versendet', sentTo: 'Versendet an {mail}', issuedSentTo: 'Ausgestellt und versendet an {mail}', reminded: '{level}. Mahnung versendet', paid: '{amount} bezahlt', discount: '{amount} Skonto gewährt', fee: '{amount} Gebühr einer Bank', cancelled: 'Storniert mit {number}', fromBank: 'Bankumsatz' },
   letter: {
