@@ -102,7 +102,7 @@ export const searchGroups = (words: Speech, coming?: Promise<void>): PaletteGrou
     return { results: found.slice(0, most), total: found.length }
   }
   return {
-    key, icon, label: words.t(`accounting.search.${key}`), all: all && ((text: string) => all(text, words)), ...(coming ? {} : { now: (id: string) => find('', words).find((result) => result.id === id) }),
+    key, icon, label: words.t(`accounting.search.${key}`), all: all && ((text: string) => all(text, words)), ...(coming ? {} : { known: (id: string) => find('', words).find((result) => result.id === id) }),
     search: (_connection, text) => (coming ? coming.then(() => look(text)) : look(text)),
   }
 })
