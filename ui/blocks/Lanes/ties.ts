@@ -24,11 +24,12 @@ export interface TiesOptions {
   calendar: () => Calendar
   words: LaneWords
   link: () => ((link: LaneLink) => unknown) | undefined
+  refuse: () => ((link: Pick<LaneLink, 'id' | 'after'>) => string | undefined) | undefined
   nameOf: (id: string, beside?: string) => string
   refusal: Ref<{ id: string; text: string } | undefined>
 }
 
-export function useTies({ items, calendar, words: { t }, link, nameOf, refusal }: TiesOptions) {
+export function useTies({ items, calendar, words: { t }, link, refuse: refusedBy, nameOf, refusal }: TiesOptions) {
   const at = ref({ x: 0, y: 0 })
   const partOf = (key: string): string => key.slice('tie:'.length)
 
@@ -36,7 +37,7 @@ export function useTies({ items, calendar, words: { t }, link, nameOf, refusal }
   function refuse(id: string, after: string): string | undefined {
     const names = { name: nameOf(id, after), after: nameOf(after, id) }
     if (items().get(id)?.after.includes(after)) return t('ui.lanesTiedAlready', names)
-    return id === after || comesAfter(items(), after, id) ? t('ui.lanesCircle', names) : undefined
+    return id === after || comesAfter(items(), after, id) ? t('ui.lanesCircle', names) : refusedBy()?.({ id, after })
   }
   /** False: it was refused, and the reason stands at the bar. */
   function tie(id: string, after: string, cut = false): Promise<unknown> | false | void {

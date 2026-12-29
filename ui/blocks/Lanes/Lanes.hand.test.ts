@@ -514,6 +514,25 @@ describe('links', () => {
     await point(window, 'pointerup', 140, 60)
     expect([links.length, card()]).toEqual([1, 'Pour the slabBuild the walls already comes after Pour the slab.'])
   })
+  test('what the page refuses is said with its sentence, and the dialog does not offer it', async () => {
+    const links: LaneLink[] = []
+    const { bar, card, root } = show({ link: (link: LaneLink) => { links.push(link) }, refuseLink: ({ after }: Pick<LaneLink, 'id' | 'after'>) => (after === 'slab' ? 'The slab holds nothing up.' : undefined) })
+    document.elementFromPoint = () => bar('visit')
+    await point(bar('slab').querySelector('.ui-lanes__tie')!, 'pointerdown', 100, 20)
+    await point(window, 'pointermove', 120, 40)
+    await point(window, 'pointermove', 140, 60)
+    await point(window, 'pointerup', 140, 60)
+    expect([links.length, card()]).toEqual([0, 'InspectionThe slab holds nothing up.'])
+    bar('visit').focus()
+    key(bar('visit'), 'd')
+    await settle()
+    const input = root.querySelector<HTMLInputElement>('input[name="after"]')!
+    input.focus()
+    input.value = 'slab'
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(1)
+    expect(document.querySelectorAll('[role="option"]').length).toBe(0)
+  })
   test('without `link` there is no foot, and the dialog says only the dates', async () => {
     const { bar, root } = show({ move: () => undefined })
     bar('wall').focus()

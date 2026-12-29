@@ -27,7 +27,7 @@ import LanesTable from './LanesTable.vue'
 import { byStart, isWithin, linesOf, placed, rangeOf, stepTo, within, type LaneColumn, type LaneItem, type LaneLink, type LaneMove, type LaneRow, type Line, type Margin, type Place, type Shown } from './lanes'
 import { useMeasure } from './measure'
 import { useMoving } from './moving'
-import { conflictsIn, conflictsOf, limitsOf, loadsIn, roomUntil, slackOf, stacked, stepOf, type Shift } from './rules'
+import { comesAfter, conflictsIn, conflictsOf, limitsOf, loadsIn, roomUntil, slackOf, stacked, stepOf, type Shift } from './rules'
 import { useSight } from './sight'
 import { useTies } from './ties'
 import { calendarOf, dayText, momentOf, type LaneTime, type Working } from './time'
@@ -66,6 +66,8 @@ const props = withDefaults(defineProps<{
   refuse?: ((move: LaneMove) => string | undefined) | undefined
   /** Makes or cuts a link; answers like `move`. Without it the links are only read. */
   link?: ((link: LaneLink) => unknown) | undefined
+  /** Why `id` may not wait for `after`, in a sentence for the person; the dialog does not offer it. */
+  refuseLink?: ((link: Pick<LaneLink, 'id' | 'after'>) => string | undefined) | undefined
   /** An end can be moved alone. */
   resize?: boolean | undefined
   /** A bar may go into another row. */
@@ -201,7 +203,7 @@ const moving = useMoving({
   },
 })
 const { draft, refusal } = moving
-const ties = useTies({ items: () => items.value, calendar: () => calendar.value, words, link: () => props.link, nameOf, refusal })
+const ties = useTies({ items: () => items.value, calendar: () => calendar.value, words, link: () => props.link, refuse: () => props.refuseLink, nameOf, refusal })
 const shownNow = computed(() => {
   if (!draft.value) return items.value
   const now = new Map(items.value)
@@ -369,13 +371,18 @@ const spare = computed(() => {
   const room = item && roomUntil(item, limit, calendar.value)
   return item && limit && room ? { id: item.id, row: item.row, from: item.end, to: limit.end, before: limit.before, text: words.spare(room, nameOf(limit.before, item.id)) } : undefined
 })
-/** Before each booked thing the room behind the last one it waits for: where the days are that are to spare. By the row it is seen in. */
+/**
+ * Before each booked thing the room behind the last one it waits for: where the days are that are to spare. By the row it is
+ * seen in. Where something before it begins too early, its dates promise nothing: the contradiction is drawn, and no number.
+ */
 const margins = computed(() => {
   const found = new Map<string, Margin[]>()
   if (!props.margins) return found
+  const broken = [...(draft.value?.against ?? conflicts.value).keys()]
+  const isSound = (id: string): boolean => !broken.some((each) => each === id || comesAfter(shownNow.value, id, each))
   for (const item of shownNow.value.values()) {
     const befores = item.after.flatMap((id) => shownNow.value.get(id) ?? [])
-    if (!item.item.fixed || item.item.state === 'done' || befores.every((before) => before.item.state === 'done')) continue
+    if (!item.item.fixed || item.item.state === 'done' || befores.every((before) => before.item.state === 'done') || !befores.every(({ id }) => isSound(id))) continue
     const last = befores.reduce((one, other) => (other.end > one.end ? other : one))
     const text = words.margin(roomUntil(last, { end: item.start, before: item.id }, calendar.value))
     const line = lineOf.value.get(item.id) ?? item.row

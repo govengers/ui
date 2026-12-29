@@ -98,6 +98,13 @@ describe('what a row and its bars show', () => {
     await press(bar('b3'), 'Escape')
     expect([beside(), measure()]).toEqual(['2 working days to spare', 1])
   })
+  test('what cannot begin yet promises no room behind it', () => {
+    // The slab ends a week later than the walls begin: until they wait for it, their end says nothing about the inspection.
+    const rows = plan()
+    rows[2] = { ...rows[2]!, bars: [{ id: 'b2', label: 'Pour the slab', start: '2027-03-04', end: '2027-03-09', after: ['b1'] }] }
+    const { root } = show({ rows, move: () => undefined, margins: true })
+    expect(root.querySelectorAll('.ui-lanes__margin').length).toBe(0)
+  })
   test('without `margins` nobody is told before they ask', () => {
     const { root, bar } = show({ move: () => undefined })
     expect([bar('m1').textContent!.includes('to spare'), root.querySelectorAll('.ui-lanes__margin').length]).toEqual([false, 0])

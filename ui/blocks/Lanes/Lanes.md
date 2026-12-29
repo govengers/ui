@@ -75,10 +75,11 @@ Do not load:
 | `selected` | `string` | none | the id of the bar or the row that is open beside it; a bar comes into sight, also when what opened took the room it stood in |
 | `marked` | `string[]` | none | only these bars stand out: what a search found |
 | `links` | `'near' \| 'all'` | `'near'` | the links of the bar at the pointer and every broken one, or all of them |
-| `margins` | `boolean` | `false` | how much room is left before each `fixed` thing stands in its row at all times: a measure from the end of the last thing it waits for, and "5 working days to spare" behind it, where a move that is too much says "5 working days too early". For the one date a plan is about; of every row says it the column `of: 'spare'` |
+| `margins` | `boolean` | `false` | how much room is left before each `fixed` thing stands in its row at all times: a measure from the end of the last thing it waits for, and "5 working days to spare" behind it, where a move that is too much says "5 working days too early"; no number while something before it begins too early itself. For the one date a plan is about; of every row says it the column `of: 'spare'` |
 | `move` | `(move: LaneMove) => unknown` | none | saves a move; a promise is waited for, a rejection puts all of it back and says why. Without it nothing moves |
 | `refuse` | `(move: LaneMove) => string \| undefined` | none | why this may not be, in a sentence for the person; asked at every step of a move, so it answers from what is loaded |
 | `link` | `(link: LaneLink) => unknown` | none | makes or cuts a link: `{ id, after, cut }`, "`id` waits for `after`"; answers like `move`. Without it links are only read |
+| `refuseLink` | `(link: { id, after }) => string \| undefined` | none | why `id` may not wait for `after`, in a sentence for the person, beside the circles that are refused anyway: "A phase starts after another phase, not after a gate." The dialog leaves such a one out, a pulled link says the sentence |
 | `resize` | `boolean` | `true` | an end can be moved alone |
 | `across` | `boolean` | `false` | a bar may go into another row |
 | `actions` | `(item: LaneItem, row: LaneRow) => MenuItem[]` | none | more entries for the menu of a bar, over the moves |
@@ -163,7 +164,7 @@ make a day of the day before out of it.
 
 With `link` a bar at the pointer has a ring at its foot. Pulled onto another bar it makes that one wait for this
 one; the line is drawn as it will be, and a bar that would begin too early says so before it is let go. A link that
-is there already, or would close a circle, is refused in words. A finger, the keys and a screen reader do the same
+is there already, would close a circle, or that `refuseLink` forbids, is refused in words. A finger, the keys and a screen reader do the same
 in the dialog of a bar (`D`, or "Dates and links" in its menu), field "Starts after": it also cuts a link, offers no
 circle, and opens for something fixed too, with the links alone. A link moves nothing: what then begins too early
 is drawn as a contradiction, and the person decides what goes.
