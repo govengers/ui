@@ -14,13 +14,15 @@ const en = {
   agree: 'Ledger and bank agree at {statement}. One bill is left; look at the return first, to see what it changes.',
   return: '{due} to pay, and one bill of November is not in it yet. Open it.',
   bill: 'This was read from the paper: {gross}, of which {vat} is VAT. Approve it.',
-  back: 'Those {vat} are taken off: {due} to pay. Each line of the form opens to the entries behind it.',
+  back: 'Those {vat} are taken off: {due} to pay. Line 38 opens to every bill behind it, this one among them.',
   sure: 'The question from Ines may stay open: if the answer changes a figure, the return is corrected. The tick says that somebody has looked at the figures.',
   file: 'File it. This is a sample: nothing leaves your browser.',
   yes: 'It asks once, because nobody can take a filed return back.',
-  receipt: 'Filed, with a ticket to prove it. From now on nothing in November can be changed, only reversed.',
-  end: 'The tax office takes the {due} on {date}. With every bill paid the account is lowest on {day}: {low}, if customers pay on time. The rest is yours to try.',
-  endOpen: 'November is not filed yet. These {due} are what the books say so far, due on {date}. With every bill paid the account is lowest on {day}: {low}, if customers pay on time.',
+  sending: 'On its way to the tax office.',
+  receipt: 'Filed, with a ticket to prove it. Entries of November can only be reversed now. If the answer to Ines changes a figure, a corrected return goes out.',
+  taken: 'The tax office takes the {due} by itself on {date}.',
+  takenOpen: 'November is not filed yet. These {due} are what the books say so far, due on {date}.',
+  end: 'With every bill paid the account is lowest on {day}: {low}, if customers pay on time. The rest is yours to try.',
 }
 
 const de: typeof en = {
@@ -38,13 +40,15 @@ const de: typeof en = {
   agree: 'Buchhaltung und Bank stimmen überein: {statement}. Ein Beleg fehlt noch; sieh dir erst die Voranmeldung an, dann siehst du, was er ändert.',
   return: '{due} sind zu zahlen, und ein Beleg aus dem November fehlt darin noch. Öffne ihn.',
   bill: 'So wurde der Beleg gelesen: {gross}, davon {vat} Umsatzsteuer. Gib ihn frei.',
-  back: 'Die {vat} sind abgezogen: {due} sind zu zahlen. Jede Zeile des Vordrucks öffnet die Buchungen dahinter.',
+  back: 'Die {vat} sind abgezogen: {due} sind zu zahlen. Zeile 38 öffnet jeden Beleg dahinter, auch diesen.',
   sure: 'Die Frage von Ines darf offen bleiben: Ändert die Antwort eine Zahl, wird die Voranmeldung berichtigt. Der Haken sagt, dass jemand die Zahlen angesehen hat.',
   file: 'Übermittle sie. Das ist ein Beispiel: nichts verlässt deinen Browser.',
   yes: 'Hier wird einmal gefragt, denn eine übermittelte Voranmeldung nimmt niemand zurück.',
-  receipt: 'Übermittelt, mit Transferticket. Ab jetzt lässt sich im November nichts mehr ändern, nur noch stornieren.',
-  end: 'Das Finanzamt bucht die {due} am {date} ab. Sind alle Belege bezahlt, steht das Konto am {day} am tiefsten: {low}, wenn die Kunden pünktlich zahlen. Der Rest gehört dir.',
-  endOpen: 'Der November ist noch nicht übermittelt. Die {due} sind der Stand der Bücher, fällig am {date}. Sind alle Belege bezahlt, steht das Konto am {day} am tiefsten: {low}, wenn die Kunden pünktlich zahlen.',
+  sending: 'Unterwegs zum Finanzamt.',
+  receipt: 'Übermittelt, mit Transferticket. Buchungen im November lassen sich jetzt nur noch stornieren. Ändert die Antwort an Ines eine Zahl, geht eine berichtigte Voranmeldung hinaus.',
+  taken: 'Das Finanzamt bucht die {due} am {date} von selbst ab.',
+  takenOpen: 'Der November ist noch nicht übermittelt. Die {due} sind der Stand der Bücher, fällig am {date}.',
+  end: 'Sind alle Belege bezahlt, steht das Konto am {day} am tiefsten: {low}, wenn die Kunden pünktlich zahlen. Der Rest gehört dir.',
 }
 
 export const storyTexts = { en, de }

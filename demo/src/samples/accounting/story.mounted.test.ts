@@ -18,7 +18,7 @@ test('every sentence stands in both languages, names the same figures, and none 
     const figures = (text: string): string[] => [...text.matchAll(/\{\w+\}/g)].map(([each]) => each).sort()
     expect([name, figures(german)]).toEqual([name, figures(english)])
   }
-  // The goal is no step, and the end has other words when nothing was filed.
+  // The goal is no step, and one step has other words when nothing was filed.
   expect(story.steps).toHaveLength(Object.keys(storyTexts.en).length - 2)
 })
 
@@ -27,15 +27,17 @@ describe('the minute', () => {
     const { root, story: run, router } = await open()
     // As at a desk: no step to open the first line that is left, for it is open already.
     const steps = story.steps.filter(({ when }) => when?.() ?? true)
-    expect(steps).toHaveLength(18)
+    expect(steps).toHaveLength(20)
     const seen: Record<number, { text: string; stand: string[] }> = {}
     await run!.start()
     for (let step = 1; step <= steps.length; step++) {
+      // Waits for the tax office and goes on by itself.
+      if (steps[step - 1]!.wait) continue
       expect([step, run!.current.value?.number, run!.lost.value]).toEqual([step, step, false])
       seen[step] = { text: run!.current.value!.text, stand: stand() }
       await run!.go()
       // The runner hears what was pressed and goes on once the next target is there.
-      for (let turn = 0; turn < 800 && run!.current.value?.number === step; turn++) await new Promise((resolve) => setTimeout(resolve, 10))
+      for (let turn = 0; turn < 800 && (run!.current.value?.number === step || run!.current.value?.wait); turn++) await new Promise((resolve) => setTimeout(resolve, 10))
       await settle(4)
     }
     expect(run!.done.value).toBe(true)
@@ -46,7 +48,7 @@ describe('the minute', () => {
     ])
     // The bill changes what is to be paid.
     expect([seen[11]!.stand[2], seen[13]!.stand[2]]).toEqual(['2,620.31', '2,270.33'])
-    expect([1, 2, 3, 5, 8, 9, 11, 12, 13, 14, 18].map((step) => seen[step]!.text)).toEqual([
+    expect([1, 2, 3, 5, 8, 9, 11, 12, 13, 14, 19, 20].map((step) => seen[step]!.text)).toEqual([
       'The VAT return for November is due on Thursday, and 10 bank lines have no reason yet. Ledger plus open lines is always the bank statement, 17,714.30.',
       '47.60 less than invoiced is the 2\u00a0% discount this customer was promised. The entry is written already: confirm it.',
       '5 more leave no doubt: a number, a rule or a balance fits. Take them in one press.',
@@ -55,9 +57,10 @@ describe('the minute', () => {
       'Jonas knows him: he pays for Café Zwieback, but only a part. 690.00 of that invoice stay open. Confirm it.',
       '2,620.31 to pay, and one bill of November is not in it yet. Open it.',
       'This was read from the paper: 2,191.98, of which 349.98 is VAT. Approve it.',
-      'Those 349.98 are taken off: 2,270.33 to pay. Each line of the form opens to the entries behind it.',
+      'Those 349.98 are taken off: 2,270.33 to pay. Line 38 opens to every bill behind it, this one among them.',
       'The question from Ines may stay open: if the answer changes a figure, the return is corrected. The tick says that somebody has looked at the figures.',
-      'The tax office takes the 2,270.33 on 10.12.2026. With every bill paid the account is lowest on 04.01.2027: 2,167.87, if customers pay on time. The rest is yours to try.',
+      'The tax office takes the 2,270.33 by itself on 10.12.2026.',
+      'With every bill paid the account is lowest on 04.01.2027: 2,167.87, if customers pay on time. The rest is yours to try.',
     ])
     expect(books.periods['2026-11']).toMatchObject({ state: 'filed', ticket: 'demo-2026-11-0001' })
     // It ends on the page that shows what follows from it.

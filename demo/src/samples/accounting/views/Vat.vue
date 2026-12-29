@@ -97,7 +97,7 @@ onBeforeUnmount(() => { looksAt.value = undefined })
 </script>
 
 <template>
-  <Page data-page="vat.return" :data-title="`${t('accounting.title.vat')}, ${monthYear(month)}`">
+  <Page data-page="vat.return" :data-month="month" :data-title="`${t('accounting.title.vat')}, ${monthYear(month)}`">
     <PageHeader :title="t('accounting.title.vat')" :loading="loading && 'subtitle'" :subtitle="known && !loading && period ? period.state === 'filed' ? t('accounting.vat.marks.filed', { date: date(period.filedAt ?? '') }) : t('accounting.vat.due', { day: weekday(vatDueOf(month)), date: date(vatDueOf(month)) }) : undefined">
       <template #actions><PeriodPicker ref="picker" :model-value="month" :kinds="['month']" :marks="marks" :min="firstMonth()" :max="runningMonth()" :label="t('accounting.vat.picker')" @update:model-value="go($event)" /></template>
     </PageHeader>

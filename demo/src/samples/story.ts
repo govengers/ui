@@ -121,6 +121,7 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
 function act(target: HTMLElement, value: string | undefined): void {
   const field = target.matches('input, textarea, select') ? target : target.querySelector<HTMLElement>('input, textarea, select')
   if (value === undefined || field === null) return target.click()
+  if (field instanceof HTMLInputElement && field.type === 'checkbox') return field.checked === (value === 'yes') ? void field.dispatchEvent(new Event('change', { bubbles: true })) : field.click()
   // Vue listens to input and change; the value goes in as typing does, past the property a framework may have wrapped.
   const kind = field instanceof HTMLTextAreaElement ? HTMLTextAreaElement : field instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement
   Object.getOwnPropertyDescriptor(kind.prototype, 'value')!.set!.call(field, value)

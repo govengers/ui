@@ -32,6 +32,8 @@ const say = (key: Key, named: () => Named = () => ({})) => (): string => {
 const small = (): boolean => matchMedia('(max-width: 75rem)').matches
 const unknown = (): Named => ({ amount: money(books.lines['t29']!.amount), party: books.lines['t29']!.party })
 const at = (selector: string): StoryStep['target'] => ({ selector })
+/** On the page of November, and not of a month somebody has gone to: the sentences are about its figures. */
+const onReturn = (selector: string): StoryStep['target'] => at(`[data-page="vat.return"][data-month="${month}"] ${selector}`)
 const row = (id: string, control = '[data-action="placeLine"]'): StoryStep['target'] => at(`[data-page="bank.lines"] [data-row="${id}"] ${control}`)
 /** Confirm at the foot of the open line. */
 const opened = at('[data-page="bank.lines"] .ui-pane-foot [data-action="placeLine"]')
@@ -72,14 +74,17 @@ export const story: Story = {
     // It comes back to the first list, also to somebody who went to look where it waits.
     { path: '/?line=t29', target: opened, say: say('answered', () => ({ rest: money(restAfter('t29')) })) },
     { path: '/', target: at('[data-page="bank.lines"] .next a[href*="/vat"]'), say: say('agree', () => ({ statement: money(bank.value.statement) })) },
-    { target: at('[data-page="vat.return"] [data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
+    { target: onReturn('[data-check="bills"] a'), say: say('return', () => ({ due: due() })) },
     // The button approves whatever is open: only while that is the bill the sentence is about.
     { target: at('[data-page="bills.check"]:has([data-row="b11"][data-current]) [data-action="approveBill"]'), say: say('bill', () => ({ gross: money(billGross(bill())), vat: money(bill().vat) })) },
-    { path: `/vat/${month}`, target: at('[data-page="vat.return"] .lead'), look: true, say: say('back', () => ({ vat: money(bill().vat), due: due() })) },
-    { target: at('[data-page="vat.return"] [data-check="mine"] input'), say: say('sure') },
-    { target: at('[data-page="vat.return"] [data-opens="fileReturn"]'), say: say('file') },
+    { path: `/vat/${month}`, target: onReturn('.lead'), look: true, say: say('back', () => ({ vat: money(bill().vat), due: due() })) },
+    { target: onReturn('[data-check="mine"] input'), value: 'yes', say: say('sure') },
+    { target: onReturn('[data-opens="fileReturn"]'), say: say('file') },
     { target: at('dialog[open] [data-action="fileReturn"]'), say: say('yes') },
-    { target: at('[data-page="vat.return"] .receipt'), look: true, say: say('receipt') },
-    { path: '/bills/pay', target: at(`[data-page="bills.pay"] .direct [data-key="vat:${month}"]`), look: true, say: () => say(isFiled(month) ? 'end' : 'endOpen', end)() },
+    // The tax office takes its time: that is no step nobody can find.
+    { target: onReturn('.receipt'), wait: true, say: say('sending') },
+    { target: onReturn('.receipt'), look: true, say: say('receipt') },
+    { path: '/bills/pay', target: at(`[data-page="bills.pay"] .direct [data-key="vat:${month}"]`), look: true, say: () => say(isFiled(month) ? 'taken' : 'takenOpen', end)() },
+    { path: '/bills/pay', target: at('[data-page="bills.pay"] .lowest'), look: true, say: say('end', end) },
   ],
 }

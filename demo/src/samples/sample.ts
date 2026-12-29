@@ -89,7 +89,7 @@ export interface StoryStep {
   keys?: readonly string[]
   /** Only then it is part of the story: another way on a phone. Asked when the story begins. */
   when?: () => boolean
-  /** For a field: what Go writes into it. The step waits for a change of the field. */
+  /** For a field: what Go writes into it, `yes` for a tick. The step waits for a change of the field, and one that is as it says already is done. */
   value?: string
   /** Sets the clock when the step begins, in local time. Forward only. */
   clock?: string
