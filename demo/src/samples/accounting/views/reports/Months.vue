@@ -46,20 +46,24 @@ const rounded = (value: number): string => euros(Math.round(value / 100) * 100)
 
 <template>
   <section class="months" :aria-label="chart">
-    <div class="left">
-      <Figure :key="period" size="lg" :label="label" :value="value" :format="money" :compare="compare" :loading="loading" />
-      <slot v-if="!loading" />
+    <div class="beside">
+      <div class="left">
+        <Figure :key="period" size="lg" :label="label" :value="value" :format="money" :compare="compare" :loading="loading" />
+        <slot v-if="!loading" />
+      </div>
+      <Chart
+        v-if="!plain" class="bars" type="bar" size="sm" values :label="chart" :by="t('accounting.reports.month')" :categories="categories" :series="series" :format="rounded"
+        :picked="single ? period : null" :loading="loading" @update:picked="$event && emit('month', $event)"
+      />
     </div>
-    <Chart
-      v-if="!plain" class="bars" type="bar" size="sm" values :label="chart" :by="t('accounting.reports.month')" :categories="categories" :series="series" :format="rounded"
-      :picked="single ? period : null" :loading="loading" @update:picked="$event && emit('month', $event)"
-    />
   </section>
 </template>
 
 <style scoped>
-.months { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6) var(--ui-space-10); align-items: start; }
+.months { container-type: inline-size; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-6) var(--ui-space-10); align-items: start; }
 .left { display: grid; gap: var(--ui-space-2); min-width: 0; }
 .bars { min-width: 0; }
-@media (min-width: 64rem) { .months { grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); } }
+/* The figure has the room of its sentence, the bars all the rest: eleven amounts beside each other need it. */
+@container (min-width: 50rem) { .beside { grid-template-columns: clamp(18rem, 34cqi, 22rem) minmax(0, 1fr); } }
 </style>
