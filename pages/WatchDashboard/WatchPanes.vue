@@ -120,6 +120,11 @@ const panes = computed<Pane[]>(() => {
   .panes { flex: 1; min-height: 0; grid-auto-rows: minmax(0, 1fr); }
   .pane { min-height: 0; }
   .pane :deep(.ui-card__body) { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* Where a card is no box, the ground of the Button at the end of a row reaches past the words. It has its room in the pane, or the
+     pane could be pushed sideways under the fingers. */
+  .pane { --_past: calc(var(--ui-space-3) * (1 - var(--ui-card-box))); }
+  .pane :deep(.ui-card__body) { margin-inline-end: calc(-1 * var(--_past)); }
+  .pane :deep(.ui-card__body > *) { margin-inline-end: var(--_past); }
 }
 @media print { .panes { display: block; } .pane :deep(.ui-item__action) { display: none; } }
 </style>
