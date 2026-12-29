@@ -175,12 +175,12 @@ test('a job that the page changes in place ends all the same, and functions of t
   const job = reactive(row({}))
   view = mount(JobProgress as Component, () => ({ job, cancel: async ({ id }: JobLike) => asked.push(`cancel ${id}`), retry: async ({ id }: JobLike) => asked.push(`retry ${id}`), onDone: ({ status }: JobLike) => done.push(status) }))
   await settle()
-  const press = (): void => view!.root.querySelector<HTMLElement>('.ui-job__action button')!.click()
-  press()
+  // A function has no name: the Buttons keep those of the calls, by which an agent finds them.
+  button('cancelJob')!.click()
   await settle()
   job.status = 'failed'
   await reading()
-  press()
+  button('retryJob')!.click()
   await settle()
   job.status = 'running'
   await settle()

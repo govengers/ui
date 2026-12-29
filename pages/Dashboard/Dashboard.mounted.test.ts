@@ -7,6 +7,7 @@ import { createFakeEngine } from '../../demo/src/fake/engine'
 import { Refusal } from '../../demo/src/fake/query'
 import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, type Mounted } from '../../scripts/test/mount'
+import { toasts } from '../../ui/Toast/toast'
 import Dashboard from './Dashboard.vue'
 import WaitingList from './WaitingList.vue'
 
@@ -14,6 +15,7 @@ let view: Mounted | undefined
 afterEach(() => {
   view?.unmount()
   view = undefined
+  toasts.splice(0)
 })
 
 const text = (node: Element | null | undefined): string => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -215,6 +217,17 @@ test('a second Enter runs no other job again: the next one has just moved up und
   again()[0]!.click()
   await settle(8)
   expect(store.tables.jobs.filter(({ status }) => status === 'failed')).toHaveLength(1)
+})
+
+test('a job that runs again leaves what waits, and it is said that it runs: its row stands at the foot of the page', async () => {
+  view = mount(Dashboard as Component)
+  await settle(8)
+  // The Button has the name of the call, by which an agent finds it.
+  card('What is waiting')!.querySelector<HTMLButtonElement>('[data-action="retryJob"]')!.click()
+  await settle(8)
+  expect(text(card('What is waiting'))).not.toContain('Import of the address list')
+  expect(text(card('In the background'))).toContain('Import of the address list')
+  expect(toasts.map(({ message }) => message)).toEqual(['Import of the address list runs again'])
 })
 
 test('a job that runs is stopped only after a question: what it has done is lost', async () => {

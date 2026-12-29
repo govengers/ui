@@ -192,7 +192,8 @@ const sight = typeof IntersectionObserver === 'undefined' ? undefined : new Inte
 onMounted(() => sight?.observe(root.value!))
 onBeforeUnmount(() => sight?.disconnect())
 watch(() => (inSight.value ? current.value?.id : undefined), (id, _, cleanup) => { if (id !== undefined) cleanup(show(id)) }, { immediate: true })
-const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? undefined : props.cancel?.name, retry: typeof props.retry === 'function' ? undefined : props.retry?.name }))
+/** A function has no name to give: the Button keeps the one that govengers/jobs has for the call. */
+const calls = computed(() => ({ cancel: typeof props.cancel === 'function' ? 'cancelJob' : props.cancel?.name, retry: typeof props.retry === 'function' ? 'retryJob' : props.retry?.name }))
 </script>
 
 <template>

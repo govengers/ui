@@ -16,6 +16,7 @@ import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Page from '../../ui/Page/Page.vue'
 import PageHeader from '../../ui/PageHeader/PageHeader.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
+import { toast } from '../../ui/Toast/toast'
 import JobProgress from '../../ui/blocks/JobProgress/JobProgress.vue'
 import type { JobLike } from '../../ui/blocks/JobProgress/job'
 import { useFailure } from '../../ui/failure'
@@ -81,6 +82,11 @@ const beyond = (list: typeof broken): number => (list.total.value ?? 0) - list.i
 const showAll = (list: typeof broken): void => { list.limit.value = 100 }
 /** The next one moves up under the same Button, and the focus goes to it: a second Enter is not for a job nobody has looked at. */
 const steady = useSteady(() => broken.items.value.map(({ id }) => id).join() || undefined)
+/** It leaves what waits for the list at the foot of the page, which may be out of sight: that it runs is said, or it seems to be gone. */
+async function runAgain(job: JobLike): Promise<void> {
+  await connection.value.call(calls.retryJob, { id: job.id }, undefined)
+  toast({ message: t('home.dashboard.jobs.again', { name: jobName(job.kind) }) })
+}
 // What a job has done until now is lost with it, and it does not run again.
 const confirm = useConfirm()
 async function cancel(job: JobLike): Promise<void> {
@@ -134,7 +140,7 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
             <WaitingList :items="waiting" :pending="broken.loading.value" :unread="waitingUnread ? t('home.dashboard.waiting.unread') : undefined">
               <template v-if="broken.items.value.length > 0" #default>
                 <ul class="dashboard__jobs" :data-under="waiting.length > 0 || undefined" v-bind="steady">
-                  <li v-for="job in broken.items.value" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :retry="calls.retryJob" /></li>
+                  <li v-for="job in broken.items.value" :key="job.id"><JobProgress :job="job" :title="jobName(job.kind)" variant="inline" :retry="runAgain" /></li>
                   <li v-if="beyond(broken) > 0"><Button size="sm" variant="ghost" :loading="broken.stale.value" @click="showAll(broken)">{{ t('home.dashboard.jobs.moreBroken', beyond(broken)) }}</Button></li>
                 </ul>
               </template>

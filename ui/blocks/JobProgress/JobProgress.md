@@ -140,8 +140,8 @@ is shown or can be cancelled until the new one is there.
 
 ## Agent
 
-"Open result" is a link with `data-action="openResult"`; Cancel and "Run again" carry `data-action` = the mutation's name;
-their names have the title in them, "Cancel: Price list". A lost result read offers Retry as `data-action="retryResult"`. The
+"Open result" is a link with `data-action="openResult"`; Cancel and "Run again" carry `data-action` = the mutation's name,
+`cancelJob` and `retryJob` where the page gives a function; their names have the title in them, "Cancel: Price list". A lost result read offers Retry as `data-action="retryResult"`. The
 bar is a native `<progress>` named by the title. The panel says aloud when it starts, ends or fails, not each percent. The rows of a list have one line together: it says
 which of those on the screen ended, with their `outcome`, those of one moment in one go. A worker that went quiet, or a lost connection, is said once.
 

@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: "Start page as the sheet of the day: what was ordered, what waits for somebody, the newest orders, jobs"
 intent: [home page, overview, start page, dashboard, what waits, to do list on the start page, recent activity, metrics, chart on a page, landing page after login]
-uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, Dialog, EmptyState, Figure, Icon, Skeleton, Table, JobProgress, address, dates, failure, focus, format, media, now, steady, agent]
+uses: [Page, PageHeader, Badge, Banner, Button, Card, Chart, Dialog, EmptyState, Figure, Icon, Skeleton, Table, Toast, JobProgress, address, dates, failure, focus, format, media, now, steady, agent]
 livewire: true
 status: ready
 laws: [pareto-principle, goal-gradient-effect, serial-position-effect]
@@ -57,7 +57,7 @@ Do not load:
 | orders to ship, drafts | `useLive(live['orders.distinct'], { field: 'status' })` | `/orders?tab=paid`, `/orders?tab=draft` |
 | customers on hold | `useLiveList(live.customers, { filter, limit: 1 })`, its `total` | `/customers?tab=onHold` |
 | Newest orders | `useLiveList(live.orders, { limit: 6, mode: 'cursor' })` | the order |
-| failed jobs, under what waits | `useLiveList(live.jobs, { filter, limit: 5 })`: failed within 36 hours; the others are counted, and a press shows them | "Run again" of `JobProgress` |
+| failed jobs, under what waits | `useLiveList(live.jobs, { filter, limit: 5 })`: failed within 36 hours; the others are counted, and a press shows them | "Run again" of `JobProgress`: the job goes on under In the background, and a Toast says that it runs |
 | In the background | five that run or wait their turn, the others with a press, and the last three that went well or were stopped | Cancel of `JobProgress`: at once for one that waits, after a question for one that runs |
 
 The three reads of jobs are three on purpose: in one list with a limit, five exports that went well or a full queue would push a failed
