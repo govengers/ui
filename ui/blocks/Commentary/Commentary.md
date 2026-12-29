@@ -133,7 +133,7 @@ speak: it reads `commentary.md`. Everything under `[data-commentary]` is left ou
 
 ## Texts
 
-All in `ui.*`; put together in the code: `ui.commentaryDenied`, `ui.commentaryNoMicrophone`, `ui.commentaryNoRecorder`, `ui.commentaryGone`, `ui.commentaryFailed`, `ui.commentaryKept`.
+All in `ui.*`; put together in the code: `ui.commentaryDenied`, `ui.commentaryNoMicrophone`, `ui.commentaryNoSound`, `ui.commentaryNoRecorder`, `ui.commentaryGone`, `ui.commentaryFailed`, `ui.commentaryKept`.
 
 ## Gotchas
 

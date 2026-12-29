@@ -11,7 +11,7 @@ import { hear, type Ear } from './voice'
 
 export type Phase = 'idle' | 'starting' | 'recording' | 'paused' | 'handing' | 'done'
 /** Why there is no commentary, or none any more. `kept`: it was not handed over, and still lies in the browser. */
-export type Trouble = 'denied' | 'no-microphone' | 'no-recorder' | 'gone' | 'failed' | 'kept'
+export type Trouble = 'denied' | 'no-microphone' | 'no-sound' | 'no-recorder' | 'gone' | 'failed' | 'kept'
 
 /** What FeedbackCapture's buffer holds: a line of the console, or a request that failed. */
 export interface Problem { at: string; text?: string; method?: string; url?: string; status?: number | null; error?: string | null }
@@ -429,6 +429,7 @@ function troubleOf(failure: unknown): Trouble {
   const name = (failure as { name?: string } | null)?.name
   if (name === 'NotAllowedError' || name === 'SecurityError') return 'denied'
   if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'no-microphone'
+  if (name === 'NotReadableError') return 'no-sound'
   if (name === 'NotSupportedError') return 'no-recorder'
   console.warn('commentary', failure)
   return 'failed'

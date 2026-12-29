@@ -17,10 +17,12 @@ export interface Ear { stop(): Promise<void> }
 /** Chromium and Firefox write the first, Safari the last. */
 const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4']
 const patience = 4000
+/** A headset over Bluetooth needs three seconds to become a microphone. One that has sent nothing by then never does. */
+const longest = 8000
 /** Quieter than any room: the microphone is muted. */
 const nothing = 0.004
 
-export async function hear({ microphone, started, heard, level, gone }: HearOptions): Promise<Ear> {
+export async function hear({ microphone, started, heard, level, gone }: HearOptions, wait = longest): Promise<Ear> {
   const type = typeof MediaRecorder === 'undefined' ? undefined : types.find((each) => MediaRecorder.isTypeSupported(each))
   if (!type || !navigator.mediaDevices?.getUserMedia) throw new DOMException('This browser records no sound', 'NotSupportedError')
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { ...(microphone ? { deviceId: { exact: microphone } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
@@ -30,17 +32,22 @@ export async function hear({ microphone, started, heard, level, gone }: HearOpti
   /** It ends because somebody wants it to; else the microphone was pulled out, or the recorder broke. */
   let wanted = false
   let runs = false
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
     recorder = new MediaRecorder(stream, { mimeType: type, audioBitsPerSecond: 32_000 })
     recorder.addEventListener('dataavailable', ({ data }) => { if (data.size > 0) heard(new Blob([data], { type: type.split(';')[0]! })) })
     await new Promise<void>((done, fail) => {
       recorder.addEventListener('start', () => { runs = true; started(type.split(';')[0]!); done() }, { once: true })
       recorder.addEventListener('error', (event) => fail((event as ErrorEvent).error ?? new Error('The recorder stopped')), { once: true })
+      // It starts with the first sound that arrives, and a microphone that another application holds sends none, not even silence.
+      timer = setTimeout(() => fail(new DOMException('The microphone sends nothing', 'NotReadableError')), wait)
       recorder.start(1000)
     })
   } catch (failure) {
     letGo()
     throw failure
+  } finally {
+    clearTimeout(timer)
   }
   const broke = (): void => { if (runs && !wanted) { runs = false; gone() } }
   // An error is followed by its last piece and by `stop`.

@@ -3,7 +3,7 @@ import type { Files, Handed } from './deliver'
 import { memoryKeep, type Keep } from './keep'
 import { createRecorder, type Recorder, type Tools } from './recorder'
 import type { Recording } from './types'
-import type { HearOptions } from './voice'
+import { hear, type HearOptions } from './voice'
 
 const began = Date.UTC(2026, 11, 29, 13, 32, 7)
 let time = 0
@@ -213,6 +213,25 @@ describe('a commentary', () => {
     await one.start(wishes)
     expect(one.state).toMatchObject({ phase: 'idle', trouble: 'denied' })
     expect(await keep.heads()).toEqual([])
+  })
+
+  test('gives up on a microphone that sends nothing, and lets go of it', async () => {
+    let stopped = 0
+    const stream = { getTracks: () => [{ stop: () => { stopped++ } }] }
+    const before = [Object.getOwnPropertyDescriptor(globalThis, 'MediaRecorder'), Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')] as const
+    Object.defineProperty(globalThis, 'MediaRecorder', { configurable: true, value: class extends EventTarget { static isTypeSupported = () => true; start(): void { /* Nothing comes. */ } } })
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: async () => stream } })
+    try {
+      const one = recorder({ hear: (options) => hear(options, 5) })
+      await one.start(wishes)
+      expect(one.state).toMatchObject({ phase: 'idle', trouble: 'no-sound' })
+      expect([stopped, await keep.heads()]).toEqual([1, []])
+    } finally {
+      for (const [index, [of, name]] of ([[globalThis, 'MediaRecorder'], [navigator, 'mediaDevices']] as const).entries()) {
+        if (before[index]) Object.defineProperty(of, name, before[index])
+        else Reflect.deleteProperty(of, name)
+      }
+    }
   })
 
   test('goes on without pictures when the browser may not take any', async () => {

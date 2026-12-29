@@ -33,7 +33,7 @@ function start(): void {
   try { localStorage.setItem(store, JSON.stringify(choice)) } catch { /* Asked again the next time. */ }
   emit('start', choice)
 }
-const reasons: Record<Trouble, string> = { 'denied': 'ui.commentaryDenied', 'no-microphone': 'ui.commentaryNoMicrophone', 'no-recorder': 'ui.commentaryNoRecorder', 'gone': 'ui.commentaryGone', 'failed': 'ui.commentaryFailed', 'kept': 'ui.commentaryKept' }
+const reasons: Record<Trouble, string> = { 'denied': 'ui.commentaryDenied', 'no-microphone': 'ui.commentaryNoMicrophone', 'no-sound': 'ui.commentaryNoSound', 'no-recorder': 'ui.commentaryNoRecorder', 'gone': 'ui.commentaryGone', 'failed': 'ui.commentaryFailed', 'kept': 'ui.commentaryKept' }
 </script>
 
 <template>
