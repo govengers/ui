@@ -51,6 +51,8 @@ describe('the address of a sample', () => {
     own.push('/apps')
     expect(location.pathname + location.search).toBe('/apps?look=ledger')
     expect(own.location).toBe('/apps')
+    // Where one came from is said without them, too.
+    expect(own.state['back']).toBe('/components?group=forms&width=390')
     expect(own.createHref('/ui/Button?look=soft#props')).toBe('/ui/Button?look=ledger#props')
     settings = {}
     own.replace('/apps?look=soft')

@@ -92,7 +92,9 @@ export function dressedHistory(base: string, keep: (to: string) => Settings, sha
       return clean(history.location, keys)
     },
     get state() {
-      return history.state
+      // The address one came from is one of the application's, too: a way back leads there by it.
+      const { state } = history
+      return typeof state['back'] === 'string' ? { ...state, back: clean(state['back'], keys) } : state
     },
     push: (to, data) => history.push(dressed(to, keep(to), keys), data),
     replace: (to, data) => history.replace(dressed(to, keep(to), keys), data),
