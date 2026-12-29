@@ -63,7 +63,7 @@
 .ui-item__line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--ui-space-3); min-width: 0; }
 /* What stands at the end goes under the words before they get too short to read: large text, a long amount. */
 .ui-item__title { flex: 1 1 6.5rem; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; text-wrap: pretty; font-weight: var(--ui-weight-medium); }
-.ui-item__text { flex: 1 1 4rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-item__text { flex: 1 1 var(--ui-list-text, 4rem); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-item__line[data-second] { color: var(--ui-muted); }
 /* An amount that went under the name stays under the other amounts. */
 .ui-item__end, .ui-item__note { flex: none; margin-inline-start: auto; white-space: nowrap; }
