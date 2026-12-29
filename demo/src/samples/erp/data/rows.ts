@@ -69,20 +69,31 @@ export const production = (moment: Moment): ProductionOrder[] => [
   return running === undefined || op === undefined ? order : { ...order, made: { ...order.made, [op]: running.reported }, running: { op, since: moment(0, running.since) } }
 })
 
-/** What the customers call their orders. Dreyholt ordered on the phone and has no number for it. */
+/** What the customers call their orders. Dreyholt orders on the phone and has no numbers. */
 const theirs: Readonly<Record<string, string>> = {
+  'SO-4108': 'B-260097', 'SO-4109': 'AI 5391', 'SO-4110': 'BM 108/26', 'SO-4111': 'SOL-2026-118', 'SO-4112': 'EC/2026/389', 'SO-4113': 'PL 90187', 'SO-4114': '7702-Aretz', 'SO-4122': 'B-270002', 'SO-4123': 'BM 112/27',
   'SO-4115': 'HT-26-1187', 'SO-4116': 'PL 90233', 'SO-4117': 'EC/2026/412', 'SO-4118': '4500018266', 'SO-4119': 'B-260118', 'SO-4121': '7741-Aretz', 'SO-4124': 'HT-27-0009', 'SO-4125': 'BM 114/27',
   'SO-4127': 'AI 5502', 'SO-4128': 'B-270006', 'SO-4130': 'SOL-2027-011', 'SO-4139': '7768-Aretz', 'SO-4140': '4500018701', 'SO-4141': 'BM 117/27',
 }
 const sold = (id: string, customer: string, promised: number | null, lines: [item: string, quantity: number, made?: string][], status: SalesOrder['status'] = 'confirmed', wanted: number | null = promised): SalesOrder =>
   ({ id, customer, ...(theirs[id] === undefined ? {} : { reference: theirs[id] }), status, promised, wanted, by: 'jonas', lines: lines.map(([item, quantity, made]) => ({ item, quantity, price: itemOf(item).price ?? 0, ...(made === undefined ? {} : { made }) })) })
 export const sales: readonly SalesOrder[] = [
+  // Gone already: who asks for one of these hears the day it left.
+  sold('SO-4108', 'ostrand', -14, [['PT-1800', 8]], 'shipped'),
+  sold('SO-4109', 'aldervik', -14, [['WB-1500', 4]], 'shipped'),
+  sold('SO-4110', 'birkmoor', -10, [['DR-4', 6], ['LL-12', 6]], 'shipped'),
+  sold('SO-4111', 'solvenna', -8, [['WB-2000', 4], ['PS-6', 4]], 'shipped'),
+  sold('SO-4112', 'ellerbrook', -5, [['MT-900', 8]], 'shipped'),
+  sold('SO-4113', 'pellwitz', -4, [['PT-1800', 6]], 'shipped'),
+  sold('SO-4114', 'kettwich', -3, [['WB-1500', 5], ['DR-4', 5]], 'shipped'),
   sold('SO-4115', 'hartlage', -1, [['MT-900', 6]], 'shipped'),
   sold('SO-4116', 'pellwitz', 1, [['PT-1800', 10, 'MO-2202']]),
   sold('SO-4117', 'ellerbrook', 3, [['MT-900', 12, 'MO-2203']]),
   sold('SO-4118', 'rimsdal', 3, [['WB-2000', 6, 'MO-2204'], ['PS-6', 6]]),
   sold('SO-4119', 'ostrand', 5, [['PT-1800', 12, 'MO-2205']]),
   sold('SO-4121', 'kettwich', 5, [['WB-1500', 8, 'MO-2207'], ['DR-4', 8]]),
+  sold('SO-4122', 'ostrand', -2, [['PS-6', 12]], 'shipped'),
+  sold('SO-4123', 'birkmoor', -1, [['LL-12', 8]], 'shipped'),
   sold('SO-4124', 'hartlage', 7, [['MT-900', 10, 'MO-2211']]),
   sold('SO-4125', 'birkmoor', 7, [['WB-1500', 4, 'MO-2209'], ['LL-12', 4]]),
   sold('SO-4127', 'aldervik', 12, [['WB-1500', 6, 'MO-2215']]),

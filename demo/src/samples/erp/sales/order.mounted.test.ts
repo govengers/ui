@@ -107,7 +107,7 @@ describe('a draft', () => {
 
   test('is not confirmed without a date, but can be saved', async () => {
     const { root, engine } = await open('/sales/new?like=SO-4116')
-    expect(engine.store.tables.sales).toHaveLength(15)
+    expect(engine.store.tables.sales).toHaveLength(24)
     expect(root.querySelector<HTMLInputElement>('[name="customer"]')!.value).toBe('Pellwitz Labs')
     await press(act(root, 'saveSalesOrder'))
     expect(engine.context.shown('sales', 'SO-4142')).toMatchObject({ customer: 'pellwitz', contents: '10 PT-1800', status: 'draft' })
@@ -121,7 +121,7 @@ describe('a draft', () => {
     const { root, engine } = await open('/sales/new')
     await press(act(root, 'saveSalesOrder'))
     expect(read(root.querySelector('form.draft'))).toContain('Choose a customer.')
-    expect(engine.store.tables.sales).toHaveLength(15)
+    expect(engine.store.tables.sales).toHaveLength(24)
     expect(read(root.querySelector('.first'))).toBe('Add an item to see the earliest date.')
   })
 })

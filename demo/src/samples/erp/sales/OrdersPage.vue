@@ -68,6 +68,8 @@ const line = computed(() => {
   return open.orders === 0 ? t('erp.order.noneOpen') : [words.value.say('erp.order.worth', { total: open.total }), late.orders === 0 ? t('erp.order.onTime') : words.value.say('erp.order.lateOfIt', { total: late.total })].join(' ')
 })
 
+/** Where it does stand, when what was searched for is not here: a customer asks for what left yesterday, and that is no spelling mistake. */
+const elsewhere = computed(() => items.value.find(({ value, count = 0 }) => value !== tab.value && count > 0))
 /** What has left or was called off has its day: the promise is history. */
 const over = computed(() => tab.value === 'shipped' || tab.value === 'cancelled')
 const columns = computed<TableColumn[]>(() => [
@@ -140,7 +142,10 @@ useShortcuts(() => t('erp.order.title'), () => [
           <template #cell-total="{ row }">{{ words.money(row.total) }}</template>
           <template #bulk="{ selected: ids }"><Button size="sm" @click="promise(shown.filter((order) => ids.includes(order.id)))"><template #icon><Icon name="calendar" /></template>{{ t('erp.shortages.promise') }}</Button></template>
           <template #empty>
-            <EmptyState v-if="narrowed" :query="search" :filters="clauses.map((clause) => chipText(facets.find((facet) => facet.key === clause.key)!, clause, t, locale))">
+            <EmptyState v-if="narrowed && elsewhere" :title="t('erp.order.notHere', { tab: t(`erp.order.tab.${tab}`) })" :description="t('erp.order.elsewhere', { n: elsewhere.count, tab: elsewhere.label }, elsewhere.count ?? 0)">
+              <template #action><Button :to="elsewhere.to">{{ t('erp.order.showTab', { tab: elsewhere.label }) }}</Button></template>
+            </EmptyState>
+            <EmptyState v-else-if="narrowed" :query="search" :filters="clauses.map((clause) => chipText(facets.find((facet) => facet.key === clause.key)!, clause, t, locale))">
               <template #action><Button :to="{ query: tab === 'open' ? {} : { tab } }" @click="search = ''">{{ t('ui.clearFilters') }}</Button></template>
             </EmptyState>
             <EmptyState v-else kind="first-use" :icon="tab === 'late' ? 'circle-check' : undefined" :title="t(`erp.order.empty.${tab}`)"><template v-if="tab === 'drafts'" #action><Button :to="fresh">{{ t('erp.draft.title') }}</Button></template></EmptyState>

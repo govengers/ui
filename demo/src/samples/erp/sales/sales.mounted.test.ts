@@ -11,7 +11,7 @@ const rowOf = (root: ParentNode, id: string): HTMLElement | undefined => [...roo
 test('the tabs count what the lists show, and the open ones add up', async () => {
   const { root, engine, go } = await open()
   expect(line(root)).toBe('Open orders worth €110,952.00. €46,333.00 of that will ship late.')
-  expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 1'])
+  expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
   expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(110_952)
   expect(read(rowOf(root, 'SO-4121'))).toContain('19 Jan28 Jan7 days late€11,784.00')
@@ -37,6 +37,17 @@ test('what has left says when it did, and whether that was as promised', async (
   expect(texts(root, 'thead th').slice(0, 5)).toContain('Shipped')
   expect(read(rowOf(root, 'SO-4115'))).toContain('11 Jan')
   expect(read(rowOf(root, 'SO-4115'))).toContain('as promised')
+  expect(read(rowOf(root, 'SO-4111'))).toContain('5 Jan3 days late')
+})
+
+test('what is not among the open ones but has left is no spelling mistake: it says where it is, and one press leads there', async () => {
+  const { root, router } = await open('/sales?search=SO-4115')
+  const nothing = root.querySelector<HTMLElement>('.ui-empty-state')!
+  expect(read(nothing)).toStartWith('Nothing under Open')
+  expect(read(nothing)).toContain('One order under Shipped matches.')
+  await press(button('Show under Shipped', nothing))
+  expect(router.currentRoute.value.query).toMatchObject({ tab: 'shipped', search: 'SO-4115' })
+  expect(rowOf(root, 'SO-4115')).toBeTruthy()
 })
 
 describe('an open order', () => {
@@ -68,7 +79,7 @@ describe('what is done with an order', () => {
     await press(rowOf(root, 'SO-4141'))
     await press(document.querySelector<HTMLElement>('.ui-detail-drawer__panel [data-action="shipSalesOrder"]'))
     expect([stock('DR-4'), stock('LL-12')]).toEqual([before[0]! - 4, before[1]! - 6])
-    expect(tabs(root)).toEqual(['Open 12', 'Late 5', 'Ready to ship 0', 'Drafts 1', 'Shipped 2'])
+    expect(tabs(root)).toEqual(['Open 12', 'Late 5', 'Ready to ship 0', 'Drafts 1', 'Shipped 11'])
     expect(read(document.querySelector('.ui-toast'))).toContain('SO-4141 shipped.')
   })
 
@@ -83,7 +94,7 @@ describe('what is done with an order', () => {
     expect(tabs(root)).toContain('Cancelled 1')
     expect(tabs(root)).toContain('Late 3')
     await press(button('Undo', document))
-    expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 1'])
+    expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   })
 
   test('the chosen late ones get new dates in one step', async () => {

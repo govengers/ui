@@ -53,7 +53,7 @@ test('from the first look to the last truck every count agrees, and Undo takes t
   const { root, go, engine, router } = app
   const { history: _, notices: __, ...morning } = structuredClone(engine.store.tables)
   const start = await agree(app)
-  expect(start).toEqual({ urgent: 4, late: 5, gate: 2, approve: 3, open: 8, low: 6, sales: 13, drafts: 1, shipped: 1, planned: 13 })
+  expect(start).toEqual({ urgent: 4, late: 5, gate: 2, approve: 3, open: 8, low: 6, sales: 13, drafts: 1, shipped: 10, planned: 13 })
 
   // Marit finds the cheapest way out for the lifting columns, and none need to be bought on top.
   await go('/?part=AC-650')
@@ -85,7 +85,7 @@ test('from the first look to the last truck every count agrees, and Undo takes t
   const ready = /SO-\d+/.exec(texts(root, 'tbody tr').join(' '))![0]
   await go(`/sales/${ready}`)
   await press(root.querySelector<HTMLElement>('[data-action="shipSalesOrder"]'))
-  expect(await agree(app)).toMatchObject({ late: 0, sales: 13, shipped: 2 })
+  expect(await agree(app)).toMatchObject({ late: 0, sales: 13, shipped: 11 })
 
   // Whatever view one stands in, each press takes one step back. In a field the keys belong to the field: at the dock,
   // where a number is awaited, it is the button in the bar.

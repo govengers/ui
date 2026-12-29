@@ -9,10 +9,16 @@ import { bins, inspections, production, purchases, sales, transfers } from './ro
 
 /** When Jonas wrote an order down and when the customer confirmed it: day and time. */
 const written: Readonly<Record<string, [number, string, number, string]>> = {
+  'SO-4108': [-28, '10:12', -27, '09:30'], 'SO-4109': [-28, '14:05', -26, '08:55'], 'SO-4110': [-20, '09:48', -20, '13:12'], 'SO-4111': [-23, '11:20', -21, '10:41'], 'SO-4112': [-20, '15:02', -19, '09:06'],
+  'SO-4113': [-18, '08:51', -18, '11:33'], 'SO-4114': [-18, '13:27', -16, '08:40'], 'SO-4122': [-6, '10:31', -6, '11:10'], 'SO-4123': [-5, '10:18', -5, '10:52'],
   'SO-4115': [-16, '09:12', -16, '14:30'], 'SO-4116': [-15, '10:05', -14, '08:48'], 'SO-4117': [-15, '13:20', -14, '11:15'], 'SO-4118': [-14, '09:40', -11, '10:02'],
   'SO-4119': [-11, '11:31', -10, '09:15'], 'SO-4121': [-6, '15:47', -5, '10:22'], 'SO-4124': [-6, '09:18', -5, '14:06'], 'SO-4125': [-5, '08:55', -5, '16:12'],
   'SO-4127': [-4, '10:44', -3, '09:27'], 'SO-4128': [-4, '13:08', -3, '11:50'], 'SO-4130': [-4, '15:33', -3, '15:02'], 'SO-4133': [-3, '08:39', -2, '10:17'],
   'SO-4139': [-2, '09:21', -1, '08:52'], 'SO-4141': [-1, '10:03', -1, '10:40'],
+}
+/** When Karim put an order on the truck. */
+const gone: Readonly<Record<string, [number, string]>> = {
+  'SO-4108': [-14, '10:20'], 'SO-4109': [-14, '10:24'], 'SO-4110': [-10, '11:30'], 'SO-4111': [-5, '09:15'], 'SO-4112': [-5, '13:40'], 'SO-4113': [-4, '10:05'], 'SO-4114': [-3, '14:10'], 'SO-4115': [-1, '13:45'], 'SO-4122': [-2, '15:20'], 'SO-4123': [-1, '13:50'],
 }
 /** When Tamara sent a purchase order, or asked for its approval. */
 const bought: Readonly<Record<string, [number, string]>> = {
@@ -32,9 +38,10 @@ export function seedTables(now: number): Tables {
     if (at === undefined) continue
     entry(at[0], at[1], order.by, 'drafted', [order.id])
     entry(at[2], at[3], order.by, 'confirmed', [order.id], { day: order.promised ?? 0 })
+    const left = gone[order.id]
+    if (left !== undefined) entry(...left, 'karim', 'shipped', [order.id])
     for (const line of order.lines) if (line.made !== undefined) entry(at[2], at[3], order.by, 'planned', [line.made, order.id], { order: line.made, quantity: line.quantity, item: line.item })
   }
-  entry(-1, '13:45', 'karim', 'shipped', ['SO-4115'])
   entry(-4, '11:20', 'marit', 'planned', ['MO-2216'], { order: 'MO-2216', quantity: 20, item: 'PT-1800' })
   for (const order of state.purchases) {
     const [day, clock] = bought[order.id]!
