@@ -81,12 +81,15 @@ describe('what is counted twice', () => {
     const fact = (label: string): number => parseInt(text(all(root, '.ui-page-header__fact').find((each) => text(each.querySelector('dt')) === label)?.querySelector('dd')), 10) || 0
     const group = (label: string): number => Number(text(all(root, '.ui-item-list__name').find((head) => text(head).startsWith(label))).replace(/\D/g, ''))
     async function agree(): Promise<[number, number]> {
-      const { yours, working } = deskOf(state.value, now())
+      // Counted when the page stands: the day goes on meanwhile, and on a slow machine a run ends on the way to it.
+      const counted = (): [number, number] => { const { yours, working } = deskOf(state.value, now()); return [yours.length, working.length] }
       await go('/')
-      expect([badge(), group('Your turn'), group('Working')]).toEqual([yours.length, yours.length, working.length])
+      let [yours, working] = counted()
+      expect([badge(), group('Your turn'), group('Working')]).toEqual([yours, yours, working])
       await go('/fleet')
-      expect([badge(), fact('Your turn'), fact('Working')]).toEqual([yours.length, yours.length, working.length])
-      return [yours.length, working.length]
+      ;[yours, working] = counted()
+      expect([badge(), fact('Your turn'), fact('Working')]).toEqual([yours, yours, working])
+      return [yours, working]
     }
     expect(await agree()).toEqual([6, 5])
 

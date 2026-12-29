@@ -111,6 +111,10 @@ test('the sentence under the title counts who came this month, whatever the view
   first.setDate(1)
   first.setHours(0, 0, 0, 0)
   const fresh = () => view.engine.store.tables.customers.filter(({ createdAt }) => new Date(createdAt) >= first)
+  // On the first of a month nobody would have come yet.
+  const { store } = view.engine
+  for (const { id } of store.tables.customers.slice(0, 2)) store.update('customers', id, { createdAt: new Date().toISOString() })
+  await settle(8)
   const month = new Intl.DateTimeFormat('en', { month: 'long' }).format(first)
   const said = () => view.root.querySelector('.ui-page-header__subtitle')?.textContent
   expect(fresh().length).toBeGreaterThan(1)
