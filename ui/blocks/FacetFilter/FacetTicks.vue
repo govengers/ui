@@ -26,6 +26,9 @@ const list = useOptions(reactive({ options: computed(() => options.value.map(({ 
   standing: true,
 })
 onMounted(() => list.show())
+/** The values came after the page was there: they fade in, or a page that is still on its way would show them in one frame. */
+const late = ref(false)
+watch(() => props.values.loading(props.facet.key), (loading) => { late.value = !loading })
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
 
 const rows = ref<InstanceType<typeof OptionList> | null>(null)
@@ -48,7 +51,7 @@ watch(rows, (there) => {
     <div v-if="values.loading(facet.key)" class="ui-facet-ticks__waiting" role="status" :aria-label="t('ui.loading')">
       <Skeleton v-for="width in ['58%', '74%', '46%', '66%']" :key="width" :width="width" />
     </div>
-    <OptionList v-else-if="options.length > 0 || !values.error(facet.key)" ref="rows" :list="list" :label="facet.label" several :keys="options.length > fewOptions ? 'search' : 'list'">
+    <OptionList v-else-if="options.length > 0 || !values.error(facet.key)" ref="rows" class="ui-facet-ticks__list" :data-late="late || undefined" :list="list" :label="facet.label" several :keys="options.length > fewOptions ? 'search' : 'list'">
       <template #option="{ option }">
         <span class="ui-facet-ticks__label" :data-none="counts.get(String(option.value)) === 0 || undefined"><template v-for="(run, nth) in highlight(option.label, list.asked.value)" :key="nth"><mark v-if="run.match" class="ui-facet-ticks__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
         <span v-if="counts.get(String(option.value)) !== undefined" class="ui-facet-ticks__count" :data-old="values.old(facet.key) || undefined">{{ number(counts.get(String(option.value))!) }}</span>
@@ -61,6 +64,9 @@ watch(rows, (there) => {
 <style scoped>
 .ui-facet-ticks { display: flex; flex: 1; flex-direction: column; min-height: 0; --ui-option-h: var(--ui-control-h-sm); font-size: var(--ui-text-sm); }
 .ui-facet-ticks__waiting { display: grid; align-content: start; gap: var(--ui-space-4); padding: var(--ui-space-4); }
+/* The quick one of a result that takes the place of a Skeleton. */
+.ui-facet-ticks__list[data-late] { animation: ui-facet-ticks-late var(--ui-duration-fast) var(--ui-ease-out) backwards; }
+@keyframes ui-facet-ticks-late { from { opacity: 0; } }
 .ui-facet-ticks__label { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
 /* A value that brings nothing stays in its place and steps back. */
 .ui-facet-ticks__label[data-none] { color: var(--ui-muted); }

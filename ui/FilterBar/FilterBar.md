@@ -116,7 +116,8 @@ gives it to the row it came from.
 
 ## Motion
 
-A page of the sheet comes in from its side (`.ui-turn`). Chips come and go at once: the list under them moves enough.
+A page of the sheet comes in from its side, and so does the list on the way back (`.ui-turn`). On a phone the sheet has one height for all of
+them, `--ui-filter-page-h`: a longer page is scrolled in it, and nothing it opens moves its top or its foot. Chips come and go at once: the list under them moves enough.
 
 ## Texts
 

@@ -94,18 +94,22 @@ onBeforeUnmount(() => {
 // ---- the sheet: a list of rows, and the page of one of them ----
 const opened = ref(false)
 const page = ref<FilterPage | null>(null)
+/** From a page back to the list: it comes from its side as the page did. */
+const returned = ref(false)
 const rows = ref<HTMLElement | null>(null)
 const head = ref<HTMLElement | null>(null)
 const chips = ref<HTMLElement | null>(null)
 function open(to?: FilterPage): void {
   const turned = opened.value
   page.value = to ?? props.only ?? null
+  returned.value = false
   opened.value = true
   if (turned) void nextTick(() => head.value?.querySelector<HTMLElement>('button')?.focus())
 }
 function back(): void {
   const from = page.value?.id
   page.value = null
+  returned.value = true
   void nextTick(() => root.value?.querySelector<HTMLElement>(`[data-row="${from}"]`)?.focus())
 }
 const focus = (): void => root.value?.querySelector<HTMLElement>('[data-action="filter"]')?.focus()
@@ -164,7 +168,7 @@ defineExpose({ words, clear: clearAll, focus })
           <h2 class="ui-filter-bar__title">{{ page.name }}</h2>
         </div>
       </template>
-      <div class="ui-filter-bar__sheet" :data-page="page?.id">
+      <div class="ui-filter-bar__sheet" :class="{ 'ui-turn': returned }" data-turn="back" :data-page="page?.id">
         <p class="ui-visually-hidden" role="status">{{ old ? '' : found }}</p>
         <FilterRow v-if="orders.length" :name="t('ui.sortBy')" :value="ordered" tool><FilterOrder v-model="order" :columns="orders" /></FilterRow>
         <div ref="rows" class="ui-filter-bar__rows" :data-page="page ? '' : undefined" />
@@ -203,8 +207,8 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar__head { display: flex; align-items: center; gap: var(--ui-space-1); }
 .ui-filter-bar__back { margin-inline-start: calc((var(--ui-control-h) - var(--ui-icon-md)) / -2); margin-block: calc((var(--ui-text-lg) * var(--ui-leading-tight) - var(--ui-control-h)) / 2); }
 .ui-filter-bar__title { font-size: var(--ui-text-lg); }
-/* As high on every page: the foot stays under the thumb. */
-.ui-filter-bar__sheet { min-height: min(22rem, 55dvh); margin-inline: calc(-1 * var(--ui-space-3)); padding-inline: var(--ui-space-3); overflow-x: clip; }
+/* As high on every page, also under a long one, which the body scrolls: the foot stays under the thumb and the top stands still. */
+.ui-filter-bar__sheet { --ui-filter-page-h: min(22rem, 55dvh); height: var(--ui-filter-page-h); margin-inline: calc(-1 * var(--ui-space-3)); padding-inline: var(--ui-space-3); overflow-x: clip; }
 .ui-filter-bar__rows > :deep(:not(.ui-filter-row, .ui-filter-row__page)) { margin-block-start: var(--ui-space-3); }
 .ui-filter-bar__rows[data-page] > :deep(:not(.ui-filter-row__page)) { display: none; }
 .ui-filter-bar__show { margin-inline-start: auto; }

@@ -135,6 +135,21 @@ test('the sheet has the order, a page per row, and says how many are left', asyn
   expect(document.activeElement).toBe(view.root.querySelector('.ui-filter-row'))
 })
 
+test('the way back to the list of the sheet comes from its side; opened anew it is simply there', async () => {
+  width = 358
+  const view = await open()
+  const returns = (): boolean => view.root.querySelector('.ui-filter-bar__sheet')!.matches('.ui-turn[data-turn="back"]')
+  await press(view, '[data-action="filter"]')
+  expect(returns()).toBe(false)
+  await press(view, '.ui-filter-row')
+  expect([returns(), view.root.querySelector('.ui-filter-row__page')?.matches('.ui-turn[data-turn="next"]')]).toEqual([false, true])
+  await press(view, '.ui-filter-bar__back')
+  expect(returns()).toBe(true)
+  await press(view, '.ui-filter-bar__show')
+  await press(view, '[data-action="filter"]')
+  expect(returns()).toBe(false)
+})
+
 test('the chips stand in the row or, when one has no room, all of them in a line of their own; the search gives nothing away', async () => {
   // Each chip 200 px, the button of the filters 100, no tools; the search has 320 in any case.
   const boxes = Element.prototype.getBoundingClientRect

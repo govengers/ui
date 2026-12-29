@@ -105,6 +105,30 @@ test('counts are read while the menu is open, for the facet that is looked at', 
   expect(running()).toBe(0)
 })
 
+test('the menu is as high as its highest facet, one nobody knows yet counts as a long one', async () => {
+  const rows = async (some: FacetDefinition[]): Promise<number> => {
+    const view = await open([], '/', { facets: some })
+    await press(view, '[data-action="filter"]')
+    return Number(view.root.querySelector<HTMLElement>('.ui-facet-menu')!.style.getPropertyValue('--_rows'))
+  }
+  const [status, country, revenue] = facets as [FacetDefinition, FacetDefinition, FacetDefinition]
+  expect(await rows([status])).toBe(3)
+  expect(await rows([status, revenue])).toBe(4)
+  expect(await rows([status, country])).toBeGreaterThan(8)
+})
+
+test('values that are read only then fade in, those that are known are simply there', async () => {
+  const view = await open()
+  const late = (): boolean => view.root.querySelector('.ui-facet-ticks__list')!.hasAttribute('data-late')
+  await press(view, '[data-action="filter"]')
+  expect(late()).toBe(false)
+  await press(view, '[role="tab"][data-facet="country"]')
+  expect(late()).toBe(true)
+  await press(view, '[role="tab"][data-facet="status"]')
+  await press(view, '[role="tab"][data-facet="country"]')
+  expect(late()).toBe(false)
+})
+
 test('numbers that do not come leave the values to tick, and are asked for again', async () => {
   const view = await open()
   view.engine.show('error')

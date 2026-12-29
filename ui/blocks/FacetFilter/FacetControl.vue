@@ -80,4 +80,8 @@ defineExpose({ open })
 /* On a page of the sheet its words stand on the edge of the sheet. */
 .ui-facet-filter__page { margin-inline: calc(-1 * var(--ui-space-3)); }
 .ui-facet-filter__page :deep(.ui-option-list__rows) { max-height: none; }
+/* From the bottom the sheet has one height for every page. The page fills it down to the foot: what is done with all of a list stands at its end, also before the values are there. */
+@media (max-width: 48rem) { .ui-facet-filter__page { min-height: calc(var(--ui-filter-page-h) - var(--ui-sticky-bottom)); } }
+/* A long list is scrolled in it, its search and its end stay in reach. */
+.ui-facet-filter__page :deep(:is(.ui-option-list__search, .ui-facet-pane__foot)) { position: sticky; inset-block: var(--ui-sticky-top) var(--ui-sticky-bottom); z-index: 1; background: var(--ui-raised); }
 </style>

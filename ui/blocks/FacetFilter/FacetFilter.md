@@ -138,7 +138,8 @@ watchEffect(() => { list.filter.value = toFilterDocument(clauses.value, { facets
 
 ## Motion
 
-The menu grows out of its button, a page of the sheet comes from its side. Values, chips and counts change in place.
+The menu grows out of its button, a page of the sheet comes from its side and so does the way back. Menu and sheet keep their height
+whichever facet is looked at; values that are read only then fade in where their room was. Values, chips and counts change in place.
 
 ## Texts
 
@@ -152,6 +153,8 @@ by its sentence. Clauses are plain data: an agent sets the v-model or the addres
 
 ## Gotchas
 
+- The menu is as high as its highest facet and takes a facet for a long one while nobody knows its values: with `values` for a short one it
+  is no higher than it has to be.
 - Values never move: a fixed enumeration keeps its order, read values sort by label, and a value once seen stays at 0
   while the counts change. In a list with a search the ticked ones stand on top when it opens.
 - Without `values`, a distinct read names only values with rows under the other facets. Give a `short` facet its `values`.
