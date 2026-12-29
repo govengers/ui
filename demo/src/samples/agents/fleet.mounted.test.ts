@@ -157,6 +157,9 @@ describe('the Fleet', () => {
     wide = false
     const { root, router } = await open()
     expect(all(root, 'main h3').map(text)).toEqual(['Your turn', 'Working5', 'Planned2', 'Finished3'])
+    // What cannot go on is the first line, and says so.
+    expect(all(root, 'main [data-row^="R-"]').map(({ dataset }) => dataset['row']).slice(0, 2)).toEqual(['R-2417', 'R-2418'])
+    expect(text(root.querySelector('[data-row="R-2417"]'))).toContain('Stuck')
     await press(root.querySelector('[data-row="S-2@2026-11-19T20:00"] button'))
     expect(router.currentRoute.value.query['item']).toBe('S-2@2026-11-19T20:00')
     // The week begins with what comes, day by day; tomorrow has the end of tonight in it.

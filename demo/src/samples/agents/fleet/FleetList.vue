@@ -8,6 +8,7 @@ import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup, ListItem } from '../../../../../ui/ItemList/items'
 import { formatDateTime } from '../../../../../ui/format'
 import AgentMark from '../parts/AgentMark.vue'
+import { runMarks } from '../marks'
 import { useWords } from '../parts/words'
 import type { Agent, Moment, Run } from '../model'
 import { endOfPlanned, plannedId, type FleetLane } from '../rules/fleet'
@@ -26,7 +27,7 @@ const { time, when } = useWords()
 const { item, view, range, isNow } = props.fleet
 
 const agentOf = (id: string): Agent => get(state.value, 'agents', id.startsWith('S-') ? get(state.value, 'schedules', id.split('@')[0]!).agent : get(state.value, 'runs', id).agent)
-const runItem = (run: Run): ListItem => ({ id: run.id, title: agentOf(run.id).name, text: isOver(run) ? run.title : run.line, end: when(run.startedAt), ...(isOver(run) ? { unread: false } : {}) })
+const runItem = (run: Run): ListItem => ({ id: run.id, title: agentOf(run.id).name, text: isOver(run) ? run.title : run.line, end: when(run.startedAt), ...(isOver(run) ? { unread: false } : {}), ...(run.state === 'stuck' ? { note: t(runMarks.stuck.word), tone: 'warning' as const } : {}) })
 function plannedItem(planned: Planned): ListItem {
   const other = planned.skipped ? undefined : overlapOf(state.value, planned.schedule, planned.at)
   return {
@@ -43,8 +44,8 @@ const day = (at: Moment): string => formatDateTime(new Date(at), locale.value, {
 const groups = computed<ItemGroup[]>(() => {
   if (props.loading) return []
   const now = isNow.value ? [
-    // A run can ask for two things: how many decisions wait stands on the Desk.
-    { id: 'yours', label: t('agents.fleet.groups.yours'), count: false as const, items: runs.value.filter(isYours).map(runItem) },
+    // What cannot go on first. A run can ask for two things: how many decisions wait stands on the Desk.
+    { id: 'yours', label: t('agents.fleet.groups.yours'), count: false as const, items: runs.value.filter(isYours).sort((left, right) => Number(right.state === 'stuck') - Number(left.state === 'stuck')).map(runItem) },
     { id: 'working', label: t('agents.fleet.groups.working'), items: runs.value.filter((run) => !isOver(run) && !isYours(run)).map(runItem) },
   ] : []
   if (view.value === 'week') {
