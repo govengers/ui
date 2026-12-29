@@ -48,7 +48,7 @@ const text = computed(() => textOf(props.copied ?? props.html))
 
 <style scoped>
 .view { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-width: 0; }
-pre { overflow: auto; max-height: var(--code-most, none); padding: var(--ui-space-4); padding-inline-end: var(--ui-space-2); }
+pre { overflow: auto; padding: var(--ui-space-4); padding-inline-end: var(--ui-space-2); }
 pre:focus-visible { outline-offset: -2px; }
 .copy { align-self: start; margin: var(--ui-space-2) var(--ui-space-2) 0 0; }
 .needs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); padding: var(--ui-space-1) var(--ui-space-2) var(--ui-space-1) var(--ui-space-4); border-block-start: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-muted); font-size: var(--ui-text-sm); }

@@ -86,8 +86,10 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
 .what strong { margin-inline-end: var(--ui-space-2); color: var(--ui-ink); font-size: var(--ui-text-md); font-weight: var(--ui-weight-semibold); }
 .play { container-type: inline-size; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; background: var(--ui-surface); }
 .below { border-block-start: var(--ui-border-width) solid var(--ui-border); }
-.controls, .code { --code-most: 24rem; max-height: 24rem; overflow-y: auto; }
-.code { position: relative; background: var(--ui-bg); }
+.controls, .code { max-height: 24rem; overflow-y: auto; }
+/* The code scrolls, what it needs beside it stays under it in sight. */
+.code { position: relative; display: flex; flex-direction: column; background: var(--ui-bg); }
+.code > .view { min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
 .part { margin: var(--ui-space-2) 0 calc(-1 * var(--ui-space-2)) var(--ui-space-4); }
 @container (min-width: 44rem) {
   .below[data-controls] { display: grid; grid-template-columns: minmax(16rem, 2fr) minmax(0, 3fr); }
@@ -95,7 +97,7 @@ const more = computed(() => Boolean(example.value?.script || example.value?.styl
 }
 @container (max-width: 43.99rem) {
   /* On a phone the page scrolls, not a box in it. */
-  .controls, .code { --code-most: none; max-height: none; }
+  .controls, .code { max-height: none; }
   .below[data-controls] .code { border-block-start: var(--ui-border-width) solid var(--ui-border); }
 }
 </style>
