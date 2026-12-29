@@ -205,8 +205,9 @@ describe('copy.mjs', () => {
   const folder = mkdtempSync(join(tmpdir(), 'ui-site-'))
   afterAll(() => rmSync(folder, { recursive: true, force: true }))
 
-  test('is one file that copies from the site it stands on', async () => {
-    const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: request => { const content = files.get(new URL(request.url).pathname.slice('/ui/'.length)); return content === undefined ? new Response('', { status: 404 }) : new Response(content as BodyInit) } })
+  test('is one file that copies from the site it stands on, also from one that says "too many requests" the first time', async () => {
+    let first = true
+    const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: request => { if (first) { first = false; return new Response('', { status: 429 }) } const content = files.get(new URL(request.url).pathname.slice('/ui/'.length)); return content === undefined ? new Response('', { status: 404 }) : new Response(content as BodyInit) } })
     try {
       const command = text('copy.mjs')
       expect(command).not.toMatch(/from '\.\.?\//)
