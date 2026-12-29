@@ -58,7 +58,8 @@ test('a row that is gone leaves a picture nobody can press or find, and it goes'
   expect(ghost.textContent).toBe('c')
   expect(ghost.inert).toBe(true)
   expect(ghost.hasAttribute('data-row')).toBe(false)
-  expect(ghost.style.top).toBe('100px')
+  // Its own place, whatever the class of a row says about it.
+  expect([ghost.style.position, ghost.style.top]).toEqual(['absolute', '100px'])
   await new Promise((resolve) => setTimeout(resolve, 5))
   expect(box.querySelector('.ui-list-leave-active')).toBeNull()
 })

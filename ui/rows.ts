@@ -179,7 +179,7 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
   }
 
   const text = (): string => ids().join('\n')
-  let had: readonly string[] = ids()
+  let had: readonly string[] = [...ids()]
   let was: unknown = of()
 
   // Before the page is drawn anew, and after.
@@ -269,7 +269,8 @@ export function useRows(root: Readonly<Ref<HTMLElement | null>>, { ids, of = () 
     ghost.inert = true
     ghost.setAttribute('aria-hidden', 'true')
     ghost.classList.add('ui-list-leave-active')
-    Object.assign(ghost.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, margin: '0', transform: '' })
+    // Here and not only by the class: the rule of a row says `position: relative`, and wins.
+    Object.assign(ghost.style, { position: 'absolute', left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, margin: '0', transform: '' })
     going.add(ghost)
     return ghost
   }
