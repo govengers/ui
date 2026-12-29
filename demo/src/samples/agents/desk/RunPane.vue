@@ -19,7 +19,7 @@ import { linkTo } from '../routes'
 import { answeredOf, wordsOf, type DeskRow } from '../rules/desk'
 import { isWorking } from '../rules/runs'
 import RunPlan from '../run/RunPlan.vue'
-import { useTimes } from '../run/times'
+import { useStarted, useTimes } from '../run/times'
 import { useEntries } from '../run/useEntries'
 import { useStore } from '../store'
 import AskBox from './AskBox.vue'
@@ -31,8 +31,9 @@ const props = defineProps<{ row: DeskRow; /** It is the only pane on the screen.
 const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
-const { euro, when, name, number } = useWords()
+const { euro, number } = useWords()
 const times = useTimes()
+const startedOf = useStarted()
 
 const run = computed(() => props.row.run)
 const works = computed(() => isWorking(run.value))
@@ -43,7 +44,7 @@ const answered = computed(() => answeredOf(state.value, run.value.id))
 const error = ref<Refused | null>(null)
 const asking = ref(false)
 const facts = computed(() => [
-  { key: 'started', label: t('agents.desk.run.started'), value: `${when(run.value.startedAt)} ${run.value.by ? t('agents.desk.run.by', { name: name(run.value.by) }) : t(run.value.from === 'event' ? 'agents.desk.run.byEvent' : 'agents.desk.run.bySchedule')}` },
+  startedOf(run.value),
   ...times(run.value),
   { key: 'cost', label: t('agents.desk.run.cost'), value: euro(run.value.cost) },
   ...(run.value.results > 0 ? [{ key: 'result', label: t('agents.desk.run.results'), value: `${number(run.value.results)} ${props.row.agent.makes[run.value.results === 1 ? 0 : 1]}` }] : []),

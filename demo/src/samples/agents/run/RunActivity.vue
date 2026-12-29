@@ -79,7 +79,7 @@ useShortcuts(() => t('agents.run.activity'), () => [
       <PaneHead v-if="room === 'narrow' && hasSide" :title="current" :subtitle="t('agents.run.planAt', { done, of: counted.length })" />
       <div ref="story" class="story">
         <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
-        <Activity :entries="loading ? [] : entries" :loading="loading" :limit="limit" :label="t('agents.desk.run.so')">
+        <Activity class="log" :entries="loading ? [] : entries" :loading="loading" :limit="limit" :label="t('agents.desk.run.so')">
           <template #text="{ entry }"><span :class="{ back: !entry.by }">{{ entry.text }}</span></template>
           <template #detail="{ entry }">
             <FileLines v-if="(entry as RunEntry).files?.length" :files="(entry as RunEntry).files!" />
@@ -103,6 +103,8 @@ useShortcuts(() => t('agents.run.activity'), () => [
 
 <style scoped>
 .story { flex: 1; display: grid; align-content: start; gap: var(--ui-space-4); }
+/* One right edge with the field under it. */
+.story > .log { max-inline-size: var(--ui-content-max); }
 .side { display: grid; gap: var(--ui-space-8); }
 .back { color: var(--ui-muted); overflow-wrap: anywhere; }
 .gone { margin: 0; max-inline-size: var(--ui-content-max); color: var(--ui-muted); font-size: var(--ui-text-sm); }

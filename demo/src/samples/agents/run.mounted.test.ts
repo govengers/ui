@@ -23,7 +23,7 @@ describe('a run', () => {
   test('says what it is doing, for whom, for how much, and how far its plan is', async () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     expect(text(root.querySelector('h1'))).toBe('Update the payment library to 8.3')
-    for (const part of ['Working', 'Running the checkout tests', '131 of 218', 'Site mechanic, version 22', '09:18 by Jonas Eide', '24m', '€1.93, no limit set']) expect(head(root)).toContain(part)
+    for (const part of ['RunR-2419', 'Working', 'Running the checkout tests', '131 of 218', 'Site mechanic, version 22', '09:18 by Jonas Eide', '24m', '€1.93, no limit set']) expect(head(root)).toContain(part)
     expect(text(root.querySelector('.plan .ui-checklist__count'))).toBe('4 of 8 done')
     expect(all(root, '[data-file]').map(text)).toEqual(['checkout/pay.ts+5-4', 'checkout/refund.ts+2-2', 'package.json+1-1'])
     expect(root.querySelector('a[aria-current="page"], a[data-current]')?.textContent).toContain('Desk')
@@ -84,6 +84,8 @@ describe('a run', () => {
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
     expect(head(root)).toContain('Stopped by you, 3 changed files are kept')
     expect(root.querySelector('.tell')).toBeNull()
+    // How far it was is what one wants to know before it goes on.
+    expect(text(root.querySelector('.story'))).toContain('131 of 218')
     expect(text(root.querySelector('.plan [data-state="open"]'))).toContain('Stopped')
     // A second press on the same spot was meant for Stop.
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="continueRun"]'))
@@ -91,6 +93,16 @@ describe('a run', () => {
     await new Promise((resolve) => setTimeout(resolve, 520))
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="continueRun"]'))
     expect(head(root)).toContain('131 of 218')
+  })
+
+  test('what began by itself leads to the rule that says so; what no rule began says no more than it knows', async () => {
+    const { root, go } = await openSample('agents', '/runs/R-2418')
+    const started = (): HTMLElement => all(root, '.ui-page-header__fact').find((fact) => text(fact).startsWith('Started'))!
+    expect(text(started())).toBe('Started09:00 by its rule')
+    expect(started().querySelector('a')?.getAttribute('href')).toBe('/fleet?view=rules&rule=S-6')
+    await go('/runs/R-2421')
+    expect(text(started())).toBe('Started09:33 by an event')
+    expect(started().querySelector('a')).toBeNull()
   })
 
   test('one that waits for a person leads to the decision', async () => {

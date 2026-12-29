@@ -1,7 +1,7 @@
 // When something runs next: the dates a rule gives, with single ones left out or moved.
 import { dayOf } from '../../../../../ui/dates'
 import { nextDates, type Occurrence } from '../../../../../ui/blocks/RecurrenceField/recurrence'
-import type { Id, Moment, Recurrence, Schedule, State } from '../model'
+import type { Id, Moment, Recurrence, Run, Schedule, State } from '../model'
 import { clock } from './words'
 
 const occurrence = (at: Moment): Required<Occurrence> => ({ day: dayOf(new Date(at)), time: clock(at) })
@@ -31,6 +31,10 @@ export function datesIn(schedule: Schedule, from: Moment, to: Moment): Planned[]
 export const plannedOf = (state: State, from: Moment, to: Moment): Planned[] => state.schedules.flatMap((schedule) => datesIn(schedule, from, to)).sort((left, right) => left.at - right.at)
 export function nextOf({ rule }: Pick<Schedule, 'rule'>, now: Moment, count = 3): Moment[] {
   return 'event' in rule ? [] : nextDates(rule, occurrence(now), count).map(momentOf)
+}
+/** The rule that began a run; undefined for one a person started, and for one that something without a rule set off. */
+export function ruleOf(state: State, { agent, from }: Pick<Run, 'agent' | 'from'>): Schedule | undefined {
+  return from === 'person' ? undefined : state.schedules.find((schedule) => schedule.agent === agent && 'event' in schedule.rule === (from === 'event'))
 }
 /** Another planned run on the booking system at the same time; both would slow the counter down. */
 export function overlapOf(state: State, schedule: Schedule, at: Moment): Planned | undefined {
