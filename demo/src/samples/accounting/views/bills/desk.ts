@@ -35,7 +35,7 @@ export function useDesk(room: () => Room | undefined) {
     const late = document.kind === 'bill' && daysLate(document.row.due) > 0
     const heard = document.kind === 'bill' && isAnswered(id)
     return {
-      id, document, title: senderOf(document), end: money(grossOf(document)), text: heard ? t('accounting.bills.list.answered') : row.text, look: look && !heard ? say('accounting.bills.look.short', look) : '',
+      id, document, title: senderOf(document, typed[id]?.supplier), end: money(grossOf(document)), text: heard ? t('accounting.bills.list.answered') : row.text, look: look && !heard ? say('accounting.bills.look.short', look) : '',
       note: document.kind === 'receipt' ? t('accounting.bills.list.receipt') : late ? due(document.row.due) : t(`accounting.bills.list.${document.row.via === 'debit' ? 'debitOn' : 'dueOn'}`, { day: when(document.row.via === 'debit' ? bankingDay(document.row.due) : document.row.due) }),
       ...(late ? { tone: 'danger' as const } : {}),
     }

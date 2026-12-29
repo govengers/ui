@@ -51,6 +51,22 @@ describe('to check', () => {
     expect(books.bills['b14']).toMatchObject({ stage: 'approved', net: 46320, vat: 8801, read: { net: 51240, vat: 9736 } })
   })
 
+  test('somebody else sent it: the account goes along, the desk says the new name, and the paper stays whose it is', async () => {
+    const { root } = await open('/bills?id=b16')
+    const paper = (): string => words(root.querySelector('[data-pane="main"] [data-mark="supplier"]'))
+    const [was, account] = [title(root), field(root, 'account').value]
+    expect([field(root, 'supplier').value, paper()]).toEqual([was, was])
+    await press(field(root, 'supplier'))
+    await type(field(root, 'supplier'), 'Fernspeed')
+    await key('Enter')
+    expect([title(root), field(root, 'account').value === account, paper()]).toEqual(['Fernspeed GmbH', false, was])
+    expect(words(root.querySelector('main form'))).toContain(`Paper: ${was}`)
+    await send()
+    expect(books.bills['b16']).toMatchObject({ stage: 'approved', supplier: 'fernspeed', account: '4920', read: { supplier: 'moewe', account: '4730' } })
+    await key('z', { ctrlKey: true })
+    expect([books.bills['b16']!.supplier, title(root)]).toEqual(['moewe', 'Fernspeed GmbH'])
+  })
+
   test('a second copy shows the other paper instead of the fields, and is discarded or kept', async () => {
     const { root } = await open('/bills?id=b15')
     expect([field(root, 'net'), words(root.querySelector('main .copy table'))]).toEqual([null as never, 'This oneThe otherCame inscanned, 07.12.by mail, 03.12.Bill numberL-20417L-20417Date03.12.202603.12.2026Total609.76609.76'])
@@ -64,7 +80,7 @@ describe('to check', () => {
   test('from the name of a document the keyboard goes into its fields, not through the size of the page', async () => {
     const { root } = await open('/bills?id=b14')
     const [first] = all(root, '[data-pane="main"] :is(input, button)').filter((each) => each.dataset['action'] !== 'discardBill')
-    expect(first).toBe(field(root, 'no'))
+    expect(first).toBe(field(root, 'supplier'))
   })
 
   test('Jonas gets it with a question that is written already, and can be relieved of it', async () => {

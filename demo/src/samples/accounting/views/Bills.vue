@@ -114,7 +114,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
     <BillsHead view="bills" />
     <div v-if="nothing && !loading && !running" class="alone"><NoBills /></div>
     <div v-else-if="!loading && !running && groups.every(({ items }) => items.length === 0)" class="alone"><AllChecked ref="cleared" /></div>
-    <Panes v-else ref="panes" v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 21, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
+    <Panes v-else ref="panes" v-model="pane" class="desk" covers="opened" remember="strazze.bills" :list="{ label: t('accounting.bills.list.label'), size: 21, min: 15, max: 28, folds: true }" :main="{ label: current ? senderOf(current, typed[current.id]?.supplier) : t('accounting.bills.title'), of: current?.id, bare: true, min: 26 }">
       <template #list="{ room }">
         <MonthDue of="documents" />
         <ReadFailed />
@@ -131,7 +131,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value || mode.v
       </template>
       <template #main="{ room }">
         <PaneHead v-if="loading" :title="t('accounting.bills.title')"><template #title><Skeleton width="12rem" /></template><template #subtitle><Skeleton width="16rem" /></template></PaneHead>
-        <PaneHead v-else-if="current && row" ref="head" :title="senderOf(current)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${row.text}, ${came(current.row)}` : row.text">
+        <PaneHead v-else-if="current && row" ref="head" :title="senderOf(current, typed[current.id]?.supplier)" :subtitle="current.kind === 'bill' && room !== 'narrow' ? `${row.text}, ${came(current.row)}` : row.text">
           <template v-if="bill && !original" #actions><Button variant="ghost" :label="t('accounting.bills.discard')" data-action="discardBill" @click="discard()"><template #icon><Icon name="trash-2" /></template></Button></template>
         </PaneHead>
         <!-- The fields come first for the keyboard: from the name of a document, Tab leads into them and not through the size of the page. -->

@@ -5,6 +5,7 @@ import type { Document } from '../../state/documents'
 import FormPaper from './FormPaper.vue'
 import { letterheads } from './letterheads'
 import LetterPaper from './LetterPaper.vue'
+import { writerOf } from './print'
 import SlipPaper from './SlipPaper.vue'
 
 defineProps<{ document: Document }>()
@@ -12,5 +13,5 @@ defineProps<{ document: Document }>()
 
 <template>
   <SlipPaper v-if="document.kind === 'receipt'" :receipt="document.row" />
-  <component :is="letterheads[document.row.supplier]?.layout === 'form' ? FormPaper : LetterPaper" v-else :bill="document.row" />
+  <component :is="letterheads[writerOf(document.row)]?.layout === 'form' ? FormPaper : LetterPaper" v-else :bill="document.row" />
 </template>

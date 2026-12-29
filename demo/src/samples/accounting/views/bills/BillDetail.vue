@@ -17,7 +17,7 @@ import { billGross } from '../../rules/posting'
 import type { Bill, BillField } from '../../rules/types'
 import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
-import { bankingDay, billState, daysLate, notesOn, paymentOf } from '../../state/derived'
+import { bankingDay, billState, daysLate, notesOn, paymentOf, supplierOf } from '../../state/derived'
 import { billHistory, type BillHappened } from '../../state/history'
 import PayDay from './PayDay.vue'
 
@@ -49,7 +49,7 @@ const saves = computed(() => {
 })
 
 /** What was approved otherwise than the paper has it. */
-const write = (field: BillField, value: string | number): string => (typeof value === 'number' ? money(value) : field === 'date' || field === 'due' ? date(value) : field === 'account' ? account(value) : value)
+const write = (field: BillField, value: string | number): string => (typeof value === 'number' ? money(value) : field === 'date' || field === 'due' ? date(value) : field === 'account' ? account(value) : field === 'supplier' ? (supplierOf(value)?.name ?? value) : value)
 const corrected = computed(() => (Object.entries(props.bill.read ?? {}) as [BillField, string | number][]).map(([field, was]) => ({
   field, label: t(`accounting.bills.field.${field === 'vat' ? 'vatShort' : field}`), now: write(field, props.bill[field]), was: write(field, was),
 })))

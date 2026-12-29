@@ -259,6 +259,7 @@ test('a bill: checked, corrected, sent back, copied, discarded', () => {
   const start = snapshot()
   expect(reason(() => bills.approveBill('b15'))).toEqual(['copy', { number: 'L-20417' }])
   expect(reason(() => bills.approveBill('b14', { vat: 9000 }))).toEqual(['totalWrong', { should: 60976 }])
+  expect(reason(() => bills.approveBill('b14', { supplier: 'nobody' }))[0]).toBe('noSupplier')
   const done = [bills.discardBill('b15'), bills.approveBill('b14', { net: 46320, vat: 8801 }), questions.returnBill('b16', 'There is no due date. Please ask them.'), bills.placeReceipt('r5')]
   expect(books.bills['b14']!.read).toEqual({ net: 51240, vat: 9736 })
   expect([books.lines['t26']!.placed, is.documentsToCheck.value]).toEqual([true, 1])

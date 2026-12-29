@@ -11,7 +11,7 @@ const paper = computed(() => printed(props.bill))
 
 <template>
   <div class="form" :lang="paper.head.lang" :data-head="paper.head.head" :data-face="paper.head.face" :style="{ '--ink': paper.head.ink }">
-    <header><p class="name">{{ paper.head.name }}</p><p class="trade">{{ paper.head.trade }}<br>{{ paper.head.address.join(', ') }}</p></header>
+    <header><p class="name"><span data-mark="supplier">{{ paper.head.name }}</span></p><p class="trade">{{ paper.head.trade }}<br>{{ paper.head.address.join(', ') }}</p></header>
     <address>{{ company.name }}<br>{{ company.street }}<br>{{ company.city }}</address>
 
     <dl class="boxes">

@@ -6,7 +6,7 @@ import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
 import { placeLine } from './bank'
 
-export type BillChange = Partial<Pick<Bill, 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
+export type BillChange = Partial<Pick<Bill, 'supplier' | 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
 
 /** The total the net amount and the rate give. */
 export const totalOf = (bill: Pick<Bill, 'net' | 'tax'>): number => bill.net + percentOf(bill.net, rateOf(bill.tax))
@@ -24,6 +24,7 @@ export function approveBill(id: string, change: BillChange = {}): Back {
   const original = originalOf(before)
   if (original) throw new Refused('copy', { number: original.no })
   const bill = { ...before, ...change }
+  if (supplierOf(bill.supplier) === undefined) throw new Refused('noSupplier')
   if (bill.no.trim() === '') throw new Refused('noNumber')
   if (bill.net <= 0) throw new Refused('noAmount')
   if (accountOf(bill.account) === undefined) throw new Refused('noAccount', { account: bill.account })

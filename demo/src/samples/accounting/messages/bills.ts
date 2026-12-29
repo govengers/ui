@@ -21,7 +21,7 @@ const en = {
     noDue: 'The paper names no day. {days} days are taken, as on the last bills.',
   },
   field: {
-    no: 'Bill number', date: 'Date', due: 'Due', net: 'Net', vat: 'VAT {rate} %', vatShort: 'VAT', total: 'Total', account: 'Account', rate: '{rate} %',
+    supplier: 'Supplier', no: 'Bill number', date: 'Date', due: 'Due', net: 'Net', vat: 'VAT {rate} %', vatShort: 'VAT', total: 'Total', account: 'Account', rate: '{rate} %',
     was: 'Paper: {was}', discount: 'With {percent} % discount', until: 'until {date}',
     accountLast: 'As on the last bill of {date}', accountOther: 'The last bill of {date} went to {account}', accountFirst: 'The usual account of this supplier',
   },
@@ -83,7 +83,7 @@ const de: typeof en = {
     noDue: 'Auf dem Papier steht kein Tag. Angenommen sind {days} Tage, wie auf den letzten Belegen.',
   },
   field: {
-    no: 'Belegnummer', date: 'Datum', due: 'Fällig', net: 'Netto', vat: 'USt {rate} %', vatShort: 'USt', total: 'Summe', account: 'Konto', rate: '{rate} %',
+    supplier: 'Lieferant', no: 'Belegnummer', date: 'Datum', due: 'Fällig', net: 'Netto', vat: 'USt {rate} %', vatShort: 'USt', total: 'Summe', account: 'Konto', rate: '{rate} %',
     was: 'Papier: {was}', discount: 'Mit {percent} % Skonto', until: 'bis {date}',
     accountLast: 'Wie auf dem letzten Beleg vom {date}', accountOther: 'Der letzte Beleg vom {date} ging auf {account}', accountFirst: 'Das übliche Konto dieses Lieferanten',
   },

@@ -71,7 +71,7 @@ export interface Bill extends Omit<seed.Bill, 'status'> {
   read?: Partial<Record<BillField, string | number>>
 }
 
-export type BillField = 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'
+export type BillField = 'supplier' | 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'
 export interface Reading {
   from: 'mail' | 'scan' | 'upload'
   arrived: string

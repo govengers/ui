@@ -20,7 +20,8 @@ import { useWords } from '../../parts/words'
 import { monthOf, percentOf } from '../../rules/money'
 import { postBill, postReceipt, rateOf } from '../../rules/posting'
 import type { Bill, BillField } from '../../rules/types'
-import { bankingDay } from '../../state/derived'
+import { suppliers } from '../../seed'
+import { bankingDay, supplierOf } from '../../state/derived'
 import { lastBillOf, lookAt, type Document } from '../../state/documents'
 import { typed } from './desk'
 
@@ -43,20 +44,30 @@ function field<Name extends BillField>(name: Name) {
   })
 }
 const [no, day, due, net, vat, no_] = [field('no'), field('date'), field('due'), field('net'), field('vat'), field('account')]
+/** The account goes along: what the last bill of the chosen one went to, else its usual one. */
+const supplier = computed({
+  get: () => row.value.supplier as string | null,
+  set: (value) => {
+    const { supplier: _, account: __, ...rest } = change.value
+    const paper = props.document.row as Bill
+    typed[paper.id] = value === paper.supplier ? rest : { ...rest, supplier: value ?? '', account: lastBillOf({ ...paper, supplier: value ?? '' })?.account ?? supplierOf(value ?? '')?.account ?? paper.account }
+  },
+})
+const senders = suppliers.map(({ id, name }) => ({ value: id, label: name })).sort((a, b) => a.label.localeCompare(b.label, 'de'))
 /** The accounts next to the one the paper is on come first. */
-const { options } = useAccountOptions(() => props.document.row.account)
+const { options } = useAccountOptions(() => row.value.account)
 /** What the paper says, where the field says something else. */
 const was = (name: BillField): string | undefined => {
   if (!(name in change.value)) return undefined
   const paper = (props.document.row as Bill)[name]
-  return t('accounting.bills.field.was', { was: typeof paper === 'number' ? money(paper) : name === 'date' || name === 'due' ? date(paper) : name === 'account' ? account(paper) : paper })
+  return t('accounting.bills.field.was', { was: typeof paper === 'number' ? money(paper) : name === 'date' || name === 'due' ? date(paper) : name === 'account' ? account(paper) : name === 'supplier' ? (supplierOf(paper)?.name ?? paper) : paper })
 }
 
 const rate = computed(() => rateOf(row.value.tax))
 const total = computed(() => row.value.net + row.value.vat)
 const should = computed(() => row.value.net + percentOf(row.value.net, rate.value))
 const wrong = computed(() => Math.abs(total.value - should.value) > 1)
-const look = computed(() => bill.value && lookAt(bill.value))
+const look = computed(() => bill.value && lookAt(row.value))
 const discount = computed(() => {
   const terms = bill.value?.discount
   return terms && { percent: terms.percent, amount: money(total.value - percentOf(total.value, terms.percent)), until: t('accounting.bills.field.until', { date: date(terms.until) }) }
@@ -64,8 +75,8 @@ const discount = computed(() => {
 /** What the rate gives, offered where it is more than the cent by which a till rounds. */
 const byRate = computed(() => { const vat = percentOf(row.value.net, rate.value); return Math.abs(vat - row.value.vat) > 1 ? vat : undefined })
 const usual = computed(() => {
-  const last = bill.value && lastBillOf(bill.value)
-  if (!last) return bill.value && !('account' in change.value) ? t('accounting.bills.field.accountFirst') : undefined
+  const last = bill.value && lastBillOf(row.value)
+  if (!last) return bill.value && row.value.account === supplierOf(row.value.supplier)?.account ? t('accounting.bills.field.accountFirst') : undefined
   return t(`accounting.bills.field.${last.account === row.value.account ? 'accountLast' : 'accountOther'}`, { date: date(last.date), account: account(last.account) })
 })
 const postings = computed(() => (props.document.kind === 'bill' ? postBill(row.value) : postReceipt({ ...props.document.row, ...change.value })).postings)
@@ -84,6 +95,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
 <template>
   <form ref="root" class="fields" v-bind="form">
     <template v-if="bill">
+      <Field v-bind="link.of('supplier')" class="whole" :label="t('accounting.bills.field.supplier')" :hint="was('supplier')" :error="errors['supplier']"><Combobox required v-model="supplier" name="supplier" :options="senders" /></Field>
       <Field v-bind="link.of('no')" class="half" :label="t('accounting.bills.field.no')" :hint="was('no')" :error="errors['no']"><Input required v-model="no" name="no" /></Field>
       <Field v-bind="link.of('date')" class="half" :label="t('accounting.bills.field.date')" :hint="was('date')" :error="errors['date']"><DateField region="de" required v-model="day" name="date" /></Field>
     </template>

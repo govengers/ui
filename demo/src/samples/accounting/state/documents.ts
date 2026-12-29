@@ -18,8 +18,8 @@ export function documentOf(id: string): Document | undefined {
   return receipt && { kind: 'receipt', id, row: receipt }
 }
 export const grossOf = ({ row }: Document): number => billGross(row)
-/** Whose paper it is. */
-export const senderOf = (document: Document): string => (document.kind === 'bill' ? (supplierOf(document.row.supplier)?.name ?? document.row.supplier) : (slips[document.id]?.shop ?? document.row.text))
+/** Whose paper it is; `now`: the supplier somebody has chosen for it meanwhile. */
+export const senderOf = (document: Document, now?: string): string => (document.kind === 'bill' ? (supplierOf(now ?? document.row.supplier)?.name ?? document.row.supplier) : (slips[document.id]?.shop ?? document.row.text))
 
 /** What waits for the visitor, the oldest first. */
 export const waitingDocuments = computed((): Document[] => [

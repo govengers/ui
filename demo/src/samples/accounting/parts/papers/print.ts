@@ -50,9 +50,11 @@ export interface Printed {
   stamp: string | undefined
 }
 
+/** Whose letter it is, also when somebody has chosen another supplier for it. */
+export const writerOf = (bill: Bill): string => String(bill.read?.supplier ?? bill.supplier)
 /** What the paper says: a field somebody corrected in the books still reads there as it was printed. */
 export function printed(bill: Bill): Printed {
-  const head = letterheads[bill.supplier] ?? letterheads['packhof']!
+  const head = letterheads[writerOf(bill)] ?? letterheads['packhof']!
   const { lang } = head
   const paper = { ...bill, ...bill.read } as Bill
   const say = words[lang]

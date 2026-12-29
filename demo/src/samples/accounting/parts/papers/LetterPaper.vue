@@ -5,7 +5,7 @@
 import { computed } from 'vue'
 import type { Bill } from '../../rules/types'
 import { company } from '../../seed'
-import { deliveredOn, printed } from './print'
+import { deliveredOn, printed, writerOf } from './print'
 
 const props = defineProps<{ bill: Bill }>()
 const paper = computed(() => printed(props.bill))
@@ -15,8 +15,8 @@ const inks = ['oklch(70% 0.14 215)', 'oklch(60% 0.24 350)', 'oklch(88% 0.17 98)'
 <template>
   <div class="letter" :lang="paper.head.lang" :data-head="paper.head.head" :data-face="paper.head.face" :style="{ '--ink': paper.head.ink }">
     <header>
-      <span v-if="bill.supplier === 'lorenz'" class="inks" aria-hidden="true"><i v-for="ink in inks" :key="ink" :style="{ background: ink }" /></span>
-      <p class="name">{{ paper.head.name }}</p>
+      <span v-if="writerOf(bill) === 'lorenz'" class="inks" aria-hidden="true"><i v-for="ink in inks" :key="ink" :style="{ background: ink }" /></span>
+      <p class="name"><span data-mark="supplier">{{ paper.head.name }}</span></p>
       <p class="trade">{{ paper.head.trade }}</p>
     </header>
 

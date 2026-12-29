@@ -18,7 +18,7 @@ const { t } = useI18n()
 const marks = computed((): PageMark[] => {
   const looks = props.document.kind === 'bill' ? lookAt(props.document.row)?.key : undefined
   return [
-    ...(['no', 'date', 'due', 'net', 'vat', 'total'] as const).map((id) => ({ id, label: t(`accounting.bills.field.${id}`, { rate: rateOf(props.document.row.tax) }), quiet: true })),
+    ...(['supplier', 'no', 'date', 'due', 'net', 'vat', 'total'] as const).map((id) => ({ id, label: t(`accounting.bills.field.${id}`, { rate: rateOf(props.document.row.tax) }), quiet: true })),
     { id: 'discount', label: t('accounting.bank.pays.granted'), quiet: true },
     ...(looks === 'price' ? [{ id: 'price', label: t('accounting.bills.field.net') }] : []),
   ]
