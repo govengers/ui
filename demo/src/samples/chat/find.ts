@@ -31,7 +31,7 @@ interface Kind<T> { find: (text: string) => T[]; of: (record: T, text: string) =
 export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words, here?: Id): PaletteGroup[] {
   const group = <T>(key: Found, { find, of, there, all }: Kind<T>): PaletteGroup => ({
     key, label: t(`chat.search.${key}`), all,
-    recall: (id) => { const record = there(id); return record === undefined ? undefined : of(record, '') },
+    known: (id) => { const record = there(id); return record === undefined ? undefined : of(record, '') },
     async search(_, text) { const found = find(text).map((record) => of(record, text)); return { results: found.slice(0, key === 'messages' ? 6 : 4), total: found.length } },
   })
   const purposeOf = (each: Conversation): string | undefined => (each.kind === 'channel' ? each.purpose : personIn(state, each.id)?.role)
