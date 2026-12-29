@@ -33,6 +33,8 @@
 .ui-table__actions:has(> :is([data-variant="primary"], [data-variant="secondary"])) { padding-inline-end: var(--ui-table-inset); }
 /* Its Button is no higher than the row without its line: a dense look keeps its rows, also when the menus go and come. What it opens has the usual size. */
 .ui-table__actions > * { --ui-control-h: var(--_low); }
+/* The row under the pointer has the ground a Button takes there: this one goes a step further, on any ground. */
+.ui-table__actions > * { --ui-button-hover: color-mix(in srgb, var(--ui-ink) 10%, transparent); --ui-button-press: color-mix(in srgb, var(--ui-ink) 18%, transparent); }
 .ui-table__actions :deep(:is([popover], dialog)) { --ui-control-h: var(--_usual); }
 
 .ui-table__text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -74,15 +76,20 @@
   .ui-table__rows > .ui-table__row:is([data-state="selected"], [aria-current]):hover { background: color-mix(in srgb, var(--ui-selected) 98%, var(--ui-ink)); }
   .ui-table__row:hover .ui-table__link { text-decoration: underline; text-decoration-color: var(--ui-border-strong); }
 }
-/* The row in the pane beside the list, where others can be ticked. With the ring around its name that is the mark. */
-.ui-table__rows[data-selectable] > .ui-table__row[aria-current]:not(:has(.ui-table__link:focus-visible)) { outline: var(--ui-border-width) solid var(--ui-accent); outline-offset: calc(-1 * var(--ui-border-width)); }
+/* Its menu is open: the row keeps the ground of the one under the pointer while the pointer or the finger is in the menu. */
+.ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):has(> .ui-table__actions [aria-expanded="true"]) { background: var(--ui-surface-2); }
+/* The row in the pane beside the list. Its ground alone is hardly another one than that of a row under the pointer or of a ticked one:
+   at night the two have the same lightness in some looks. On a phone nothing stands beside it, and nothing hovers.
+   With the ring around it or its name that is the mark. */
+.ui-table__rows[data-selectable] > .ui-table__row[aria-current]:not(:focus-visible, :has(.ui-table__link:focus-visible)) { outline: var(--ui-border-width) solid var(--ui-current-line); outline-offset: calc(-1 * var(--ui-border-width)); }
+@container (min-width: 34.01rem) { .ui-table__rows > .ui-table__row[aria-current]:not(:focus-visible, :has(.ui-table__link:focus-visible)) { outline: var(--ui-border-width) solid var(--ui-current-line); outline-offset: calc(-1 * var(--ui-border-width)); } }
 /* A row has its ring inside, where no neighbour covers it; a name has it around its letters, in the room of the cell. */
 .ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-table__link:focus-visible { outline-offset: 2px; }
 
 /* ---- What opens ---- */
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }
-.ui-table__open { position: relative; z-index: 1; flex: none; justify-content: center; width: var(--_opener, var(--ui-space-8)); min-height: min(var(--ui-table-row-min), var(--ui-control-h)); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
+.ui-table__open { position: relative; z-index: 1; flex: none; justify-content: center; width: var(--_opener, var(--ui-space-8)); min-height: max(var(--ui-touch-floor), min(var(--ui-table-row-min), var(--ui-control-h))); margin-inline-start: calc(var(--_open) - var(--ui-space-8) + var(--_level, 0) * var(--ui-space-5)); }
 /* Wider than its column, which it must not widen: the names of the rows stand under the name of their group, the chevrons, too. */
 @media (pointer: coarse) { .ui-table__open { justify-content: flex-start; margin-inline: calc(var(--_open) - 2.5rem + var(--_level, 0) * var(--ui-space-5)) calc(2.5rem - var(--_opener)); padding-inline-start: var(--ui-space-3); } }
 .ui-table__chevron { flex: none; color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
@@ -105,7 +112,7 @@
 .ui-table__group > * { padding-block: 0; background: var(--ui-table-group); font-weight: var(--ui-weight-semibold); }
 .ui-table__group > .ui-table__name { padding-inline-start: 0; }
 /* Its width is the columns': a long name is cut and makes none of them wider. */
-.ui-table__fold { contain: inline-size; gap: var(--ui-space-3); width: 100%; min-height: var(--ui-table-row-min); padding-inline-start: var(--_fold); font-weight: inherit; text-align: start; }
+.ui-table__fold { contain: inline-size; gap: var(--ui-space-3); width: 100%; min-height: max(var(--ui-table-row-min), var(--ui-touch-floor)); padding-inline-start: var(--_fold); font-weight: inherit; text-align: start; }
 .ui-table__fold:focus-visible { outline-offset: -2px; }
 .ui-table__fold > .ui-table__chevron { order: -1; }
 .ui-table__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
