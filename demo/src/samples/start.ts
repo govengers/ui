@@ -32,7 +32,8 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   // Nobody watches: nothing may happen meanwhile.
   document.addEventListener('visibilitychange', () => (document.hidden ? clock.pause() : clock.resume()))
 
-  const show = ref<Showing>(showings.find((state) => state === place.settings.show) ?? 'normal')
+  // The story is told where there is something to press: of nothing, or of what cannot be read, it has nothing to tell.
+  const show = ref<Showing>(place.settings.story === '1' ? 'normal' : showings.find((state) => state === place.settings.show) ?? 'normal')
   const settings = (): Settings => ({
     ...differing(entry, { look: preset.value, theme: theme.value, density: density.value }, stored('theme')),
     ...(show.value === 'normal' ? {} : { show: show.value }),
@@ -49,15 +50,16 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
   // First of all listeners: whoever starts over has decided about unsaved input.
   window.addEventListener('beforeunload', (event) => { if (leaving) event.stopImmediatePropagation() })
   let tell = (): void => undefined
-  /** The application from its first moment, in a new document: nothing of the old one can be left over. */
-  function restart(path: string, change: Settings, forget: boolean): void {
-    // Whoever only wants to see another state has not: there the browser asks, as on every way out.
-    leaving = forget
-    if (forget) forgetAll()
+  /** The application from its first moment, in a new document: nothing of the old one can be left over. `decided`: they have been asked about what they have typed; else the browser asks, as on every way out. */
+  function restart(path: string, change: Settings, forget: boolean, decided = forget): void {
+    leaving = decided
+    // Whoever stays then keeps all of it.
+    if (forget && !decided) window.addEventListener('pagehide', forgetAll)
+    else if (forget) forgetAll()
     const { show: _show, ...rest } = settings()
     location.replace(dressed(`${home}${path.replace(/^\//, '')}`, { ...rest, ...change }))
     // Somebody stayed: the bar hears that nothing has changed.
-    setTimeout(() => tell(), 1000)
+    setTimeout(() => { window.removeEventListener('pagehide', forgetAll); tell() }, 1000)
   }
 
   const all = [...brandLooks, ...looks]
@@ -112,7 +114,7 @@ export async function start(entry: SampleEntry, place: Place): Promise<void> {
     const there = asked.path === undefined ? undefined : router.replace(asked.path)
     const { show: state } = asked
     if (state) void Promise.resolve(there).finally(() => setShow(state))
-    if (asked.story === 'start') context.showAround()
+    if (asked.story === 'start') restart('/', { story: '1' }, true, false)
     if (asked.story === 'stop') story?.stop()
     if (asked.startOver) context.startOver()
     if (asked.tokens !== undefined) {

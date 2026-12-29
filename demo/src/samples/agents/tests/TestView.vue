@@ -50,16 +50,23 @@ async function run(): Promise<void> {
 const stop = async (): Promise<void> => { refused.value = (await act('stopTest', { test: test.value!.id }))?.text ?? '' }
 /** Cases nobody knows the answer to yet, or that do not count any more: the next step is one more test, which the repair brings along. */
 const unknown = computed(() => verdict.value.fresh + verdict.value.missed + verdict.value.out > 0)
+/** The one step there is: test what has not been, or not wholly; repair, which stands with what is wrong; publish. */
+const next = computed<'test' | 'repair' | 'publish' | undefined>(() => {
+  const isDraft = (agent.value?.draft ?? null) !== null
+  if (running.value) return undefined
+  if (isDraft && (!current.value || stand.value !== 'tested')) return 'test'
+  if (shown.suggestion.value !== null) return 'repair'
+  return unknown.value ? 'test' : isDraft ? 'publish' : undefined
+})
 const actions = computed<PageAction[]>(() => {
   if (running.value) return [{ label: t('agents.test.stop'), icon: 'circle-stop', action: 'stopTest', run: () => void stop() }]
   const draft = agent.value?.draft ?? null
   const may = stand.value === 'tested' && current.value
   const key = draft === null ? 'live' : current.value ? 'again' : 'draft'
-  // The one step: publish what is better; test what has not been; else repair, which stands with what is wrong.
   // Publishing always stands last: it does not change places with the test when there is something to repair.
   return [
-    { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: (draft !== null && !current.value) || (unknown.value && shown.suggestion.value === null), loading: busy.value, run: () => void run() },
-    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, action: 'publishDraft', primary: verdict.value.worse === 0 && !unknown.value, run: () => { publishing.value = true } }] : []),
+    { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: next.value === 'test', loading: busy.value, run: () => void run() },
+    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, action: 'publishDraft', primary: next.value === 'publish' && verdict.value.worse === 0, run: () => { publishing.value = true } }] : []),
   ]
 })
 /** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them, on a phone under the cases. */
@@ -90,7 +97,7 @@ useShortcuts(() => t('agents.nav.tests'), () => (running.value ? [] : [
 </script>
 
 <template>
-  <Page width="fill" data-page="tests.detail" :data-title="set && opened ? `${opened.case.n} ${opened.case.title}, ${set.name}` : undefined">
+  <Page width="fill" data-page="tests.detail" :data-next="next" :data-title="set && opened ? `${opened.case.n} ${opened.case.title}, ${set.name}` : undefined">
     <EmptyState v-if="failed" page kind="failed" :title="t('agents.test.failed')" :description="t('agents.desk.failed.text')"><template #action><Button @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <EmptyState v-else-if="set === undefined" page kind="not-found" :title="t('agents.test.missing')"><template #action><Button :to="linkTo('tests')!">{{ t('agents.test.toList') }}</Button></template></EmptyState>
     <template v-else>

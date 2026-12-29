@@ -107,7 +107,7 @@ const more = computed(() => ({
       <Button size="sm" :to="linkTo('runs.detail', { id: row.run.id })!">{{ t('agents.desk.openRun') }}</Button>
     </template>
   </PaneHead>
-  <article ref="pane" class="request" :data-request="request.id" :aria-label="wordsOf(request, request.title)">
+  <article ref="pane" class="request" :data-request="request.id" :data-run="request.run" :aria-label="wordsOf(request, request.title)">
     <header>
       <h2 class="title">{{ wordsOf(request, request.title) }}</h2>
       <p class="lead">

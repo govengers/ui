@@ -155,9 +155,70 @@ test('a test that came back with gaps is not called ready to publish', async () 
   await new Promise((resolve) => setTimeout(resolve, 3200))
   await wait()
   expect(useStore().state.value.tests.at(-1)!.state).toBe('done')
+  expect(saysAt(10)).toMatch(/^\d of the 40 have no answer\. Test once more/)
+  // The ring stands around that button, not around one that nobody should press yet.
+  expect(resolveTarget(guided.steps[10]!.target)?.dataset['action']).toBe('runTest')
+  ;(context.show as Ref<Showing>).value = 'normal'
+  await settle(4)
+  await press(guided.steps[10]!.target)
   expect(resolveTarget(guided.steps[10]!.target)).toBeNull()
-  expect(saysAt(9)).toMatch(/^\d of the 40 came back without an answer\. Test once more/)
+  expect(saysAt(11)).toBe('The same 40 once more, now with the sentence.')
+  await wait()
+  expect(saysAt(11)).toEndWith('Publish it.')
+  expect(resolveTarget(guided.steps[10]!.target)?.dataset['action']).toBe('publishDraft')
 }, 15_000)
+
+test('an amount that lets a wrong refund through is not called repaired', async () => {
+  const { context, root } = await openSample('agents', '/agents/refunds')
+  const { state, commit } = useStore()
+  const wait = async (): Promise<void> => { context.clock.set(context.clock.now() + 10_000); await settle(8) }
+  const outcome = commands.setTool(state.value, { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 20_000 }, opening)
+  if ('state' in outcome) commit(outcome.state)
+  await settle(8)
+  await press(guided.steps[6]!.target)
+  await wait()
+  expect(saysAt(8)).toBe('More is right than before, and yet 3 cases are newly wrong. One sentence repairs 2 of them: guests who took a later sailing, like Erik Sand.')
+  await press(guided.steps[8]!.target)
+  await wait()
+  expect(saysAt(10)).toBe('"Return ticket, only the way back cancelled" is still newly wrong: €88.80 too much would go out, and nobody would be asked. Go back and set a smaller amount, or publish it and say why.')
+  const publish = resolveTarget(guided.steps[10]!.target)!
+  expect([publish.dataset['action'], publish.dataset['variant'] === 'primary']).toEqual(['publishDraft', false])
+  await press(guided.steps[10]!.target)
+  // The reason is asked for there; without it nothing goes live, and the end is not there yet.
+  await press(guided.steps[12]!.target)
+  expect(get(state.value, 'agents', 'refunds').live).toBe(14)
+  expect(root.querySelector('.verdict')).not.toBeNull()
+  expect(resolveTarget(guided.steps[13]!.target)).toBeNull()
+})
+
+test('a bank that refuses, a stop and a no are told as what they are', async () => {
+  const { context } = await openSample('agents', '/?item=A-322')
+  const { state, commit } = useStore()
+  const at = (): number => context.clock.now()
+  const does = (outcome: ReturnType<typeof commands.stopRun>): void => { expect('state' in outcome).toBe(true); if ('state' in outcome) commit(outcome.state) }
+  const begun = state.value
+  does(commands.decideRequest(state.value, { request: 'A-322', answer: 'decline', reason: 'later', text: '' } as never, at()))
+  await settle(8)
+  expect([saysAt(2), saysAt(3)]).toEqual(['You have said no, so nothing is paid. Its row has gone to Finished. Open it.', 'Nothing is paid. What it may do without asking is a rule, and a rule can be changed.'])
+  commit(begun)
+  does(commands.setRefundLine(state.value, { request: 'A-322', line: '58213', pay: true }, at()))
+  does(commands.decideRequest(state.value, { request: 'A-322', answer: 'approve' } as never, at()))
+  const approved = state.value
+  context.clock.set(at() + 15_000)
+  await settle(8)
+  does(commands.stopRun(state.value, { run: 'R-2418' }, at()))
+  expect(saysAt(3)).toMatch(/^\d of 14 are paid, the rest waits until you let it go on\.$/)
+  commit(approved)
+  context.clock.set(at() + 60_000)
+  await settle(8)
+  expect(saysAt(2)).toBe('Its row is in Your turn again: the bank has refused one of the refunds. Open it.')
+  expect(saysAt(3)).toBe('6 of 14 are paid, then the bank refused the one to Erik Sand. The rest waits until you decide, and it can wait.')
+  // Its row leads to what the bank says, and the way to the rule stands there, too.
+  await press(guided.steps[2]!.target)
+  expect(resolveTarget(guided.steps[3]!.target)).not.toBeNull()
+  expect(resolveTarget(guided.steps[4]!.target)).not.toBeNull()
+  expect(saysAt(4)).toStartWith('That it asked at all is a rule, too.')
+})
 
 test('whoever goes back while it is tested finds the way to the test where the button stood', async () => {
   const { go } = await openSample('agents', '/agents/refunds')

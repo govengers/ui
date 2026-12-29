@@ -20,10 +20,10 @@ const { t } = useI18n()
 const { desk, rows, chosen, search, choose, to } = props.choice
 const lineOf = useDeskLines()
 
-type Line = ListItem & { agent: Agent; at: string }
+type Line = ListItem & { agent: Agent; at: string; run: string }
 /** Beside the list the pane says that nothing waits. */
 const groups = computed(() => (['yours', 'working', 'finished'] as const).map((group): ItemGroup<Line> => ({
-  id: group, label: t(`agents.desk.groups.${group}`), items: desk.value[group].map((row) => ({ ...lineOf(row, group), to: to(row.id), agent: row.agent, at: row.id })),
+  id: group, label: t(`agents.desk.groups.${group}`), items: desk.value[group].map((row) => ({ ...lineOf(row, group), to: to(row.id), agent: row.agent, at: row.id, run: row.run.id })),
   ...(group === 'yours' && props.single && !search.value ? { empty: t('agents.desk.empty.yours') } : {}),
 })))
 /** One that somebody else has answered meanwhile stays open beside the list, though it stands no longer in it: the page never goes on to another request by itself. */
@@ -43,7 +43,7 @@ useShortcuts(() => t('agents.nav.desk'), () => [{ keys: '/', label: t('agents.de
 <template>
   <PaneHead :title="t('agents.nav.desk')" :level="1" />
   <div class="find"><Input ref="find" v-model="search" type="search" name="find" size="sm" :aria-label="t('agents.desk.find')" :placeholder="t('agents.desk.find')"><template #prefix><Icon name="search" size="sm" /></template></Input></div>
-  <ItemList ref="list" :model-value="current" :label="t('agents.nav.desk')" :groups="loading ? [] : groups" :of="search" :follow="!single" :loading="loading" :level="2" :row-attrs="({ at }) => ({ 'data-item': at })" @update:model-value="follow">
+  <ItemList ref="list" :model-value="current" :label="t('agents.nav.desk')" :groups="loading ? [] : groups" :of="search" :follow="!single" :loading="loading" :level="2" :row-attrs="({ at, run }) => ({ 'data-item': at, 'data-of': run })" @update:model-value="follow">
     <template #lead="{ item }"><AgentMark :agent="item.agent" /></template>
     <template #empty><EmptyState :query="search"><template #action><Button size="sm" @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState></template>
   </ItemList>

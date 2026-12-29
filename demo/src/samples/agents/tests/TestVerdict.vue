@@ -46,7 +46,7 @@ const real = computed(() => {
 </script>
 
 <template>
-  <section class="verdict">
+  <section class="verdict" :data-published="published || undefined">
     <h2 :aria-live="says === 'running' ? 'off' : 'polite'">{{ sentence }}</h2>
     <ProgressBar v-if="says === 'running'" class="run" :value="verdict.tested / verdict.of" :label="sentence" />
     <p v-if="money" class="money">{{ money }} <template v-for="({ id, n, title }, at) in overpaid.cases" :key="id">{{ at === 0 ? '' : ', ' }}<RouterLink :to="{ query: { ...route.query, case: String(n) } }">{{ n }} {{ title }}</RouterLink></template></p>

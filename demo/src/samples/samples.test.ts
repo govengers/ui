@@ -95,8 +95,8 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
     const { story, context } = await openSample(id)
     if (story === undefined) return
     await story.start()
-    for (let step = 1; step <= (story.current.value?.total ?? 0); step++) {
-      expect(story.current.value).toMatchObject({ number: step })
+    // A wait for what is there already is passed at once, so a number may be missing; none comes twice.
+    for (let step = story.current.value?.number; step !== undefined; step = story.current.value?.number) {
       expect([step, story.lost.value]).toEqual([step, false])
       havingRead()
       await story.go()
@@ -106,6 +106,7 @@ describe.each(samples.map(({ id }) => id))('%s', (id) => {
         if (story.current.value.wait) context.clock.set(context.clock.now() + 1000)
         await new Promise((resolve) => setTimeout(resolve, 10))
       }
+      expect(story.current.value?.number ?? Infinity).toBeGreaterThan(step)
     }
     expect(story.done.value).toBe(true)
   }, 30_000)
