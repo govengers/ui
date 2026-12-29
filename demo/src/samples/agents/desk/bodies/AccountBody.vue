@@ -21,7 +21,7 @@ const accounts = computed(() => (['before', 'after'] as const).map((which) => ({
 
 <template>
   <div class="account">
-    <LookFirst v-if="!closed" :title="t('agents.desk.firstHere')"><p>{{ body.odd }}</p></LookFirst>
+    <LookFirst v-if="!closed" :title="body.odd.what"><p>{{ body.odd.why }}</p></LookFirst>
     <dl>
       <div v-for="{ which, number, digits: each } in accounts" :key="which">
         <dt>{{ t(`agents.desk.account.${which}`) }}</dt>

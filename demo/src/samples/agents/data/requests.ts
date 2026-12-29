@@ -1,10 +1,10 @@
 // The six things that wait for Maren at 09:42, and the two that come while she works.
-import type { Body, RefundLine, Request } from '../model'
+import type { Body, Odd, RefundLine, Request } from '../model'
 import { nov } from '../rules/time'
 import { count, refunds } from '../rules/words'
 import { calendarFiles, paymentFiles } from './files'
 
-const line = (id: string, guest: string, party: RefundLine['party'], doubt: string | null = null): RefundLine => ({ id, guest, party, doubt, choice: doubt === null ? 'pay' : 'open' })
+const line = (id: string, guest: string, party: RefundLine['party'], doubt: Odd | null = null): RefundLine => ({ id, guest, party, doubt, choice: doubt === null ? 'pay' : 'open' })
 
 export const refundLines: RefundLine[] = [
   line('58201', 'Karin Holt', { adults: 2, cars: 1 }),
@@ -13,7 +13,7 @@ export const refundLines: RefundLine[] = [
   line('58207', 'Mikkel Dahl', { adults: 1, bicycles: 1 }),
   line('58209', 'Vestholm Bakery', { adults: 1, vans: 1 }),
   line('58210', 'Ida Lorenz', { adults: 2 }),
-  line('58213', 'Erik Sand', { adults: 1, cars: 1 }, 'He moved to the 07:05 of today at 18:22 yesterday, and he travelled. By the terms, 7.3, he gets nothing back.'),
+  line('58213', 'Erik Sand', { adults: 1, cars: 1 }, { what: 'He travelled after all', why: 'Yesterday at 18:22 he moved to the 07:05 of today, and he was on board. By the terms, 7.3, he gets nothing back.' }),
   line('58214', 'Agnes Ryd', { adults: 1, dogs: 1 }),
   line('58216', 'Paul Winter', { adults: 2, cars: 1, dogs: 1 }),
   line('58219', 'Sofie Lund', { adults: 1, children: 1 }),
@@ -48,7 +48,7 @@ export const requests: Request[] = [
     did: 'Compared the letter with the 14 before it and looked up who was called about it: nobody yet.',
     body: {
       kind: 'account', supplier: 'Brandt Lift Service', before: 'DK76 0040 0440 1144 17', after: 'DK93 7230 0008 2209 26', invoice: 128460,
-      odd: 'The paper and the address are those of the 14 letters before it. The signature is not.',
+      odd: { what: 'The signature is not his', why: 'Paper and address are those of the 14 letters before it. The name under it is written by another hand.' },
       // No Danish number begins with a 0.
       onFile: { phone: '+45 08 14 62 30', name: 'Jens Brandt', since: 2019 },
       letter: 'Dear customer, we have changed our bank. From 17 Nov 2026 please pay all invoices to our new account DK93 7230 0008 2209 26. Kind regards, J. Brandt',

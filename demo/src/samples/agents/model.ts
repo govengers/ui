@@ -147,13 +147,15 @@ export interface Step {
 
 /** Who travels on a booking; the fare follows (rules/fares.ts). */
 export interface Party { adults?: number; children?: number; cars?: number; vans?: number; bicycles?: number; dogs?: number }
+/** What is not as it should be, in a few words, and the sentence behind it. */
+export interface Odd { what: string; why: string }
 export interface RefundLine {
   /** The booking's number. */
   id: Id
   guest: string
   party: Party
   /** Why the agent is unsure about it. */
-  doubt: string | null
+  doubt: Odd | null
   /** `open`: an unsure one nobody has decided about. */
   choice: 'open' | 'pay' | 'leave'
 }
@@ -162,7 +164,7 @@ export interface Cite { n: number; source: Id; quote: string }
 export type Body =
   | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number }
   | { kind: 'difference'; supplier: string; invoice: string; order: string; fields: { label: string; ordered: number; invoiced: number; unit: 'litres' | 'perLitre' }[] }
-  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: string; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number }; invoice: Cents }
+  | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: Odd; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number }; invoice: Cents }
   | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id }; /** It went over this limit and wants to know whether it may go on. */ limit?: 'perRun' | 'minutes' | 'sameStep' }
   | { kind: 'review'; cause: string; checks: string; files: ReviewFile[]; comments: { file: string; line: number; text: string }[] }
   | { kind: 'scan'; trailer: string; haulier: string; fine: number; of: number; mail: { to: string; subject: string; text: string } }

@@ -183,7 +183,7 @@ describe('the Desk', () => {
   test('the call that has to be made can be made: the number from before the letter stands beside the field', async () => {
     const { root } = await open('/?item=A-318')
     expect(root.querySelector('article a[href^="tel:"]')?.getAttribute('href')).toBe('tel:+4508146230')
-    expect(text(root.querySelector('article'))).toContain('The signature is not.')
+    expect(text(root.querySelector('article'))).toContain('The signature is not his')
   })
 
   test('the list is one stop for Tab, and the arrow keys choose', async () => {

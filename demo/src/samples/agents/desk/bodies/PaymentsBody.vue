@@ -30,9 +30,9 @@ const isPaid = (line: RefundLine): boolean => line.choice === 'pay' && settled.v
 
 <template>
   <div class="payments">
-    <LookFirst v-for="line in open" :key="line.id" class="first" :title="t('agents.desk.first')" :data-booking="line.id">
+    <LookFirst v-for="line in open" :key="line.id" class="first" :title="line.doubt?.what ?? ''" :data-booking="line.id">
       <div class="who"><span class="id">{{ line.id }}</span> <strong>{{ line.guest }}</strong> <span>{{ travelling(line.party) }}</span><span class="amount">{{ euro(fareOf(line.party)) }}</span></div>
-      <p>{{ line.doubt }}</p>
+      <p>{{ line.doubt?.why }}</p>
       <p v-if="error?.at === line.id" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error.text }}</p>
       <div v-if="!closed" class="choice">
         <Button :id="`line-${line.id}`" data-action="setRefundLine" @click="emit('choose', line.id, false)">{{ t('agents.desk.leaveOut') }}</Button>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The one thing in a request that is not like the others. It stands before everything that can be nodded through.
+// The one thing in a request that is not like the others, named in a few words. It stands before everything that can be nodded through.
 import Icon from '../../../../../ui/Icon/Icon.vue'
 
 defineProps<{ title: string }>()
