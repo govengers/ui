@@ -144,6 +144,8 @@ onBeforeUnmount(stay)
   background: var(--ui-raised);
   color: var(--ui-ink);
   border: var(--ui-border-width) solid var(--ui-raised-line);
+  /* As in a Popover: by night the lines of the page are the colour of the panel. */
+  --ui-divider: var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   box-shadow: var(--ui-shadow-md);
   font-weight: var(--ui-weight-normal);
