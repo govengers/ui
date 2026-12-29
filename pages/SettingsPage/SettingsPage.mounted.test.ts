@@ -157,11 +157,10 @@ test('while the workspace is being deleted Back waits: the application leaves it
 
 test('a page that knows the country writes the day in the email as everywhere on it', async () => {
   const { root } = await open()
-  const day = /January \d+, \d{4}|December \d+, \d{4}/
-  expect(text(root, '.mail')).toMatch(day)
+  expect(text(root, '.mail')).toMatch(/came in on [A-Z][a-z]+ \d+, \d{4}/)
   locale!.value = 'en-GB'
   await nextTick()
-  expect(text(root, '.mail')).toMatch(/\d+ (?:January|December) \d{4}/)
+  expect(text(root, '.mail')).toMatch(/came in on \d+ [A-Z][a-z]+ \d{4}/)
   expect(text(root, '.mail')).toContain('We have your order')
 })
 
