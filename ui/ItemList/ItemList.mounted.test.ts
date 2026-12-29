@@ -48,6 +48,14 @@ test('the rows are one stop of Tab, at the current one, with its own controls an
   expect(stops()).toEqual(['d', 'd'])
 })
 
+test('a group is named by its head, whatever its key is made of', async () => {
+  const { root } = list({ groups: [{ id: 'until 07:30', label: 'Until 07:30', items: [item('a')] }] })
+  await settle()
+  const by = root.querySelector('.ui-item-list__group')!.getAttribute('aria-labelledby')!
+  expect(document.getElementById(by)?.textContent).toContain('Until 07:30')
+  expect(by).not.toContain(' ')
+})
+
 test('rows with a box to tick are one stop of Tab, too: the row, then its box', async () => {
   const { root } = list({ current: 'b', more: { selectable: true } })
   await settle()

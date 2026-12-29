@@ -315,9 +315,9 @@ async function letIn(): Promise<void> {
       <slot v-else name="empty"><p>{{ t('ui.noResults') }}</p></slot>
     </div>
 
-    <section v-for="group in shown" :key="group.id" class="ui-item-list__group" :aria-labelledby="group.label ? `${uid}-${group.id}` : undefined">
+    <section v-for="(group, index) in shown" :key="group.id" class="ui-item-list__group" :aria-labelledby="group.label ? `${uid}-${index}` : undefined">
       <div v-if="group.label" class="ui-item-list__head" :data-row="`head:${group.id}`" data-row-head>
-        <component :is="`h${level}`" :id="`${uid}-${group.id}`" class="ui-item-list__name">
+        <component :is="`h${level}`" :id="`${uid}-${index}`" class="ui-item-list__name">
           <button v-if="group.folds" type="button" class="ui-item-list__fold" :aria-expanded="!isFolded(group)" @click="fold(group)"><Icon name="chevron-right" size="sm" class="ui-item-list__chevron" />{{ group.label }}</button>
           <template v-else>{{ group.label }}</template>
           <span v-if="group.count !== false" class="ui-item-list__count">{{ number(group.count ?? group.items.length) }}</span>
