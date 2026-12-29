@@ -29,10 +29,15 @@ const marked = computed(() => (props.rows.some((row) => row.item === props.curre
 
 <template>
   <ItemList
-    :label="t('erp.shortages.list')" :level="2" :groups="loading ? [] : groups" :loading="loading" :loading-rows="7" :follow="follow"
+    class="rows" :label="t('erp.shortages.list')" :level="2" :groups="loading ? [] : groups" :loading="loading" :loading-rows="7" :follow="follow"
     :model-value="marked" @update:model-value="(id) => id && follow && emit('choose', id)" @open="emit('choose', $event.id)"
   >
     <!-- The last one that was settled is still open beside it. -->
     <template #empty>{{ t('erp.shortages.emptyTitle') }}</template>
   </ItemList>
 </template>
+
+<style scoped>
+/* From when on it is missing is not cut for whoever waits. */
+.rows { --ui-list-text: auto; }
+</style>

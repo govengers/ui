@@ -79,11 +79,13 @@ defineExpose({ focus: () => field.value?.focus() })
 <template>
   <div class="find" @keydown.down.prevent="list?.focus()"><ScanField ref="field" v-model="text" :label="t('erp.receive.find')" :take="take" /></div>
   <ItemList
-    ref="list" v-model:folded="folded" :label="t('erp.receive.list')" :level="2" :of="text" :groups="loading ? [] : groups" :loading="loading" :follow="follow"
+    ref="list" class="rows" v-model:folded="folded" :label="t('erp.receive.list')" :level="2" :of="text" :groups="loading ? [] : groups" :loading="loading" :follow="follow"
     :model-value="current ?? null" @update:model-value="(id) => id && follow && emit('choose', id)" @open="emit('choose', $event.id)"
   />
 </template>
 
 <style scoped>
+/* What is on the truck is read before who waits for it. */
+.rows { --ui-list-text: auto; }
 .find { padding: var(--ui-space-4) var(--ui-page-p) var(--ui-space-2); }
 </style>
