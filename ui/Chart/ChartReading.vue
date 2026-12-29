@@ -9,6 +9,8 @@ export interface ReadLine extends Partial<Pick<DrawnSeries, 'draw' | 'dashed' | 
   tone?: DrawnSeries['tone'] | 'level' | undefined
   /** The one whose value leads above: only its name is needed, to tell it from what it is compared with. */
   leads?: boolean | undefined
+  /** Not there yet. It is not seen and keeps its room. */
+  waits?: boolean | undefined
 }
 </script>
 
@@ -53,7 +55,7 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
       </p>
     </div>
     <ul v-if="lines.length > 0" class="ui-chart__list">
-      <li v-for="line in lines" :key="line.key" :data-level="line.tone === 'level' || undefined" :data-leads="line.leads || undefined">
+      <li v-for="line in lines" :key="line.key" :data-level="line.tone === 'level' || undefined" :data-leads="line.leads || undefined" :data-waits="line.waits || undefined" :aria-hidden="line.waits || undefined">
         <component
           :is="choose && line.tone ? 'button' : 'span'" class="ui-chart__name" :type="choose && line.tone ? 'button' : undefined" :aria-pressed="choose && line.tone ? line.key === chosen : undefined"
           v-on="choose && line.tone ? { click: () => emit('choose', line.key), pointerenter: () => emit('point', line.key), pointerleave: () => emit('point', undefined) } : {}"
@@ -77,6 +79,7 @@ const emit = defineEmits<{ choose: [key: string]; point: [key: string | undefine
 .ui-chart__beside { display: flex; }
 .ui-chart__lead .ui-chart__figure { font-family: var(--ui-font-headline); font-size: var(--ui-text-md); }
 .ui-chart__list { display: flex; flex-wrap: wrap; gap: var(--ui-space-1) var(--ui-space-5); margin: 0; padding: 0; list-style: none; }
+.ui-chart__list > [data-waits] { visibility: hidden; }
 .ui-chart__name { display: inline-flex; align-items: baseline; gap: var(--ui-space-1); }
 
 /* A name that can be pressed looks like the others until somebody comes near it; its ground stands

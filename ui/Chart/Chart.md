@@ -94,7 +94,7 @@ A `ChartSeries`:
 | `tone` | `1..6`, `main`, `quiet`, `success`, `warning`, `danger`, `neutral` | left out: `main` for the only series, else 1 to 6 in order |
 | `draw` | `line \| area \| step \| bar` | when it differs from `type`: a line over bars, the plan as steps |
 | `dashed` | `boolean` | lines: a forecast, a plan |
-| `compare` | `line \| outline` | what the others are held against, in grey: the year before as a thin line, and one series then says how far it is from it, "May 2026, +€11,370 against 2025"; as it stands without the draft, as the outline of the bars that would change |
+| `compare` | `line \| outline` | what the others are held against, in grey: the year before as a thin line, and one series then says how far it is from it, "May 2026, +€11,370 against 2025"; as it stands without the draft, as the outline of the bars that would change. Give it from the start, with `values: []` while there is no draft: nothing is said of it then, and its name has its room, so the plot stays where it is when it comes |
 | `below` | a tone | for what lies under zero, when that is a state: `danger` for a shortage; its name has it too while the value is below |
 
 ## Events

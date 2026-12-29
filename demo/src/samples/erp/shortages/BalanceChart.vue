@@ -18,7 +18,8 @@ const categories = computed(() => props.detail.days.map((day) => ({ key: day, la
 const values = computed(() => props.detail.draft?.balance ?? props.detail.balance)
 const series = computed((): ChartSeries[] => [
   { key: 'left', label: t('erp.shortages.stock'), tone: 'neutral', below: 'danger', values: values.value },
-  ...(props.detail.draft === null ? [] : [{ key: 'before', label: t('erp.shortages.withoutFixes'), compare: 'outline' as const, values: props.detail.balance }]),
+  // Also before the first tick, without values: its name has its room, and the bars stay where they are.
+  { key: 'before', label: t('erp.shortages.withoutFixes'), compare: 'outline', values: props.detail.draft === null ? [] : props.detail.balance },
 ])
 const say = (value: number): string => (value < 0 ? t('erp.shortages.short', { quantity: words.value.quantity(-value, props.detail.unit) }) : words.value.quantity(value, props.detail.unit))
 /** What to see at rest: the day it is worst. */

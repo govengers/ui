@@ -297,6 +297,17 @@ test('a draft shows what stands as an outline, only where it would change', asyn
   expect(list()).toEqual(['Open', 'As it stands 4 pcs'])
 })
 
+test('a comparison that is still to come has its room above the plot, and is no part of anything', async () => {
+  const now = { key: 'now', label: 'As it stands', compare: 'outline' as const }
+  const { all, bars, set, root } = chart({ type: 'bar', series: [{ ...open, values: [3, 5, 4] }, { ...now, values: [] }] })
+  const room = () => all('.ui-chart__list li').filter(line => line.hasAttribute('data-waits')).map(line => [line.textContent.trim(), line.getAttribute('aria-hidden')])
+  expect(room()).toEqual([['Open', 'true'], ['As it stands', 'true']])
+  expect(bars().map(band => band.length)).toEqual([1, 1, 1])
+  expect([root.querySelector('table')!.textContent, root.querySelector('input')!.getAttribute('aria-valuetext')].join()).not.toContain('As it stands')
+  await set({ series: [{ ...open, values: [3, 5, 4] }, { ...now, values: [3, -2, 4] }] })
+  expect([room(), root.querySelector('table')!.textContent.includes('As it stands')]).toEqual([[], true])
+})
+
 test('up to four lines carry their name at their end and no value, which would be that of another day; more stand in the list alone', async () => {
   const { all, set } = chart()
   expect(all('.ui-chart__end').map(end => end.textContent!.replace(/\s+/g, ' ').trim())).toEqual(['Paid', 'Open'])

@@ -71,7 +71,10 @@ useKeptFocus(root, () => slider.value)
 const hint = useId()
 
 const count = computed(() => props.categories.length)
-const drawn = computed(() => drawnSeries(props.series, props.type))
+const all = computed(() => drawnSeries(props.series, props.type))
+/** What the others will be held against once there is something to compare: it has no values yet, and its name has its room. */
+const coming = computed(() => all.value.filter(entry => entry.compare && entry.values.every(value => value === null)))
+const drawn = computed(() => all.value.filter(entry => !coming.value.includes(entry)))
 const own = computed(() => drawn.value.filter(entry => !entry.compare))
 const bars = computed(() => drawn.value.filter(entry => entry.draw === 'bar'))
 const known = computed(() => props.series.some(series => props.categories.some((_, index) => valueAt(series, index) !== null)))
@@ -191,6 +194,8 @@ const told = computed(() => {
 const listed = computed<ReadLine[]>(() => [
   ...reads(shown.value).flatMap((entry): ReadLine[] => (alone.value === undefined || entry.key !== own.value[0]!.key ? [entry] : drawn.value.length > 1 ? [{ ...entry, text: '', leads: true }] : [])),
   ...levels.value.map(mark => ({ key: `\n${mark.label}`, label: mark.label, text: props.format(mark.value), tone: 'level' as const, dashed: true })),
+  // The only one is told apart by its name as well then.
+  ...(coming.value.length === 0 ? [] : [...(alone.value !== undefined && drawn.value.length === 1 ? drawn.value : []), ...coming.value].map(({ key, label, tone, draw, compare }) => ({ key, label, text: '', tone, draw, compare, leads: !compare, waits: true }))),
 ])
 /** As wide as its widest value, so nothing beside it moves while the reading does. */
 const room = computed(() => (known.value ? `${Math.max(say(extremes.value.low).length, say(extremes.value.high).length)}ch` : undefined))
@@ -292,7 +297,7 @@ const hints = computed(() => [...levels.value.map(mark => `${mark.label} ${props
     </div>
 
     <div class="ui-chart__foot">
-      <ChartTable v-if="known" :label="label" :by="by" :categories="categories" :series="series" :totals="totals?.map((_, at) => sayTotal(at))" :say="(entry, at) => (series.length > 1 && silent(drawn.find(each => each.key === entry.key)!, at) ? '' : say(valueAt(entry, at)))" :picked="picked" @pick="key => emit('update:picked', key)" />
+      <ChartTable v-if="known" :label="label" :by="by" :categories="categories" :series="drawn" :totals="totals?.map((_, at) => sayTotal(at))" :say="(entry, at) => (drawn.length > 1 && silent(drawn.find(each => each.key === entry.key)!, at) ? '' : say(valueAt(entry, at)))" :picked="picked" @pick="key => emit('update:picked', key)" />
       <p v-if="known && error" class="ui-chart__failed" role="alert">{{ error }} <Button size="sm" variant="ghost" data-action="retry" :aria-label="`${t('ui.retry')}: ${label}`" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></p>
     </div>
   </div>

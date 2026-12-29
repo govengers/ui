@@ -56,7 +56,7 @@ const stock = [42, 36, 36, 28, 19, 19, 19, 7, -5, -17, -17, -29, 31, 24]
 const express = ref(false)
 const motors = computed<ChartSeries[]>(() => [
   { key: 'stock', label: 'Left at the end of the day', values: express.value ? stock.map((left, index) => (index > 7 && index < 12 ? left + 40 : left)) : stock, below: 'danger' },
-  ...(express.value ? [{ key: 'now', label: 'Without the delivery', values: stock, compare: 'outline' as const }] : []),
+  { key: 'now', label: 'Without the delivery', values: express.value ? stock : [], compare: 'outline' },
 ])
 
 // Two weeks of work: 70 days planned, 38 done on the seventh day.
