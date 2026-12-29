@@ -118,11 +118,12 @@ test('a second Enter is not for the customer whose row comes to where the paid o
 
 test.each(['list', 'panes'] as const)('after the last row the focus goes to the one above, and a second Enter is not for that one: %s', async (arrange) => {
   const { root, engine: { store } } = mount(defineComponent(() => () => h(WatchDashboard as Component, { arrange })))
-  // Only what is to ship is left in the last group.
-  for (const { id, status } of [...store.tables.orders]) if (status === 'draft') store.update('orders', id, { status: 'cancelled' })
+  // Only what is to ship is left, so its last row is the last of all.
   for (const { id } of [...store.tables.notifications]) store.update('notifications', id, { open: false })
   const now = new Date().toISOString()
-  for (const { id } of store.tables.orders.filter(({ status }) => status === 'open').slice(0, 2)) store.update('orders', id, { status: 'paid', paidAt: now })
+  const isHeld = (customerId: string) => store.tables.customers.find(({ id }) => id === customerId)!.status === 'onHold'
+  for (const { id } of store.tables.orders.filter(({ status, customerId }) => status === 'open' && !isHeld(customerId)).slice(0, 2)) store.update('orders', id, { status: 'paid', paidAt: now })
+  for (const { id, status } of [...store.tables.orders]) if (status === 'draft' || status === 'open') store.update('orders', id, { status: 'cancelled' })
   await settle(8)
   const steps = () => [...root.querySelectorAll<HTMLButtonElement>('[data-action="shipOrders"]')]
   const idOf = (step: HTMLElement) => step.closest<HTMLElement>('[data-key], [data-row]')!
@@ -422,7 +423,7 @@ const Panes = defineComponent(() => () => h(WatchDashboard as Component, { arran
 const items = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('.ui-item')]
 const numbers = (root: HTMLElement): Record<string, number> => Object.fromEntries([...root.querySelectorAll<HTMLElement>('[data-row^="head:"]')].map((head) => [head.dataset['row']!.slice(5), Number(text(head.querySelector('.ui-item-list__count')))]))
 
-test('in panes stand the same needs in the same order with the same numbers, what waits in the second, each one stop for Tab', async () => {
+test('in panes stand the same needs in the same order with the same numbers, what is late in the second, each one stop for Tab', async () => {
   const list = mount(WatchDashboard as Component)
   await settle(8)
   const [counts, keys] = [heads(list.root), rowsOf(list.root).map((row) => row.dataset['key'])]
@@ -434,7 +435,7 @@ test('in panes stand the same needs in the same order with the same numbers, wha
   expect(items(root).map((row) => row.dataset['row'])).toEqual(keys)
   expect(titled(root)).toBe(keys.length)
   const panes = [...root.querySelectorAll<HTMLElement>('.ui-item-list')]
-  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['stopped', 'late'], ['waiting']])
+  expect(panes.map((pane) => Object.keys(numbers(pane)))).toEqual([['stopped', 'waiting'], ['late']])
   expect(panes.map((pane) => pane.querySelectorAll('.ui-item__press[tabindex="0"]').length)).toEqual([1, 1])
   // The amount and the wait are read out as two things.
   expect(text(root.querySelector('.ui-item:has([data-action="payOrders"]) .ui-item__end'))).toMatch(/^€[\d,.]+ \d+ days$/)

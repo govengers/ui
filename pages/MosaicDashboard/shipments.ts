@@ -46,7 +46,7 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
   /** "today", "3 days ago", after a week the date. */
   const when = (at: string | null): string => (at ? dueIn(dayOf(new Date(at)), locale.value, minute.value).text : '')
   const items = computed(() => props.orders.items.value.map((order) => ({
-    id: order.id, customerId: order.customerId, title: order.customerName, place: [order.city, formatCountry(order.country, locale.value)].filter(Boolean).join(', '), to: `/orders/${order.id}`, number: order.number, picture: order.customerPicture,
+    id: order.id, customerId: order.customerId, title: order.customerName, street: order.goesTo.street, place: [`${order.goesTo.postalCode} ${order.goesTo.city}`.trim(), formatCountry(order.goesTo.country, locale.value)].filter(Boolean).join(', '), to: `/orders/${order.id}`, number: order.number, picture: order.customerPicture,
     text: t('home.mosaic.toShip.row', { number: order.number, when: when(order.paidAt) }), end: formatCurrency(order.total + order.vat, locale.value, order.currency),
   })))
   const sentence = computed<Sentence>(() => {
@@ -78,7 +78,6 @@ export function useToShip(props: ToShipProps): { to: RouteLocationRaw; total: Co
     })
     if (!done) mine.delete(id)
     shipping.value = shipping.value.filter((other) => other !== id)
-    return done
   }
   return { to, total, items, sentence, shipping, mine, returned, ship }
 }

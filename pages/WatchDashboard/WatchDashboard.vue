@@ -28,7 +28,7 @@ import { useSteps, waited } from './needs'
 import { useNeedRows } from './rows'
 
 const props = withDefaults(defineProps<{
-  /** `list`: one table, its columns compared from row to row. `panes`: two panes, what stands still or is late beside what waits, every reason written out. */
+  /** `list`: one table, its columns compared from row to row. `panes`: two panes, what stands still or waits for us beside what is late, every reason written out. */
   arrange?: 'list' | 'panes' | undefined
 }>(), { arrange: 'list' })
 

@@ -390,6 +390,36 @@ test('the Button of the bench is described by who gets it and what goes into it'
   for (const { name } of first!.lines) expect(told).toContain(name)
 })
 
+test('without a street nothing is marked shipped: the way leads to where one writes it down', async () => {
+  const view = mount(Bench)
+  const [first] = queue(view)
+  view.engine.store.update('customers', first!.customerId, { street: '' })
+  await settle(8)
+  expect(bench(view).ship).toHaveLength(0)
+  expect(view.root.querySelector('.next__act a')!.getAttribute('href')).toBe(`/customers/${first!.customerId}?edit=1`)
+})
+
+test('nothing is shipped to a customer on hold: their order is not among the work', async () => {
+  const view = mount(Bench)
+  const [first, second] = queue(view)
+  view.engine.store.update('customers', first!.customerId, { status: 'onHold', reason: 'Disputes an invoice.' })
+  await settle(8)
+  expect(bench(view).name).toBe(second!.customer)
+})
+
+test('an order that came back with Undo and is shipped by somebody else then is named', async () => {
+  const view = mount(Bench)
+  await settle(8)
+  const [first] = queue(view)
+  bench(view).ship[0]!.click()
+  await settle(8)
+  await history.undo()
+  await settle(8)
+  view.engine.store.update('orders', first!.id, { status: 'shipped' })
+  await settle(8)
+  expect(text(view.root.querySelector('.next [role="status"]'))).toContain(first!.number)
+})
+
 test('without what goes into it an order is not marked shipped: it is asked for again', async () => {
   const view = mount(Bench)
   await settle(8)

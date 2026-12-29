@@ -53,10 +53,10 @@ const lines = computed(() => itself.value?.lines)
 /** It did not come, also while it is asked for again. */
 const { failure, trying } = useFailure(order)
 const unread = computed(() => failure.value !== undefined && lines.value === undefined)
-/** Somebody else has shipped or changed it. */
+/** Somebody else has shipped or changed it, or the customer is on hold now. */
 const lost = computed(() => {
   const held = job.value
-  return held && !waits(held.id) && !mine.has(held.id) && (failure.value !== undefined || itself.value?.status !== 'paid') ? held : undefined
+  return held && !waits(held.id) && !mine.has(held.id) && (failure.value !== undefined || itself.value?.status !== 'paid' || itself.value.held) ? held : undefined
 })
 
 const others = computed(() => items.value.filter(({ id }) => id !== job.value?.id))
@@ -104,7 +104,7 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
             <p class="next__text">{{ job.text }}</p>
             <!-- All of it, however long: what one does not see is not packed. -->
             <ul v-if="lines" class="next__lines" :aria-label="t('home.mosaic.toShip.contents')">
-              <li v-for="line in lines" :key="line.article"><b>{{ formatNumber(line.quantity, locale) }}</b> <span>{{ line.name }}</span></li>
+              <li v-for="line in lines" :key="line.article"><b>{{ formatNumber(line.quantity, locale) }}</b> <span>{{ line.name }} <small>{{ line.article }}</small></span></li>
             </ul>
             <p v-else-if="unread" class="next__unread" data-lines role="status">{{ t('home.mosaic.toShip.unread') }}</p>
             <Skeleton v-else class="next__lines" :lines="2" />
@@ -113,6 +113,7 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
             <Button v-if="lost" block size="lg" @click="take()">{{ t(items.length > 0 ? 'home.mosaic.toShip.next' : 'home.mosaic.toShip.aside') }}</Button>
             <!-- What one could not read is not packed: until the list is there nothing is marked shipped. -->
             <Button v-else-if="unread" block size="lg" data-action="retry" :loading="trying" @click="order.retry()">{{ t('ui.retry') }}</Button>
+            <template v-else-if="!job.street"><p>{{ t('home.mosaic.toShip.noStreet') }}</p><Button variant="primary" block size="lg" :to="{ path: `/customers/${job.customerId}`, query: { edit: '1' } }">{{ t('home.mosaic.toShip.address') }}</Button></template>
             <Button v-else :key="job.id" variant="primary" block size="lg" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: job.number })" :aria-describedby="what" :loading="!lines || shipping.includes(job.id)" @click="ship(job)">{{ t('home.mosaic.toShip.ship') }}</Button>
           </div>
         </div>
@@ -143,6 +144,8 @@ const says = computed(() => (job.value ? { ...sentence.value, rest: undefined } 
 /* How many is what one picks by: in one column, units under units, before the name of the article. */
 .next__lines { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); min-height: calc(2 * 1.2 * var(--ui-text-xl)); margin-block: var(--ui-space-4) 0; padding: 0; list-style: none; font-size: var(--ui-text-lg); line-height: 1.4; }
 .next__lines > li { display: grid; grid-column: span 2; grid-template-columns: subgrid; align-items: baseline; min-width: 0; & > b { text-align: end; font-variant-numeric: tabular-nums; font-family: var(--ui-font-figures); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1.2; } }
+/* What stands on the box, where two are of one name. */
+.next__lines small { color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); white-space: nowrap; }
 .next__unread[data-lines] { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-4); min-height: calc(2 * 1.2 * var(--ui-text-xl)); margin-block-start: var(--ui-space-4); }
 /* A list one goes down with a finger; a long one in two columns, or the Button would leave the screen. */
 @container next (min-width: 56rem) { .next__lines:has(> :nth-child(4)) { grid-template-columns: repeat(2, auto minmax(0, 1fr)); & > :nth-child(even) > b { padding-inline-start: var(--ui-space-5); } } }
