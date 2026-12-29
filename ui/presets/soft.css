@@ -151,9 +151,8 @@
   --ui-table-frame: 0px;
   --ui-table-inset: var(--ui-card-p);
   --ui-table-row-min: 3rem;
-  /* A hair, as far as the words go: over six columns the eye needs something to run along, and the card stays one white area. */
+  /* A hair: over six columns the eye needs something to run along, and the card stays one white area. */
   --ui-table-rule: light-dark(#eaeaed, #303035);
-  --ui-table-rule-out: 0;
   /* The sum is ruled off as quietly as the head. */
   --ui-table-total-ink: var(--ui-divider);
 
