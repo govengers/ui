@@ -12,6 +12,11 @@ type Id = { id: string }
 
 /** In ms: one step of the work, and a few words of the answer. */
 const pace = { step: 700, words: 90 }
+/** What a yes is about: whose it is, when it is planned and how far it is. Another title changes nothing. */
+function standOf(context: Context, id: string): string {
+  const { assignee, week, cycle, status, estimate } = context.get('issues', id)
+  return JSON.stringify([assignee, week, cycle, status, estimate])
+}
 /** The run that writes a message now: an older one that was stopped writes no more. */
 const runs = new Map<string, symbol>()
 
@@ -36,7 +41,7 @@ function write(context: Context, id: string, question: string): void {
     runs.delete(id)
     return {
       text: reply.text, streaming: false, endedAt: context.now(), ...(reply.plan ? { plan: reply.plan } : {}),
-      ...(reply.gives ? { gives: { ...reply.gives, from: context.get('issues', reply.gives.issue).assignee }, approval: { status: 'pending' as const, writes: [writeOf(context, reply.gives)] } } : {}),
+      ...(reply.gives ? { gives: { ...reply.gives, was: standOf(context, reply.gives.issue) }, approval: { status: 'pending' as const, writes: [writeOf(context, reply.gives)] } } : {}),
     }
   })
 }
@@ -82,7 +87,7 @@ export const assistantCalls = {
       const { approval, gives } = context.get('conversation', id)
       if (approval === undefined || gives === undefined) throw new Refusal('not_found')
       if (approval.status !== 'pending') throw new Refusal('conflict')
-      const same = context.get('issues', gives.issue).assignee === gives.from
+      const same = standOf(context, gives.issue) === gives.was
       if (confirm && same) changeIssue(context, gives.issue, { assignee: gives.person, week: gives.week })
       context.update('conversation', id, { approval: { ...approval, status: confirm ? 'approved' : 'declined', by: context.get('people', context.user).name, decidedAt: context.now(), ...(confirm && !same ? { error: changedSince(gives.issue) } : {}) } })
     },

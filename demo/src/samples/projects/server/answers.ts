@@ -49,13 +49,19 @@ function freezeReply(context: Context): Reply {
   if (issues.length === 0) return { steps, text: say('freezeNone', { phase: phase.name, day }) }
   // What others wait for comes first.
   const lines = [...issues].sort((left, right) => right.holdsUp.length - left.holdsUp.length).map((issue) => `- ${link(issue.id)} ${issue.title}: ${standing(context, issue)}`)
-  const who = issues[0]!.assignee!
-  const week = loadOf(context).rows.find((row) => row.person.id === who)!.cells[0]!
-  const gift = suggest(context.tables.issues.map((row) => context.shown('issues', row.id)), context.tables.people, [week.week]).find((move) => context.get('issues', move.issue).assignee === who && move.person !== who)
-  const work = say('work', { days: toldDays(daysOf(issues)), name: first(context, who), planned: toldDays(week.days, true), free: week.free })
+  const { rows } = loadOf(context)
+  // Whose work it is, each with the own week, the one with the most of it first.
+  const shares = rows.flatMap(({ person, cells: [week] }) => { const own = issues.filter(({ assignee }) => assignee === person.id); return own.length === 0 ? [] : [{ id: person.id, name: first(context, person.id), days: daysOf(own), week: week! }] }).sort((left, right) => right.days - left.days)
+  const open = issues.filter(({ assignee }) => assignee === null)
+  const gift = suggest(context.tables.issues.map((row) => context.shown('issues', row.id)), context.tables.people, [mondayOf(today(context))]).find((move) => { const { assignee } = context.get('issues', move.issue); return move.person !== assignee && shares.some(({ id }) => id === assignee) })
+  const work = [
+    ...shares.map(({ name, days, week }, index) => say(index === 0 ? 'work' : 'workMore', { days: toldDays(days), name, planned: toldDays(week.days, true), free: week.free })),
+    ...(open.length === 0 ? [] : [say('workOpen', { days: toldDays(daysOf(open)) })]),
+    ...(gift ? [say('give', { id: link(gift.issue), name: first(context, gift.person) })] : open.length === 0 && shares.every(({ week }) => week.days <= week.free) ? [say('fits')] : []),
+  ]
   return {
-    steps: [...steps, step('week', { name: first(context, who) }, say('did.of', { days: week.days, free: toldDays(week.free, true) }))],
-    text: [say('freeze', { phase: phase.name, day, n: issues.length }, issues.length), lines.join('\n'), `${work} ${gift ? say('give', { id: link(gift.issue), name: first(context, gift.person) }) : week.days <= week.free ? say('fits') : ''}`.trim()].join('\n\n'),
+    steps: [...steps, ...shares.map(({ name, week }) => step('week', { name }, say('did.of', { days: week.days, free: toldDays(week.free, true) })))],
+    text: [say('freeze', { phase: phase.name, day, n: issues.length }, issues.length), lines.join('\n'), work.join(' ')].join('\n\n'),
     ...(gift ? { gives: gift } : {}),
   }
 }

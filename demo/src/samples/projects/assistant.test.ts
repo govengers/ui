@@ -48,6 +48,24 @@ test('nothing is written after a no, nor when somebody else had it changed befor
   expect([desk.issue('FW-219').assignee, newest(desk).approval!.error]).toEqual(['ines', 'FW-219 has been changed since. Ask once more.'])
 })
 
+test('a yes is about the issue as it stood: planned for another week meanwhile it is asked anew', async () => {
+  const desk = openDesk()
+  const answer = await ask(desk, 'radio freeze')
+  await desk.send('planIssue', 'FW-219', { person: 'tomasz', week: '2027-02-15' })
+  await desk.send('decideWrites', answer.id, { confirm: true })
+  expect([desk.issue('FW-219'), newest(desk).approval!.error]).toEqual([expect.objectContaining({ assignee: 'tomasz', week: '2027-02-15' }), 'FW-219 has been changed since. Ask once more.'])
+})
+
+test('work that several share is said for each of them, and what has nobody as well', async () => {
+  const desk = openDesk()
+  await desk.send('planIssue', 'FW-221', { person: 'jonas', week: '2027-02-08' })
+  const shared = await ask(desk, 'radio freeze')
+  expect(plain(shared.text)).toContain('That is 3 days of work for Tomasz, who has 5 days planned this week and time for 4. 1 day are for Jonas, who has 3 days planned this week and time for 4.')
+  expect(shared.steps!.filter(({ label }) => label.startsWith('Added up')).map(({ label }) => label)).toEqual(['Added up the week of Tomasz', 'Added up the week of Jonas'])
+  await desk.send('updateIssue', 'FW-221', { assignee: null })
+  expect(plain((await ask(desk, 'radio freeze')).text)).toContain('have nobody yet.')
+})
+
 test('it says who has room, where an issue stands, shows a way through the page, and what it can do', async () => {
   const desk = openDesk()
   expect(plain((await ask(desk, 'Who has room this week?')).text)).toBe('This week 2 people have room:\n\n- Jonas Riedmüller, 2 of 4 days free\n- Carla Meixner, 0.5 of 2.5 days free\n\nTomasz and Priya have more than fits. [Open the workload](/workload)')

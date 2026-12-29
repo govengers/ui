@@ -154,8 +154,8 @@ export interface Message extends ChatMessage {
   approval?: AgentApproval | undefined
   /** The question an answer is for: asked again it is answered anew. */
   asked?: string
-  /** What is written after a yes, and who had the issue when it was asked. */
-  gives?: { issue: string; person: string; week: Day; from: string | null } | undefined
+  /** What a yes would change, and how the issue stood when it was asked. */
+  gives?: { issue: string; person: string; week: Day; was: string } | undefined
 }
 
 export interface Tables {
