@@ -132,7 +132,7 @@ describe('a run', () => {
     // It was over with its tests long ago: there is nothing left to stop, and it stays with the review.
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
     expect(head(root)).toContain('Tested, waits for a review')
-    expect(head(root)).toContain('This run is over.')
+    expect(head(root)).toContain('There is nothing to stop any more: it waits for you.')
     expect(text(root)).toContain('Live updates rest since 09:44')
   })
 

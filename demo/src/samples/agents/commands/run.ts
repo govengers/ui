@@ -2,7 +2,7 @@
 import type { Cue, Id, Moment, PlanStep, Run, State } from '../model'
 import { delay, plan as cue, wake } from '../play/plan'
 import { answerToTask } from '../rules/reply'
-import { canContinue, endStep, hears, isWorking, lastStep, nameOf, nextStep, ofTask, turn, you } from '../rules/runs'
+import { canContinue, endStep, hears, isWorking, isYours, lastStep, nameOf, nextStep, ofTask, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { titleOf } from '../rules/words'
@@ -46,7 +46,7 @@ export const takeBackMessage: Command<{ run: Id }> = (state, { run: id }) => {
 /** Its cues rest from now on; continueRun shifts them. */
 export const stopRun: Command<{ run: Id }> = (state, { run: id }, at) => {
   const run = running(state, id)
-  if (run === undefined) return refuse('over')
+  if (run === undefined) { const now = find(state, 'runs', id); return refuse(now !== undefined && isYours(now) ? 'yours' : 'over') }
   const kept = run.files.length === 0 ? '' : `, ${run.files.length} changed files are kept`
   return done(log(turn(state, id, 'stopped', `Stopped by you${kept}`, at, { progress: run.progress }), at, `Stopped the run${kept}`, { run: id }), 'stopped', { title: run.title })
 }
