@@ -135,6 +135,7 @@ const facts = computed(() => ({ person: '', company: company.name, day: '', ...(
 <style scoped>
 .brand { display: inline-flex; align-items: center; gap: var(--ui-space-2); font-family: var(--ui-font-display); font-weight: 700; }
 .brand :deep(.mark) { font-size: 1.5em; }
-.outside { padding-block-start: clamp(var(--ui-space-6), 12dvh, var(--ui-space-16)); }
+/* It is all there is: in a look whose pages are panes it goes down to the end of the screen. */
+.outside { min-block-size: calc(100dvh - var(--ui-sticky-top)); padding-block-start: clamp(var(--ui-space-6), 12dvh, var(--ui-space-16)); }
 .waits { display: grid; gap: var(--ui-space-4); }
 </style>

@@ -48,8 +48,11 @@ const isFigure = (cell: string): boolean => /^[\u2212-]?\d[\d.,]*$/.test(cell)
 </template>
 
 <style scoped>
-.table { margin-block: var(--ui-space-3); overflow-x: auto; }
-table { border-collapse: collapse; font-size: var(--ui-text-sm); }
+.table { margin-block: var(--ui-space-3); }
+table { border-collapse: separate; border-spacing: 0; font-size: var(--ui-text-sm); }
+/* A month of figures is longer than a phone: what they are stays at the top. So the box around the text scrolls to the side for a wide one, too, and not a box of its own. */
+thead { position: sticky; inset-block-start: calc(-1 * var(--ui-space-6)); z-index: 1; background: var(--ui-surface); }
+@container (max-width: 40rem) { thead { inset-block-start: calc(-1 * var(--ui-space-3)); } }
 th, td { padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) 0; border-block-end: 1px solid var(--ui-border); text-align: start; vertical-align: baseline; }
 th { color: var(--ui-ink-2); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-medium); vertical-align: bottom; }
 /* As wide as its two columns, with a gap to the next pair. */
