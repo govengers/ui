@@ -1723,6 +1723,21 @@ switchable style presets.
   in two files, `justfile` and `.github/workflows/ci.yml`, and a change to it goes into both. Amends
   D73, D83, D174.
 
+- **D203 What is said of a lost connection has a line of its own at the foot of the page.**
+  ConnectionBanner hung over the page so that nothing moved, and looked for a place where it covered
+  nothing: in the widest gap of the top bar, beside the title, between the heads of panes, under
+  them. Every repair helped the view it was made for. Measured in all views of the samples, in eight
+  looks, it still lay on something in three places at 1280 pixels and in more than a hundred at 390,
+  and its small sign lay on Search and New issue for as long as the connection was gone. No place is
+  free on every page, so the page makes one. The line stands at the end of the column of the page,
+  over the tabs of a phone, and the page is as much shorter. AppShell measures it (`data-foot`,
+  `--ui-shell-foot`) and counts it into `--ui-sticky-bottom`; a pane or a dock that covers the tabs
+  ends above it. At the top it would push the page down under the finger each time a train goes into
+  a tunnel. At the foot what one reads keeps its place, and only what stands on the lower edge goes
+  up by the 32 pixels of the line. It covers nothing, so it has no X and no small sign: for eight
+  seconds it stands on the ground of a warning, then it is quiet and still says since when. Amends
+  D34.
+
 - **D204 Whatever is held down shows it, by one rule.** `ui/base.css` lays a shade of its own ink over
   the ground of every button and `summary` while a finger or the mouse holds it, and switches off
   the browser's blue box, which stayed over the sheet the press had opened. A link keeps that box, in

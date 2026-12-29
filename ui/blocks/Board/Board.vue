@@ -542,7 +542,7 @@ const board: BoardContext<Item> = {
 .ui-board { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--ui-space-3); min-width: 0; min-height: 0; container: ui-board / inline-size; }
 .ui-board__cut { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 /* The lower edge of the board, or of the screen where the board goes on below it. */
-.ui-board__late, .ui-board__lost { position: sticky; inset-block-end: var(--ui-space-3); z-index: 1; }
+.ui-board__late, .ui-board__lost { position: sticky; inset-block-end: calc(max(0px, var(--ui-sticky-bottom)) + var(--ui-space-3)); z-index: 1; }
 /* The tint of a Banner lets through what is behind it, here the cards. */
 .ui-board__late { border-radius: var(--ui-radius-control); background: var(--ui-bg); }
 /* It takes no room: it lies over the lower edge. */

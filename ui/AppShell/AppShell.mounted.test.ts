@@ -366,6 +366,29 @@ test('a banner that stays is measured for the page, and only a shell that is the
   }
 })
 
+test('the line at the foot is measured apart from the banner that stays, follows its words, and is told to <html>', async () => {
+  const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
+  let line = 0
+  Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get(this: HTMLElement) { return this.hasAttribute('data-foot') ? line : this.hasAttribute('data-stays') ? 40 : 0 } })
+  const told = () => ['--ui-shell-banner', '--ui-shell-foot'].map((name) => document.documentElement.style.getPropertyValue(name))
+  try {
+    view = mount(AppShell as Component, () => ({ title: 'Harlow Freight' }), { banners: () => [h('div', { 'data-foot': '' }), h('div', { 'data-stays': '' }, 'Acting as Bo Li')] })
+    await settle()
+    expect(told()).toEqual(['40px', '0px'])
+    // It has something to say, then more than one line of it.
+    for (const height of [32, 47, 0]) {
+      line = height
+      TestResizeObserver.reportAll()
+      await settle()
+      expect([told(), shellOf(view.root).style.getPropertyValue('--ui-shell-foot')]).toEqual([['40px', `${height}px`], `${height}px`])
+    }
+    view.unmount()
+    expect(told()).toEqual(['', ''])
+  } finally {
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', height)
+  }
+})
+
 test('the first banner that comes later is measured too', async () => {
   const height = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!
   Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() { return 40 } })

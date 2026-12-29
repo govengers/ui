@@ -1,10 +1,9 @@
 // ConnectionBanner mounted: a short drop is not worth a word; then the true cause and what still
-// works, once in full, then as a sign, and a word when it is over.
+// works, for a while on the ground of a warning, then quietly, and a word when it is over.
 import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, reactive, type Component } from 'vue'
 import type { LiveConnection, LiveStatus } from '@/api/runtime'
-import { key, mount, pass, type Mounted } from '../../../scripts/test/mount'
-import { TestResizeObserver } from '../../../scripts/test/resize'
+import { mount, pass, type Mounted } from '../../../scripts/test/mount'
 import { setClock } from '../../now'
 import ConnectionBanner from './ConnectionBanner.vue'
 
@@ -26,8 +25,6 @@ afterEach(() => {
 
 /** The clock stands still here, so the frames a transition waits for (16 ms in setup.ts) are moved on by hand. */
 const drawn = (): Promise<void> => pass(64)
-/** One thing has gone and the next has come. */
-async function swapped(): Promise<void> { for (let round = 0; round < 4; round++) await drawn() }
 async function show(props: Record<string, unknown> = {}) {
   const given = reactive<Record<string, unknown>>({ ...props })
   view = mount(ConnectionBanner as Component, () => ({ connection: connection as unknown as LiveConnection, ...given }))
@@ -120,16 +117,40 @@ test('no network is another cause than no answer, and it follows without a new w
   expect(said()).toStartWith('No answer since 2:32 PM.')
 })
 
-test('after a while a sign is left, and a press brings the sentence back', async () => {
+test('after a while it is quiet, and still says since when and what has to wait', async () => {
   await show()
   await become('reconnecting')
   await after(1600)
+  const before = notice()
+  const turns = (): boolean => notice()?.querySelector('.ui-icon[data-busy]') !== null
+  expect([before?.dataset['tone'], turns()]).toEqual(['warning', true])
   await after(8100)
-  const sign = view!.root.querySelector<HTMLButtonElement>('button.ui-connection__notice')!
-  expect([sign.textContent?.trim(), sign.getAttribute('aria-expanded')]).toEqual(['Reconnecting', 'false'])
-  sign.click()
+  // The same line in the same place, without its colour, and nothing in it goes round.
+  expect([notice() === before, turns(), notice()?.dataset['tone'], plain(notice()?.textContent)?.trim()]).toEqual([true, false, undefined, 'No answer since 2:32 PM Saving has to wait.'])
+})
+
+test('it has nothing to close and nothing to open: it lies on nothing', async () => {
+  await show()
+  await become('reconnecting')
+  await after(1600)
+  expect(notice()!.querySelector('button')).toBeNull()
+  await after(8100)
+  expect(view!.root.querySelector('button')).toBeNull()
+})
+
+test('another cause changes the words, not the line, and is loud again', async () => {
+  await show()
+  await become('reconnecting')
+  await after(9700)
+  const line = notice()
+  expect(line?.dataset['tone']).toBeUndefined()
+  window.dispatchEvent(new Event('offline'))
   await drawn()
-  expect(plain(view!.root.querySelector('.ui-connection__text strong')?.textContent)).toBe('No answer since 2:32 PM')
+  expect([notice() === line, line?.dataset['tone'], plain(line?.querySelector('strong')?.textContent)]).toEqual([true, 'warning', 'Offline since 2:32 PM'])
+  window.dispatchEvent(new Event('online'))
+  await drawn()
+  await become('open')
+  expect([notice() === line, line?.dataset['tone'], line?.textContent?.trim()]).toEqual([true, 'success', 'Connected again'])
 })
 
 test('when it is over it says so for a moment', async () => {
@@ -147,6 +168,7 @@ test('an ended session and an old page ask for the person and stay', async () =>
   await become('ended')
   await after(1600)
   await after(20_000)
+  expect(notice()?.dataset['tone']).toBe('warning')
   expect([view!.root.querySelector('[role="alert"]')?.textContent, button()?.textContent?.trim()]).toEqual(['You are signed out. Sign in to go on.', 'Sign in'])
   await become('open')
   given['outdated'] = true
@@ -163,7 +185,7 @@ test('a network that is back without a connection over it is not "Connected agai
   await after(1600)
   expect(said()).toStartWith('Offline since 2:32 PM.')
   window.dispatchEvent(new Event('online'))
-  await swapped()
+  await drawn()
   expect([said(), notice()?.textContent?.trim()]).toEqual(['Online again', 'Online again'])
   // Nor is one that was open all the time, and nothing was asked over it.
   await become('open')
@@ -172,7 +194,7 @@ test('a network that is back without a connection over it is not "Connected agai
   await drawn()
   await after(1600)
   window.dispatchEvent(new Event('online'))
-  await swapped()
+  await drawn()
   expect(said()).toBe('Online again')
 })
 
@@ -186,21 +208,6 @@ test('while somebody is signed in, an ended connection is one that is being repl
   expect(said()).toBe('You are signed out. Sign in to go on.')
 })
 
-test('it stays as long as it is used, whatever the pointer does', async () => {
-  await show({ reconnect: async () => undefined })
-  await become('reconnecting')
-  await after(1600)
-  key(document.body, 'Tab')
-  button()!.focus()
-  notice()!.dispatchEvent(new Event('pointerenter'))
-  notice()!.dispatchEvent(new Event('pointerleave'))
-  await after(8100)
-  expect(button()).not.toBeNull()
-  button()!.blur()
-  await after(8100)
-  expect(notice()?.textContent?.trim()).toBe('Reconnecting')
-})
-
 test('a late answer to one try says nothing about the next cause', async () => {
   let refuse = (): void => undefined
   await show({ reconnect: () => new Promise((_, reject) => { refuse = () => reject(new Error('late')) }) })
@@ -210,10 +217,10 @@ test('a late answer to one try says nothing about the next cause', async () => {
   await drawn()
   expect(button()!.getAttribute('aria-busy')).toBe('true')
   await become('ended')
-  await swapped()
+  await drawn()
   expect([button()!.textContent?.trim(), button()!.getAttribute('aria-busy')]).toEqual(['Sign in', null])
   refuse()
-  await swapped()
+  await drawn()
   expect(view!.root.querySelector('.ui-connection__failed')).toBeNull()
 })
 
@@ -221,24 +228,22 @@ test('a try that fails is said in place of the title, beside the words of the ap
   await show({ force: 'offline', still: 'Counting goes on.', reconnect: async () => { throw new Error('no answer') } })
   expect(notice()?.querySelector('.ui-connection__text > span')?.textContent).toBe('Counting goes on.')
   button()!.click()
-  await swapped()
+  await pass(256)
   expect([...notice()!.querySelectorAll('.ui-connection__text > span')].map(part => part.textContent)).toEqual(['Counting goes on.'])
   expect(plain(notice()!.querySelector('strong')?.textContent)).toBe('Still offline since 2:32 PM')
   expect([...view!.root.querySelectorAll('[role="status"]')].map(part => plain(part.textContent))).toEqual(['Offline since 2:32 PM. Counting goes on.', 'Still offline since 2:32 PM.'])
 })
 
-test('closed while it tries: a try that fails brings the sentence back', async () => {
-  let refuse = (): void => undefined
-  await show({ reconnect: () => new Promise((_, reject) => { refuse = () => reject(new Error('no answer')) }) })
+test('a try that fails makes a line that was quiet loud again', async () => {
+  await show({ reconnect: async () => { throw new Error('no answer') } })
   await become('reconnecting')
-  await after(1600)
+  await after(9700)
+  expect(notice()?.dataset['tone']).toBeUndefined()
   button()!.click()
-  view!.root.querySelector<HTMLButtonElement>('.ui-connection__close')!.click()
-  await swapped()
-  expect(notice()?.textContent?.trim()).toBe('Reconnecting')
-  refuse()
-  await swapped()
-  expect(plain(notice()?.querySelector('strong')?.textContent)).toBe('Still no answer since 2:32 PM')
+  await pass(256)
+  expect([notice()?.dataset['tone'], plain(notice()?.querySelector('strong')?.textContent)]).toEqual(['warning', 'Still no answer since 2:32 PM'])
+  await after(8100)
+  expect(notice()?.dataset['tone']).toBeUndefined()
 })
 
 test('each cause has a time of its own', async () => {
@@ -276,27 +281,6 @@ test('a loss of yesterday says the day: the time alone would be one of today', a
   expect(said()).toStartWith('No answer since Mon 2:32 PM.')
 })
 
-test('it can be closed whatever the cause: a sign is left, with the keyboard on it, and leads back', async () => {
-  await show()
-  await become('ended')
-  await after(1600)
-  const close = () => view!.root.querySelector<HTMLButtonElement>('.ui-connection__close')!
-  expect(close().getAttribute('aria-label')).toBe('Close')
-  close().focus()
-  close().click()
-  await swapped()
-  const sign = view!.root.querySelector<HTMLButtonElement>('button.ui-connection__notice')!
-  expect([sign.textContent?.trim(), document.activeElement === sign]).toEqual(['Signed out', true])
-  sign.click()
-  await swapped()
-  expect(document.activeElement).toBe(notice())
-  key(notice()!, 'Escape')
-  await drawn()
-  expect(view!.root.querySelector('button.ui-connection__notice')?.textContent?.trim()).toBe('Signed out')
-  // Said once: closing it does not take the words from a screen reader.
-  expect(said()).toBe('You are signed out. Sign in to go on.')
-})
-
 test('when it is over the keyboard goes back to where it was before', async () => {
   view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, reconnect: () => undefined }), h('main', { tabindex: -1 }, h('input', { id: 'count' }))])))
   await drawn()
@@ -306,7 +290,7 @@ test('when it is over the keyboard goes back to where it was before', async () =
   field.focus()
   button()!.focus()
   await become('open')
-  await swapped()
+  await drawn()
   expect(document.activeElement === field).toBe(true)
 })
 
@@ -317,105 +301,6 @@ test('when it is over the keyboard that was in it goes on in the page', async ()
   await after(1600)
   button()!.focus()
   await become('open')
-  await swapped()
-  expect([said(), document.activeElement?.tagName]).toEqual(['Connected again', 'MAIN'])
-})
-
-test('under a banner that stays it hangs under the title and the main action of the page, and its sign on the edge of that banner', async () => {
-  const title = h('header', [h('h1', 'Count of hall 3'), h('button', 'Count 3-22-A')])
-  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection, style: '--ui-shell-banner: 60px' }), h('main', { tabindex: -1 }, [title])])))
   await drawn()
-  const main = view.root.querySelector('main')!
-  const heading = main.querySelector('h1')!
-  heading.getClientRects = () => [{}] as unknown as DOMRectList
-  const words = Range.prototype.getBoundingClientRect
-  Range.prototype.getBoundingClientRect = () => ({ left: 16, right: 166, top: 24, bottom: 51 }) as DOMRect
-  try {
-    await become('reconnecting')
-    await after(1600)
-    const place = view.root.querySelector<HTMLElement>('.ui-connection__place')!
-    /** The page says something new, and the notice has another look at it. */
-    const look = async (): Promise<void> => {
-      Object.defineProperty(notice()!, 'offsetHeight', { configurable: true, value: 62 })
-      Object.defineProperty(notice()!, 'offsetWidth', { configurable: true, value: 332 })
-      main.append('.')
-      await swapped()
-    }
-    await look()
-    expect([place.dataset['under'], place.dataset['spot'], place.style.getPropertyValue('--_down')]).toEqual(['true', 'below', '59px'])
-    view.root.querySelector<HTMLButtonElement>('.ui-connection__close')!.click()
-    await swapped()
-    await look()
-    expect([place.dataset['under'], place.dataset['spot']]).toEqual(['true', undefined])
-  } finally {
-    Range.prototype.getBoundingClientRect = words
-  }
-})
-
-test('where the bar has no gap to read it in it begins as the sign, and is all there when the person opens it', async () => {
-  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h('header', { class: 'ui-app-shell__top' }, h('a', { href: '#' }, 'Orders')), h(ConnectionBanner as Component, { connection }), h('main')])))
-  const banner = view.root.querySelector<HTMLElement>('.ui-connection')!
-  banner.style.top = '64px'
-  const { getBoundingClientRect } = Element.prototype
-  // The areas of the application go from one end to the other.
-  Element.prototype.getBoundingClientRect = function (this: Element) { return (this === banner ? { left: 0, right: 800, width: 800 } : { left: 100, right: 790, width: 690 }) as DOMRect }
-  try {
-    await become('reconnecting')
-    await after(1600)
-    TestResizeObserver.reportAll()
-    await swapped()
-    expect([said(), notice()?.textContent?.trim()]).toEqual(['No answer since 2:32 PM. Saving has to wait.', 'Reconnecting'])
-    notice()!.click()
-    await swapped()
-    TestResizeObserver.reportAll()
-    await swapped()
-    expect(plain(notice()?.querySelector('strong')?.textContent)).toBe('No answer since 2:32 PM')
-  } finally {
-    Element.prototype.getBoundingClientRect = getBoundingClientRect
-  }
-})
-
-test('without a bar, and with no room between the title and the buttons, it begins as the sign, and hangs under them when the person opens it', async () => {
-  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h(ConnectionBanner as Component, { connection }), h('main', [h('header', [h('h1', 'Refund clerk'), h('button', 'Pause')])])])))
-  const [banner, title, pause] = ['.ui-connection', 'h1', 'button'].map((what) => view!.root.querySelector<HTMLElement>(what)!)
-  title!.getClientRects = () => [{}] as unknown as DOMRectList
-  const words = Range.prototype.getBoundingClientRect
-  const { getBoundingClientRect } = Element.prototype
-  const at = (left: number, right: number) => ({ left, right, width: right - left, top: 16, bottom: 48, height: 32 }) as DOMRect
-  let begins = 600
-  Range.prototype.getBoundingClientRect = () => at(16, 400)
-  Element.prototype.getBoundingClientRect = function (this: Element) { return this === banner ? { ...at(0, 800), top: 0 } : this === pause ? at(begins, 780) : at(16, 780) }
-  /** The page says something new, and the notice, with the size of its sentence, has another look at it. */
-  const look = async (): Promise<void> => {
-    for (const [side, value] of [['offsetWidth', 540], ['offsetHeight', 50]] as const) Object.defineProperty(notice()!, side, { configurable: true, value })
-    view!.root.querySelector('main')!.append('.')
-    await swapped()
-  }
-  const spot = () => view!.root.querySelector<HTMLElement>('.ui-connection__place')!.dataset['spot']
-  try {
-    begins = 700
-    await become('reconnecting')
-    await after(1600)
-    await look()
-    // 268 px between them are enough for two lines.
-    expect([spot(), notice()?.querySelector('strong') === null]).toEqual(['gap', false])
-    begins = 600
-    await look()
-    expect([said(), notice()?.textContent?.trim()]).toEqual(['No answer since 2:32 PM. Saving has to wait.', 'Reconnecting'])
-    notice()!.click()
-    await swapped()
-    await look()
-    expect([spot(), plain(notice()?.querySelector('strong')?.textContent)]).toEqual(['below', 'No answer since 2:32 PM'])
-  } finally {
-    Range.prototype.getBoundingClientRect = words
-    Element.prototype.getBoundingClientRect = getBoundingClientRect
-  }
-})
-
-test('the head of a pane, with its name and the way back, is never covered', async () => {
-  const [css, panes] = await Promise.all([Bun.file(new URL('ConnectionBanner.vue', import.meta.url)).text(), Bun.file(new URL('../../Panes/Panes.css', import.meta.url)).text()])
-  expect(css).toContain(':global(.ui-app-shell:has(.ui-panes) .ui-connection__place) { --_past: 0px; }')
-  // The height of that head is Panes' own; here it is written once more.
-  const height = /--ui-pane-head-h: (.+);/.exec(panes)![1]!
-  expect(css).toContain(`+ ${height} - var(--ui-sticky-top, 0px))`)
+  expect([said(), document.activeElement?.tagName]).toEqual(['Connected again', 'MAIN'])
 })

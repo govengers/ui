@@ -12,18 +12,30 @@ laws: [doherty-threshold, selective-attention]
 
 # ConnectionBanner
 
-The shell's word on a lost connection (D34) over `useLiveStatus()`. It names the true cause, since when, and
-what has to wait, once in full, and then leaves a small sign for as long as it lasts. It hangs over the top
-bar, ends above the page's title and main action, and never moves what one is reading. A banner that stays, such as
-[ImpersonationBanner](../ImpersonationBanner/ImpersonationBanner.md), is never covered, so whose account it is and Stop
-are in sight: the notice ends above it, or hangs under it where there is no top bar or the notice is higher than that, clear of the title and the main action there, too. Put it into `AppShell`'s `banners` slot.
+The shell's word on a lost connection (D34) over `useLiveStatus()`: the true cause, since when, and what has to
+wait, for as long as it lasts. Put it into `AppShell`'s `banners` slot.
 
-| Cause | Known from | Says | The sign |
-|-------|------------|------|------|
-| `offline` | the browser's `offline` event | Offline since 14:32 | Offline |
-| `server` | the socket reconnects and the network is there | No answer since 14:32 | Reconnecting |
-| `session` | the connection ended, and nobody is `signedIn` | You are signed out, with Sign in | Signed out, once it is closed |
-| `version` | `outdated` | This page is out of date, with Reload | Out of date, once it is closed |
+| Cause | Known from | Says |
+|-------|------------|------|
+| `offline` | the browser's `offline` event | Offline since 14:32 |
+| `server` | the socket reconnects and the network is there | No answer since 14:32 |
+| `session` | the connection ended, and nobody is `signedIn` | You are signed out, with Sign in |
+| `version` | `outdated` | This page is out of date, with Reload |
+
+## Its place
+
+One rule at every width, in every layout and on every page (D203): **it is the last line of the page, and it has its own room.** It
+stands at the foot of the column of the page, from side to side, over the tabs of a phone, and the page is as much shorter.
+
+- Nothing lies under it that cannot be scrolled free of it, so it has no X: closed it would give nothing back.
+- Title, bars, tabs, navigation and what one reads stay where they are. Only what stands on the lower edge itself goes up by its
+  height: an ActionBar, a composer with the last message, a toast.
+- What covers the tabs of a phone (a pane of [Panes](../../Panes/Panes.md), the dock) ends above it; the line then stands at the edge of the screen.
+- Not at the top: a line that comes there pushes the page down under the finger, and in the bar or beside the title there is no
+  place that is free on every page.
+
+`AppShell` measures it by its attribute `data-foot` and counts it into `--ui-sticky-bottom`. What a page fixes to the lower edge by
+itself uses `bottom: var(--ui-sticky-bottom)`, or it lies on the line.
 
 ## When to use it
 
@@ -41,6 +53,7 @@ are in sight: the notice ends above it, or hangs under it where there is no top 
 |------|------|-----|
 | this card | always | the contract |
 | `ConnectionBanner.vue`, `connection.ts` | to use it: skim; to change it: read | what is shown, and how the cause is found |
+| the card of `AppShell` | when it stands elsewhere than in its `banners` | what gives it the room |
 | the card of `Button` | when its props show up here | what the composed piece does |
 | `ui/tokens.md` | only when changing the look | the tokens it reads |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the connection |
@@ -57,7 +70,7 @@ Do not load:
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
 | `connection` | `MaybeRefOrGetter<LiveConnection> \| undefined` | the provided pair's | read once; the default follows a new pair |
-| `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said: "Still offline since 14:32", also when the notice was closed meanwhile. For the first two causes ten seconds without an answer count as refused. Given, the first two causes offer Try now as well |
+| `reconnect` | `(() => unknown) \| undefined` | reloads the page | makes a new pair or leads to the sign-in. A promise keeps the Button busy, a refused one is said: "Still offline since 14:32". For the first two causes ten seconds without an answer count as refused. Given, the first two causes offer Try now as well |
 | `signedIn` | `boolean \| undefined` | none | whether the application still has somebody signed in: `session.identity.value !== null`. [session](../../session.md) ends the connection each time the identity changes and makes the next one from what the server answers; while it has not answered that is `server`, not `session`. Without it every ended connection is |
 | `outdated` | `boolean \| undefined` | `false` | the server speaks a newer version than this page can. A version that only waits is UpdateHint's |
 | `still` | `string \| undefined` | "Saving has to wait." | what works in this application without a connection, in one short sentence: "Counting goes on." Since when stands before it already |
@@ -79,14 +92,15 @@ going-away close reconnects as `connecting`), and the first time after ten secon
 
 ## Keys
 
-Tab reaches the Button, the X and the sign. `Escape` in the notice closes it, as the X does. The focus goes from the
-notice to the sign and back; when all is well again it goes back to where it was before, else to the page's main part.
+Tab reaches the Button, before the page. When all is well the Button goes, and the focus is where it was before, else on the page's main part.
 
 ## Motion
 
-Nothing for the first 1.5 s: a shorter drop passes without a word. The wait begins once, however often the cause changes. The notice comes from above in
-`--ui-duration` and goes in `--ui-duration-fast`. It shrinks to the sign after 8 s, unless the pointer or the
-keyboard is on it or it is trying; one that asks for the person stays until it is closed. "Connected again" stays for 2.5 s,
+Nothing for the first 1.5 s: a shorter drop passes without a word. The wait begins once, however often the cause changes. The page makes
+room at once and the line slides into it from its edge in `--ui-duration`, and out in `--ui-duration-fast`. For 8 s, and again after a try that failed,
+it stands on the ground of a warning; then it is quiet, on the ground of the page, and its sign no longer turns. Where what has to wait
+stood in a second line, the quiet one is without it. One that asks for the person stays as it is. Another cause changes the
+words and nothing else. "Connected again" stands there in green for 2.5 s,
 only where a loss had been shown and there is a new connection. A network that is back, over which nothing was asked yet, is
 "Online again".
 
@@ -94,9 +108,7 @@ only where a loss had been shown and there is a new connection. A network that i
 
 `ui.connectionOffline`, `ui.connectionServer`, both with a `...Since`, a `...Still` and a `...StillSince`, `ui.connectionStill`, `ui.connectionSession`,
 `ui.connectionVersion`, both with a `...Still`, `ui.connectionTry`, `ui.connectionTryFailed`, `ui.connectionBack`,
-`ui.connectionOnline`;
-`ui.offline`, `ui.reconnecting`, `ui.connectionSignedOut`, `ui.connectionOutdated` on the sign; `ui.signIn`,
-`ui.reload`, `ui.close` on the Buttons.
+`ui.connectionOnline`; `ui.signIn`, `ui.reload` on the Button.
 
 ## Agent
 
@@ -111,22 +123,9 @@ once per cause; a try that failed is said in one of its own. The Button carries 
   the plugin's ref, lead to the sign-in, or reload the page.
 - What is on the screen stays readable, livewire keeps it. An application whose pages load on every visit
   says in `still` that they do not.
-- Over [Panes](../../Panes/Panes.md) it keeps to the bar, and under the head of the pane that covers a phone: its name and its way back stay in reach.
-  The sign is lower there, 1.25rem: what is free between the second line of that head and the first of the page.
-  Side by side their heads have several names and buttons on one line: it stands between them, as near to the middle as they let it, also the sign that lies
-  across the edge of a bar. The sentence takes a second line for that. Where no room is 15rem wide, and over a pane that covers a phone, it begins as the sign:
-  under the heads it would lie on what is read. Opened by a press it hangs there, over the pane where it covers the fewest things to press.
-- Where no bar stands over the page (AppShell with a sidebar on a wide screen) it hangs beside the title and before the
-  buttons on its line, as near to the middle as they let it, the sign as well, and in two lines where that has to be; with less than 15rem between
-  them it begins as the sign, and opened by a press, or where the person has to act, it hangs under both, at the end of the
-  line. So it does under a banner that stays, whatever the cause; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`,
-  and once that has scrolled away the one in the bar of [PageHeader](../../PageHeader/PageHeader.md). A page that begins with a field, its `h1` in `ui-visually-hidden`,
-  has none: there it is clear of the field and of what can be pressed beside it, and the sign is no higher than the margin over them.
-- In a top bar it stands in the widest gap between the areas, the search and the account, as near to the middle as that lets it, so
-  that none of them is covered; the name of the application may be. Where no gap is 13rem wide it begins as the sign, and a press on
-  that opens the sentence.
-- Room: on a phone the notice has two short lines over the name in the top bar. A longer `still` reaches over the title, for the 8 s; under a banner
-  that stays it hangs below title and Buttons then.
+- A list that ends where the reader is, such as [MessageList](../MessageList/MessageList.md), keeps its last message in sight: its words go up with the composer.
+- Under the keyboard of a phone it is out of sight with the tabs. What is written then says itself that it waits ([Composer](../Composer/Composer.md)).
+- On a phone the words and a Button have one line of 53 px, without a Button 32 px, or 47 px while `still` needs a second line. Keep `still` short.
 - Each cause has its own time: when the network went, when the server was first lost. That is the time of the last answer; from the next day on it has its weekday.
 - When it will be tried next is not said: livewire does not tell.
 - `navigator.onLine` is only trusted when it says no: "yes" may be a network without a way out, and that

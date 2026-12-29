@@ -107,8 +107,8 @@
   :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs > .ui-tabs-row) { padding-inline: var(--ui-page-p); }
 }
 
-/* ---- on a phone: over the whole screen, wherever it stands, the bars of the shell, too (its top one is + 2), and under the word that the line is cut (+ 4); what it came from stays where it was ---- */
-:is(.ui-panes, #_)[data-covers] { position: fixed; inset: 0; z-index: calc(var(--ui-z-sticky) + 3); width: auto; height: auto; margin: 0; border: 0; background: none; }
+/* ---- on a phone: over the whole screen, wherever it stands, the bars of the shell, too (its top one is + 2), and down to the line that says the connection is lost (+ 4); what it came from stays where it was ---- */
+:is(.ui-panes, #_)[data-covers] { position: fixed; inset: 0 0 var(--ui-shell-foot, 0px); z-index: calc(var(--ui-z-sticky) + 3); width: auto; height: auto; margin: 0; border: 0; background: none; }
 .ui-panes[data-covers] > :deep(.ui-pane) { border-block-start: env(safe-area-inset-top, 0px) solid var(--_pane-ground); }
 .ui-panes[data-covers~="opened"] > :deep(.ui-pane:first-child) { margin-block: var(--_top) var(--_bottom); border-block-start: var(--_line) solid var(--ui-divider); box-shadow: none; translate: none; }
 /* Once it has come in nobody gets to what is under it. A dialog of the page is over it. */

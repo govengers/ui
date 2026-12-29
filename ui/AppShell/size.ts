@@ -17,7 +17,7 @@ const tabsAt = (width: number): number => Math.min(5, Math.max(3, Math.floor(inR
 const hasMargin = (width: number): boolean => inRem(width) >= 78
 
 /**
- * The shell's form, whether it is the page itself, and the height of the banner that stays.
+ * The shell's form, whether it is the page itself, and the heights of the banner that stays and of the line at the foot.
  *
  * `room` is what its width has room for. `size` is what it draws: the same, unless the person has
  * folded the column, which then is the rail on a wide screen too. `foldable`: this layout has a
@@ -37,6 +37,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
   /** Not in a scroll box: only then its bars are the page's, and <html> hears of them. */
   const page = ref(true)
   const banner = ref(0)
+  const foot = ref(0)
   let observer: ResizeObserver | undefined
 
   function measure(): void {
@@ -47,6 +48,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
     margin.value = hasMargin(width)
     most.value = tabsAt(width)
     banner.value = element.querySelector<HTMLElement>(stays)?.offsetHeight ?? 0
+    foot.value = element.querySelector<HTMLElement>(atFoot)?.offsetHeight ?? 0
   }
   /** Banners come and go inside the slot: the one that stays is observed when it is there. */
   function follow(): void {
@@ -54,8 +56,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
     if (!element || !observer) return
     observer.disconnect()
     observer.observe(element)
-    const kept = element.querySelector(stays)
-    if (kept) observer.observe(kept)
+    for (const each of element.querySelectorAll(`${stays}, ${atFoot}`)) observer.observe(each)
     measure()
   }
   let changes: MutationObserver | undefined
@@ -75,13 +76,14 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
     changes.observe(element.querySelector('.ui-app-shell__body')!, { childList: true })
     attend()
   })
-  watch([banner, page], ([height, whole]) => {
-    if (whole) document.documentElement.style.setProperty('--ui-shell-banner', `${height}px`)
+  const told = { '--ui-shell-banner': banner, '--ui-shell-foot': foot }
+  watch([banner, foot, page], () => {
+    if (page.value) for (const [name, height] of Object.entries(told)) document.documentElement.style.setProperty(name, `${height.value}px`)
   })
   onBeforeUnmount(() => {
     observer?.disconnect()
     changes?.disconnect()
-    if (page.value) document.documentElement.style.removeProperty('--ui-shell-banner')
+    if (page.value) for (const name of Object.keys(told)) document.documentElement.style.removeProperty(name)
   })
 
   // A person who zooms in or turns the tablet keeps the keyboard's place: when the entry that had the
@@ -117,7 +119,7 @@ export function useShellSize(shell: Readonly<Ref<HTMLElement | null>>, foldable:
   function onFocusin(event: FocusEvent): void {
     if (box && box.scrollTop !== place && (event.target as Element).closest('[data-sticks], [data-stays]')) box.scrollTo({ top: place, behavior: 'instant' })
   }
-  return { onFocusin, size, room, margin, most, page, banner, canFold, folded, fold }
+  return { onFocusin, size, room, margin, most, page, banner, foot, canFold, folded, fold }
 }
 
 function stored(key: string): boolean {
@@ -126,3 +128,5 @@ function stored(key: string): boolean {
 
 /** A banner with this attribute sticks under the top bar; the others scroll away with the page. */
 const stays = '.ui-app-shell__banners [data-stays]'
+/** One with this attribute is the last line of the page: what else sticks to the lower edge of the screen stands on it. */
+const atFoot = '.ui-app-shell__banners [data-foot]'

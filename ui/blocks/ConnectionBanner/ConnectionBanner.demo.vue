@@ -72,5 +72,5 @@ const actions = computed(() => [next.value ? { label: `Count ${next.value}`, pri
 .frame { --ui-shell-h: 28rem; box-sizing: content-box; height: 28rem; contain: layout paint; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-bg); }
 .screen { height: 100%; overflow: auto; }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3) var(--ui-space-6); margin-block-start: var(--ui-space-3); }
-.state { --ui-sticky-top: 0px; min-height: 4.5rem; }
+.state { border: solid var(--ui-border); border-width: 0 var(--ui-border-width) var(--ui-border-width); }
 </style>

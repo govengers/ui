@@ -5,8 +5,10 @@
    its scroll padding (base.css). The top bar, and a banner that stays, measured by size.ts. */
 .ui-app-shell, :global(:root:has(.ui-app-shell[data-whole])) { --ui-sticky-top: calc(var(--ui-topbar-h) + env(safe-area-inset-top, 0px) + var(--ui-shell-banner, 0px)); }
 .ui-app-shell[data-layout="sidebar"][data-size="wide"], :global(:root:has(.ui-app-shell[data-whole][data-layout="sidebar"][data-size="wide"])) { --ui-sticky-top: var(--ui-shell-banner, 0px); }
-/* ActionBar, a toast and the dock's strip stand on the tabs. */
-.ui-app-shell:has(> .ui-app-shell__tabs), :global(:root:has(.ui-app-shell[data-whole] > .ui-app-shell__tabs)) { --ui-sticky-bottom: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); }
+/* ActionBar, a toast and the dock's strip stand on the tabs, and on the line at the foot of the page where there is one: what is
+   said of the connection (`data-foot`), measured by size.ts. */
+.ui-app-shell, :global(:root:has(.ui-app-shell[data-whole])) { --ui-shell-tabs: 0px; --ui-sticky-bottom: calc(var(--ui-shell-tabs) + var(--ui-shell-foot, 0px)); }
+.ui-app-shell:has(> .ui-app-shell__tabs), :global(:root:has(.ui-app-shell[data-whole] > .ui-app-shell__tabs)) { --ui-shell-tabs: calc(var(--ui-tabbar-h) + env(safe-area-inset-bottom, 0px)); }
 
 .ui-app-shell {
   /* 100dvh, unless a frame around it (a preview) sets another height. */
@@ -282,7 +284,7 @@
 /* Its banners are parts of the body: one that stays (data-stays) then sticks as long as the page is. */
 .ui-app-shell__banners { display: contents; }
 .ui-app-shell__banners > :deep([data-stays]) { position: sticky; top: var(--_bar); z-index: var(--ui-z-sticky); }
-/* Under a dock that covers the page: a banner that stays is above it, and what the ConnectionBanner says of the line lies over its edge. Every other one is out of sight, for the keyboard too. */
+/* Under a dock that covers the page: a banner that stays is above it, and it ends over the line at the foot. Every other one is out of sight, for the keyboard too. */
 .ui-app-shell[data-covered] .ui-app-shell__banners > :deep([data-sticks]) { z-index: calc(var(--ui-z-drawer) + 1); }
 .ui-app-shell[data-covered] .ui-app-shell__banners > :deep(:not([data-stays], [data-sticks])) { visibility: hidden; }
 /* A PageHeader's band ends at the page's edges, under neither the navigation nor the dock. */
@@ -307,7 +309,7 @@
 .ui-app-shell:not([data-dock-over]) .ui-app-shell__dock:not(.ui-app-shell-dock-leave-active) { width: auto; }
 .ui-app-shell[data-dock-over] .ui-app-shell__dock { position: fixed; inset: var(--_bar) 0 0 auto; width: min(var(--ui-dock-w), 100%); height: auto; z-index: var(--ui-z-drawer); box-shadow: var(--ui-shadow-lg); }
 [dir="rtl"] .ui-app-shell[data-dock-over] .ui-app-shell__dock { inset: var(--_bar) auto 0 0; }
-.ui-app-shell[data-size="phone"] .ui-app-shell__dock { inset: var(--_bar) 0 0; width: auto; border: 0; }
+.ui-app-shell[data-size="phone"] .ui-app-shell__dock { inset: var(--_bar) 0 var(--ui-shell-foot, 0px); width: auto; border: 0; }
 .ui-app-shell[data-dock-collapsed][data-dock-over] .ui-app-shell__dock { inset-block: auto var(--ui-sticky-bottom); height: var(--ui-control-h-lg); overflow: hidden; }
 .ui-app-shell-dock-enter-active { transition: translate var(--ui-duration-slow) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }
 .ui-app-shell-dock-leave-active { transition: translate var(--ui-duration) var(--ui-ease-out), opacity var(--ui-duration) var(--ui-ease-out); }

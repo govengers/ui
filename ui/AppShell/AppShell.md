@@ -119,7 +119,7 @@ None.
 | `actions` | the end of the top bar (the head of the column in `sidebar`): search, inbox. Ghost Buttons; what belongs to the person goes into `account` |
 | `navList` | the application's own list under the areas, a `NavList`. In `top` it is a column at the side, on phones it is in More |
 | `navFooter` | one line at the foot: a switch of the workspace, a version. On phones it is in More |
-| `banners` | above the page, on every page. One with the attribute `data-stays` sticks under the top bar |
+| `banners` | above the page, on every page. One with the attribute `data-stays` sticks under the top bar. One with `data-foot`, the [ConnectionBanner](../blocks/ConnectionBanner/ConnectionBanner.md), is the last line of the page |
 | `dock` | a panel beside the page, over it on phones: `AgentDock`. On a tablet it takes at most 45 percent, and the `navList` gives its column meanwhile, so the page keeps the width of a phone. Put `v-if` on the slot |
 
 ## Keys
@@ -135,7 +135,7 @@ A tap on the tab of the page one is on goes back to its top, or to that of the p
 what was opened beside a list is closed.
 
 On a phone an open dock covers the page and the tabs, and the keyboard and a screen reader pass over both. A banner that stays
-(`data-stays`) and what the `ConnectionBanner` says stand above the dock and can be read and pressed; another banner is hidden meanwhile. A dock that
+(`data-stays`) stands above the dock and what the `ConnectionBanner` says below it, and both can be read and pressed; another banner is hidden meanwhile. A dock that
 closes gives the focus back to what opened it.
 
 A screen that gets narrower or wider keeps the keyboard on the same entry. The focus in a bar, the column or
@@ -175,7 +175,8 @@ layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`da
 ## Gotchas
 
 - It sets `--ui-sticky-top` and `--ui-sticky-bottom` for whatever sticks inside the page. A scroll box of
-  its own inside the page sets both to `0px`.
+  its own inside the page sets both to `0px`. The lower one is the tabs of a phone (`--ui-shell-tabs`) and the line that says the connection
+  is lost (`--ui-shell-foot`), so it changes while the page is open: never write the height of the tabs instead.
 - At least `100dvh` high, and the window scrolls. In a preview or beside something else a box around it does: `--ui-shell-h: 32rem; height: 32rem; overflow: auto`, and
   `contain: layout` on a box around that keeps the dock and the tabs inside.
 - What sticks to an edge of the screen and holds something to press carries `data-sticks`, as the bars here,

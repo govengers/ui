@@ -88,11 +88,13 @@ fails in the type check if it is gone. The icon `sparkles` is gone, other former
 
 Texts your own code took from `ui.*` and that are gone show their key: `first`, `last`, `dropFiles`, `browse`, `ready`, `step`, `gotIt`, `chat`, `guide`, `drive`,
 `changedElsewhere`, `moveToColumn`, `paletteEmpty`, `paletteNoResultsHint`, `paletteKeys`, `quickActions`, `copyFailed`, `updateAvailable`, `notificationsUnread`,
-`feedbackText`, `includeScreenshot`, `sendFailed`. In a `messages.ts` you kept, take `pageOf`, `impersonating` and `stopImpersonating` from the new
+`feedbackText`, `includeScreenshot`, `sendFailed`, `reconnecting`. In a `messages.ts` you kept, take `pageOf`, `impersonating` and `stopImpersonating` from the new
 file: the pieces no longer give the old ones all that stands between their braces.
 
 ## What changed without another name
 
+- `ConnectionBanner` is a line at the foot of the page, over the tabs of a phone, and no longer a row above it: take `AppShell` and `Panes` along, which give it the room. What your own code
+  fixes to the lower edge of the screen stands on it with `bottom: var(--ui-sticky-bottom)`.
 - `Dialog` with `variant="danger"` has the role `alertdialog`. A test or an agent that looks for `dialog` no longer finds it.
 - `Select` shows its choice in a button of its own, with the `hint` of the option where your options have one. A test that finds "Cancel" by a part of the name may now find two: ask for the exact one.
 - `EmptyState` has no sign unless its `kind` or `icon` brings one; `kind` says why nothing is there, and without it a filter is to blame.

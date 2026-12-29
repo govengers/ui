@@ -59,7 +59,7 @@ const slots = defineSlots<{
 const { t } = useI18n()
 const shell = ref<HTMLElement | null>(null)
 const main = ref<HTMLElement | null>(null)
-const { onFocusin, size, room, margin, most, page, banner, canFold, folded, fold } = useShellSize(shell, () => !props.bare && props.nav.length > 0 && (props.layout === 'bar' || props.layout === 'sidebar'), `${props.remember ?? 'ui.nav'}.column`)
+const { onFocusin, size, room, margin, most, page, banner, foot, canFold, folded, fold } = useShellSize(shell, () => !props.bare && props.nav.length > 0 && (props.layout === 'bar' || props.layout === 'sidebar'), `${props.remember ?? 'ui.nav'}.column`)
 const foldWord = computed(() => t(folded.value ? 'ui.navUnfold' : 'ui.navFold'))
 useShortcuts(() => t('ui.shortcutsEverywhere'), () => canFold.value ? [{ keys: 'mod+b', label: foldWord.value, run: foldColumn }] : [])
 
@@ -135,7 +135,7 @@ function skip(): void {
     :data-dock-over="over || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
     :data-covered="covered() || undefined"
-    :style="{ '--ui-shell-banner': `${banner}px` }"
+    :style="{ '--ui-shell-banner': `${banner}px`, '--ui-shell-foot': `${foot}px` }"
     @focusin="onFocusin"
   >
     <a href="#ui-main" class="ui-app-shell__skip" @click.prevent="skip">{{ t('ui.skipToContent') }}</a>
