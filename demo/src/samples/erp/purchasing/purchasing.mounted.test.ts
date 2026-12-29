@@ -75,7 +75,7 @@ describe('what runs low', () => {
   test('only the first supplier with something for today has the main button, and today stands in the row on a phone, too', async () => {
     const { root } = await open()
     expect([...root.querySelectorAll<HTMLElement>('[data-action="placePurchase"]')].map((each) => each.dataset['variant'])).toEqual(['primary', 'secondary', 'secondary', 'secondary'])
-    expect(text(root.querySelector('[name="take-AC-650"]')!.closest('tr')!, '.why')).toStartWith('order todayLow from 13 Jan')
+    expect(text(root.querySelector('[name="take-AC-650"]')!.closest('tr')!, '.why')).toStartWith('Order todayLow from 13 Jan')
   })
   test('while the list cannot be read again the same proposal is not ordered twice, however long that takes', async () => {
     const all = await open()
