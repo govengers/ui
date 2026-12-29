@@ -169,9 +169,10 @@ test('words that led here stand out without being looked for, and make room for 
   let wide = 10
   Range.prototype.getClientRects = () => [rect(0, 0, wide, 10)] as unknown as DOMRectList
   const doc = ref('one')
-  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, searchable: true, doc: doc.value, found: ['rent', 'page 2'] }), { page: drawn as never })
+  view = mount(PageViewer as Component, () => ({ title: 'Lease', pages: 3, searchable: true, doc: doc.value, found: ['rent', 'page 2', 'ays rent'] }), { page: drawn as never })
   await settle()
   const hits = () => [...view!.root.querySelectorAll<HTMLElement>('.ui-marks__hit')]
+  // On three pages "rent", on one "page 2", and nothing from the middle of a word.
   expect(hits()).toHaveLength(4)
   expect(view.root.querySelector('input[name=find]')).toBeNull()
   // Another size of the page breaks its lines at other words.
