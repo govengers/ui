@@ -112,16 +112,16 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     const behind = (from: string, to: string, more: OrdersCondition[] = []) => getOrdersSum(client, { filter: { where: { and: [
       { field: 'status', op: 'in', value: ['paid', 'shipped'] }, { field: 'createdAt', op: 'gte', value: parseISO(from).toISOString() }, { field: 'createdAt', op: 'lt', value: addDays(parseISO(to), 1).toISOString() }, ...more,
     ] } } })
-    expect(await behind(year.from, year.to)).toEqual({ orders: year.orders, total: year.total })
+    expect(await behind(year.from, year.to)).toMatchObject({ orders: year.orders, total: year.total })
     expect([sum(year.months, (month) => month.revenue), sum(year.months, (month) => month.orders)]).toEqual([year.total, year.orders])
     expect([...year.months, year.running].map((month) => [month.from.slice(0, 7), month.revenue])).toEqual(months.map((month) => [month.month, month.revenue]))
-    for (const month of [...year.months, year.running]) expect(await behind(month.from, month.to)).toEqual({ orders: month.orders, total: month.revenue })
+    for (const month of [...year.months, year.running]) expect(await behind(month.from, month.to)).toMatchObject({ orders: month.orders, total: month.revenue })
     expect(year.before).not.toBeNull()
     expect(year.before).toBe(sum(year.months, (month) => month.before!))
     expect(year.running.before).toBe(year.months[0]!.revenue)
     expect([by.from, by.to, by.total]).toEqual([year.from, year.to, year.total])
     expect(by.largest).toHaveLength(6)
-    for (const { id, orders: count, revenue } of by.largest) expect(await behind(by.from, by.to, [{ field: 'customerId', op: 'eq', value: id }])).toEqual({ orders: count, total: revenue })
+    for (const { id, orders: count, revenue } of by.largest) expect(await behind(by.from, by.to, [{ field: 'customerId', op: 'eq', value: id }])).toMatchObject({ orders: count, total: revenue })
     const everybody = (await getRevenueByCustomer(client, { limit: 100 })).largest
     expect(everybody).toHaveLength(by.customers)
     expect(sum(everybody, (customer) => customer.revenue)).toBe(by.total)

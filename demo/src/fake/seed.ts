@@ -4,7 +4,7 @@
 // a customer's revenue and the figures on the start pages can only agree.
 
 import { addDays, isWeekend, startOfMonth, subMonths } from 'date-fns'
-import type { ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLine, OrderRow, Settings, Tables, Task, TaskStatus, User } from './data'
+import type { Address, ApiKey, CustomerRow, FileItem, Job, Message, Notification, OrderLine, OrderRow, Settings, Tables, Task, TaskStatus, User } from './data'
 import { dayOf } from '../../../ui/dates'
 import { seedNotes } from './customers'
 import { articles, company, left, locals, newcomers, occasionals, onHold, people, phoneOf, regulars, type Article, type Client } from './people'
@@ -25,6 +25,8 @@ interface Played {
   lines: OrderLine[]
   fate: 'normal' | 'draft' | 'unpaid' | 'cancelled'
 }
+
+export const addressOf = ({ street, postalCode, city, country }: CustomerRow): Address => ({ street, postalCode, city, country })
 
 export function orderLine(article: Article, quantity: number, country: string): OrderLine {
   const [number, name, price, vat] = articles[article]
@@ -132,7 +134,7 @@ export function seedTables({ now, random }: { now: number; random: () => number 
     const paid = working(at + between(1, random() < 0.7 ? 4 : 9) * day, 9, 15)
     if (paid > now) return order
     const shipped = working(paid + between(1, 3) * day, 13, 16)
-    return shipped > now ? { ...order, status: 'paid', paidAt: iso(paid) } : { ...order, status: 'shipped', paidAt: iso(paid), shippedAt: iso(shipped) }
+    return shipped > now ? { ...order, status: 'paid', paidAt: iso(paid) } : { ...order, status: 'shipped', paidAt: iso(paid), shippedAt: iso(shipped), shippedTo: addressOf(customers[customer]!) }
   })
 
   return { customers, orders, users, customerNotes: seedNotes(customers, orders, users, now), ...everythingElse(now, customers, orders, users) }

@@ -154,7 +154,10 @@ export interface OrderRow {
   reason: string
   /** Where the customer was when it was placed: it decides the VAT, whatever becomes of them later. */
   country: string
+  /** Where the parcel went, once it is shipped: a customer who moves takes no parcel along. */
+  shippedTo?: Address | undefined
 }
+export type Address = Pick<CustomerRow, 'street' | 'postalCode' | 'city' | 'country'>
 
 /** An order as every read shows it; a list leaves the lines out. */
 export interface Order extends Omit<OrderRow, 'lines'> {
@@ -372,7 +375,9 @@ export interface CustomersSum {
 /** What the orders under a filter come to (`ordersSum`). */
 export interface OrdersSum {
   orders: number
+  /** Net of VAT, which comes on top of it. */
   total: number
+  vat: number
 }
 
 /** The orders that wait for their payment (`ordersWaiting`), and those of them whose due date has passed. */

@@ -51,7 +51,7 @@ export function revenueByCustomerOf(context: Context, { limit }: { limit?: strin
 /** What the orders under a list's filter come to, those on its later pages included. */
 export function ordersSumOf(context: Context, parameters: { filter?: string; filterId?: string }): OrdersSum {
   const orders = context.matching('orders', parameters)
-  return { orders: orders.length, total: sum(orders) }
+  return { orders: orders.length, total: sum(orders), vat: orders.reduce((total, order) => total + Math.round(order.vat * 100), 0) / 100 }
 }
 
 /** The same for the customers of a list: what they owe, and what they brought in. */

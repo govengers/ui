@@ -12,7 +12,7 @@ const props = defineProps<{ order: Order }>()
 const { t, locale } = useI18n()
 
 const steps = computed<Step[]>(() => {
-  const { status, createdAt, confirmedAt, dueAt, paidAt, shippedAt, cancelledAt, reason } = props.order
+  const { status, held, createdAt, confirmedAt, dueAt, paidAt, shippedAt, cancelledAt, reason } = props.order
   const day = (at: string | null): string | undefined => (at === null ? undefined : formatDate(at, locale.value))
   const late = daysLate(props.order)
   const all: Step[] = [
@@ -24,7 +24,7 @@ const steps = computed<Step[]>(() => {
       ? { key: 'paid', label: t('starter.order.steps.due'), state: status === 'open' ? 'current' : 'upcoming', text: late > 0 ? `${day(dueAt)}, ${t('starter.orders.daysLate', { n: late }, late)}` : day(dueAt), tone: late > 0 ? 'danger' : undefined }
       : { key: 'paid', label: t('starter.order.steps.paid'), state: 'done', text: day(paidAt) },
     shippedAt === null
-      ? { key: 'shipped', label: t('starter.order.steps.toShip'), state: status === 'paid' ? 'current' : 'upcoming' }
+      ? { key: 'shipped', label: t('starter.order.steps.toShip'), state: status === 'paid' ? 'current' : 'upcoming', ...(status === 'paid' && held && { text: t('starter.orders.held'), tone: 'warning' }) }
       : { key: 'shipped', label: t('starter.order.steps.shipped'), state: 'done', text: day(shippedAt) },
   ]
   // A way out is no step after the others: it ends the way where it was taken.

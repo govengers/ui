@@ -20,6 +20,7 @@ import { useSteady } from '../../../../ui/steady'
 import { formatCurrency } from '../../../../ui/format'
 import { errorText } from '../../../../ui/submit'
 import { backTo } from '../../../../ui/way'
+import { useOwn } from '../../../../pages/DetailPage/own'
 import CancelOrder from './CancelOrder.vue'
 import OrderCustomer from './OrderCustomer.vue'
 import OrderLines from './OrderLines.vue'
@@ -32,8 +33,10 @@ const router = useRouter()
 const { next, remind, cancel } = useOrderActions()
 
 // On the way to the next order the one before stays until the other is there: nothing flashes.
-const { data: order, error, retry } = useLive(live['orders.item'], () => ({ id: props.id }))
-const missing = computed(() => (error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value !== undefined && order.value?.id !== props.id ? 'failed' : undefined))
+const record = useLive(live['orders.item'], () => ({ id: props.id }))
+const order = useOwn(record, () => props.id)
+const { error, retry } = record
+const missing = computed(() => (error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value !== undefined && order.value === undefined ? 'failed' : undefined))
 const back = computed(() => backTo('orders', router.resolve({ name: 'orders.list' }).path, props.id))
 
 /** The next order was asked for and the one before still stands there: it can be read, but nothing is done with it any more. */
@@ -73,7 +76,7 @@ const steady = useSteady(() => step.value?.label)
           <Skeleton v-else shape="row" lead="none" :lines="1" :count="4" />
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
-          <OrderCustomer v-if="order" :key="order.customerId" :id="order.customerId" />
+          <OrderCustomer v-if="order" :key="order.customerId" :order="order" />
           <DescriptionList v-else :items="['contact', 'phone', 'email', 'address'].map(key => ({ key, label: t(`starter.order.${key}`) }))" :columns="1" loading />
         </Card>
       </div>

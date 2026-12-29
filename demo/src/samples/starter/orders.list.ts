@@ -8,7 +8,7 @@ import { statuses, type OrderActions } from './orders'
 
 export type Translate = (key: string) => string
 
-/** Each step shows the day that matters in it; only the mixed list names the step. */
+/** Each step shows the day that matters in it; only the mixed list names the step. What waits for its money is held against a transfer, which has the VAT in it. */
 const own: Record<OrderStatus, readonly string[]> = { draft: [], open: ['dueAt'], paid: ['paidAt'], shipped: ['shippedAt'], cancelled: ['reason'] }
 
 /** `step`: the tab, none for all orders. `oneCustomer`: a filter leaves the orders of one only, whose name is in the filter. */
@@ -23,9 +23,10 @@ export function columns(t: Translate, step: OrderStatus | undefined, oneCustomer
     shippedAt: { key: 'shippedAt', label: t('starter.orders.shippedAt'), ...day },
     status: { key: 'status', label: t('starter.orders.status') },
     reason: { key: 'reason', label: t('starter.orders.reason') },
-    total: { key: 'total', label: t('starter.orders.total'), sortable: 'desc', align: 'end' },
+    total: { key: 'total', label: t('starter.orders.total'), sortable: 'desc', align: 'end', unit: t('starter.orders.net'), ...(step === 'open' && { hideOnPhone: true, from: 50 }) },
+    gross: { key: 'gross', label: t('starter.orders.toPay'), align: 'end', unit: t('starter.orders.stillToPay') },
   }
-  return ['number', ...(oneCustomer ? [] : ['customerName']), 'createdAt', ...(step === undefined ? ['status'] : own[step]), 'total'].map((key) => all[key]!)
+  return ['number', ...(oneCustomer ? [] : ['customerName']), 'createdAt', ...(step === undefined ? ['status'] : own[step]), 'total', ...(step === 'open' ? ['gross'] : [])].map((key) => all[key]!)
 }
 
 /** What has waited longest comes first where something has to be done, the newest where one looks something up. */

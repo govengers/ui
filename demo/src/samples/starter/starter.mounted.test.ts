@@ -49,7 +49,9 @@ describe('the orders list', () => {
     await go('/orders?tab=open')
     expect(head()).toBe(`${late.length} orders are late.`)
     expect(text(root, 'tfoot')).toContain(`${euro(sum(late))} of it late`)
-    expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)))
+    // Beside the net amounts what a transfer has: the VAT comes on top.
+    const shown = engine.context.rows('orders').filter(({ status }) => status === 'open')
+    expect(text(root, 'tfoot')).toEndWith(euro(sum(waiting)) + euro(shown.reduce((cents, { total, vat }) => cents + Math.round((total + vat) * 100), 0) / 100))
   })
 
   test('the head speaks of the rows below it: a filter counts there, too', async () => {
@@ -62,6 +64,62 @@ describe('the orders list', () => {
     expect(head()).toBe('No order is late.')
     await go(`/orders?tab=open&customerId=${late.customerId}`)
     expect(head()).toBe('One order is late.')
+    // Over all steps the sentence and its link are about the same rows, too.
+    await go(`/orders?customerId=${late.customerId}`)
+    expect(head()).toBe(`${euro(late.total)} net is still to come in, ${euro(late.total)} of it is late.`)
+    expect(root.querySelector('.ui-page-header__subtitle a')!.getAttribute('href')).toBe(`/orders?customerId=${late.customerId}&tab=open`)
+    await go('/orders?search=nobody-is-called-that')
+    await until(() => head() === '')
+    expect(head()).toBe('')
+  })
+
+  test('a sum of other rows does not stand under these', async () => {
+    const { root, engine, go } = await open('/orders?tab=open')
+    const waiting = engine.context.rows('orders').filter(({ status }) => status === 'open')
+    const { customerId } = waiting.find((order) => waiting.filter((other) => other.customerId === order.customerId).length === 1)!
+    const all = euro(waiting.reduce((cents, { total }) => cents + Math.round(total * 100), 0) / 100)
+    expect(text(root, 'tfoot')).toContain(all)
+    const seen: string[] = []
+    engine.show('slow')
+    await go(`/orders?tab=open&customerId=${customerId}`)
+    seen.push(text(root, 'tfoot'))
+    engine.show('normal')
+    expect(seen.join()).not.toContain(all)
+  })
+
+  test('the ticked orders say what they come to with the VAT, as a transfer does', async () => {
+    const { root, engine } = await open('/orders?tab=open')
+    const picked = [...root.querySelectorAll<HTMLElement>('tbody tr')].slice(0, 2)
+    for (const row of picked) {
+      row.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click()
+      await settle(4)
+    }
+    const gross = picked.reduce((cents, row) => { const { total, vat } = engine.context.shown('orders', row.dataset['key']!); return cents + Math.round((total + vat) * 100) }, 0) / 100
+    expect(text(root, '.ui-table__bar')).toContain(`${euro(gross)} to pay`)
+  })
+
+  test('of the paid orders those of somebody on hold stay, and the others are shipped', async () => {
+    const { root, engine, go } = await open('/')
+    const held = engine.context.rows('orders').find((order) => order.held && order.status === 'open')!
+    engine.store.update('orders', held.id, { status: 'paid', paidAt: engine.context.now() })
+    const others = engine.context.rows('orders').filter((order) => order.status === 'paid' && !order.held)
+    await go('/orders?tab=paid')
+    root.querySelector<HTMLInputElement>('thead input[type="checkbox"]')!.click()
+    await settle(4)
+    expect(text(root, '.ui-table__bar')).toContain('One stays: its customer is on hold')
+    await press(root.querySelector<HTMLElement>('.ui-page [data-action="shipOrders"]'))
+    await settle(8)
+    expect([others.map(({ id }) => engine.context.get('orders', id).status), engine.context.get('orders', held.id).status]).toEqual([others.map(() => 'shipped'), 'paid'])
+    // Alone there is nothing to ship.
+    expect(root.querySelector('.ui-page [data-action="shipOrders"]')!.matches(':disabled, [aria-disabled="true"]')).toBe(true)
+  })
+
+  test('the link of a row says whose order it is and which, also where only the name is seen', async () => {
+    const { root, engine } = await open('/orders')
+    const row = root.querySelector<HTMLElement>('tbody tr')!
+    const { number, customerName } = engine.context.shown('orders', row.dataset['key']!)
+    expect(row.querySelector('a')!.textContent!.trim()).toBe(`${customerName} ${number}`)
+    expect(row.querySelector('a .told')!.textContent).toBe(number)
   })
 
   test('the rows name their customer until all of them are of the one that was chosen', async () => {
@@ -301,6 +359,45 @@ describe('the order record', () => {
     expect(button(root, 'Write a reminder')).toBeUndefined()
   })
 
+  test('nobody is reminded of what was paid while the mail was made ready', async () => {
+    const { root, engine, go } = await open('/')
+    const order = engine.context.rows('orders').find((each) => each.late)!
+    await go(`/orders/${order.id}`)
+    const opened: string[] = []
+    const click = HTMLAnchorElement.prototype.click
+    HTMLAnchorElement.prototype.click = function () { opened.push(this.href) }
+    try {
+      button(root, 'Write a reminder')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }))
+      engine.store.update('orders', order.id, { status: 'paid', paidAt: engine.context.now() })
+      await settle(12)
+    } finally {
+      HTMLAnchorElement.prototype.click = click
+    }
+    expect([opened, [...document.querySelectorAll('.ui-toast')].map((each) => each.textContent).join()]).toEqual([[], expect.stringContaining(`Order ${order.number} is not late any more.`)])
+  })
+
+  test('says where the parcel went, also after the customer has moved; until then where they are', async () => {
+    const { root, engine, go } = await open('/')
+    const [shipped, paid] = (['shipped', 'paid'] as const).map((status) => engine.context.rows('orders').findLast((each) => each.status === status && !each.held)!) as [Order, Order]
+    for (const { customerId } of [shipped, paid]) engine.store.update('customers', customerId, { street: 'Neue Gasse 1' })
+    await go(`/orders/${shipped.id}`)
+    expect([text(root, '.columns').includes('Shipped to'), text(root, '.columns').includes('Neue Gasse 1'), text(root, '.columns').includes(shipped.shippedTo!.street)]).toEqual([true, false, true])
+    await go(`/orders/${paid.id}`)
+    expect([text(root, '.columns').includes('Shipped to'), text(root, '.columns').includes('Neue Gasse 1')]).toEqual([false, true])
+    await press(root.querySelector<HTMLElement>('[data-action="shipOrders"]'))
+    expect(engine.context.get('orders', paid.id).shippedTo).toMatchObject({ street: 'Neue Gasse 1' })
+  })
+
+  test('one that does not come does not stand there with the number of the one before', async () => {
+    const { root, engine, go } = await open('/orders/ord-0614')
+    expect(text(root, 'h1')).toBe('Order SO-10614')
+    engine.show('error')
+    await go('/orders/ord-0613')
+    await until(() => button(root, 'Retry'))
+    expect([text(root, 'h1'), text(root, '.ui-page-header').includes('€'), root.querySelector('[data-action="payOrders"]')]).toEqual(['Order', false, null])
+    engine.show('normal')
+  })
+
   test('is not cancelled without a reason', async () => {
     const { root, engine, go } = await open('/')
     const order = engine.context.rows('orders').find((each) => each.status === 'open')!
@@ -428,10 +525,52 @@ describe('in and out', () => {
     expect(text(root, 'section h2')).toBe('Forgot your password?')
   })
 
+  test('an attempt ends with its screen: back at the sign-in nobody is pulled in by the one before', async () => {
+    const { root, router, go } = await open('/login')
+    root.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
+    await go('/auth/forgot')
+    await go('/login')
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await settle(8)
+    expect(router.currentRoute.value.path).toBe('/login')
+  })
+
+  test('whoever was typed is still there after the imprint and a forgotten password, and without the password of the suggested one', async () => {
+    const { root, go } = await open('/login')
+    const fields = (): string[] => ['identifier', 'password'].map((name) => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value)
+    const suggested = fields()
+    for (const way of ['/imprint', '/auth/forgot']) {
+      await write(root, 'input[name="identifier"]', 'mirela@ostermoor.example')
+      await go(way)
+      await go('/login')
+      expect(fields()).toEqual(['mirela@ostermoor.example', ''])
+    }
+    await write(root, 'input[name="identifier"]', suggested[0]!)
+    await go('/imprint')
+    await go('/login')
+    expect(fields()).toEqual(suggested)
+  })
+
   test('nobody reads that everything is gone while it is all there', async () => {
     const { router } = await open('/deleted')
     expect(router.currentRoute.value.path).toBe('/')
   })
+})
+
+test('all that a search has found stands in the list it leads to', async () => {
+  const { root, router } = await open('/')
+  await press(root.querySelector<HTMLElement>('button[aria-label="Search customers and orders"]'))
+  const field = document.querySelector<HTMLInputElement>('input[name="palette"]')!
+  field.value = 'ber'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  const all = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter(({ textContent }) => textContent!.includes('Show all'))
+  await until(() => all().length > 0)
+  const found = Number(/\d+/.exec(all()[0]!.textContent!)![0])
+  await press(all()[0])
+  await until(() => root.querySelector<HTMLInputElement>('main input[type="search"]')?.value === 'ber')
+  expect(router.currentRoute.value.query).toEqual({ search: 'ber' })
+  await until(() => text(root, 'main').includes(String(found)))
+  expect(root.querySelectorAll('main tbody tr').length).toBe(found)
 })
 
 test('the round points at the order that is late, and says that it is paid once it is', async () => {
@@ -443,7 +582,11 @@ test('the round points at the order that is late, and says that it is paid once 
   expect(tab!()!.closest('nav')).not.toBeNull()
   await go('/orders?tab=open')
   const id = late!()!.getAttribute('href')!.split('/').at(-1)!
-  expect(engine.context.get('orders', id)).toMatchObject({ status: 'open' })
+  expect(engine.context.shown('orders', id)).toMatchObject({ status: 'open', late: true })
+  // Also when somebody has sorted them the other way round and none of the late ones stands first.
+  await go('/orders?tab=open&sort=-dueAt')
+  await until(() => !engine.context.shown('orders', document.querySelector<HTMLElement>('[data-page="orders.list"] tbody tr')!.dataset['key']!).late)
+  expect(engine.context.shown('orders', late!()!.getAttribute('href')!.split('/').at(-1)!).late).toBe(true)
   await go(`/orders/${id}`)
   expect(paid!()).toBeNull()
   await press(pay!())
@@ -496,7 +639,7 @@ test('what the server refuses names its order in a toast, also when the next one
   expect(engine.store.tables.orders.find(({ id }) => id === 'ord-0614')?.status).toBe('open')
   await go('/orders/ord-0613')
   const said = [...document.querySelectorAll('.ui-toast')].map((each) => each.textContent).join()
-  expect(said).toContain(`Order ${number} marked as paid`)
+  expect(said).toContain(`Order ${number} could not be marked as paid`)
   expect(said).toContain('Something went wrong on the server. Try again in a moment.')
   expect(root.querySelector('main [role="alert"]')).toBeNull()
 })
@@ -508,7 +651,7 @@ describe('an order of somebody on hold', () => {
     const { reason } = engine.store.tables.customers.find(({ id }) => id === order.customerId)!
     await go(`/orders/${order.id}`)
     await press(root.querySelector<HTMLElement>('[data-action="payOrders"]'))
-    expect(text(root, '[aria-current="step"]')).toStartWith('To ship')
+    expect(text(root, '[aria-current="step"]')).toMatch(/^To ship.*Customer on hold/)
     expect(root.querySelector('[data-action="shipOrders"]')).toBeNull()
     expect(text(root, '.ui-banner')).toBe(`${order.customerName} is on hold. Nothing is shipped to them until somebody takes them off hold.`)
     expect(root.querySelector('.ui-banner a')!.getAttribute('href')).toContain(`/customers/${order.customerId}`)

@@ -26,10 +26,11 @@ import { formatCountry, formatCurrency } from '../../../../ui/format'
 import { useShortcuts } from '../../../../ui/shortcuts'
 import { messages } from '../../../../pages/DetailPage/messages'
 import NewOrder from '../../../../pages/DetailPage/NewOrder.vue'
+import { useOwn } from '../../../../pages/DetailPage/own'
 import OrderDay from './OrderDay.vue'
 import OrderNext from './OrderNext.vue'
 import OrderPreview from './OrderPreview.vue'
-import { daysLate, statuses, useOrderActions } from './orders'
+import { daysLate, grossOf, statuses, useOrderActions } from './orders'
 import { columns, defaultSort, facets, rowActions, type Names } from './orders.list'
 
 // The new order is that of the customer's page, and so are its words.
@@ -79,19 +80,33 @@ watch([counts.data, counts.stale], () => {
 /** The sum of a step or of what somebody filtered. Drafts, what was cancelled and what was paid long ago come to nothing together. */
 const summed = computed(() => tab.value !== undefined || clauses.value.length > 0)
 // The server adds up what is in the list, on its later pages too: the figure of a start page is found again here.
-const sum = useLive(live.ordersSum, () => ({ filter: searched(only(tab.value)) }))
-const late = useLive(live.ordersSum, () => ({ filter: searched({ where: { and: [{ field: 'late', op: 'eq', value: true }] } }) }))
 const money = (value: number): string => formatCurrency(value, locale.value, 'EUR')
-/** What one opens the orders for, whatever step is chosen. Beside the orders that wait the foot has the amounts, so there it counts. */
-const waiting = useLive(live.ordersWaiting)
+/** What some of the orders come to that the filters and the search leave. `loose`: the one before, until this one is there. */
+function sumOf(base: () => FilterDocument) {
+  const read = useLive(live.ordersSum, () => ({ filter: searched(base()) }))
+  const about = (): string => JSON.stringify(searched(base()))
+  const of = ref('')
+  watch(read.data, () => { of.value = about() }, { flush: 'sync' })
+  const loose = useOwn(read, about)
+  // Under rows of one filter the sum of another would be read as theirs.
+  return { loose, exact: computed(() => (of.value === about() ? read.data.value : undefined)), refused: computed(() => read.error.value !== undefined) }
+}
+const sum = sumOf(() => only(tab.value))
+const late = sumOf(() => ({ where: { and: [{ field: 'late', op: 'eq', value: true }] } }))
+/** What one opens the orders for, whatever step is chosen, of the rows a filter leaves. Beside the orders that wait the foot has the amounts, so there it counts. */
+const waiting = sumOf(() => only('open'))
+const reading = computed(() => (!waiting.loose.value && !waiting.refused.value) || (!late.loose.value && !late.refused.value))
 const sentence = computed(() => {
-  const open = waiting.data.value
-  if (!open) return undefined
-  if (open.orders === 0) return t('starter.orders.allPaid')
-  // Of the rows that stand below, whatever filter they are left from.
-  if (tab.value === 'open' && late.data.value && sum.data.value?.orders) return t('starter.orders.late', late.data.value.orders)
-  return t(open.late > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(open.lateTotal) })
+  const [open, past] = [waiting.loose.value, late.loose.value]
+  if (!open || !past) return undefined
+  // Nothing was found, or a filter has chosen another step: that says nothing about who has paid.
+  if (open.orders === 0) return countOf() === 0 || clauses.value.some(({ key }) => key === 'status') ? undefined : t('starter.orders.allPaid')
+  if (tab.value === 'open') return t('starter.orders.late', past.orders)
+  return t(past.orders > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(past.total) })
 })
+/** Of what waits: so much is late. On a phone, where only what is to be paid stands, with the VAT. */
+const overdue = computed(() => (tab.value === 'open' && late.exact.value?.orders ? { net: money(late.exact.value.total), gross: money(grossOf([late.exact.value])) } : undefined))
+const toOpen = computed(() => tabs.value.find(({ value }) => value === 'open')!.to)
 const lateText = (order: Order): string => t('starter.orders.daysLate', { n: daysLate(order) }, daysLate(order))
 
 // ---- the rows on screen, the one shown beside them, and the ticked ones ----
@@ -106,10 +121,17 @@ watch(tab, () => {
   search.value = ''
 })
 
+/** Paid orders whose customer is on hold stay where they are, and the others go. */
+const staying = computed(() => (tab.value === 'paid' ? rows.value.filter(({ id, held }) => held && selected.value.includes(id)).map(({ id }) => id) : []))
+/** What is held against a transfer: what the ticked ones come to with their VAT, as long as all of them are here. */
+function pickedText(words: string, picked: readonly Order[]): string {
+  if (tab.value === 'open' && picked.length === selected.value.length) return t('starter.orders.picked', { words, total: money(grossOf(picked)) })
+  return staying.value.length > 0 ? `${words}. ${t('starter.orders.staysHeld', staying.value.length)}` : words
+}
 const running = ref(false)
 const bulk = computed(() => (tab.value === 'open' ? { action: 'payOrders', icon: 'check' as const, label: t('starter.orders.pay'), run: pay } : tab.value === 'paid' ? { action: 'shipOrders', icon: 'truck' as const, label: t('starter.orders.ship'), run: ship } : undefined))
 async function runBulk(): Promise<void> {
-  const ids = selected.value.map(String)
+  const ids = selected.value.map(String).filter((id) => !staying.value.includes(id))
   const step = tab.value
   const at = Math.max(0, rows.value.findIndex(({ id }) => ids.includes(id)))
   running.value = true
@@ -141,8 +163,8 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 <template>
   <Page data-page="orders.list">
     <PageHeader :title="t('starter.orders.title')" :subtitle="firstUse ? undefined : sentence" :actions="firstUse ? [] : headerActions">
-      <template v-if="waiting.loading.value" #subtitle><Skeleton width="min(26rem, 100%)" /></template>
-      <template v-else-if="tab !== 'open' && waiting.data.value?.orders" #subtitle><RouterLink :to="{ query: { tab: 'open' } }">{{ sentence }}</RouterLink></template>
+      <template v-if="reading" #subtitle><Skeleton width="min(26rem, 100%)" /></template>
+      <template v-else-if="tab !== 'open' && waiting.loose.value?.orders" #subtitle><RouterLink :to="toOpen">{{ sentence }}</RouterLink></template>
       <template v-if="!firstUse" #tabs><Tabs :items="tabs" :model-value="tab ?? 'all'" :label="t('starter.orders.title')" /></template>
     </PageHeader>
 
@@ -161,7 +183,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           searchable sync-query @update:open="id => (open = id ?? null)" @rows="items => (rows = items)">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['orders.distinct']" :base-filter="only(tab)" :search="search" sync-query /></template>
           <!-- On a phone the customer is what one looks for: the name stands in the first line and the number in the second. -->
-          <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name">{{ row.customerName }}</span> <span :class="{ wide: !oneCustomer }">{{ row.number }}</span></template>
+          <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name">{{ row.customerName }}</span> <span :class="{ told: !oneCustomer }">{{ row.number }}</span></template>
           <template #cell-customerName="{ row }"><span class="wide long">{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
           <template #cell-createdAt="{ row }"><OrderDay :at="row.createdAt" /></template>
           <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusName(row.status) }}</span></template>
@@ -169,9 +191,12 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           <template #cell-paidAt="{ row }"><span class="narrow">{{ t('starter.orders.paidAt') }}&nbsp;</span><OrderDay :at="row.paidAt" /><span v-if="row.held && row.status === 'paid'" class="held">{{ t('starter.orders.held') }}</span></template>
           <template #cell-shippedAt="{ row }"><span class="narrow">{{ t('starter.orders.shippedAt') }}&nbsp;</span><OrderDay :at="row.shippedAt" /></template>
           <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
-          <template v-if="tab === 'open' && late.data.value?.orders" #total-dueAt><span class="overdue">{{ t('starter.orders.ofItLate', { total: money(late.data.value.total) }) }}</span></template>
-          <template v-if="summed" #total-total>{{ sum.data.value && money(sum.data.value.total) }}</template>
-          <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
+          <template #cell-gross="{ row }">{{ formatCurrency(grossOf([row]), locale, row.currency) }}</template>
+          <template v-if="overdue" #total-dueAt><span class="overdue"><span class="wide">{{ t('starter.orders.ofItLate', { total: overdue?.net }) }}</span><span class="narrow">{{ t('starter.orders.ofItLate', { total: overdue?.gross }) }}</span></span></template>
+          <template v-if="summed" #total-total>{{ sum.exact.value && money(sum.exact.value.total) }}</template>
+          <template v-if="tab === 'open'" #total-gross>{{ sum.exact.value && money(grossOf([sum.exact.value])) }}</template>
+          <template #selection="{ words, rows: picked }">{{ pickedText(words, picked) }}</template>
+          <template #bulk><Button v-if="bulk" size="sm" variant="primary" :data-action="bulk.action" :loading="running" :disabled="staying.length === selected.length" @click="runBulk"><template #icon><Icon :name="bulk.icon" /></template>{{ bulk.label }}</Button></template>
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.late" variant="danger">{{ lateText(item) }}</Badge><Badge v-else-if="item.held && item.status === 'paid'" variant="warning">{{ t('starter.orders.held') }}</Badge><Badge v-else-if="item.status === 'draft' || item.status === 'cancelled'">{{ statusName(item.status) }}</Badge></template>
@@ -194,6 +219,8 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 @container (max-width: 34rem) {
   .narrow { display: inline; }
   .wide.wide { display: none; }
+  /* The number stands in the second line there; the link says whose order it is, and which. */
+  .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .late { margin: 0; }
   .name { font-family: var(--ui-font-sans); white-space: normal; }
   .number { font-family: var(--ui-font-figures); }

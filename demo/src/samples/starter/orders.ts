@@ -17,6 +17,9 @@ export const statuses = ['draft', 'open', 'paid', 'shipped', 'cancelled'] as con
 /** Calendar days past the due date; 0 while there is time. */
 export const daysLate = (order: Pick<Order, 'late' | 'dueAt'>, now = new Date()): number => (order.late && order.dueAt !== null ? Math.max(1, differenceInCalendarDays(now, new Date(order.dueAt))) : 0)
 
+/** What some orders, or a sum of them, come to with their VAT. */
+export const grossOf = (all: readonly Pick<Order, 'total' | 'vat'>[]): number => all.reduce((sum, { total, vat }) => sum + Math.round(total * 100) + Math.round(vat * 100), 0) / 100
+
 export interface Amounts { net: number; taxes: { rate: number; base: number; tax: number }[]; gross: number }
 /** Net, VAT per rate on the sum of its lines, and both together; worked out in cents. */
 export function amounts(lines: readonly Pick<OrderLine, 'quantity' | 'price' | 'vat'>[]): Amounts {
@@ -45,7 +48,7 @@ export interface OrderActions {
   ship(ids: readonly string[], number?: string): Promise<boolean>
   /** Rejects when it was refused: its dialog says why. */
   cancel(order: Pick<Order, 'id' | 'number'>, reason: string): Promise<boolean>
-  /** Opens a mail to the customer of a late order in the person's own mail program, with the words in it: they read it, change it and send it. */
+  /** Opens a mail to the customer of a late order in the person's own mail program, with the words in it: they read it, change it and send it. Nobody is reminded of what was paid meanwhile. */
   remind(order: Order): Promise<void>
   /** The one step that comes next; none once it is shipped or cancelled, nor as long as its customer is on hold and gets nothing. */
   next(order: Pick<Order, 'id' | 'number' | 'status' | 'held'>): NextStep | undefined
@@ -59,22 +62,24 @@ export function useOrderActions(): OrderActions {
   const { change } = useUndo()
 
   /** The server keeps the rows as they were and gives a token for them. */
-  const step = (text: string, act: () => Promise<Undo>, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> =>
-    change({ text, do: act, undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }), onFailure })
+  const step = (text: string, act: () => Promise<Undo>, failed?: string): Promise<boolean> =>
+    change({ text, failed, onFailure: failed === undefined ? 'throw' : 'toast', do: act, undo: ({ undo }) => connection.value.call(calls.undo, {}, { undo }) })
 
-  const confirm: OrderActions['confirm'] = ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined))
+  const confirm: OrderActions['confirm'] = ({ id, number }) => step(t('starter.order.confirmed', { number }), () => connection.value.call(calls.confirmOrder, { id }, undefined), t('starter.order.notConfirmed', { number }))
   /** "SO-10532 marked as paid", or how many. */
-  const did = (what: 'paid' | 'shipped', { length: n }: readonly string[], number?: string): string => (n === 1 && number ? t(`starter.order.${what}`, { number }) : t(`starter.orders.${what}`, { n }, n))
-  const pay: OrderActions['pay'] = (ids, number) => step(did('paid', ids, number), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] }))
-  const ship: OrderActions['ship'] = (ids, number) => step(did('shipped', ids, number), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] }).catch(held))
+  const did = (what: 'paid' | 'shipped' | 'notPaid' | 'notShipped', { length: n }: readonly string[], number?: string): string => (n === 1 && number ? t(`starter.order.${what}`, { number }) : t(`starter.orders.${what}`, { n }, n))
+  const pay: OrderActions['pay'] = (ids, number) => step(did('paid', ids, number), () => connection.value.call(calls.payOrders, {}, { ids: [...ids] }), did('notPaid', ids, number))
+  const ship: OrderActions['ship'] = (ids, number) => step(did('shipped', ids, number), () => connection.value.call(calls.shipOrders, {}, { ids: [...ids] }).catch(held), did('notShipped', ids, number))
   /** The server names who is on hold; the sentence is ours, in the language of the person. */
   function held(failure: unknown): never {
     const name = failure instanceof ApiError ? failure.fields['customerId'] : undefined
     throw name ? Object.assign(new Error(t('starter.order.heldBack', { name })), { status: 409 }) : failure
   }
-  async function remind({ customerId, number, createdAt, dueAt, total, vat, currency }: Order): Promise<void> {
+  async function remind({ id, customerId, number, createdAt, dueAt, total, vat, currency }: Order): Promise<void> {
     try {
       const { contact, email } = await connection.value.query(live['customers.item'], { id: customerId })
+      const { late } = await connection.value.query(live['orders.item'], { id })
+      if (!late) return void toast({ message: t('starter.orders.reminder.settled', { number }) })
       const day = (at: string | null) => (at === null ? '' : formatDate(at, locale.value))
       const [subject, body] = [t('starter.orders.reminder.subject', { number }), t('starter.orders.reminder.body', { contact, number, placed: day(createdAt), due: day(dueAt), amount: formatCurrency(total + vat, locale.value, currency) })]
       Object.assign(document.createElement('a'), { href: `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}` }).click()
@@ -97,7 +102,7 @@ export function useOrderActions(): OrderActions {
 
   return {
     confirm, pay, ship, remind, next,
-    cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason }), 'throw'),
+    cancel: ({ id, number }, reason) => step(t('starter.order.cancelled', { number }), () => connection.value.call(calls.cancelOrder, { id }, { reason })),
     statusName: computed(() => (status: OrderStatus) => t(`starter.status.${status}`)),
   }
 }
