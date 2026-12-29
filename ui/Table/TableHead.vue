@@ -143,11 +143,11 @@ th:not([aria-sort]) > .ui-table-head__sort:focus-visible > .ui-table-head__arrow
 
 /* The names stay with their column while the others pass by. Only then: in a box around the table that scrolls and has a
    padding they would leave it. */
-[data-wide] .ui-table-head .ui-table-head__select { position: sticky; inset-inline-start: 0; z-index: 3; }
-[data-wide] .ui-table-head .ui-table-head__opener { position: sticky; inset-inline-start: var(--_select); z-index: 3; }
-[data-wide] .ui-table-head th[data-first] { position: sticky; inset-inline-start: calc(var(--_select) + var(--_open)); z-index: 3; }
+:where(.ui-table__box)[data-wide] .ui-table-head .ui-table-head__select { position: sticky; inset-inline-start: 0; z-index: 3; }
+:where(.ui-table__box)[data-wide] .ui-table-head .ui-table-head__opener { position: sticky; inset-inline-start: var(--_select); z-index: 3; }
+:where(.ui-table__box)[data-wide] .ui-table-head th[data-first] { position: sticky; inset-inline-start: calc(var(--_select) + var(--_open)); z-index: 3; }
 
-[data-scrolled] .ui-table-head th[data-first]::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
+:where(.ui-table__box)[data-scrolled] .ui-table-head th[data-first]::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: 100%; width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
 [dir="rtl"] .ui-table-head { --_way: -90deg; }
 /* Scrolled sideways it comes to rest where a column begins. */
 .ui-table-head th[data-column]:not([data-first]) { scroll-snap-align: start; }

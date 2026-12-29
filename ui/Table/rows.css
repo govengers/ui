@@ -154,9 +154,9 @@
 :where(.ui-table__box)[data-wide] :is(.ui-table__row, .ui-table__foot > tr) > .ui-table__opener { inset-inline-start: var(--_select); }
 :where(.ui-table__box)[data-wide] .ui-table__row > [data-first], :where(.ui-table__box)[data-wide] .ui-table__foot .ui-table__name { inset-inline-start: calc(var(--_select) + var(--_open)); }
 :where(.ui-table__box)[data-wide] .ui-table__group > .ui-table__name { inset-inline-start: var(--_select); }
-[data-scrolled] .ui-table__row > [data-first], [data-scrolled] .ui-table__name { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
+:where(.ui-table__box)[data-scrolled] .ui-table__row > [data-first], :where(.ui-table__box)[data-scrolled] .ui-table__name { border-inline-end: var(--ui-border-width) solid var(--ui-border); }
 /* Half a figure reads as another one: what goes under the names fades before it is cut. */
-[data-scrolled] .ui-table__row > [data-first]::after, [data-scrolled] .ui-table__name::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-border-width)); width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
+:where(.ui-table__box)[data-scrolled] .ui-table__row > [data-first]::after, :where(.ui-table__box)[data-scrolled] .ui-table__name::after { content: ""; position: absolute; inset-block: 0; inset-inline-start: calc(100% + var(--ui-border-width)); width: var(--ui-space-6); background: inherit; mask-image: linear-gradient(var(--_way, 90deg), black 25%, transparent); pointer-events: none; }
 [dir="rtl"] .ui-table__row > [data-first]::after, [dir="rtl"] .ui-table__name::after { --_way: -90deg; }
 /* A sticking cell lies over the ring of its row, so it draws its part of it. */
 :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > .ui-table__select, :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > .ui-table__opener, :where(.ui-table__box)[data-wide] .ui-table__row:focus-visible > [data-first] { box-shadow: inset 0 2px var(--ui-focus), inset 0 -2px var(--ui-focus); }
