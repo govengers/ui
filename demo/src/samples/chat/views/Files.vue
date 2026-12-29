@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Every file of your conversations: find one, see what it shows, send it on. The list and the picture
 // of the marked one stand side by side; with less room a press shows it large.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
@@ -71,6 +71,14 @@ const current = computed({
 })
 const file = computed(() => (current.value === undefined ? undefined : state.files[current.value]))
 const table = useTemplateRef<InstanceType<typeof FileTable>>('table')
+/** The marked one is gone, removed or taken back: what stood under it takes its place, for a new version the one before it. */
+watch(everything, (now) => {
+  const id = textIn(query.value, 'file') ?? table.value?.ids()[0]
+  if (id === undefined || now.some((file) => file.id === id)) return
+  const stood = table.value?.ids() ?? []
+  const at = stood.indexOf(id)
+  current.value = at < 0 ? undefined : [...stood.slice(at + 1), ...stood.slice(0, at).reverse()].find((other) => now.some((file) => file.id === other))
+})
 const large = ref<Id>()
 /** From one to the next in the order of the screen. */
 const walk = ref<readonly Id[]>([])

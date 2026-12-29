@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// The files as rows, the newest first; the marked one stands beside the table. A version that was replaced stands inside the valid one, so that
-// nobody picks an old plan by its name.
+// The files as rows, the newest first; the marked one stands beside the table. Which version is valid stands behind its name, and the
+// replaced one stands inside it, so that nobody picks an old plan.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Table, { type TableColumn, type TableSort } from '../../../../../../ui/Table/Table.vue'
+import Icon from '../../../../../../ui/Icon/Icon.vue'
 import { splitName } from '../../../../../../ui/FileTile/file'
-import { postedIn, replacedBy, revisionOf, type Versions } from '../../derive/files'
+import { postedIn, replacedBy, type Versions } from '../../derive/files'
 import { byTime } from '../../derive/places'
 import FilePicture from '../../parts/FilePicture.vue'
 import { state } from '../../state'
@@ -18,7 +19,7 @@ const current = defineModel<Id | undefined>()
 const { t, locale } = useI18n()
 const words = useWords()
 
-interface Row { id: Id; file: FileItem; name: string; from: string; where: string; at: string; tenths: number; older: Row[] }
+interface Row { id: Id; file: FileItem; name: string; from: string; where: string; at: string; older: Row[] }
 const placesOf = (file: FileItem): string => {
   const [first, ...rest] = [...new Set(postedIn(state, file.id).map((message) => message.in))]
   if (first === undefined) return ''
@@ -26,21 +27,20 @@ const placesOf = (file: FileItem): string => {
   if (first === file.from && rest.length === 0) return t('chat.files.direct')
   return rest.length === 0 ? words.where(first) : t('chat.files.whereMore', { place: words.where(first), n: rest.length }, rest.length)
 }
-const rowOf = (file: FileItem, older: readonly FileItem[] = []): Row => ({ id: file.id, file, name: file.name, from: words.who(file.from), where: placesOf(file), at: file.at, tenths: file.tenths, older: older.map((each) => rowOf(each)) })
+const rowOf = (file: FileItem, older: readonly FileItem[] = []): Row => ({ id: file.id, file, name: file.name, from: words.who(file.from), where: placesOf(file), at: file.at, older: older.map((each) => rowOf(each)) })
 
 const sort = ref<TableSort | null>({ key: 'at', direction: 'desc' })
 const rows = computed<Row[]>(() => {
   const all = props.versions.map(({ file, older }) => rowOf(file, older))
   const { key, direction } = sort.value ?? { key: 'at', direction: 'desc' }
-  const by = key as 'name' | 'from' | 'at' | 'tenths'
-  return all.sort((one, other) => (direction === 'asc' ? 1 : -1) * (by === 'tenths' ? one.tenths - other.tenths : by === 'at' ? byTime(one, other) : one[by].localeCompare(other[by], locale.value)))
+  const by = key as 'name' | 'from' | 'at'
+  return all.sort((one, other) => (direction === 'asc' ? 1 : -1) * (by === 'at' ? byTime(one, other) : one[by].localeCompare(other[by], locale.value)))
 })
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('chat.files.name'), sortable: true, kind: 'text', phone: 'title' },
-  { key: 'from', label: t('chat.file.from'), sortable: true, kind: 'text', width: '9.5rem' },
-  { key: 'where', label: t('chat.files.where'), width: '11.5rem', from: 50 },
+  { key: 'from', label: t('chat.file.from'), sortable: true, kind: 'text', width: '9rem' },
+  { key: 'where', label: t('chat.files.where'), width: '11.5rem', from: 44 },
   { key: 'at', label: t('chat.file.at'), sortable: 'desc', kind: 'date', align: 'end', width: '6.5rem', phone: 'figure' },
-  { key: 'tenths', label: t('chat.file.size'), sortable: 'desc', align: 'end', width: '5rem', from: 42, hideOnPhone: true },
 ])
 /** A version inside another one is only seen while that one is open. */
 const opened = ref<(string | number)[]>([])
@@ -49,7 +49,7 @@ watch(current, (id) => {
   if (around !== undefined && !opened.value.includes(around)) opened.value = [...opened.value, around]
 }, { immediate: true })
 defineExpose({ /** The files as they stand, for the way from one to the next. */ ids: (): Id[] => rows.value.flatMap(({ id, older }) => [id, ...older.map((row) => row.id)]) })
-const newer = (file: FileItem): FileItem | undefined => replacedBy(state, file.id)
+const old = (file: FileItem): boolean => replacedBy(state, file.id) !== undefined
 </script>
 
 <template>
@@ -60,12 +60,11 @@ const newer = (file: FileItem): FileItem | undefined => replacedBy(state, file.i
     <template #cell-name="{ row }">
       <span class="name" :title="row.name">
         <span class="thumb" :data-lightbox="row.id"><FilePicture :file="row.file" fills /></span>
-        <span class="words" :data-old="newer(row.file) ? '' : undefined"><span class="start">{{ splitName(row.name)[0] }}</span><span class="end">{{ splitName(row.name)[1] }}</span></span>
-        <span v-if="newer(row.file)" class="note">{{ t('chat.search.replaced', { revision: revisionOf(newer(row.file)!) ?? '' }) }}</span>
+        <span class="words" :data-old="old(row.file) || undefined"><span class="start">{{ splitName(row.name)[0] }}</span><span class="end">{{ splitName(row.name)[1] }}</span></span>
+        <span v-if="words.standing(row.file)" class="note"><Icon v-if="!old(row.file)" name="check" size="sm" />{{ words.standing(row.file) }}</span>
       </span>
     </template>
     <template #cell-at="{ row }"><time :datetime="row.at">{{ words.when(row.at) }}</time></template>
-    <template #cell-tenths="{ row }">{{ words.size(row.file) }}</template>
   </Table>
 </template>
 
@@ -76,5 +75,5 @@ const newer = (file: FileItem): FileItem | undefined => replacedBy(state, file.i
 .words[data-old] { color: var(--ui-muted); }
 .start { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .end { flex: none; }
-.note { flex: none; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.note { flex: none; display: inline-flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
 </style>

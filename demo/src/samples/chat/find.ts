@@ -1,6 +1,6 @@
 // The groups of the search over everything (Ctrl K), read from the state: no server is asked.
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
-import { postedIn, replacedBy, revisionOf } from './derive/files'
+import { postedIn } from './derive/files'
 import { labelOf, passageOf, searchFiles, searchMessages, searchPeople } from './derive/search'
 import { roomsOf } from './derive/channels'
 import { directWith, isMine, mine, personIn } from './derive/places'
@@ -30,11 +30,7 @@ export function findGroups(t: (key: string, named?: Record<string, unknown>) => 
     group('conversations', (text) => begunBy(text, [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: words.named(each.id), hint: each.kind !== 'channel' ? personIn(state, each.id)?.role : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) })))),
     // Whom you write with already stands above, as the conversation it leads to.
     group('people', (text) => begunBy(text, searchPeople(state, text).filter(({ id }) => id !== state.me && directWith(state, [id]) === undefined).map((person) => ({ id: person.id, label: person.name, hint: person.role })))),
-    group('files', (text) => searchFiles(state, text).map((file) => {
-      const newer = replacedBy(state, file.id)
-      const valid = newer === undefined ? (file.replaces === undefined ? undefined : t('chat.search.valid')) : t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })
-      return { id: file.id, label: file.name, hint: [words.who(file.from), words.after(file.at), valid].filter(Boolean).join(', ') }
-    })),
+    group('files', (text) => searchFiles(state, text).map((file) => ({ id: file.id, label: file.name, hint: [words.standing(file), words.short(file.from), words.after(file.at)].filter(Boolean).join(', ') }))),
     group('messages', (text) => searchMessages(state, text).map((message) => ({ id: message.id, label: passageOf(state, message, text), hint: `${words.short(message.from)}, ${words.where(message.in)}, ${words.after(message.at)}` }))),
     // Always the last entries: the same words in the view that has filters and what was said around, first in the conversation one reads.
     {

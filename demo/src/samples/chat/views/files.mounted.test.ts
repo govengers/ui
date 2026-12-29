@@ -52,11 +52,22 @@ describe('files', () => {
     expect(postedIn(state, 'f1')).toHaveLength(before)
   })
 
-  test('only your own file can be removed, and Undo brings it back', async () => {
+  test('the list says which version is valid and where a file was posted', async () => {
+    const { root } = await open('?file=f2')
+    const row = (name: string): string => rows(root).find((each) => each.includes(name))!
+    expect(row('rev-D')).toContain('valid')
+    expect(row('rev-C')).toContain('replaced by rev D')
+    // Where there is one version only, nothing is said.
+    expect(row('label-proof')).not.toMatch(/valid|replaced/)
+    expect([...root.querySelector('main thead tr')!.children].map(said).filter((head) => head !== 'Details')).toEqual(['Name', 'From', 'Posted in', 'Sent'])
+  })
+
+  test('only your own file can be removed: its neighbour is marked, and Undo brings it back', async () => {
     const { root } = await open('?file=f11')
     await press(root.querySelector<HTMLElement>('.acts [aria-haspopup]')!)
     await press([...document.querySelectorAll<HTMLElement>('[role=menuitem]')].find((each) => said(each) === 'Remove')!)
     expect(filesOf(state).some(({ id }) => id === 'f11')).toBe(false)
+    expect(said(root.querySelector('tr[aria-current="true"]'))).toContain('label-proof_01-06.pdf')
     await press(button(document, 'Undo'))
     expect(filesOf(state).some(({ id }) => id === 'f11')).toBe(true)
   })

@@ -2,7 +2,6 @@
 import type { ListItem, ItemGroup } from '../../../../../../ui/ItemList/items'
 import type { IconName } from '../../../../../../ui/Icon/icons'
 import { memberCount, personOf } from '../../derive/places'
-import { replacedBy, revisionOf } from '../../derive/files'
 import { naming, passageOf } from '../../derive/search'
 import { firstName } from '../../derive/text'
 import { placeIcon } from '../../marks'
@@ -30,10 +29,7 @@ export function useRows(t: Translate, words: Words) {
       ...(message.thread !== undefined ? { place: t('chat.results.threadIn', { place }) } : place === words.who(message.from) ? {} : { place }), said: passageOf(state, message, query) || words.line(message),
     }
   }
-  function ofFile(file: FileItem): Row {
-    const newer = replacedBy(state, file.id)
-    return { kind: 'file', id: file.id, title: file.name, end: words.when(file.at), file, said: [words.who(file.from), newer && t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })].filter(Boolean).join(', ') }
-  }
+  const ofFile = (file: FileItem): Row => ({ kind: 'file', id: file.id, title: file.name, end: words.when(file.at), file, said: [words.who(file.from), words.standing(file)].filter(Boolean).join(', ') })
   const ofPerson = (person: Person): Row => ({ kind: 'person', id: person.id, title: person.name, face: { name: person.name, status: person.presence }, said: [person.role, person.status].filter(Boolean).join('. ') })
   const ofChannel = (channel: Channel): Row => ({ kind: 'channel', id: channel.id, title: channel.name, sign: placeIcon(channel), said: channel.purpose, end: t('chat.talk.channel', memberCount(channel)) })
 

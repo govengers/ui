@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { formatDateTime, formatNumber } from '../../../../ui/format'
 import { sections } from './data/channels'
+import { replacedBy, revisionOf } from './derive/files'
 import { labelOf } from './derive/search'
 import { minutesOf } from './derive/talks'
 import { firstName, sentencesOf } from './derive/text'
@@ -53,6 +54,13 @@ export function useWords() {
   /** "Matteo Brisk, yesterday at 14:05": who sent a file and when. */
   const fromWhen = (file: FileItem): string => [who(file.from), at(file.at)].join(', ')
 
+  /** Which one counts, where there are several: "valid", "replaced by rev D". Of a paper without versions nothing is said. */
+  function standing(file: FileItem): string | undefined {
+    const newer = replacedBy(state, file.id)
+    if (newer !== undefined) return t('chat.search.replaced', { revision: revisionOf(newer) ?? '' })
+    return file.replaces === undefined ? undefined : t('chat.search.valid')
+  }
+
   const where = (conversation: Id): string => labelOf(state, conversation)
   /** The same behind its icon, which is the sign already. */
   const named = (id: Id): string => { const at = state.conversations[id]; return at?.kind === 'channel' ? at.name : where(id) }
@@ -92,7 +100,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, where, named, heading, who, short, titleOf, readers, line, why, aboutOf }
+  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, standing, where, named, heading, who, short, titleOf, readers, line, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 
