@@ -78,12 +78,14 @@ tfoot tr:first-child > * { padding-block-start: var(--ui-space-4); }
 tfoot tr:nth-last-child(2) > * { padding-block-end: var(--ui-space-3); }
 @container (max-width: 30rem) {
   .price { display: none; }
-  .detail { display: flex; flex-wrap: wrap; gap: 0 var(--ui-space-2); margin: 0; }
+  /* One line: it goes on under the quantity, where nothing stands. Three lines each pushed the sum out of the preview. */
+  .detail { display: flex; gap: 0 var(--ui-space-2); margin-inline: 0 -4rem; }
   .each { display: inline; margin: 0; }
 }
 /* Letters of twice the size on a phone: the article has the line to itself, and what it comes to the next. */
 @container (max-width: 17rem) {
   tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .detail { flex-wrap: wrap; margin: 0; }
   :is(thead, tbody) th:first-child { grid-column: 1 / -1; padding-block-end: 0; }
   :is(thead, tbody) th:first-child + * { padding-inline-start: 0; text-align: start; }
   :is(thead, tbody) th:first-child ~ * { padding-block-start: var(--ui-space-1); }
