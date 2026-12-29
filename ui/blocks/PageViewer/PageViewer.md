@@ -164,7 +164,7 @@ They work while the focus is inside, with `main` everywhere on the page.
 
 The ring goes from mark to mark in `--ui-duration`, so the eye goes with it. A page up to two screens away is scrolled to in
 the same time ([scroll](../../scroll.md)), further is simply there. A page that comes nearer grows out of the place that was asked for. Another document fades in on
-the paper that stays. A new pin grows by half.
+the paper that stays, and its marks with it. A new pin grows by half.
 
 ## Agent
 

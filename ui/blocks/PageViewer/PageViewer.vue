@@ -405,14 +405,14 @@ defineExpose({ go, zoomTo: zoom.to, print })
         <template v-if="state === 'pages'">
           <PageSheet
             v-for="(info, index) in list" :key="index" ref="sheets" data-zoomed role="group" :aria-label="info.label ?? t('ui.pageOf', { page: index + 1, total: list.length })"
-            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px`, '--_scale': Math.min(1, zoom.scale.value) }" :number="index + 1" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
+            class="ui-pages__sheet" :style="{ inlineSize: `${sizeOf(info).width * zoom.scale.value}px`, '--_scale': Math.min(1, zoom.scale.value) }" :number="index + 1" :doc="doc" :marks="marks ?? []" :hits="hitsOn(index + 1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved"
             :placing="placing" :aim="aim?.page === index + 1 ? aim : undefined"
             @light="link.point" @press="press" @aim="(where, byKey) => aimBy({ page: index + 1, ...where }, byKey)" @put="(where) => put(index + 1, where)" @cancel="placing = false"
           >
             <PagePaper :key="doc ?? ''" class="ui-pages__paper" :page="info"><slot name="page" :page="info" :number="index + 1" :thumb="false" :near="ready.has(index + 1) || words !== ''" /></PagePaper>
           </PageSheet>
         </template>
-        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :marks="(marks ?? []).filter((mark) => !mark.at && !mark.box)" :hits="hitsOn(1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved" @light="link.point" @press="press">
+        <PageSheet v-else-if="state === 'text'" ref="reading" class="ui-pages__reading" :number="1" :doc="doc" :marks="(marks ?? []).filter((mark) => !mark.at && !mark.box)" :hits="hitsOn(1)" :searched="words !== '' || foundHere.length > 0" :lit="link.lit.value" @moved="moved" @light="link.point" @press="press">
           <div class="ui-pages__text"><slot name="text" /></div>
         </PageSheet>
         <PagePaper v-else-if="state === 'loading'" class="ui-pages__sheet" :style="{ inlineSize: `min(100%, ${sizeOf(list[0]).width}px)` }" :page="{ ...list[0], src: undefined }">
@@ -464,7 +464,7 @@ defineExpose({ go, zoomTo: zoom.to, print })
 .ui-pages__sheet { flex: none; color-scheme: light; forced-color-adjust: none; box-shadow: var(--ui-shadow-sm); }
 /* A long document: what is out of sight is not drawn, and can still be found with the browser's own search. */
 .ui-pages__box[data-many] .ui-pages__paper { content-visibility: auto; }
-/* Another document is the same sheet with other content. */
+/* Another document is the same sheet with other content; what is marked comes in with it (MarkLayer). */
 .ui-pages__paper > :deep(*) { animation: ui-pages-in var(--ui-duration) var(--ui-ease-out); }
 @keyframes ui-pages-in { from { opacity: 0; } }
 

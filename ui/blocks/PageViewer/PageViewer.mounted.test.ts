@@ -156,6 +156,20 @@ test('a note is put down with the keys, and Escape leaves it', async () => {
   expect(put).toHaveLength(1)
 })
 
+// The yellow lay on a white sheet for a moment, or stood where the document before had its total.
+test('the marks of another document come in with its words, also where they are called the same; another version keeps them', async () => {
+  const [doc, version] = [ref('invoice-1'), ref(1)]
+  view = mount(PageViewer as Component, () => ({ title: `Invoice, version ${version.value}`, pages: 1, doc: doc.value, marks: [{ id: 'total', label: 'Total', page: 1, box: { x: 0.5, y: 0.1 * version.value, width: 0.2, height: 0.02 } }] }), { page: drawn as never })
+  await settle()
+  const mark = find('.ui-marks__mark')
+  version.value = 2
+  await settle()
+  expect(find('.ui-marks__mark')).toBe(mark)
+  doc.value = 'invoice-2'
+  await settle()
+  expect(find('.ui-marks__mark')).not.toBe(mark)
+})
+
 test('keys go through the pages while the focus is inside; another document starts at the first', async () => {
   const doc = ref('lease')
   const version = ref(3)

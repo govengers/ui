@@ -9,6 +9,8 @@ import { boxIn, cornerOf, markAt, type Box, type PageMark, type PlacedMark } fro
 
 const props = defineProps<{
   number: number
+  /** Which document it is of: the marks of another one come in with its words, also where they are called the same. */
+  doc?: string | number | undefined
   marks: readonly PageMark[]
   hits: readonly { box: Box; now: boolean }[]
   lit?: string | undefined
@@ -129,7 +131,7 @@ defineExpose({ root })
 <template>
   <div ref="root" class="ui-page-sheet" :data-over="over !== undefined || undefined" :data-placing="placing || undefined" @pointermove="move" @pointerleave="leave" @click="click">
     <slot />
-    <MarkLayer :marks="placed" :pins="pins" :hits="hits" :lit="lit" :searched="searched" @light="(id) => emit('light', id)" @press="(id) => emit('press', id)" />
+    <MarkLayer :key="doc ?? ''" :marks="placed" :pins="pins" :hits="hits" :lit="lit" :searched="searched" @light="(id) => emit('light', id)" @press="(id) => emit('press', id)" />
     <button v-if="placing && aim" ref="target" type="button" class="ui-page-sheet__target" :data-corner="cornerOf(aim)" :aria-label="t('ui.pageTarget', { page: number })" :style="{ left: `${aim.x * 100}%`, top: `${aim.y * 100}%` }" @keydown="key" @click.stop.prevent="emit('put', aim)">
       <Icon name="plus" size="sm" />
     </button>

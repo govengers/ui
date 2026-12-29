@@ -50,7 +50,8 @@ watch(litBox, (now, before) => {
 .ui-marks > * { position: absolute; }
 /* A highlighter: what is printed stays as dark as it is. */
 .ui-marks__mark, .ui-marks__hit { background: var(--ui-paper-mark); border-radius: 2px; box-shadow: 0 0 0 calc(2px * var(--_scale, 1)) var(--ui-paper-mark); mix-blend-mode: multiply; }
-.ui-marks__mark { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+/* With the words it lies on, not before them (ui-pages-in). */
+.ui-marks__mark { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); animation: ui-marks-in var(--ui-duration) var(--ui-ease-out); }
 .ui-marks__mark[data-quiet]:not([data-lit]) { opacity: 0; }
 /* On a page made smaller it comes closer, or it would lie over the lines above and below. */
 .ui-marks__ring { --_line: max(1px, round(2px * var(--_scale, 1), 1px)); --_gap: calc(.1875rem * var(--_scale, 1)); box-sizing: content-box; padding: var(--_gap); translate: calc(-1 * (var(--_gap) + var(--_line))) calc(-1 * (var(--_gap) + var(--_line))); border: var(--_line) solid var(--ui-accent); border-radius: .25rem; animation: ui-marks-in var(--ui-duration-fast) var(--ui-ease-out); }
