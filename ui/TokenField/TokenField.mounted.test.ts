@@ -310,6 +310,22 @@ describe('faster than the server', () => {
     expect([emitted.at(-1), coming()]).toEqual([['gre', 'bo'], []])
   })
 
+  test('one of the list behind a new one that the server still makes waits for it: they stand in the order they were typed', async () => {
+    let made!: () => void
+    const create = (text: string) => new Promise<ListOption>((done) => { made = () => done({ value: text.toLowerCase(), label: text }) })
+    const { type, tokens, coming, emitted } = setup({ create })
+    await type('Stool,')
+    await type('Bo Li')
+    await type('Bo Li,')
+    expect([tokens(), coming(), emitted]).toEqual([['Stool', 'Bo Li'], ['Stool', 'Bo Li'], []])
+    // Typed once more while it waits, it is still one.
+    await type('Bo Li')
+    await type('Bo Li,')
+    made()
+    await flush()
+    expect([tokens(), coming(), emitted.at(-1)]).toEqual([['Stool', 'Bo Li'], [], ['stool', 'bo']])
+  })
+
   test('two that are there in the same moment are both there', async () => {
     const { asked, create } = server()
     const { type, press, emitted } = setup({ options: undefined, create })

@@ -132,6 +132,8 @@ function take(option: ListOption, pressed: boolean): void {
   if (option.value === unmade) said.value = ''
   // Of one that is there a press on its row with the tick takes it away, and so does Enter where nothing is typed.
   else if (list.isChosen(option.value) && (pressed || !typed)) remove(option)
+  // Behind one that is still being made: they stand in the order they were taken.
+  else if (coming.value.length > 0) void (coming.value.some(({ label }) => foldName(label) === foldName(option.label)) || bring([option.label], () => Promise.resolve(option)))
   else add([option])
   if (!open.value) list.close()
   // With the next render, so that what was taken is known.
