@@ -122,12 +122,16 @@ record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`.
 
 Each key of the address has one owner, and no filter may be called like one of the others:
 
-| Key | Owner | The way back |
-|-----|-------|----------------|
-| `tab` | the page: a view is a link, `to: { query: { ...route.query, tab, page: undefined, item: undefined } }` | a press makes an entry: Back returns to the view before |
-| `search`, `sort`, `page`, `size` | `SearchTable` | takes the entry of the page: Back leaves the list, and coming Back to it finds it as it was |
-| `<filter>`, `<filter>.not` | `FacetFilter` | the same |
-| `item` | `DetailDrawer` | opening makes an entry: Back closes the record; the next one takes its place |
+| Key | Owner | Back |
+|-----|-------|------|
+| `tab` | the page | to the view before |
+| `search`, `sort`, `page`, `size` | `SearchTable` | leaves the list |
+| `<filter>`, `<filter>.not` | `FacetFilter` | leaves the list |
+| `item` | `DetailDrawer` | closes the record |
+
+A view is a link (`to: { query: { ...route.query, tab, page: undefined, item: undefined } }`) and makes an entry in the history, and so
+does the first record that is opened; the next one takes its place. What is searched, filtered and sorted takes the entry of the
+page: whoever comes Back to the list finds it as it was.
 
 ## States the page must show
 
