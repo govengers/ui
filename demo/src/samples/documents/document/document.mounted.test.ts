@@ -34,6 +34,8 @@ describe('what waits for me', () => {
   })
   test('goes back with a reason', async () => {
     const { root } = await openView('/documents/DOC-0412')
+    // Two answers, and what else can be done is in the menu.
+    expect(all('.ui-page-header [data-fit="action"], .ui-page-header [data-fit="primary"]', root).map(text)).toEqual(['Send back', 'Approve'])
     await press(button('Send back', root))
     await write('reason', 'The option has to stay.', dialog())
     await submit('dialog[open] form')

@@ -19,6 +19,11 @@ test('nobody writes a note on a version before there is one', () => {
   expect(notes.filter((note) => note.at < born(note))).toEqual([])
 })
 
+test('what the note of a version says is new is new in its text', () => {
+  const changed = openArchive().read('document', { id: 'DOC-0988' }).versions.map(({ number, changes }) => [number, changes?.list.map(({ heading }) => heading)])
+  expect(changed).toEqual([[7, ['When the alarm sounds', 'Technician on duty']], [6, ['When the alarm sounds']], [5, undefined]])
+})
+
 describe('the amounts on the pages', () => {
   test.each([
     ['overhaul', 1_046_620, 198_858, 1_245_478], ['overhaul-offer', 1_017_820, 193_386, 1_211_206], ['forklift:2027-01', 78_600, 14_934, 93_534], ['service:2026-11', 104_900, 19_931, 124_831], ['service:2018-05', 89_200, 16_948, 106_148],

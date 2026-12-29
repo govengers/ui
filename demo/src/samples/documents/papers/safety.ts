@@ -1,5 +1,6 @@
 // Work instructions, in the form every works council knows: scope, dangers, protection, what to do,
-// first aid. Version 7 of the ammonia alarm has a new assembly point and a new number.
+// first aid. Version 6 of the ammonia alarm came with the alarm in two stages, version 7 has a new assembly
+// point and a new number.
 import type { Fact, InstructionSheet, Para, Sheet } from './types'
 
 type Section = InstructionSheet['sections'][number]
@@ -10,14 +11,15 @@ const fire = phone('fire', 'Fire brigade', '112')
 const guards = phone('guards', 'Control room Lüdemann', '+49 4933 1100')
 
 export function ammonia(version: number): Sheet[] {
-  const latest = version >= 7
-  return sheet('BA-03', 'Ammonia alarm', 'Nordhafen, machine room and pump room', latest ? 'Version 7, valid from 25 January 2027' : 'Version 6, valid from 2 June 2025', [
+  const [stages, latest] = [version >= 6, version >= 7]
+  const from = latest ? '25 January 2027' : stages ? '2 June 2025' : '12 May 2025'
+  return sheet('BA-03', 'Ammonia alarm', 'Nordhafen, machine room and pump room', `Version ${version}, valid from ${from}`, [
     section('scope', 'scope', 'What this is for', 'For everybody at the site when the horn sounds and the yellow lamp over the machine room turns.'),
     section('danger', 'danger', 'Dangers', 'Ammonia burns eyes, skin and lungs. You smell it long before it harms you: go at once, do not look for the leak.', 'It is lighter than air and gathers under the roof. In cold, damp air it creeps along the floor.'),
     section('protect', 'protect', 'Protection', 'Escape masks hang at both doors of the machine room. Use them only to get out.', 'Only the two trained persons on the list may go in, together, with breathing apparatus.'),
     section('act', 'act', 'When the alarm sounds',
-      'First stage, 200 ppm: leave the machine room, close the door, call the technician on duty.',
-      'Second stage, 500 ppm: press the emergency stop beside the door. The plant and the ventilation switch by themselves.',
+      stages ? 'First stage, 200 ppm: leave the machine room, close the door, call the technician on duty.' : 'Leave the machine room, close the door, call the technician on duty.',
+      stages ? 'Second stage, 500 ppm: press the emergency stop beside the door. The plant and the ventilation switch by themselves.' : 'Press the emergency stop beside the door. Switch the ventilation on by hand.',
       'Warn everybody in the hall. Leave across the wind, not with it.',
       latest ? 'Assembly point: car park at gate 2. The lorry yard lies downwind of the new condensers.' : 'Assembly point: lorry yard at gate 1.',
       'The site manager counts everybody and tells the fire brigade who is missing.'),

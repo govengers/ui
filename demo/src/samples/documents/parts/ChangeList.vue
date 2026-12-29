@@ -16,11 +16,12 @@ const words = useWords()
 
 <template>
   <div>
-    <div class="head">
-      <h3>{{ changes.list.length === 0 ? t('documents.parts.changes.none', { from: changes.from }) : t('documents.parts.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length) }}</h3>
-      <RouterLink v-if="changes.list.length > 0" :to="{ name: 'compare', params: { id: document }, query: { from: changes.from, to: changes.to } }">{{ t('documents.parts.changes.compare') }}</RouterLink>
+    <p v-if="changes.list.length === 0" class="none">{{ t('documents.parts.changes.none', { from: changes.from }) }}</p>
+    <div v-else class="head">
+      <h3>{{ t('documents.parts.changes.title', { n: changes.list.length, from: changes.from }, changes.list.length) }}</h3>
+      <RouterLink :to="{ name: 'compare', params: { id: document }, query: { from: changes.from, to: changes.to } }">{{ t('documents.parts.changes.compare') }}</RouterLink>
     </div>
-    <ol>
+    <ol v-if="changes.list.length > 0">
       <li v-for="change in changes.list" :key="change.id">
         <PlaceRow :block="change.kind === 'removed' ? null : change.block" :label="t('documents.parts.showOnPage', { field: change.heading })" @shown="$emit('shown')">
           <span class="heading">{{ change.heading }}</span>
@@ -37,6 +38,7 @@ const words = useWords()
 
 <style scoped>
 .head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-3); margin-block-end: var(--ui-space-1); }
+.none { margin: 0; color: var(--ui-ink-2); }
 h3 { margin: 0; font-size: var(--ui-text-md); }
 a { flex: none; }
 @media (pointer: coarse) { a { position: relative; } a::after { content: ''; position: absolute; inset: -.75rem -.5rem; } }
