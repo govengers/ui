@@ -23,7 +23,7 @@ The folder of a commentary, `.feedback/<time>/`. None was named: `bun run commen
 ```
 <time> "<words>" -> #<n> <thing>, <file> -> <what is wanted> | sure, unsure: <the other meaning>
 ```
-Every sentence that wants something is in it once. What wants nothing (praise, thinking aloud, taken back) is in it with that reason.
+A list for the next stage, no file: `tasks.md` holds what becomes of it. Every sentence that wants something is in it once. What wants nothing (praise, thinking aloud, taken back) is in it with that reason.
 
 ## Completion
 Proceed to `02-cut`.
