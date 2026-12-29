@@ -55,8 +55,8 @@
 .ui-table__top { position: relative; z-index: calc(var(--ui-z-sticky) + 1); }
 @container (min-width: 34.01rem) {
   .ui-table__bar { min-height: var(--_head); border-radius: var(--ui-radius-control); }
-  /* In the middle of the toolbar's last line. */
-  .ui-table[data-selecting="top"] > .ui-table__top { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); position: sticky; top: calc(var(--_top) + var(--_head) + var(--_lift)); }
+  /* In the middle of the toolbar's last line, also on its way out. */
+  .ui-table__top[data-place="top"]:has(> .ui-table__bar) { --_lift: calc(var(--ui-space-3) - (var(--_head) - var(--ui-control-h)) / 2); position: sticky; top: calc(var(--_top) + var(--_head) + var(--_lift)); }
   .ui-table[data-selecting="top"] > .ui-table__box { --_under: var(--_head); }
   .ui-table[data-selecting="foot"] > :is(.ui-table__box, .ui-table__stale) { --_bar: calc(var(--_head) + var(--ui-space-5)); }
   .ui-table__top:not([data-place="foot"]) > .ui-table__bar { position: absolute; inset-block-end: var(--_lift, 0px); inset-inline: calc(-1 * var(--_bleed)); }
