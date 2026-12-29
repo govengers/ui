@@ -504,6 +504,21 @@ test('a sum whose rows have not come yet shows nothing, not a word of the code',
   expect(foot()).toEqual(['', ''])
 })
 
+test('a delete that worked leaves with the words it was asked in', async () => {
+  const view = await open('/customers')
+  await press(view.rows()[0]!.querySelector('.ui-menu [data-action="deleteCustomer"]')!)
+  const words = question().textContent
+  question().querySelector<HTMLElement>('[data-action="deleteCustomer"]')!.click()
+  const said = new Set<string | null>()
+  const dialog = question()
+  for (let look = 0; look < 40 && dialog.isConnected && dialog.open; look++) {
+    said.add(dialog.textContent)
+    await settle(1)
+  }
+  said.add(dialog.textContent)
+  expect([...said]).toEqual([words])
+})
+
 test('of many that go the first five are named', async () => {
   const view = await open('/customers')
   for (const row of view.rows().slice(0, 8)) await press(row.querySelector('.ui-table__select input')!)

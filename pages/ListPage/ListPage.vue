@@ -174,7 +174,7 @@ async function remove(rows: readonly { id: string; name?: string | undefined }[]
   const left = shallowRef(rows)
   const n = rows.length
   const at = Math.max(0, ids.value.findIndex(id => rows.some(row => row.id === id)))
-  // Where some of them were refused, the dialog goes on with those that are left.
+  // Where some of them were refused, the dialog goes on with those that are left. Where none was, it goes with the words it has.
   const gone = await confirm({
     get title() { return left.value.length === 1 ? t('customers.list.deleteOne', { name: left.value[0]?.name ?? '' }) : t('customers.list.deleteMany', { n: left.value.length }) },
     get text() { return [left.value.length < n && t('customers.list.deletedSome', { n: n - left.value.length, all: n }), left.value.length > 1 && t('customers.list.deleteNames', { names: named(left.value) }), t('customers.list.deleteText', left.value.length)].filter(Boolean).join(' ') },
@@ -182,12 +182,14 @@ async function remove(rows: readonly { id: string; name?: string | undefined }[]
     danger: true, call: 'deleteCustomer',
     run: async () => {
       const answers = await Promise.allSettled(left.value.map(({ id }) => connection.value.call(calls.deleteCustomer, { id }, undefined)))
-      left.value = left.value.filter((_, index) => answers[index]?.status === 'rejected')
+      const rest = left.value.filter((_, index) => answers[index]?.status === 'rejected')
       // Those that are gone are ticked no longer, on whichever page they stood.
-      const done = new Set<TableKey>(rows.filter(row => !left.value.includes(row)).map(({ id }) => id))
+      const done = new Set<TableKey>(rows.filter(row => !rest.includes(row)).map(({ id }) => id))
       selected.value = selected.value.filter(key => !done.has(key))
       const refused = answers.find(answer => answer.status === 'rejected')
-      if (refused) throw refused.reason
+      if (!refused) return
+      left.value = rest
+      throw refused.reason
     },
   })
   if (!gone) return
