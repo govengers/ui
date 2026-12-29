@@ -437,6 +437,34 @@ test.each([
   }
 })
 
+test('in a list that sticks beside a text the list scrolls, never the page under it', async () => {
+  const { scrollIntoView, scrollBy, getBoundingClientRect } = HTMLElement.prototype
+  const boxAt = (top: number, height: number) => ({ x: 0, y: top, top, left: 0, width: 300, height, right: 300, bottom: top + height }) as DOMRect
+  const moved: string[] = []
+  HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) { return this.id === 'last' ? boxAt(520, 120) : this.id === 'beside' ? boxAt(120, 560) : boxAt(120, 520) }
+  HTMLElement.prototype.scrollIntoView = () => { moved.push('page') }
+  HTMLElement.prototype.scrollBy = function (this: HTMLElement, by?: ScrollToOptions | number) { moved.push(`${this.id} ${typeof by === 'object' ? by.top : by}`) }
+  const size = ['clientHeight', 'clientWidth'].map((name) => [name, Object.getOwnPropertyDescriptor(document.documentElement, name)] as const)
+  for (const [name] of size) Object.defineProperty(document.documentElement, name, { value: name === 'clientWidth' ? 1280 : 764, configurable: true })
+  const html = '<div id="beside" style="position: sticky; top: 0"><div id="list" style="overflow-y: auto"><button id="last" type="button">Roof</button></div></div>'
+  try {
+    // All of it is there and nothing left to scroll: it stays as it is.
+    const whole = stage(html, { target: target('last') })
+    await wait(260)
+    whole.end()
+    expect(moved).toEqual([])
+    const long = stage(html, { target: null })
+    Object.defineProperty(long.by('list'), 'scrollHeight', { value: 900 })
+    long.more.value = { target: target('last') }
+    await wait(60)
+    long.end()
+    expect(moved).toEqual(['list 200'])
+  } finally {
+    Object.assign(HTMLElement.prototype, { scrollIntoView, scrollBy, getBoundingClientRect })
+    for (const [name, was] of size) { if (was) Object.defineProperty(document.documentElement, name, was); else Reflect.deleteProperty(document.documentElement, name) }
+  }
+})
+
 test('an answer to a request leaves all of its terms bright, not the button alone', async () => {
   const { getBoundingClientRect } = HTMLElement.prototype
   const boxAt = (top: number, height: number) => ({ x: 20, y: top, top, left: 20, width: 300, height, right: 320, bottom: top + height }) as DOMRect

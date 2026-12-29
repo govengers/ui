@@ -83,14 +83,17 @@ export function useStage(options: StageOptions) {
     return { top: view.offsetTop, left: 0, width, height: Math.min(clientHeight, view.height) }
   }
 
-  /** The part of the screen in which `target` can be read: under the bars of the page, inside the boxes that scroll. */
-  function sight(target: HTMLElement): Box | null {
+  /**
+   * The part of the screen in which `target` can be read: under the bars of the page, inside the boxes that scroll.
+   * `only`: the boxes in something that sticks and is all there. The page would run on under it and move nothing.
+   */
+  function sight(target: HTMLElement): (Box & { only?: HTMLElement[] }) | null {
     const view = screen()
     let top = view.top
     let left = view.left
     let right = left + view.width
     let bottom = top + view.height
-    let inner = false
+    const boxes: HTMLElement[] = []
     for (let node: HTMLElement | null = target; node && node !== document.body; node = node.parentElement) {
       const { position, overflowX, overflowY } = getComputedStyle(node)
       const scrolls = node !== target && /auto|scroll/.test(overflowX + overflowY)
@@ -100,10 +103,12 @@ export function useStage(options: StageOptions) {
         left = Math.max(left, box.left)
         right = Math.min(right, box.right)
         bottom = Math.min(bottom, box.bottom)
-        inner = true
+        boxes.push(node)
       }
       // The page does not move it, a list in it does: a dialog, an open menu, a pane that covers the page of a phone.
-      if ((position === 'fixed' || position === 'sticky') && (inner || node.matches('dialog'))) return { top, left, width: right - left, height: bottom - top }
+      if ((position === 'fixed' || position === 'sticky') && (boxes.length > 0 || node.matches('dialog'))) {
+        return { top, left, width: right - left, height: bottom - top, ...(position === 'sticky' && reaches(node.getBoundingClientRect(), view) ? { only: boxes } : {}) }
+      }
       // A bar that stays, and one that sticks and is there. One whose place the page has not reached is still below it.
       if (position === 'fixed' || (position === 'sticky' && reaches(target.getBoundingClientRect(), view))) return null
     }
@@ -119,7 +124,14 @@ export function useStage(options: StageOptions) {
     const way = view && view.height > 0 ? scrollFor(box, view) : 'none'
     if (way === 'none' || !view) return
     const calm = !options.layer.value || !moves(options.layer.value)
-    target.scrollIntoView({ block: box.height > view.height * 0.8 ? 'start' : 'center', inline: 'nearest', behavior: calm ? 'instant' : way })
+    const behavior = calm ? 'instant' : way
+    const tall = box.height > view.height * 0.8
+    if (!view.only) return target.scrollIntoView({ block: tall ? 'start' : 'center', inline: 'nearest', behavior })
+    const list = view.only.find(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight)
+    const wide = view.only.find(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth)
+    const top = box.top - view.top - (tall ? 0 : (view.height - box.height) / 2)
+    const left = Math.min(0, box.left - view.left) + Math.max(0, box.right - view.left - view.width)
+    for (const each of new Set([list, wide])) each?.scrollBy({ top: each === list ? top : 0, left: each === wide ? left : 0, behavior })
   }
 
   /** The page took it out of sight again before the person did anything: it is brought back. */
