@@ -59,7 +59,7 @@ Do not load:
 | Piece | Read | Notes |
 |-------|------|-------|
 | Title and list | `useLive(live.needs, () => ({ owner: 'me', limit: 25 }))`, without `owner` for everyone | the server gathers, sorts and counts: `{ late, stopped, waiting, items }`, the first `limit` of each group; the counts are those of all |
-| One row | `Need` | `{ id, group, act, record, number, name, note, since, owner, amount, route }`; `act` says which step settles it |
+| One row | `Need` | `{ id, group, act, record, number, name, note, since, owner, amount, route, lasting }`; `act` says which step settles it. `amount` is with VAT: it is what stands on the bank statement of who marks it paid |
 | Strip | `useLive(live.lastDay)` | `DayEvent[]`: `{ id, kind, at, name, number, amount, route }` since this time yesterday |
 | "You" | `useLive(live.me)` | the signed-in user's id; what waits for the reader is as strong as the name of the row, the names of the others are plain; what nobody has carries the Badge |
 
@@ -69,10 +69,10 @@ Do not load:
 |-------|------|-----------|
 | `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves up, the focus goes on to the row that followed it |
 | `ship`, `confirm` | `shipOrders`, `confirmOrder` | the row leaves |
-| `retry` | `retryJob` | the row leaves; the only step without Undo |
+| `retry` | `retryJob` | the row leaves; the only step without Undo. For a job whose failure is `lasting` the row says that it will stop there again until its cause is gone |
 | `answer` | none | leads to the page where the answer is given |
 
-Each button says in its name what it is about ("Mark as paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
+The row that comes to where another one was takes no press for half a second: a second Enter is not for the next customer. Each button says in its name what it is about ("Mark as paid, SO-10532, Hostel Gleis 4"). The first three go through [undo](../../ui/undo.md) and answer to Ctrl or Cmd and Z. Without a `provideUndo()` in
 the application the page brings a history of its own.
 
 ## States
@@ -81,9 +81,9 @@ the application the page brings a history of its own.
 |-------|-------|
 | loading | bars for the title, rows of the Table, a bar in every lane |
 | failure | the list or the strip says it in its own place, with a Retry for it; when neither came there is one for both. The title then counts nothing |
-| stale | under the rows, which stay. Where there are none, "nothing is late" is no longer said for certain: the title counts nothing, and neither does the strip |
+| stale | a Badge in the header, the rows stay. Where there are none, nobody says that nothing is late: "Not up to date", the title counts nothing, and neither does the strip |
 | empty | "Nothing is late, nothing has stopped"; the strip says since when nothing came in. A pane that is empty beside a full one stays, with a line of its own, so nothing jumps |
-| many | 25 rows of a group, its real count in the head, and a Button for the next 25; the focus goes to the first of them |
+| many | 25 rows of a group, its real count in the head, and a Button for the next 25; the focus goes to the first of them, unless one has gone on to something else. A mark of the strip fetches its row if that is not there yet |
 
 ## Address
 

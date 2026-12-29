@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useLive, useLiveStatus } from '@/api/vue'
 // In a project: import { live, type DayEvent, type Need, type NeedGroup, type Needs } from '@/api/api'
 import { live, type DayEvent, type Need, type NeedGroup, type Needs } from '@/fake/api'
+import Badge from '../../ui/Badge/Badge.vue'
 import Button from '../../ui/Button/Button.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../ui/Icon/Icon.vue'
@@ -44,6 +45,7 @@ const whose = computed({
 const me = useLive(live.me)
 /** How many rows of a group are asked for; "Show more" asks for as many again. */
 const each = 25
+const all = 1000
 const wanted = ref(each)
 // The server sorts and counts: a page that adds up its rows is wrong from the first one it leaves out (D117).
 const needs = useLive(live.needs, () => ({ ...(whose.value === 'mine' && { owner: 'me' as const }), limit: wanted.value }))
@@ -61,7 +63,7 @@ function again(): void {
   needs.retry()
 }
 /** Without a connection nobody knows what has happened since. A failure shows no rows, so there is nothing that could be old. */
-const stale = computed(() => (needs.stale.value && status.value !== 'open' && !needs.loading.value && !failed.value ? t('ui.stale') : undefined))
+const stale = computed(() => needs.stale.value && status.value !== 'open' && !needs.loading.value && !failed.value)
 
 const counts = computed(() => ({ late: shown.value?.late ?? 0, stopped: shown.value?.stopped ?? 0, waiting: shown.value?.waiting ?? 0 }))
 const total = computed(() => (shown.value ? counts.value.late + counts.value.stopped + counts.value.waiting : undefined))
@@ -81,17 +83,25 @@ const columns = computed<TableColumn[]>(() => [
 const nameOf = ({ act, name }: Need): string => (act === 'retry' && te(`home.watch.job.${name}`) ? t(`home.watch.job.${name}`) : name)
 const rows = computed(() => (shown.value?.items ?? []).map((need) => ({ ...need, name: nameOf(need), note: whyOf(need) })))
 /** Why it stands here: what a colleague wrote, else what has or has not happened. */
-function whyOf({ act, note, since }: Need): string {
+function whyOf({ act, note, since, lasting }: Need): string {
   if (act === 'pay') return note || t('home.watch.due', { date: formatDate(since, locale.value) })
   if (act === 'ship') return t('home.watch.paid', { when: formatDateTime(since, locale.value, { weekday: 'long', hour: 'numeric', minute: '2-digit' }) })
   if (act === 'confirm') return t('home.watch.draft', { date: formatDate(since, locale.value) })
-  return act === 'retry' ? t('home.watch.broke', { time: formatTime(since, locale.value), error: note }) : note
+  if (act === 'answer') return note
+  const broke = t('home.watch.broke', { time: formatTime(since, locale.value), error: note })
+  return lasting ? `${broke}. ${t('home.watch.lasting')}` : broke
 }
 
-const clear = computed(() => (shown.value?.whose === 'mine' ? { title: t('home.watch.clearMine'), hint: stale.value ?? t('home.watch.clearMineHint') } : { title: t('home.watch.clear'), hint: stale.value ?? t('home.watch.clearHint') }))
+const clear = computed(() => {
+  const [title, hint] = stale.value ? ['unknown', 'unknownHint'] : shown.value?.whose === 'mine' ? ['clearMine', 'clearMineHint'] : ['clear', 'clearHint']
+  return { title: t(`home.watch.${title}`), hint: t(`home.watch.${hint}`) }
+})
 
 const page = useTemplateRef<InstanceType<typeof Page>>('page')
-const { goTo, goOn } = useNeedRows(() => page.value?.$el as HTMLElement | undefined, rows)
+const { goTo, goOn, isUnread } = useNeedRows(() => page.value?.$el as HTMLElement | undefined, rows)
+function settle(need: Need, name: string): void {
+  if (!isUnread(need.id)) void take(need, name)
+}
 function more(group: NeedGroup): void {
   goOn(group)
   wanted.value += each
@@ -104,7 +114,11 @@ const folded = ref<TableKey[]>([])
 function find({ id }: DayEvent): void {
   const need = id.replace('stopped:', 'job:')
   folded.value = folded.value.filter((group) => group !== 'stopped')
-  if (!rows.value.some((row) => row.id === need)) whose.value = 'everyone'
+  if (!rows.value.some((row) => row.id === need)) {
+    whose.value = 'everyone'
+    // It may stand behind the first ones of its group: then all of them.
+    if (counts.value.stopped > each || shown.value?.whose === 'mine') wanted.value = all
+  }
   goTo(need)
 }
 </script>
@@ -113,19 +127,20 @@ function find({ id }: DayEvent): void {
   <Page ref="page" data-page="home.dashboard" class="watch" :data-arrange="arrange">
     <PageHeader :title="title" :subtitle="formatDateTime(now, locale, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })" :loading="total === undefined && !failed">
       <template #actions>
+        <Badge v-if="stale" variant="warning" dot>{{ t('ui.stale') }}</Badge>
         <SegmentedControl v-model="whose" name="whose" :label="t('home.watch.whose')" :options="[{ value: 'everyone', label: t('home.watch.whoseEveryone') }, { value: 'mine', label: t('home.watch.whoseMine') }]" />
       </template>
     </PageHeader>
 
     <WatchPanes
       v-if="arrange === 'panes'" :rows="failed ? [] : rows" :counts="counts" :further="further" :whose="shown?.whose ?? whose" :me="me.data.value?.id" :running="running"
-      :loading="reading" :error="failed ? t('home.watch.failed') : undefined" :stale="stale" @take="take" @more="more" @retry="again"
+      :loading="reading" :error="failed ? t('home.watch.failed') : undefined" @take="settle" @more="more" @retry="again"
     >
       <template #empty><EmptyState kind="all-clear" :title="clear.title" :description="clear.hint" /></template>
     </WatchPanes>
     <Table
       v-else v-model:folded="folded" :columns="columns" :rows="failed ? [] : rows" row-key="id" :row-to="(need) => need.route ?? undefined" group-by="group" :groups="groups" one-stop :caption="t('home.watch.title')"
-      :loading="reading" :loading-rows="10" :error="failed ? t('home.watch.failed') : undefined" :stale="stale" @retry="again"
+      :loading="reading" :loading-rows="10" :error="failed ? t('home.watch.failed') : undefined" @retry="again"
     >
       <template #group="{ group }"><span class="watch__group" :data-group="group.key"><Icon :name="icons[group.key as NeedGroup]" size="sm" />{{ group.label }}</span></template>
       <template #group-actions="{ group, rows: here }">
@@ -135,11 +150,11 @@ function find({ id }: DayEvent): void {
       <template #cell-owner="{ row }"><NeedOwner :owner="row.owner" :me="me.data.value?.id" /></template>
       <template #cell-since="{ row }"><time :datetime="row.since" :title="formatDateTime(row.since, locale)" :data-late="row.group === 'late' || undefined">{{ waited(row.since, locale, now) }}</time></template>
       <template #cell-amount="{ row }">{{ row.amount === null ? '' : formatCurrency(row.amount, locale, 'EUR') }}</template>
-      <template #actions="{ row }"><NeedStep :need="row" :busy="running.has(row.id)" @take="take(row, row.name)" /></template>
+      <template #actions="{ row }"><NeedStep :need="row" :busy="running.has(row.id)" @take="settle(row, row.name)" /></template>
       <template #empty><EmptyState kind="all-clear" :title="clear.title" :description="clear.hint" /></template>
     </Table>
 
-    <DayStrip v-if="!down" :events="lastDay.data.value ?? []" :loading="lastDay.loading.value && !lastDay.error.value" :failed="lastDay.error.value !== undefined" :old="stale !== undefined" @retry="lastDay.retry()" @find="find" />
+    <DayStrip v-if="!down" :events="lastDay.data.value ?? []" :loading="lastDay.loading.value && !lastDay.error.value" :failed="lastDay.error.value !== undefined" :old="stale" @retry="lastDay.retry()" @find="find" />
   </Page>
 </template>
 

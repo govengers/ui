@@ -412,8 +412,10 @@ export interface Need {
   since: string
   /** Whose it is; null when nobody has it. */
   owner: { id: string; name: string } | null
-  /** Net, in EUR. */
+  /** What somebody transfers: with VAT, in EUR. */
   amount: number | null
+  /** A job that breaks off at the same place again until somebody has mended what `note` names. */
+  lasting?: true | undefined
   /** The page of the record; null when it has none. */
   route: string | null
 }

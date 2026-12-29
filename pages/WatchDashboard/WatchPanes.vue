@@ -26,7 +26,6 @@ const props = defineProps<{
   running: ReadonlySet<string>
   loading?: boolean | undefined
   error?: string | undefined
-  stale?: string | undefined
 }>()
 const emit = defineEmits<{ take: [need: Need, name: string]; more: [group: NeedGroup]; retry: [] }>()
 const { t, locale } = useI18n()
@@ -68,7 +67,6 @@ const panes = computed<Pane[]>(() => {
         <template #groupEnd="{ group }"><Button v-if="further(group.id as NeedGroup, group.items.length) > 0" size="sm" variant="ghost" :loading="loading" @click="emit('more', group.id as NeedGroup)">{{ t('home.watch.more', { n: further(group.id as NeedGroup, group.items.length) }) }}</Button></template>
         <template #empty><slot name="empty" /></template>
       </ItemList>
-      <p v-if="stale && pane === panes.at(-1)" class="stale" role="status">{{ stale }}</p>
     </Card>
   </div>
 </template>
@@ -105,7 +103,6 @@ time { display: inline-block; min-width: 4.75rem; text-align: end; }
 .pane :deep(.ui-item__text) { white-space: normal; text-wrap: pretty; }
 /* And so is what it is about: who asks for what is a sentence, and on a phone its last word was the one that is missing. */
 .pane :deep(.ui-item__title) { -webkit-line-clamp: none; }
-.stale { padding: var(--ui-space-2) var(--ui-list-p); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 
 /* On a screen with the room for both, each scrolls for itself: the heads with their numbers stay in sight. */
 @media screen and (min-width: 68rem) and (min-height: 36rem) {

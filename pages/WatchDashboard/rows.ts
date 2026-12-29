@@ -3,12 +3,15 @@
 import { nextTick, watch, type Ref } from 'vue'
 // In a project: import type { Need } from '@/api/api'
 import type { Need } from '@/fake/api'
+import { unread } from '../../ui/steady'
 
 export interface NeedRows {
   /** To the step in the row of this need, as soon as the row is there. */
   goTo: (id: string) => void
   /** The next rows of this group are on their way: the focus goes to the first of them, for the Button that asked may have gone. */
   goOn: (group: Need['group']) => void
+  /** The row has just come to where another one was, or has another step now: a second press was meant for what stood there. */
+  isUnread: (id: string) => boolean
 }
 
 export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<Ref<readonly Need[]>>): NeedRows {
@@ -16,6 +19,9 @@ export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<
   /** What is not there yet: a row, or what follows the last one of a group. */
   let sought: string | undefined
   let after: { group: Need['group']; known: ReadonlySet<string> } | undefined
+  /** What had the focus when one asked for it. Who has gone on to something else by then stays there. */
+  let asked: Element | null = null
+  const waits = (): boolean => [asked, document.body, null].includes(document.activeElement)
 
   function stepIn(id: string, scroll: ScrollLogicalPosition): boolean {
     const row = rowOf(id)
@@ -25,29 +31,36 @@ export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<
     return step !== undefined && step !== null
   }
 
+  /** When each row came to its place, or to its step. */
+  const came = new Map<string, number>()
+
   watch(rows, (now, before) => {
-    // A step that is done makes another need of the same record, in another group. One goes on with the row that followed it, as when
-    // a row leaves: what the Button of the one that moved does there is something else.
+    if (before.length > 0) now.forEach(({ id, act }, at) => { if (before[at]?.id !== id || before[at].act !== act) came.set(id, performance.now()) })
+    // A step that is done makes another need of the same record, further down. One goes on with the row that stands in its place
+    // now, as when a row leaves: the one that moved is out of sight, and what its Button does there is something else.
     const held = document.activeElement?.closest<HTMLElement>('[data-key], [data-row]')
     const at = held && root()?.contains(held) ? before.findIndex(({ id }) => id === (held.dataset['key'] ?? held.dataset['row'])) : -1
     const same = now.find(({ id }) => id === before[at]?.id)
     const next = same && same.act !== before[at]!.act ? (before.slice(at + 1).find(({ id }) => now.some((other) => other.id === id)) ?? now[at])?.id : undefined
     const more = after && now.find(({ id, group }) => group === after!.group && !after!.known.has(id))?.id
     if (more !== undefined) after = undefined
+    const still = waits()
     void nextTick(() => {
-      if (more !== undefined || next !== undefined) stepIn((more ?? next)!, 'nearest')
-      else if (sought !== undefined) stepIn(sought, 'center')
+      if (next !== undefined || (more !== undefined && still)) stepIn((next ?? more)!, 'nearest')
+      else if (sought !== undefined && still) stepIn(sought, 'center')
       // The first answer has it or nobody has: later on the focus is taken from nobody.
       sought = undefined
     })
   })
   return {
+    isUnread: (id) => performance.now() - (came.get(id) ?? -Infinity) < unread,
     goTo: (id) => {
       if (stepIn(id, 'center')) return
       sought = id
+      asked = document.activeElement
       // It stands in a group that was folded until now.
       void nextTick(() => { if (sought === id && stepIn(id, 'center')) sought = undefined })
     },
-    goOn: (group) => { after = { group, known: new Set(rows.value.map(({ id }) => id)) } },
+    goOn: (group) => { asked = document.activeElement; after = { group, known: new Set(rows.value.map(({ id }) => id)) } },
   }
 }

@@ -10,6 +10,9 @@ export const needsPerGroup = 25
 /** What stands still first: it holds up others, is seldom more than one, and mostly nobody has it yet. Then what one of us can finish; a late payment waits for somebody else. */
 const order: readonly NeedGroup[] = ['stopped', 'waiting', 'late']
 
+/** What a customer transfers for an order. */
+const withVat = ({ total, vat }: { total: number; vat: number }): number => Math.round((total + vat) * 100) / 100
+
 /** The orders, jobs and questions on which somebody has to do something; the ones that wait longest first. `owner: 'me'` is what waits for the reader. */
 export function needsOf(context: Context, { owner, limit }: { owner?: string; limit?: string } = {}): Needs {
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
@@ -22,13 +25,13 @@ export function needsOf(context: Context, { owner, limit }: { owner?: string; li
     if (step === undefined) continue
     const customer = customers.get(customerId)
     all.push({
-      ...step, id: `order:${id}`, record: id, number, name: customerName, since: step.since ?? createdAt, amount: Math.round((total + vat) * 100) / 100, route: `/orders/${id}`,
+      ...step, id: `order:${id}`, record: id, number, name: customerName, since: step.since ?? createdAt, amount: withVat({ total, vat }), route: `/orders/${id}`,
       // What a colleague wrote about the customer explains why nothing has come in; it says nothing about a parcel.
       note: late ? customer?.reason || customer?.note || '' : '', owner: users.get(customer?.owner ?? '') ?? null,
     })
   }
-  for (const { id, kind, status, error, finishedAt, createdAt } of context.tables.jobs) {
-    if (status === 'failed') all.push({ id: `job:${id}`, group: 'stopped', act: 'retry', record: id, number: null, name: kind, note: error, since: finishedAt ?? createdAt, owner: null, amount: null, route: null })
+  for (const { id, kind, status, error, errorClass, finishedAt, createdAt } of context.tables.jobs) {
+    if (status === 'failed') all.push({ id: `job:${id}`, group: 'stopped', act: 'retry', record: id, number: null, name: kind, note: error, since: finishedAt ?? createdAt, owner: null, amount: null, route: null, ...(errorClass === 'permanent' && { lasting: true as const }) })
   }
   for (const { id, title, body, open, route, createdAt } of context.rows('notifications')) {
     if (open) all.push({ id: `question:${id}`, group: 'waiting', act: 'answer', record: id, number: null, name: title, note: body ?? '', since: createdAt, owner: users.get(context.user) ?? null, amount: null, route })
@@ -46,10 +49,11 @@ export function needsOf(context: Context, { owner, limit }: { owner?: string; li
 export function lastDayOf(context: Context): DayEvent[] {
   const from = new Date(context.clock.now() - 86_400_000).toISOString()
   const names = new Map(context.tables.customers.map((customer) => [customer.id, customer.name]))
+  const amounts = new Map(context.rows('orders').map((order) => [order.id, withVat(order)]))
   const events: DayEvent[] = []
   const add = (order: OrderRow, kind: DayEvent['kind'], at: string | null): void => {
     if (at === null || at < from) return
-    events.push({ id: `${kind}:${order.id}`, kind, at, name: names.get(order.customerId) ?? '', number: order.number, amount: order.lines.reduce((sum, line) => sum + line.quantity * Math.round(line.price * 100), 0) / 100, route: `/orders/${order.id}` })
+    events.push({ id: `${kind}:${order.id}`, kind, at, name: names.get(order.customerId) ?? '', number: order.number, amount: amounts.get(order.id) ?? null, route: `/orders/${order.id}` })
   }
   for (const row of context.tables.orders) {
     if (row.status !== 'draft') add(row, 'placed', row.createdAt)
