@@ -287,7 +287,7 @@ function drop(name: Side, to: number | undefined): void {
   if (to === 0) { if (called(name)) close(name); else putAway(name, true) }
   else if (to !== undefined) keep({ [name]: Math.round(to * 100) / 100 })
 }
-defineExpose({ open, close, room })
+defineExpose({ open, close, room, isSeen })
 </script>
 
 <template>
