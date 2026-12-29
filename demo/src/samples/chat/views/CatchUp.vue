@@ -18,6 +18,7 @@ import { dueOf } from '../derive/catchup'
 import { threadOf } from '../derive/places'
 import HuddleButton from '../parts/HuddleButton.vue'
 import LaterMenu from '../parts/LaterMenu.vue'
+import { useToastsOver } from '../parts/lift'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
 import { sizes, tight, useAlone, useWidth } from '../room'
@@ -36,6 +37,7 @@ const words = useWords()
 const { act } = useAct()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const alone = useAlone(() => panes.value?.$el as Element | undefined)
+useToastsOver(() => (alone.value ? undefined : (panes.value?.$el as Element | undefined)?.querySelector<HTMLElement>('[data-pane="list"]')))
 const loading = useLoading()
 /** When the list could not be read, the one that stands there still opens. */
 const reading: Loading = { state: ref('ready'), retry: loading.retry }

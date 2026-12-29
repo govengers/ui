@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { effectScope, nextTick, ref, type EffectScope } from 'vue'
 import { toast, toasts } from '../../../../../ui/Toast/toast'
 import type { Message } from '../types'
-import { useRoomForNews } from './lift'
+import { useLift, useRoomForNews, useToastsOver } from './lift'
 
 let scope: EffectScope
 const last = ref<Message>()
@@ -26,6 +26,26 @@ test('a message that comes in sends it away once it was there long enough to be 
   expect(shown()).toEqual(['Sent', 'Saved'])
   jest.advanceTimersByTime(4001)
   expect(shown()).toEqual(['Saved'])
+})
+
+test('they stand above the field; over the list where there is one to work off, and beside its conversation then', async () => {
+  const box = (width: number, height: number): HTMLElement => Object.defineProperties(document.createElement('div'), { offsetWidth: { value: width }, offsetHeight: { value: height } })
+  const told: (() => void)[] = []
+  const usual = globalThis.ResizeObserver
+  globalThis.ResizeObserver = class { constructor(tell: () => void) { told.push(tell) } observe(): void {} disconnect(): void {} unobserve(): void {} } as unknown as typeof ResizeObserver
+  try {
+    const at = (name: string): string => document.documentElement.style.getPropertyValue(`--ui-toast-${name}`)
+    const list = ref<HTMLElement>()
+    scope.run(() => { useLift(ref(box(690, 140))); useToastsOver(() => list.value) })
+    for (const tell of told) tell()
+    expect([at('lift'), at('dock'), at('w')]).toEqual(['140px', '', ''])
+    list.value = box(352, 800)
+    await nextTick()
+    for (const tell of told) tell()
+    expect([at('lift'), at('dock'), at('w')]).toEqual(['', '690px', 'calc(352px - 2 * var(--ui-space-4))'])
+    scope.stop()
+    expect([at('lift'), at('dock'), at('w')]).toEqual(['', '', ''])
+  } finally { globalThis.ResizeObserver = usual }
 })
 
 test('another conversation, or a message that is taken back, does not', async () => {
