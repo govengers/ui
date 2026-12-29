@@ -41,7 +41,7 @@ const scale = (names: string[]): boolean => names.length > 4 && names.every((nam
 <template>
   <div class="group">
     <p v-if="group.intro && whole" class="intro" v-html="group.intro" />
-    <MotionBoard v-if="group.title === 'Movements' && whole" :key="look" class="board" :tokens="tokensOf(look)" />
+    <MotionBoard v-if="group.title === 'Movements' && whole" :key="look" class="moves" :tokens="tokensOf(look)" />
     <div v-for="row in group.rows" :key="row.names[0]" class="row" :data-scale="scale(row.names) || undefined">
       <ul>
         <li v-for="name in row.names" :key="name">
@@ -57,9 +57,9 @@ const scale = (names: string[]): boolean => names.length > 4 && names.every((nam
 
 <style scoped>
 .intro { max-width: var(--ui-measure); margin-block-start: var(--ui-space-1); color: var(--ui-muted); }
-.board { margin-block: var(--ui-space-5) var(--ui-space-6); }
+.moves { margin-block: var(--ui-space-5) var(--ui-space-6); }
 .row { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); gap: var(--ui-space-6); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
-.intro + .row, .board + .row, .row:first-child { margin-block-start: var(--ui-space-4); }
+.intro + .row, .moves + .row, .row:first-child { margin-block-start: var(--ui-space-4); }
 .use { padding-block: var(--ui-space-1); color: var(--ui-ink-2); font-size: var(--ui-text-sm); max-width: var(--ui-measure); }
 ul { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) auto; align-items: center; gap: var(--ui-space-3); min-width: 0; min-height: 2.25rem; }
