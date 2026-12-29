@@ -30,8 +30,8 @@ from the bottom with its own search field.
 ```
 
 The page has a `live.customers` for this; a new project begins with `live.users`. `OptionSearch` is a type of `@/ui/OptionList/options`,
-`connection` is `useLiveConnection()` from `@/api/vue`. An option is `{ value, label, hint?, note?, icon?, tone?, avatar?, group?, disabled? }`: `hint` at the end of the row and
-searched too, `note` a second line, `avatar` a picture's address or `true` for initials ([listbox](../listbox.md)). Where the person may choose again, take `selected` from `@select`.
+`connection` is `useLiveConnection()` from `@/api/vue`. An option is `{ value, label, hint?, detail?, note?, icon?, tone?, avatar?, group?, disabled? }`: `hint` at the end of the row and
+searched too, `detail` behind it, a price, `note` a second line, `avatar` a picture's address or `true` for initials ([listbox](../listbox.md)). Where the person may choose again, take `selected` from `@select`.
 
 ```ts
 const customer = computed(() => order.value && { value: order.value.customer.id, label: order.value.customer.name })

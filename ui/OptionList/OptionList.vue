@@ -238,6 +238,7 @@ function onKeydown(event: KeyboardEvent): void {
           <span class="ui-option-list__words"><slot name="option" :option="option" :active="index === list.active.value" :chosen="tick(option) === 'chosen'">
             <span class="ui-option-list__label"><template v-for="(run, nth) in highlight(option.label, list.asked.value)" :key="nth"><mark v-if="run.match" class="ui-option-list__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
             <span v-if="option.hint" class="ui-option-list__hint"><template v-for="(run, nth) in highlight(option.hint, list.asked.value)" :key="nth"><mark v-if="run.match" class="ui-option-list__match">{{ run.text }}</mark><template v-else>{{ run.text }}</template></template></span>
+            <span v-if="option.detail" class="ui-option-list__detail">{{ option.detail }}</span>
             <span v-if="option.note" class="ui-option-list__note">{{ option.note }}</span>
           </slot></span>
           <span v-if="!several" class="ui-option-list__check"><Icon v-if="tick(option)" name="check" size="sm" /></span>
@@ -330,6 +331,13 @@ function onKeydown(event: KeyboardEvent): void {
 .ui-option-list__match { background: none; color: inherit; font-weight: var(--ui-weight-semibold); }
 .ui-option-list__note { flex: 0 0 100%; grid-column: 1 / -1; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-option-list__hint { text-align: end; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.ui-option-list__detail { grid-area: 1 / -2; text-align: end; color: var(--ui-muted); font-size: var(--ui-text-sm); white-space: nowrap; }
+.ui-option-list__words:has(> .ui-option-list__detail) { display: grid; grid-template-columns: minmax(0, 1fr) fit-content(50%) auto; }
+/* Three things do not fit beside each other: a hint and a price that break where they like cannot be told apart. */
+@media (max-width: 48rem) {
+  .ui-option-list__words:has(> .ui-option-list__detail) { grid-template-columns: minmax(0, 1fr) auto; }
+  .ui-option-list__words:has(> .ui-option-list__detail) > .ui-option-list__hint { grid-area: 2 / 1 / auto / -1; text-align: start; }
+}
 .ui-option-list__check { flex: none; width: var(--ui-icon-sm); color: var(--ui-accent); }
 .ui-option-list__box { display: grid; flex: none; place-items: center; width: var(--ui-space-5); height: var(--ui-space-5); background: var(--ui-surface); border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: var(--ui-radius-sm); }
 .ui-option-list__row[data-chosen] .ui-option-list__box { background: var(--ui-accent); border-color: var(--ui-accent); color: var(--ui-on-accent); }

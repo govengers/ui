@@ -77,7 +77,7 @@ Do not load:
 | `units` | `ListOption[]` | none | without it there is no column |
 | `discounts` | `boolean` | `false` | a column for a discount on a line, in percent |
 | `digits` | `number` | those of the currency | more decimals for a price: with 4, a price of 125 is 0.0125 |
-| `items` | `LineOption[]` | none | articles offered under the words while somebody writes: `{ value, label, hint?, text?, unit?, price?, tax? }`. The list shows the price behind the `hint` |
+| `items` | `LineOption[]` | none | articles offered under the words while somebody writes: `{ value, label, hint?, text?, unit?, price?, tax? }`. The list shows the price behind the `hint`, on a phone the `hint` under the label |
 | `search` | `(text, signal) => Promise<{ options, total? }>` | none | the same from the server. When it fails that is said under the field, with Retry; words can be written all the same |
 | `itemsOnly` | `boolean` | `false` | only what is in the list can stand on a line: a Combobox in place of free words |
 | `extras` | `('text' \| 'discount')[]` | none | buttons under the lines: words in between, a discount on everything above |

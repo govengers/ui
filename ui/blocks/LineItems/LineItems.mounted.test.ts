@@ -480,7 +480,9 @@ test('an article brings its price, and the quantity is next', async () => {
   const { blank, type, press, lines, at, root } = show({ items })
   await type(blank(), 'draw')
   await settle()
-  expect([...root.querySelectorAll('.ui-option-list__hint')].map((hint) => hint.textContent)).toEqual(['DU-4\u2003189.00'])
+  // Each for itself: on a phone the number stands under the words and the price alone at the end.
+  const texts = (part: string) => [...root.querySelectorAll(`.ui-option-list__${part}`)].map((element) => element.textContent)
+  expect([texts('hint'), texts('detail')]).toEqual([['DU-4'], ['189.00']])
   await press('ArrowDown')
   await press('Enter')
   expect(lines.value[2]).toMatchObject({ item: 'DU-4', text: 'Drawer unit, 4 drawers', price: 18900, tax: 'full', quantity: 1 })

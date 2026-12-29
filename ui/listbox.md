@@ -50,6 +50,7 @@ Do not load:
 | `value` | `string \| number` | what the model holds |
 | `label` | `string` | what is read, already translated |
 | `hint` | `string` | muted at the end of the row, and matched too: a town, a number, a date |
+| `detail` | `string` | behind the `hint`, never broken and not matched: what it costs. On a phone the `hint` then stands under the label and this alone at the end of the row. In the lists of Combobox, TokenField, ValuePicker and LineItems |
 | `note` | `string` | a second line: what it means, or why it cannot be chosen |
 | `icon`, `tone` | `IconName`, `info \| success \| warning \| danger` | an icon before the label, in the colour of a state |
 | `avatar` | `string \| boolean` | a person: the address of the picture, or `true` for the initials |

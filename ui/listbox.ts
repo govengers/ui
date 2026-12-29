@@ -78,6 +78,8 @@ export interface ListOption {
   label: string
   /** Muted at the end of the row, and matched too: a town, a number, a date. */
   hint?: string | undefined
+  /** Behind the hint, never broken: what it costs. On a phone the hint then stands under the label, and this alone at the end. */
+  detail?: string | undefined
   /** A second line under the label: what it means, or why it cannot be chosen. */
   note?: string | undefined
   icon?: IconName | undefined

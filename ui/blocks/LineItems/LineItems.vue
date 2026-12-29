@@ -235,7 +235,7 @@ function extra(kind: 'text' | 'discount'): void {
 }
 
 /** Two of a kind differ in what they cost: the price stands behind the number of an article. */
-const priced = (option: LineOption): LineOption => (typeof option.price === 'number' ? { ...option, hint: [option.hint, words.value.cell({ id: '', text: '', price: option.price }, 'price')].filter(Boolean).join('\u2003') } : option)
+const priced = (option: LineOption): LineOption => (typeof option.price === 'number' ? { ...option, detail: words.value.cell({ id: '', text: '', price: option.price }, 'price') } : option)
 const pricedItems = computed(() => props.items?.map(priced))
 const pricedSearch: OptionSearch = async (text, signal) => {
   const found = await props.search!(text, signal)
