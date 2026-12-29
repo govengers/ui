@@ -5,7 +5,7 @@
 
 ## Process
 1. One after the other, or side by side by several agents where the files are not the same. What touches a shared piece comes first and alone.
-2. The picture of the moment is how it was. Do the task the way the project does such things: `ui-page` for a page, `ui-copy` for a piece that is missing, tokens for what is
+2. The picture of the moment is how it was. Do the task the way the project does such things: `ui-page` for a page with an address of its own (a part of a page that is there needs only its pieces), `ui-copy` for a piece that is missing, tokens for what is
    seen, `data-page` and `data-action` where something new is pressed. In the collection itself: `maintain-collection`, with the card.
 3. Look at it in the running application, at the address where it was said, in light and dark, wide and at 390 px. Wait for the new words or the new part on
    the page before you take the picture: right after a save it is still the page from before. The dev server shows it to whoever spoke at the same moment, so

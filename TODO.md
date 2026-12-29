@@ -43,6 +43,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 `just look`, `just look-distance` and `just touch-probe` hand their flags to a shell a second time (`{{ args }}`), so a selector with quotes or brackets breaks. `[positional-arguments]` with `"$@"` would keep them; until then `bun scripts/look.ts`.
 - 29.12.2026 `just demo` says at every start that a future Vite wants file endings in the imports that lead from `demo/vite.config.ts` (`scripts/pieces/`, `scripts/contract.ts` and what they read). What a project gets has them.
 - 29.12.2026 PaneFoot lifts the toasts for a button of middle size (`--ui-toast-lift`); over a large one they keep 7 px.
+- 29.12.2026 ItemList gives a title its third line in a list under 24rem, meant for a phone. A list over the whole width of one with 390 px has 24.4rem and stays at two.
 
 ## Ideas
 
