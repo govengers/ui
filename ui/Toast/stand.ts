@@ -82,10 +82,13 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
    *
    * An ActionBar that floats is known to the styles, with one line of words: what it is higher than that
    * is measured, too, as it stands in the layout, for it may still be on its way in.
+   *
+   * On its own way it is not yet where it will stand, and would be lifted twice: it asks again when it has arrived.
+   * The first one comes in where there is room (`came`): nobody has seen it anywhere else.
    */
-  function makeWay(): void {
+  function makeWay(came = false): void {
     const box = host.value
-    if (!box) return
+    if (!box || box.getAnimations?.().length) return
     let rest = 0
     if (!modal.value && up) {
       const was = parseFloat(box.style.getPropertyValue('--ui-toast-rest')) || 0
@@ -102,16 +105,21 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
         if (at.left < own.right && at.right > own.left) rest = Math.max(rest, Math.round(bottom - highest))
       }
     }
+    if (came) box.style.transition = 'none'
     box.style.setProperty('--ui-toast-rest', `${rest}px`)
+    if (!came) return
+    void box.offsetHeight
+    box.style.transition = ''
   }
+  const again = (): void => makeWay()
   let frame = 0
   const page = new MutationObserver(() => {
     cancelAnimationFrame(frame)
-    // On its way it is not yet where it will stand; it asks again when it has arrived.
-    frame = requestAnimationFrame(() => { if (!host.value?.getAnimations?.().length) makeWay() })
+    frame = requestAnimationFrame(again)
   })
-  /** Its own way there has ended. */
-  const onArrived = (event: TransitionEvent): void => { if (event.target === host.value && event.propertyName === 'translate') makeWay() }
+  /** Its own way there has ended, or it has faded in elsewhere. */
+  const arrived = ['transitionend', 'transitioncancel', 'animationend'] as const
+  const onArrived = ({ target }: Event): void => { if (target === host.value) makeWay() }
 
   const sizes = new ResizeObserver(stand)
   const newest = computed(() => Math.max(0, ...shown.value.map(({ turn }) => turn)))
@@ -122,9 +130,10 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
       sizes.disconnect()
       if (dialog) for (const element of [dialog, host.value!, document.documentElement]) sizes.observe(element)
     } else if (turn <= turnBefore) return
+    const came = !up
     raise()
     stand()
-    makeWay()
+    makeWay(came)
   }, { flush: 'post' })
 
   let offKeyboard = (): void => undefined
@@ -136,11 +145,11 @@ export function useStand(host: Readonly<Ref<HTMLElement | null>>, shown: Readonl
       void nextTick(stand)
     })
     raise()
-    document.addEventListener('scrollend', makeWay, true)
-    host.value?.addEventListener('transitionend', onArrived)
+    document.addEventListener('scrollend', again, true)
+    for (const type of arrived) host.value?.addEventListener(type, onArrived)
   })
   onBeforeUnmount(() => {
-    document.removeEventListener('scrollend', makeWay, true)
+    document.removeEventListener('scrollend', again, true)
     sizes.disconnect()
     page.disconnect()
     cancelAnimationFrame(frame)

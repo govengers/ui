@@ -526,6 +526,28 @@ test('buttons that come under it while it stands there, with another page, are n
   expect(rest()).toBe(0)
 })
 
+test('on its way it is not measured, or it would be lifted twice; it asks again when it has arrived', async () => {
+  const at = (element: Element, top: number, bottom: number): void => void (element.getBoundingClientRect = () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect)
+  const rest = () => host().style.getPropertyValue('--ui-toast-rest')
+  const foot = document.createElement('div')
+  foot.className = 'ui-pane-foot'
+  view.root.append(foot)
+  at(foot, 700, 760)
+  at(host(), 680, 744)
+  await said({ message: 'A', variant: 'danger' })
+  expect(rest()).toBe('44px')
+  // Another record comes, and what holds it scrolls to its head: the toast has hardly begun to rise.
+  let way: Animation[] = [{} as Animation]
+  host().getAnimations = () => way
+  document.dispatchEvent(new Event('scrollend'))
+  expect(rest()).toBe('44px')
+  way = []
+  at(host(), 636, 700)
+  at(foot, 720, 760)
+  host().dispatchEvent(new Event('transitionend'))
+  expect(rest()).toBe('24px')
+})
+
 test('a bar that floats with two lines of words is not covered by it, one with a single line moves nothing', async () => {
   const rest = () => host().style.getPropertyValue('--ui-toast-rest')
   const box = (top: number, bottom: number) => () => ({ left: 16, right: 374, top, bottom, width: 358, height: bottom - top }) as DOMRect
