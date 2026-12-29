@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, jest, test } from 'bun:test'
 import { defineComponent, h, nextTick, reactive, type Component } from 'vue'
 import type { LiveConnection, LiveStatus } from '@/api/runtime'
 import { key, mount, type Mounted } from '../../../scripts/test/mount'
+import { TestResizeObserver } from '../../../scripts/test/resize'
 import { setClock } from '../../now'
 import ConnectionBanner from './ConnectionBanner.vue'
 
@@ -350,6 +351,29 @@ test('under a banner that stays it hangs under the title and the main action of 
     expect([place.dataset['under'], place.dataset['spot']]).toEqual(['true', undefined])
   } finally {
     Range.prototype.getBoundingClientRect = words
+  }
+})
+
+test('where the bar has no gap to read it in it begins as the sign, and is all there when the person opens it', async () => {
+  view = mount(defineComponent(() => () => h('div', { class: 'ui-app-shell' }, [h('header', { class: 'ui-app-shell__top' }, h('a', { href: '#' }, 'Orders')), h(ConnectionBanner as Component, { connection }), h('main')])))
+  const banner = view.root.querySelector<HTMLElement>('.ui-connection')!
+  banner.style.top = '64px'
+  const { getBoundingClientRect } = Element.prototype
+  // The areas of the application go from one end to the other.
+  Element.prototype.getBoundingClientRect = function (this: Element) { return (this === banner ? { left: 0, right: 800, width: 800 } : { left: 100, right: 790, width: 690 }) as DOMRect }
+  try {
+    await become('reconnecting')
+    await after(1600)
+    TestResizeObserver.reportAll()
+    await swapped()
+    expect([said(), notice()?.textContent?.trim()]).toEqual(['No answer since 2:32 PM. Saving has to wait.', 'Reconnecting'])
+    notice()!.click()
+    await swapped()
+    TestResizeObserver.reportAll()
+    await swapped()
+    expect(plain(notice()?.querySelector('strong')?.textContent)).toBe('No answer since 2:32 PM')
+  } finally {
+    Element.prototype.getBoundingClientRect = getBoundingClientRect
   }
 })
 

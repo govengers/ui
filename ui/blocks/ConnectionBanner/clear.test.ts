@@ -1,6 +1,7 @@
-// Where the notice stands on a page without a bar: beside the title, before the buttons, else under them.
+// Where the notice stands: in a bar in the widest gap between its controls, on a page without one beside the title, before the
+// buttons, else under them.
 import { afterEach, expect, test } from 'bun:test'
-import { clearOf, roomIn, spotIn } from './clear'
+import { clearOf, gapIn, gapOf, roomIn, spotIn } from './clear'
 
 const line = { line: 1000, width: 300, gap: 16, under: 58 }
 test('in the middle of the line, or as near to it as the title and the first button let it', () => {
@@ -75,4 +76,24 @@ test('over panes it keeps clear of the name in every head, not only of the one t
   // The sign across the edge of a bar does not reach down to a name that stands lower.
   size(90, 28)
   expect(clearOf(place, notice, document, 16, 8)).toBeUndefined()
+})
+test('in a bar it stands in the widest gap, as near to the middle as that lets it, and takes no more room than there is', () => {
+  const bar = { line: 1000, width: 300, gap: 8, least: 208 }
+  // Areas from the beginning, the search and the account at the end.
+  expect(gapIn({ ...bar, taken: [[900, 940], [100, 400], [410, 500], [950, 990]] })).toEqual({ start: 508, room: 384 })
+  // Nothing in the middle: there it stays.
+  expect(gapIn({ ...bar, taken: [[900, 940]] })).toEqual({ start: 350, room: 884 })
+  // A phone: over the name of the application, in two lines.
+  expect(gapIn({ ...bar, line: 390, taken: [[250, 290], [300, 340]] })).toEqual({ start: 8, room: 234 })
+  expect(gapIn({ ...bar, taken: [[100, 600], [700, 990]] })).toBeNull()
+})
+test('measured in the bar: its name is not in the way, what is not drawn neither; with nothing to press there it may stand anywhere', () => {
+  document.body.innerHTML = '<div id="place"><div id="notice"></div></div><header><div class="ui-app-shell__brand"><a id="home"></a></div><a id="desk"></a><button id="hidden"></button></header>'
+  const at: Record<string, [number, number, number, number]> = { place: [0, 60, 390, 0], home: [16, 0, 200, 40], desk: [250, 0, 40, 40], hidden: [0, 0, 0, 0] }
+  Element.prototype.getBoundingClientRect = function (this: Element) { return box(...(at[this.id] ?? [0, 0, 0, 0])) }
+  const [place, notice] = ['place', 'notice'].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement]
+  Object.defineProperty(notice, 'offsetWidth', { configurable: true, value: 360 })
+  expect(gapOf(place, notice, document.querySelector('header')!, 8, 208)).toEqual({ start: 8, room: 234 })
+  document.getElementById('desk')!.remove()
+  expect(gapOf(place, notice, document.querySelector('header')!, 8, 208)).toBeUndefined()
 })

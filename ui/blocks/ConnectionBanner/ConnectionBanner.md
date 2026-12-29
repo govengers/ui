@@ -117,8 +117,11 @@ once per cause; a try that failed is said in one of its own. The Button carries 
 - Where no bar stands over the page (AppShell with a sidebar on a wide screen) it hangs beside the title and before the
   buttons on its line, as near to the middle as they let it, the sign as well; with no room between them under both, at the end of the
   line. So it does under a banner that stays; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`.
-- Room: on a phone the notice has two short lines over the top bar. A longer `still` reaches over the title, for the 8 s; under a banner that stays it
-  hangs below title and Buttons then.
+- In a top bar it stands in the widest gap between the areas, the search and the account, as near to the middle as that lets it, so
+  that none of them is covered; the name of the application may be. Where no gap is 13rem wide it begins as the sign, and a press on
+  that opens the sentence.
+- Room: on a phone the notice has two short lines over the name in the top bar. A longer `still` reaches over the title, for the 8 s; under a banner
+  that stays it hangs below title and Buttons then.
 - Each cause has its own time: when the network went, when the server was first lost. That is the time of the last answer; from the next day on it has its weekday.
 - When it will be tried next is not said: livewire does not tell.
 - `navigator.onLine` is only trusted when it says no: "yes" may be a network without a way out, and that

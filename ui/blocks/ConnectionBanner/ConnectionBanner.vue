@@ -11,7 +11,7 @@ import Button from '../../Button/Button.vue'
 import Icon from '../../Icon/Icon.vue'
 import { formatDateTime, formatTime } from '../../format'
 import { useNow } from '../../now'
-import { clearOf, type Spot } from './clear'
+import { clearOf, gapOf, type Spot } from './clear'
 import { useConnection, type Cause } from './connection'
 
 const props = withDefaults(defineProps<{
@@ -68,6 +68,8 @@ const small = ref(false)
 const busy = ref(false)
 const failed = ref(false)
 let over = false
+/** The person opened it, or waits for what they tried: then it is shown whatever lies under it. */
+let wanted = false
 /** Under a pointer, under the keyboard, or at work. */
 const inUse = (): boolean => over || busy.value || !!root.value?.querySelector('.ui-connection__notice:focus-visible, .ui-connection__notice :focus-visible')
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -81,12 +83,16 @@ function open(): void {
 }
 function shut(): void {
   clearTimeout(timer)
-  over = false
+  over = wanted = false
   small.value = true
+}
+function reopen(): void {
+  wanted = true
+  open()
 }
 // What is tried belongs to its cause: a late answer says nothing about the next one.
 let attempt = 0
-watch(cause, () => { attempt++; busy.value = failed.value = over = false; open() }, { flush: 'sync' })
+watch(cause, () => { attempt++; busy.value = failed.value = over = wanted = false; open() }, { flush: 'sync' })
 onBeforeUnmount(() => clearTimeout(timer))
 async function run(): Promise<void> {
   if (!props.reconnect) return location.reload()
@@ -102,13 +108,13 @@ async function run(): Promise<void> {
   busy.value = false
   failed.value = refused
   // Closed meanwhile: whoever has tried wants to know.
-  if (refused) open()
+  if (refused) reopen()
   else shrinkSoon()
 }
 
 /** Higher than the bar over a banner that stays: then the notice hangs under that banner, so that Stop is free. */
 const under = ref(false)
-/** Where no bar stands over the page, or under a banner that stays, what is said there would lie on its title. */
+/** Beside what can be pressed in the bar. Where no bar stands over the page, or under a banner that stays, what is said there would lie on its title. */
 const spot = shallowRef<Spot>()
 let size: ResizeObserver | undefined
 const shell = (): ParentNode => root.value?.closest('.ui-app-shell') ?? document
@@ -128,7 +134,13 @@ function fit(): void {
   if ((bar <= 0 && banner <= 0) || (under.value && !sign)) return void (spot.value = clearOf(root.value, notice, main, 4 * spare))
   // The sign sits across the lower edge of the bar: where panes begin right under it, half of it lies on the line of their heads.
   const beside = sign && main.querySelector('.ui-panes:not([data-room="narrow"]) h1') ? clearOf(root.value, notice, main, 4 * spare, notice.offsetHeight / 2) : undefined
-  spot.value = beside?.down === undefined ? beside : undefined
+  if (beside && beside.down === undefined) return void (spot.value = beside)
+  const top = shell().querySelector('.ui-app-shell__top')
+  // Over a banner that stays it takes the whole bar, and over a pane that covers a phone there is none.
+  const free = banner > 0 || !top || main.querySelector('.ui-panes[data-covers~="in"]') ? undefined : gapOf(root.value, notice, top, 2 * spare, sign ? notice.offsetWidth : 52 * spare)
+  spot.value = free ?? undefined
+  // No gap to read it in: it begins as the sign, which says the rest when it is pressed.
+  if (free === null && !sign && !asks.value && !props.force && !wanted) small.value = true
 }
 /** Called when a notice comes, and when its size or that of the place changes. */
 function observe(notice?: Element): void {
@@ -181,10 +193,10 @@ function goOn(notice?: Element): void {
     <!-- Said once per cause, whatever is shown of it. -->
     <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? backWord : cause ? `${titleOf()}. ${text}` : '' }}</p>
     <p class="ui-visually-hidden" role="status">{{ !failed ? '' : asks ? t('ui.connectionTryFailed') : `${title}.` }}</p>
-    <div class="ui-connection__place" :data-under="under || undefined" :data-spot="spot && (spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px` }">
+    <div class="ui-connection__place" :data-under="under || undefined" :data-spot="spot && (spot.room !== undefined ? 'gap' : spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px`, ...(spot.room === undefined ? {} : { '--_room': `${spot.room}px` }) }">
       <Transition name="ui-connection" mode="out-in" @enter="observe" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
         <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ backWord }}</div>
-        <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="open"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
+        <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="reopen"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
         <div v-else-if="cause" :key="cause" class="ui-connection__notice" tabindex="-1" @pointerenter="over = true" @pointerleave="over = false" @keydown.esc.stop="shut">
           <Icon :name="icon" :busy="cause === 'server'" class="ui-connection__icon" />
           <p class="ui-connection__text"><strong>{{ title }}</strong> <span>{{ text }}</span> <span v-if="failed && asks" class="ui-connection__failed">{{ t('ui.connectionTryFailed') }}</span></p>
@@ -223,7 +235,7 @@ function goOn(notice?: Element): void {
   display: flex;
   align-items: center;
   gap: var(--ui-space-3);
-  max-width: min(44rem, 100% - 2 * var(--ui-space-3));
+  max-width: min(44rem, var(--_room, 100% - 2 * var(--ui-space-3)));
   margin-block-start: var(--ui-space-1);
   padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-4);
   border: var(--ui-border-width) solid var(--ui-raised-line);
@@ -267,9 +279,11 @@ function goOn(notice?: Element): void {
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }
 .ui-connection__notice[data-tone="success"] > :first-child { color: var(--ui-success-ink); }
 
-/* No bar over the page: beside its title and before its buttons, or under them (clear.ts). */
+/* In a gap of the bar. No bar over the page: beside its title and before its buttons, or under them (clear.ts). */
 .ui-connection__place[data-spot] { justify-content: flex-start; }
 .ui-connection__place[data-spot] > .ui-connection__notice { margin-inline-start: var(--_start); }
+/* The bar holds all of it there: it does not reach into the line of the page's title, where another page has its actions. */
+.ui-connection__place[data-spot="gap"] { --_past: 0px; }
 .ui-connection__place[data-spot="below"] { top: var(--_down); padding: 0; align-items: flex-start; }
 .ui-connection__place[data-spot="below"] > .ui-connection__notice[data-small] { inset-block-start: 0; }
 

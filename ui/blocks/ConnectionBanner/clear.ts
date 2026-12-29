@@ -1,10 +1,34 @@
-// clear: where the notice stands on a page without a bar over it. There it hangs beside the title and before the
-// buttons of the page, or, where both leave no room, under them at the end of the line: what the page answers stays to be read.
+// clear: where the notice stands so that it covers nothing one can press. In a bar that is the widest gap between two of
+// its controls. On a page without a bar over it, it hangs beside the title and before the buttons, or, where both leave no
+// room, under them at the end of the line: what the page answers stays to be read.
 export interface Spot {
   /** Px from the beginning of the line. */
   start: number
   /** Px under the upper edge. */
   down?: number | undefined
+  /** Px that are free there: it is not wider, and its words take a second line. */
+  room?: number | undefined
+}
+
+/** The widest gap between what is `taken` on the line, and in it as near to the middle as it lets it; none that is at least `least` wide: null. */
+export function gapIn({ line, width, taken, gap, least }: { line: number; width: number; taken: readonly (readonly [from: number, to: number])[]; gap: number; least: number }): Spot | null {
+  let free = 0
+  let [from, to] = [0, 0]
+  for (const [begins, ends] of [...taken, [line, line] as const].sort(([one], [other]) => one - other)) {
+    if (begins - free > to - from) [from, to] = [free, begins]
+    free = Math.max(free, ends)
+  }
+  const room = to - from - 2 * gap
+  if (room < least) return null
+  return { start: Math.max(from + gap, Math.min((line - width) / 2, to - gap - Math.min(width, room))), room }
+}
+/** The same, measured in `bar`. The name of the application is no control one misses for a moment. Nothing else there: undefined, it stands in the middle. */
+export function gapOf(place: HTMLElement, notice: HTMLElement, bar: ParentNode, gap: number, least: number): Spot | null | undefined {
+  const line = place.getBoundingClientRect()
+  const back = getComputedStyle(place).direction === 'rtl'
+  const taken = [...bar.querySelectorAll('a, button, input')].filter((each) => !each.closest('.ui-app-shell__brand')).map((each) => each.getBoundingClientRect())
+    .filter((box) => box.width > 0).map((box) => (back ? [line.right - box.right, line.right - box.left] : [box.left - line.left, box.right - line.left]) as [number, number])
+  return taken.length === 0 ? undefined : gapIn({ line: line.width, width: notice.offsetWidth, taken, gap, least })
 }
 
 /** In the middle of the line, or as near to it as the title and the first button let it. All in px from the beginning of the line. */
