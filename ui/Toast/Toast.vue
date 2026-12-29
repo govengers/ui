@@ -257,8 +257,8 @@ function pin(element: Element): void {
    (--ui-sticky-bottom). An ActionBar that lies over the page: one row, and a second for its words
    where it is narrow. The dock at the side: its field for writing is where toasts come. */
 :global(:root:has(.ui-action-bar[data-over]:not(dialog *, [popover] *))) { --ui-toast-bar: calc(var(--ui-control-h) + 2 * var(--ui-space-3)); }
-:global(:root:has(.ui-app-shell[data-whole]:not([data-size="phone"]):not([data-dock-collapsed]:not([data-size="wide"])) > .ui-app-shell__dock)) { --ui-toast-dock: var(--ui-dock-w); }
-:global(:root:has(.ui-app-shell[data-whole][data-dock-collapsed]:not([data-size="wide"]) > .ui-app-shell__dock)) { --ui-toast-bar: var(--ui-control-h-lg); }
+:global(:root:has(.ui-app-shell[data-whole]:not([data-dock-over]) > .ui-app-shell__dock)) { --ui-toast-dock: var(--ui-dock-w); }
+:global(:root:has(.ui-app-shell[data-whole][data-dock-collapsed][data-dock-over] > .ui-app-shell__dock)) { --ui-toast-bar: var(--ui-control-h-lg); }
 @media (max-width: 34rem) {
   :global(:root:has(.ui-action-bar[data-over] .ui-action-bar__lead:not(:empty)):not(:has(:is(dialog, [popover]) .ui-action-bar[data-over]))) { --ui-toast-bar: calc(var(--ui-control-h) + 2 * var(--ui-space-3) + 1.5rem + var(--ui-space-2)); }
 }

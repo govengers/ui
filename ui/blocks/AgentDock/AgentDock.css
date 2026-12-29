@@ -27,11 +27,11 @@
 
 /* What the shell leaves of the dock while a plan runs: as high as the shell cuts it. */
 .ui-agent-dock__strip { display: none; }
-.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__strip { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); height: var(--ui-control-h-lg); padding-inline: var(--ui-space-4) var(--ui-space-2); font-size: var(--ui-text-sm); }
-.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__head { display: none; }
+.ui-app-shell[data-dock-collapsed][data-dock-over] .ui-agent-dock__strip { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-2); height: var(--ui-control-h-lg); padding-inline: var(--ui-space-4) var(--ui-space-2); font-size: var(--ui-text-sm); }
+.ui-app-shell[data-dock-collapsed][data-dock-over] .ui-agent-dock__head { display: none; }
 /* Below the cut: nothing there is reached with the Tab key or read out while the page is worked on. */
-.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__log,
-.ui-app-shell[data-dock-collapsed]:not([data-size="wide"]) .ui-agent-dock__composer { visibility: hidden; }
+.ui-app-shell[data-dock-collapsed][data-dock-over] .ui-agent-dock__log,
+.ui-app-shell[data-dock-collapsed][data-dock-over] .ui-agent-dock__composer { visibility: hidden; }
 .ui-agent-dock__strip :deep(.ui-swap) { grid-template-columns: minmax(0, 1fr); }
 .ui-agent-dock__strip :deep(.ui-agent-running__text) { display: -webkit-box; max-width: 100%; overflow: hidden; line-height: var(--ui-leading-tight); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 

@@ -186,7 +186,7 @@ const stripped = ref<HTMLElement | null>(null)
 watch(running, async (now) => {
   if (!now || !root.value?.contains(document.activeElement)) return
   await nextTick()
-  if (stripped.value?.closest('.ui-app-shell[data-dock-collapsed]:not([data-size="wide"])')) stripped.value.querySelector('button')?.focus({ preventScroll: true })
+  if (stripped.value?.closest('.ui-app-shell[data-dock-collapsed][data-dock-over]')) stripped.value.querySelector('button')?.focus({ preventScroll: true })
 })
 
 // Opened by a press: the person wants to write. Closed, they are back at the Button that opens it.

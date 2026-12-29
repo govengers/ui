@@ -289,6 +289,14 @@ test('on a tablet the dock stands beside the page, which keeps a phone of room; 
   await settle()
   expect(over(root)).toBe(true)
   view!.unmount()
+  // Folded by hand on a wide screen it stands beside the page all the same: there is no strip.
+  localStorage.setItem('ui.nav.column', 'yes')
+  const folded = await shell(areas(3), { at: desktop, slots: ['dock'] })
+  state.props['dockCollapsed'] = true
+  await settle()
+  expect([folded.querySelector('.ui-app-shell')!.getAttribute('data-size'), over(folded)]).toEqual(['rail', false])
+  localStorage.removeItem('ui.nav.column')
+  view!.unmount()
   // A list in a column of its own gives it up meanwhile, and keeps what was folded in it.
   for (const layout of ['bar', 'tiles', 'top']) {
     const wide = await shell(areas(3), { at: tablet, layout, slots: ['navList'] })
