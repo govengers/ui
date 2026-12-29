@@ -25,6 +25,8 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
   const { pointerId, clientX, clientY } = event
   let way: Way | undefined
   let by = 0
+  /** What was said last: a row that has another width when it is let go does what it announced. */
+  let far = false
   let told = ''
   /** Where it was in the last tenth of a second: how fast it goes when it is let go. */
   let trail: { at: number; by: number }[] = []
@@ -32,7 +34,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
   const size = (): number => (way === 'left' || way === 'right' ? element.offsetWidth : element.offsetHeight)
   const isFar = (): boolean => way !== undefined && by > Math.max(size() * enough.share, least?.(way) ?? 0)
   function tell(): void {
-    const far = isFar()
+    far = isFar()
     if (told === `${way} ${far}`) return
     told = `${way} ${far}`
     pulled?.(way, far)
@@ -41,6 +43,8 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
 
   function move(now: PointerEvent): void {
     if (now.pointerId !== pointerId) return
+    // Taken off the page under the finger, with its list or alone.
+    if (!element.isConnected) return end()
     const went = along(now)
     if (!way) {
       const first = (Object.keys(went) as Way[]).reduce((most, other) => (went[other] > went[most] ? other : most))
@@ -68,7 +72,7 @@ export function swipe(event: PointerEvent, element: HTMLElement, ways: readonly 
     const first = recent.length > 1 ? recent[0]! : { at: event.timeStamp, by: 0 }
     const speed = recent.length > 0 ? (by - first.by) / Math.max(1, now.timeStamp - first.at) : 0
     // What was taken off the page meanwhile has nothing left to push away.
-    const leaves = way !== undefined && element.isConnected && by > 0 && (isFar() || (!pulled && speed > enough.speed))
+    const leaves = way !== undefined && element.isConnected && by > 0 && (far || (!pulled && speed > enough.speed))
     // A mouse sends a click after it, on whatever it was let go over.
     if (way) {
       const swallow = (click: Event): void => { click.preventDefault(); click.stopPropagation() }

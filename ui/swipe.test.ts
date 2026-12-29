@@ -171,3 +171,30 @@ test('where its share is too little to read what it says, it has to go further',
   send('pointerup', 230, 100)
   expect(heard).toEqual([['right', false], ['right', true], [undefined, false], 'away right'])
 })
+
+test('what was said last is what happens, though the row has another width when it is let go', () => {
+  const heard: unknown[] = []
+  const row = document.body.appendChild(document.createElement('div'))
+  let width = 400
+  Object.defineProperties(row, { offsetHeight: { value: 40 }, offsetWidth: { get: () => width } })
+  element = row
+  element.addEventListener('pointerdown', (event) => swipe(event, element, ['right'], (way) => gone.push(way), (way, far) => heard.push([way, far])), { once: true })
+  send('pointerdown', 100, 100, 0)
+  send('pointermove', 208, 100)
+  width = 300
+  send('pointerup', 208, 100)
+  expect([heard, gone]).toEqual([[['right', false], [undefined, false]], []])
+})
+
+test('what is taken off the page under the finger is let go of at once', () => {
+  start(['right'])
+  let caught = 0
+  element.setPointerCapture = () => { caught++ }
+  element.remove()
+  const move = new PointerEvent('pointermove', { pointerId: 1, clientX: 200, clientY: 100 })
+  window.dispatchEvent(move)
+  document.body.append(element)
+  send('pointermove', 260, 100)
+  send('pointerup', 260, 100)
+  expect([caught, state(), gone]).toEqual([0, ['', '', undefined], []])
+})
