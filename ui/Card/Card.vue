@@ -25,6 +25,8 @@ const slots = defineSlots<{
   default?: () => unknown
   /** In place of the title. */
   header?: () => unknown
+  /** In place of the description, when a part of it is a link. */
+  description?: () => unknown
   actions?: () => unknown
   /** A picture from edge to edge, above everything. */
   media?: () => unknown
@@ -47,7 +49,7 @@ const current = computed(() => (props.to && router?.resolve(props.to).fullPath =
         <slot name="header">
           <component :is="`h${level}`" v-if="title" class="ui-card__title"><template v-if="to"><RouterLink :to="to" class="ui-card__link" :aria-current="current">{{ title }}</RouterLink><Icon v-if="slots.actions" name="chevron-right" size="sm" class="ui-card__way" /></template><template v-else>{{ title }}</template></component>
         </slot>
-        <p v-if="description" class="ui-card__description">{{ description }}</p>
+        <p v-if="description || slots.description" class="ui-card__description"><slot name="description">{{ description }}</slot></p>
       </div>
       <div v-if="slots.actions" class="ui-card__actions"><slot name="actions" /></div>
       <Icon v-else-if="to && title && !slots.header" name="chevron-right" size="sm" class="ui-card__way" />

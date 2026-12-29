@@ -63,6 +63,7 @@ Do not load:
 |------|---------|
 | default | the body. `<section>`s next to each other in it get a rule between them |
 | `header` | in place of the title, when it is more than words. Bring your own heading; with `to` give `label`, and an Icon `chevron-right`: the card shows none beside a header it does not know |
+| `description` | in place of the description, when a part of it is a link: "8 orders are late" |
 | `actions` | beside the title: one or two Buttons in `sm`, a Menu, or one Badge |
 | `media` | a picture from edge to edge, above everything |
 | `footer` | below a rule. Buttons stand at the end; a `<p>` before them stands at the start |
