@@ -1,7 +1,8 @@
 // Steering a run: tell it something, stop it, go on, change its plan, start one.
-import type { Id, Moment, PlanStep, Run, State } from '../model'
+import type { Cue, Id, Moment, PlanStep, Run, State } from '../model'
 import { delay, plan as cue, wake } from '../play/plan'
-import { canContinue, endStep, isWorking, lastStep, nextStep, turn, you } from '../rules/runs'
+import { answerToTask } from '../rules/reply'
+import { canContinue, endStep, isWorking, lastStep, nameOf, nextStep, ofTask, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { titleOf } from '../rules/words'
@@ -69,17 +70,16 @@ export const retryFrom: Command<{ run: Id; step: Id }> = (state, { run: id, step
   // What had been done before the step that failed stays done; from any other step on the plan begins again.
   const first = from.state === 'failed' ? Math.max(0, old.findIndex(({ state: was }) => was !== 'done')) : 0
   const plan = old.map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index < first ? 'done' : index === first ? 'doing' : 'open' }))
-  const { limit: _, ...rest } = run
-  const begun = begin(state, { ...rest, id: next, from: 'person', by: you(state), continues: id, files: [], plan }, at, { doing: from.doing, done: from.done, asked: from.asked }, { kind: 'tried', step })
+  const { limit: _, asks: __, may: ___, ...rest } = run
+  const begun = begin(state, { ...rest, id: next, from: 'person', by: you(state), continues: id, files: [], plan }, at, { doing: from.doing, done: from.done, asked: from.asked }, 'tried', { step, line: 'Done, what it did stands in its steps' })
   return done(log(begun, at, `Tried again from "${from.doing}" as ${next}`, { run: id }), 'retried', { run: next })
 }
 
-function begin(state: State, run: Run, at: Moment, step: { doing: string; done?: string; asked?: string; back?: string }, first: { kind: string; step?: Id } = { kind: 'stepEnds' }): State {
+function begin(state: State, run: Run, at: Moment, step: { doing: string; done?: string; asked?: string; back?: string }, first: string, end: Cue['given']): State {
   const { live } = get(state, 'agents', run.agent)
   const fresh: Run = { ...run, version: live, state: 'working', line: step.doing, progress: null, startedAt: at, since: at, before: [], cost: 0, results: 0, told: null }
   const started = nextStep(add(state, 'runs', fresh), run.id, { at, seconds: null, cents: 1, ...step })
-  const { kind, ...given } = first
-  return cue(started, at + 8 * second, kind, run.id, { line: 'Done, the result is with you', results: 1, seconds: 12, ...given })
+  return cue(started, at + 8 * second, first, run.id, { seconds: 12, ...end })
 }
 
 /** How the line about its beginning starts; under the name of the run it is said without the name. */
@@ -95,8 +95,13 @@ export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: 
   const run = nextId(state, 'runs', 'R-')
   const task = text.trim()
   const title = titleOf(task, 90)
-  const plan = ['Read the task', 'Find what belongs to it', 'Do it', 'Check the result'].map((step, index): PlanStep => ({ id: `${run}/${index + 1}`, text: step, state: index === 0 ? 'doing' : 'open', ...(step === 'Do it' ? { needed: 'That is what the run is for. Stop ends it.' } : {}) }))
-  const started = begin(state, { id: run, agent: id, version: agent.live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null }, at, { doing: 'Reading the task', done: 'Read the task', ...(title === task ? {} : { back: task }) })
+  const plan = ['Read the task', ...ofTask].map((step, index): PlanStep => ({ id: `${run}/${index + 1}`, text: step, state: index === 0 ? 'doing' : 'open', ...(step === 'Answer' ? { needed: `${nameOf(state, you(state))} waits for it.` } : {}) }))
+  const { looked, text: answer, isFound } = answerToTask(state, agent, task)
+  const started = begin(state, { id: run, agent: id, version: agent.live, title, state: 'working', line: '', progress: null, from: 'person', by: you(state), startedAt: at, since: at, before: [], cost: 0, results: 0, plan, files: [], told: null, continues: null }, at, { doing: 'Reading the task', done: 'Read the task', ...(title === task ? {} : { back: task }) }, 'stepEnds', {
+    looked, answer, line: isFound ? `Answered ${nameOf(state, you(state))}` : 'Found nothing about it',
+    // Money that was paid, a change that was merged: a task brings none of it. It can only be answered.
+    results: isFound && agent.makes[0] === 'answer' ? 1 : 0,
+  })
   return done(log(started, at, `${startedIt(run)}${title}`, { run, agent: id }), 'started', { name: agent.name, run })
 }
 

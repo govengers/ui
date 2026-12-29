@@ -23,8 +23,8 @@ const kept = new Map<string, Cell>()
 const cells = computed(() => compared.value.map((each): Cell => {
   const state = each.change === 'open' ? undefined : each.change
   const before = kept.get(each.case.id)
-  if (before?.state === state && before?.label === each.case.title) return before
-  const cell: Cell = { key: each.case.id, label: each.case.title, text: String(each.case.n), state }
+  if (before?.state === state && before?.label === `${each.case.n} ${each.case.title}`) return before
+  const cell: Cell = { key: each.case.id, label: `${each.case.n} ${each.case.title}`, text: String(each.case.n), state }
   kept.set(each.case.id, cell)
   return cell
 }))

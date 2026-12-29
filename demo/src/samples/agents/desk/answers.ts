@@ -37,7 +37,7 @@ export interface No {
   label: 'decline' | 'keepAccount' | 'leaveTrailer' | 'stopPayments'
   reasons: readonly string[]
 }
-/** The agent learns from the reason, so it has to be one that fits: nobody finds a "wrong amount" in a scan that is cut. */
+/** Whoever looks after the agent reads the reason, so it has to be one that fits: nobody finds a "wrong amount" in a scan that is cut. */
 export function noOf({ body }: Request): No | undefined {
   switch (body.kind) {
     case 'payments': return { label: 'decline', reasons: ['amount', 'guest', 'later', 'other'] }

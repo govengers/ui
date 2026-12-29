@@ -8,8 +8,8 @@ import { get } from '../rules/tables'
 import { useStore } from '../store'
 
 export interface Ways {
-  /** `open`: with its last document beside it. */
-  toThread(id: Id, open?: boolean): RouteLocationRaw
+  /** `open`: with its last document beside it; `at`: at one of its messages. */
+  toThread(id: Id, open?: boolean, at?: Id): RouteLocationRaw
   toDocument(id: Id, version?: number, compare?: boolean): RouteLocationRaw
   toSource(message: Id, cite: Cite): RouteLocationRaw
   lastDocument(thread: Id): Id | undefined
@@ -20,9 +20,9 @@ export function useWays(): Ways {
   const lastDocument = (of: Id): Id | undefined => pathOf(state.value, of).filter(({ message }) => message.opens !== null).at(-1)?.message.opens ?? undefined
   return {
     lastDocument,
-    toThread(of, open = false) {
+    toThread(of, open = false, at) {
       const document = open ? lastDocument(of) : undefined
-      return to(of, document === undefined ? {} : { open: document })
+      return to(of, { ...(document === undefined ? {} : { open: document }), ...(at === undefined ? {} : { at }) })
     },
     toDocument(doc, version, compare = false) {
       const { thread, versions } = get(state.value, 'docs', doc)

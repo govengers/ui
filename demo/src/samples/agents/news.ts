@@ -21,6 +21,8 @@ export function useNews(): Readonly<Ref<string>> {
   const router = useRouter()
   const said = ref('')
   const key = ({ id }: Request): string => `asks-${id}`
+  /** Everything that has asked so far: an answer that was taken back brings no news. */
+  const known = new Set(state.value.requests.map(({ id }) => id))
   const title = (request: Request): string => wordsOf(request, request.title)
 
   watch(() => state.value.requests, (after, before) => {
@@ -30,11 +32,19 @@ export function useNews(): Readonly<Ref<string>> {
       if (over) dismiss(over.id)
       if (request.decidedBy !== you(state.value)) said.value = t('agents.settled', { name: name(request.decidedBy), title: title(request) })
     }
-    const fresh = after.find((request) => isPending(request) && !waited.has(request.id) && request.askedAt > now() - 5000)
-    if (fresh === undefined) return
-    const run = get(state.value, 'runs', fresh.run)
     // One that a person has just sent from a conversation is no news to them.
-    if (run.startedAt === fresh.askedAt) return
+    const came = after.filter((request) => isPending(request) && !known.has(request.id) && get(state.value, 'runs', request.run).startedAt !== request.askedAt)
+    for (const { id } of after) known.add(id)
+    const [fresh] = came
+    if (fresh === undefined) return
+    // After a rest, or without a connection, several have come, or one that has waited for a while: said together.
+    if (came.length > 1 || fresh.askedAt <= now() - 5000) {
+      const message = t('agents.meanwhile', { n: came.length, title: title(fresh) }, came.length)
+      if (route.name === 'desk') said.value = message
+      else toast({ key: 'asks-meanwhile', message, duration: 12_000, action: { label: t(came.length > 1 ? 'agents.toDesk' : 'agents.fleet.run.decide'), run: () => void router.push(linkTo('desk', {}, came.length > 1 ? {} : { item: fresh.id })!) } })
+      return
+    }
+    const run = get(state.value, 'runs', fresh.run)
     const message = t('agents.asks', { agent: name(run.agent), title: title(fresh) })
     if (route.name === 'desk' || route.params['id'] === run.id) said.value = message
     else toast({ key: key(fresh), message, duration: 12_000, action: { label: t('agents.fleet.run.decide'), run: () => void router.push(linkTo('desk', {}, { item: fresh.id })!) } })

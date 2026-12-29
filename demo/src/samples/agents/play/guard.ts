@@ -1,50 +1,70 @@
-// The limits of an agent while one of its runs works: over one of them the run stops and asks whether it may go on.
+// What keeps a run from simply going on: a limit of its agent that it has gone over or would go over with its next
+// step, and a step it may not do without a yes. It rests with everything it has in line, keeps what it has done, and asks.
 import { request } from '../data/requests'
-import type { Id, Moment, Run, State } from '../model'
-import { limits, timesOf, type Limit } from '../rules/limits'
-import { turn } from '../rules/runs'
+import type { Cents, Id, Moment, PlanStep, Request, Run, State } from '../model'
+import { overLimit, repeatedIn, type Limit } from '../rules/limits'
+import { over, rightTo } from '../rules/rights'
+import { isWorking, turn } from '../rules/runs'
 import { add, find, get, nextId } from '../rules/tables'
-import { minute } from '../rules/time'
-import { euros } from '../rules/words'
+import { count, euros, titleOf } from '../rules/words'
 
-/** How long it has worked; the time in which it waited for somebody, or the fleet rested, does not count. */
-function worked({ before, state, since, rested = 0 }: Run, at: Moment): number {
-  const all = [...before, { state, from: since }]
-  return all.reduce((sum, each, index) => (each.state === 'working' ? sum + (all[index + 1]?.from ?? at) - each.from : sum), -rested)
-}
-/** How far it is on the way to each limit, and the sentence for when it is over. */
-const measured: Record<Limit, (state: State, run: Run, at: Moment, limit: number) => { value: number; over: string }> = {
-  perRun: (_, { cost }, __, limit) => ({ value: cost, over: `It has cost ${euros(cost)}, its limit is ${euros(limit)}.` }),
-  minutes: (_, run, at, limit) => ({ value: worked(run, at) / minute, over: `It has worked for more than ${limit} minutes, its limit.` }),
-  sameStep(state, { id }, _, limit) {
-    const most = timesOf(state.steps.filter(({ run }) => run === id)).reduce((first, each) => (first === undefined || each.nth > first.nth ? each : first), undefined as ReturnType<typeof timesOf>[number] | undefined)
-    return { value: most?.nth ?? 0, over: `It has begun "${most?.step.doing}" ${most?.nth} times, its limit is ${limit}.` }
-  },
+/** What the next step costs, what it cannot be done without, and what it is about in money. */
+export interface Ahead { step: PlanStep; cents: Cents; needs?: Id | undefined; amounts?: readonly Cents[] | undefined }
+
+type Asked = Pick<Request, 'short' | 'title' | 'lead' | 'rule' | 'tool'> & { on: string }
+function ask(state: State, { id, title, plan, line, progress }: Run, at: Moment, { on, ...words }: Asked, about: { limit: Limit } | { step: Id }, says: string): State {
+  const asked = add(state, 'requests', request({
+    ...words, id: nextId(state, 'requests', 'A-'), run: id, askedAt: at,
+    did: `Did ${plan.filter((step) => step.state === 'done').length} of the ${plan.length} steps of its plan. It was at: ${line || title}.`,
+    body: {
+      kind: 'question', ...about, note: '',
+      options: [
+        { id: 'on', label: 'limit' in about ? 'Go on this once' : 'Yes, do it', effect: on },
+        { id: 'stop', label: 'Stop it here', effect: 'What it has done so far stays. You can still let it go on later.' },
+      ],
+    },
+  }))
+  return turn(asked, id, 'yours', says, at, { progress, ...('limit' in about ? { limit: 'asked' as const } : { asks: about.step }) })
 }
 
+/** Its sentence for a limit: how far it is, and what the next step would add. */
+function limitLead(state: State, run: Run, { limit, value, most }: NonNullable<ReturnType<typeof overLimit>>, ahead: Ahead | undefined): string {
+  if (limit === 'minutes') return `It has worked for more than ${count(most, ['minute', 'minutes'])}, its limit.`
+  if (limit === 'sameStep') return `It has begun "${repeatedIn(state, run.id)}" ${value} times, its limit is ${most}.`
+  return value > most || ahead === undefined ? `It has cost ${euros(value)}, its limit is ${euros(most)}.` : `It has cost ${euros(value)}, and "${ahead.step.text}" costs about ${euros(ahead.cents)} more. Its limit is ${euros(most)}.`
+}
+function atLimit(state: State, run: Run, at: Moment, ahead?: Ahead): State | undefined {
+  if (run.limit !== undefined) return undefined
+  const reached = overLimit(state, run, at, ahead?.cents ?? 0)
+  if (reached === undefined) return undefined
+  const where = reached.value > reached.most ? 'Over its limit' : 'At its limit'
+  return ask(state, run, at, {
+    tool: null, short: `${where}: ${run.title}`, title: `Decide whether "${run.title}" goes on`, lead: limitLead(state, run, reached, ahead), rule: 'It stops at a limit and asks.',
+    on: 'It takes up its work where it was. The limit stays for the next run.',
+  }, { limit: reached.limit }, `${where}, waits for you`)
+}
+
+/** After everything a run does: what it has cost or how long it has worked may be over a limit now. */
 export function guard(state: State, id: Id | null, at: Moment): State {
   const run = find(state, 'runs', id)
-  if (run === undefined || run.state !== 'working' || run.limit !== undefined) return state
-  const agent = get(state, 'agents', run.agent)
-  for (const limit of limits) {
-    const most = agent[limit]
-    if (most === null) continue
-    const { value, over } = measured[limit](state, run, at, most)
-    if (value <= most) continue
-    const done = run.plan.filter((step) => step.state === 'done').length
-    const asked = add(state, 'requests', request({
-      id: nextId(state, 'requests', 'A-'), run: run.id, askedAt: at, tool: null,
-      short: `Over its limit: ${run.title}`, title: `Decide whether "${run.title}" goes on`,
-      lead: over, rule: 'It stops when it goes over a limit.', did: `Did ${done} of the ${run.plan.length} steps of its plan. It was at: ${run.line}.`,
-      body: {
-        kind: 'question', limit, note: '',
-        options: [
-          { id: 'on', label: 'Go on this once', effect: 'It takes up its work where it was. The limit stays for the next run.' },
-          { id: 'stop', label: 'Stop it here', effect: 'What it has done so far stays. You can still let it go on later.' },
-        ],
-      },
-    }))
-    return turn(asked, run.id, 'yours', 'Over its limit, waits for you', at, { progress: run.progress, limit: 'asked' })
-  }
-  return state
+  return run === undefined || !isWorking(run) ? state : atLimit(state, run, at) ?? state
+}
+
+/** Before the next step of its plan: the state in which it asks, or undefined when it may do it. */
+export function mayNot(state: State, id: Id, at: Moment, ahead: Ahead): State | undefined {
+  const run = get(state, 'runs', id)
+  const limited = atLimit(state, run, at, ahead)
+  if (limited !== undefined) return limited
+  const { step: { id: step, text }, amounts = [] } = ahead
+  const tool = rightTo(state, run, ahead.needs)
+  if (tool === undefined || run.may?.includes(step)) return undefined
+  const dear = over(tool, amounts)
+  if (tool.mode === 'never' || (tool.mode === 'alone' && dear.length === 0)) return undefined
+  const about = titleOf(run.title, 60)
+  const upTo = tool.mode === 'alone' ? euros(tool.upTo!) : undefined
+  return ask(state, run, at, {
+    tool: tool.id, short: `${text}: ${about}`, title: `Decide about "${text}"`,
+    lead: upTo === undefined ? `"${about}" has come so far. The next step is "${text}".` : `${dear.length} of ${amounts.length} ${dear.length === 1 ? 'is' : 'are'} over ${upTo}: ${dear.map(euros).join(', ')}.`,
+    rule: upTo === undefined ? `"${tool.name}" stands on Asks.` : `"${tool.name}" stands on Alone up to ${upTo}.`, on: 'It does this step and works to its end.',
+  }, { step }, `Waits for your yes: ${text}`)
 }

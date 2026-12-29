@@ -19,3 +19,5 @@ export function titleOf(text: string, most: number): string {
   const end = line.lastIndexOf(' ', most)
   return `${line.slice(0, end > 0 ? end : most).replace(/[\s,;:.]+$/, '')}…`
 }
+/** The job of an agent as a line about it: "You pay back guests." is "Pay back guests." */
+export const jobOf = (job: string): string => { const said = job.replace(/^You /, ''); return said.charAt(0).toUpperCase() + said.slice(1) }

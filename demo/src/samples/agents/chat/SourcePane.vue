@@ -1,17 +1,20 @@
 <script setup lang="ts">
 // A source as it stands, with the passage an answer quotes marked and in sight, and above it the sentence
 // that stands on it, so that both can be compared.
-import { nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import type { Thread } from '../model'
+import { useWords } from '../parts/words'
 import DocumentTabs from './DocumentTabs.vue'
 import { markPassage } from './marks'
 import type { Chat, Opened } from './useChat'
 
 const props = defineProps<{ opened: Extract<Opened, { kind: 'source' }>; thread: Thread; chat: Chat; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
 const { t } = useI18n()
+const { when } = useWords()
+const place = computed(() => { const { source, read } = props.opened; return source.live && read !== undefined ? t('agents.chat.source.read', { at: when(read) }) : source.place })
 const text = useTemplateRef<HTMLElement>('text')
 async function show(): Promise<void> {
   await nextTick()
@@ -22,7 +25,7 @@ watch(() => [props.opened.id, props.opened.cite], show)
 </script>
 
 <template>
-  <PaneHead :level="alone ? 1 : 2" :title="opened.source.name" :subtitle="`${opened.source.place}. ${opened.source.valid}`" />
+  <PaneHead :level="alone ? 1 : 2" :title="opened.source.name" :subtitle="`${place}. ${opened.source.valid}`" />
   <DocumentTabs :chat="chat" :thread="thread" />
   <figure v-if="opened.claim" class="claim"><figcaption>{{ t('agents.chat.source.claim') }}</figcaption><blockquote>{{ opened.claim }}</blockquote></figure>
   <div ref="text" class="text"><MarkdownView :source="opened.source.text" :heading-level="alone ? 2 : 3" /></div>

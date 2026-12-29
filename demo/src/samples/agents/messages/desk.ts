@@ -15,7 +15,7 @@ export const desk = {
     review: { cause: 'What was wrong', files: '{n} file changed | {n} files changed', comment: 'What is to be changed?', added: '{n} added', removed: '{n} removed', before: 'Before', after: 'After' },
     scan: { page: 'What arrived', cut: 'The page ends here', mail: 'Mail to {name}', to: 'To', subject: 'Subject', text: 'Text', send: 'Send the mail', form: 'Declaration of goods', trailer: 'Trailer', haulier: 'Haulier', sailing: 'Sailing', weight: 'Gross weight', contents: 'Contents' },
     restart: { found: 'What it measured' },
-    send: { preview: 'What they get' },
+    send: { preview: 'What they get, version {n}', asked: 'Version {n}', newer: 'There is a version {n}. Only version {before} is sent.', open: 'Open version {n}' },
     act: {
       payments: 'Pay {n} refund, {sum} | Pay {n} refunds, {sum}', decideFirst: 'Decide on {booking} first', difference: 'Pay {sum}', account: 'Confirm the new account', review: 'Merge', mail: 'Ask the haulier', restart: 'Restart {what}', send: 'Send to {n} bookings',
       decline: 'Decline', askSupplier: 'Ask the supplier', changes: 'Ask for changes', sendBack: 'Send back', upload: 'Upload a scan', byHand: 'Check it by hand', keepAccount: 'Keep the old account', leaveTrailer: 'Leave the trailer here', stopPayments: 'Pay none of the others', ask: 'Ask about it', cancel: 'Cancel', stop: 'Stop', continue: 'Continue',
@@ -44,7 +44,7 @@ export const desk = {
     review: { cause: 'Was falsch war', files: '{n} Datei geändert | {n} Dateien geändert', comment: 'Was soll geändert werden?', added: '{n} dazu', removed: '{n} weg', before: 'Vorher', after: 'Nachher' },
     scan: { page: 'Was ankam', cut: 'Hier endet die Seite', mail: 'Mail an {name}', to: 'An', subject: 'Betreff', text: 'Text', send: 'Mail senden', form: 'Ladungserklärung', trailer: 'Anhänger', haulier: 'Spedition', sailing: 'Fahrt', weight: 'Bruttogewicht', contents: 'Inhalt' },
     restart: { found: 'Was er gemessen hat' },
-    send: { preview: 'Was sie bekommen' },
+    send: { preview: 'Was sie bekommen, Version {n}', asked: 'Version {n}', newer: 'Es gibt eine Version {n}. Gesendet wird nur Version {before}.', open: 'Version {n} öffnen' },
     act: {
       payments: '{n} Erstattung zahlen, {sum} | {n} Erstattungen zahlen, {sum}', decideFirst: 'Zuerst {booking} entscheiden', difference: '{sum} zahlen', account: 'Neues Konto bestätigen', review: 'Zusammenführen', mail: 'Spedition fragen', restart: '{what} neu starten', send: 'An {n} Buchungen senden',
       decline: 'Ablehnen', askSupplier: 'Lieferanten fragen', changes: 'Änderungen verlangen', sendBack: 'Zurückgeben', upload: 'Scan hochladen', byHand: 'Von Hand prüfen', keepAccount: 'Altes Konto behalten', leaveTrailer: 'Anhänger hierlassen', stopPayments: 'Die anderen nicht zahlen', ask: 'Dazu fragen', cancel: 'Abbrechen', stop: 'Anhalten', continue: 'Fortsetzen',

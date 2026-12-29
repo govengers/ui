@@ -17,4 +17,4 @@ export const commands = {
 } as const
 export type CommandName = keyof typeof commands
 export type InputOf<Name extends CommandName> = Parameters<(typeof commands)[Name]>[1]
-export { perform, type Performed, type Refusal, type Said } from './command'
+export { perform, type Performed, type Refusal, type Said, type TakeBack } from './command'

@@ -154,7 +154,7 @@ describe('the Desk', () => {
     const { root } = await open('/?item=A-317')
     await press(named(root, 'Decline'))
     await press(root.querySelector<HTMLElement>('.ui-pane-foot button[type="submit"]'))
-    expect(text(root.querySelector('.ui-pane-foot'))).toContain('Say why, the agent learns from it.')
+    expect(text(root.querySelector('.ui-pane-foot'))).toContain('Say why. Whoever looks after the agent reads it.')
     await press(root.querySelector<HTMLElement>('input[name="reason"][value="amount"]'))
     await press(root.querySelector<HTMLElement>('.ui-pane-foot button[type="submit"]'))
     expect(groups(root)[0]).toBe('Your turn 5')

@@ -2,6 +2,7 @@
 // the simulation both go through here, so a run always has one running step at most and costs what its steps cost.
 import { stepsFor } from '../data/steps'
 import type { Cents, Entry, Id, Moment, Run, RunState, State, Step } from '../model'
+import { setupOfRun } from './rights'
 import { understand } from './steer'
 import { add, find, get, nextId, set } from './tables'
 import { costOf, spend } from './tokens'
@@ -10,8 +11,8 @@ import { costOf, spend } from './tokens'
 export const isYours = (run: Run): boolean => run.state === 'yours' || run.state === 'stuck'
 export const isWorking = (run: Run): boolean => run.state === 'working' || run.state === 'waiting'
 export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
-/** Since when a run rests by itself, whatever the fleet does: somebody has stopped it, or it asks about a limit. */
-export const restsSince = (run: Run | undefined): Moment | undefined => (run !== undefined && (run.state === 'stopped' || run.limit === 'asked') ? run.since : undefined)
+/** Since when a run rests by itself, whatever the fleet does: somebody has stopped it, or it asks something and does nothing before the answer. */
+export const restsSince = (run: Run | undefined): Moment | undefined => (run !== undefined && (run.state === 'stopped' || run.limit === 'asked' || run.asks !== undefined) ? run.since : undefined)
 /** A run that was stopped and has something left to do; without its changes there is nothing it could go on with. */
 export const canContinue = (state: State, run: Run): boolean => run.state === 'stopped' && state.cues.some((cue) => cue.run === run.id)
 /** The runs that somebody began from this one, in their order. */
@@ -44,7 +45,7 @@ export function hear(state: State, id: Id, at: Moment, cut = false): State {
 }
 /** The next step; the one before it ends with it. `seconds: null` runs on. */
 export function nextStep(state: State, run: Id, step: Parameters<typeof stepsFor>[2][number], ended: Partial<Step> = {}): State {
-  const { model } = get(state, 'agents', get(state, 'runs', run).agent)
+  const { model } = setupOfRun(state, get(state, 'runs', run))
   const closed = hear(endStep(state, run, step.at, ended), run, step.at)
   const count = closed.steps.filter((each) => each.run === run).length
   const next = add(closed, 'steps', ...stepsFor(run, step.model ?? model, [{ ...step, cents: 0 }], count + 1))
@@ -55,7 +56,7 @@ export function charge(state: State, run: Id, cents: Cents): State {
   const step = lastStep(state, run)
   const charged = set(state, 'runs', run, { cost: get(state, 'runs', run).cost + cents })
   if (step === undefined) return charged
-  const model = step.model ?? get(state, 'agents', get(state, 'runs', run).agent).model
+  const model = step.model ?? setupOfRun(state, get(state, 'runs', run)).model
   return set(charged, 'steps', step.id, spend(costOf(step) * 100 + cents, model))
 }
 
@@ -66,6 +67,8 @@ export function planTo(state: State, id: Id, to?: string): State {
   return set(state, 'runs', id, { plan: plan.map((step) => (step === next ? { ...step, state: 'doing' } : step.state === 'doing' ? { ...step, state: 'done' } : step)) })
 }
 
+/** What a run does about a task somebody has given it, once it has read it. How: play/cues.ts. */
+export const ofTask = ['Look for what it asks', 'Answer'] as const
 /** The end of a run that has made something. */
 export function finish(state: State, id: Id, line: string, at: Moment, results = 0): State {
   const run = get(state, 'runs', id)

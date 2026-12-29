@@ -17,10 +17,11 @@ import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import { accepted, useAct } from '../act'
 import type { Thread } from '../model'
 import { useWords } from '../parts/words'
-import { isAnswering, isMine, sendOf } from '../rules/chat'
+import { hasBroken, isAnswering, isMine, pathOf, sendOf, toSend } from '../rules/chat'
 import { compareTables } from '../rules/compareTables'
 import { blocksOf, plainOf, pointsOf } from '../rules/documents'
-import { exampleFor } from '../rules/revise'
+import { authorOf } from '../rules/reply'
+import { exampleFor, touches } from '../rules/revise'
 import { riskSum } from '../data/saturday'
 import { get } from '../rules/tables'
 import { useStore } from '../store'
@@ -28,6 +29,7 @@ import DocumentTabs from './DocumentTabs.vue'
 import DocumentText from './DocumentText.vue'
 import SentNote from './SentNote.vue'
 import TableChanges from './TableChanges.vue'
+import { useAlong } from './along'
 import type { Chat, Opened } from './useChat'
 
 const props = defineProps<{ opened: Extract<Opened, { kind: 'document' }>; thread: Thread; chat: Chat; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
@@ -43,7 +45,8 @@ const isNewest = computed(() => version.value.n === doc.value.versions.at(-1)!.n
 const before = computed(() => doc.value.versions[version.value.n - 2])
 const mine = computed(() => isMine(state.value, props.thread))
 const answering = computed(() => isAnswering(state.value, props.thread.id))
-const agent = computed(() => get(state.value, 'agents', props.thread.agent))
+/** Who wrote it changes it, whoever has the conversation now. */
+const agent = computed(() => get(state.value, 'agents', authorOf(doc.value)))
 const versionName = (n: number): string => t('agents.chat.document.version', { n })
 const picked = computed({ get: () => version.value.n, set: (n) => { void router.replace(props.chat.toDocument(doc.value.id, n, props.opened.compare)) } })
 const versions = computed(() => [...doc.value.versions].reverse().map(({ n, what, at, by }) => ({ value: n, label: versionName(n), note: `${what}, ${name(by)}, ${when(at)}` })))
@@ -73,7 +76,9 @@ const menu = computed<MenuEntry[]>(() => [
 ])
 
 // ---- what is to be different ----
-const chips = ref<readonly ComposerChip[]>([])
+const draft = `tillerway.${doc.value.id}`
+/** A passage that is not in the newest version any more has to be marked again. */
+const chips = useAlong(draft, ({ id }) => doc.value.versions.at(-1)!.markdown.split(/\n{2,}/).some((part) => touches(part, id)))
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')
 function pick(passage: string): void {
   chips.value = [{ id: passage, label: passage.replace(/\s+/g, ' '), icon: 'quote' }]
@@ -84,9 +89,17 @@ const passages = computed<ComposerTrigger[]>(() => [{ sign: '@', label: t('agent
 const wish = ({ text, chips: [passage] }: { text: string; chips: readonly ComposerChip[] }): Promise<void> => accepted(act('reviseDocument', { document: doc.value.id, wish: text, ...(passage ? { passage: passage.id } : {}) }))
 const placeholder = computed(() => t(`agents.chat.document.wish.${exampleFor(doc.value) ?? 'any'}`))
 
+/** On a phone the conversation is another screen: why a wish brought no new version is said here. */
+const answered = computed(() => {
+  const [asked, last] = pathOf(state.value, props.thread.id).slice(-2).map(({ message }) => message)
+  return props.alone && last?.state === 'done' && last.opens === null && last.request === null && asked?.about.some(({ id }) => id === doc.value.id) ? last.text : undefined
+})
+
 // ---- sending ----
 const request = computed(() => sendOf(state.value, doc.value.id))
-const canSend = computed(() => mine.value && doc.value.kind === 'notice' && isNewest.value && request.value?.state !== 'pending' && request.value?.state !== 'approved')
+const canSend = computed(() => mine.value && isNewest.value && toSend(state.value, doc.value) !== undefined)
+/** One version waits already: the newest takes its place in the request. */
+const instead = computed(() => request.value?.state === 'pending')
 const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.value.markdown) : []))
 </script>
 
@@ -109,10 +122,11 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
   <PaneFoot v-if="mine" class="foot">
     <!-- In the place of the button that asked for it. -->
     <SentNote v-if="request" ref="sent" class="sent" :request="request" />
-    <template v-if="canSend"><Button data-action="requestSend" :disabled="answering" @click="ask">{{ t('agents.chat.document.send', { n: riskSum('bookings') }) }}</Button><span>{{ t('agents.chat.document.sendFirst') }}</span></template>
+    <template v-if="canSend"><Button :variant="instead ? 'secondary' : 'primary'" data-action="requestSend" :disabled="answering" @click="ask">{{ t(instead ? 'agents.chat.document.sendInstead' : 'agents.chat.document.send', { n: version.n }) }}</Button><span v-if="!instead">{{ t('agents.chat.document.sendFirst', { n: riskSum('bookings') }) }}</span></template>
+    <p v-if="answered && isNewest" class="answered" role="status">{{ answered }}</p>
     <Composer
-      v-if="isNewest" ref="field" v-model:chips="chips" class="wish" name="wish" :label="placeholder" :send="wish" action="reviseDocument" :answering="answering" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer" :offline="lostSince !== null"
-      :triggers="doc.kind === 'notice' || doc.kind === 'text' ? passages : []" :draft-key="`tillerway.${doc.id}`" :closed="agent.paused === null ? undefined : t('agents.chat.document.paused', { name: agent.name })"
+      v-if="isNewest" ref="field" v-model:chips="chips" class="wish" name="wish" :label="placeholder" :send="wish" action="reviseDocument" :answering="answering" :hold="hasBroken(state, thread.id)" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer" :offline="lostSince !== null"
+      :triggers="doc.kind === 'notice' || doc.kind === 'text' ? passages : []" :draft-key="draft" :closed="agent.paused === null ? undefined : t('agents.chat.document.paused', { name: agent.name })"
     />
     <p v-else>{{ t('agents.chat.document.old', { n: version.n }) }}<Button size="sm" @click="picked = doc.versions.at(-1)!.n">{{ t('agents.chat.document.newest') }}</Button></p>
   </PaneFoot>
@@ -125,5 +139,6 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
 .problem { color: var(--ui-danger); font-size: var(--ui-text-sm); }
 .wish { flex: 1 1 100%; min-inline-size: 0; }
 .foot > :is(p:not(.sent), span) { margin: 0; color: var(--ui-muted); }
-.foot > p:not(.sent) { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
+.foot > .answered { flex: 1 1 100%; color: var(--ui-ink); }
+.foot > p:not(.sent, .answered) { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); }
 </style>

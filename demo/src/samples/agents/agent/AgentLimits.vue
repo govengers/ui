@@ -6,8 +6,9 @@ import { useI18n } from 'vue-i18n'
 import Meter from '../../../../../ui/Meter/Meter.vue'
 import { useAct, type Refused } from '../act'
 import type { Cents } from '../model'
+import { useMonth } from '../parts/month'
 import { useWords } from '../parts/words'
-import { costsOf } from '../rules/costs'
+import { fateOf, reachedOn } from '../rules/costs'
 import { limits, type Limit } from '../rules/limits'
 import { addDays, startOfMonth } from '../rules/time'
 import { useStore } from '../store'
@@ -18,15 +19,20 @@ import type { OpenAgent } from './useAgent'
 const props = defineProps<{ open: OpenAgent; suggested: Partial<Record<Limit, number>> }>()
 const { t } = useI18n()
 const { act } = useAct()
-const { state, now } = useStore()
+const { now, late } = useStore()
+const month = useMonth()
 const { euro, longDay } = useWords()
 const { agent } = props.open
 const error = ref<{ limit: Limit | 'budget'; text: string } | null>(null)
 const keep = (limit: Limit | 'budget', refused: Refused | null): boolean => { error.value = refused === null ? null : { limit, text: refused.text }; return refused === null }
 
-const costs = computed(() => costsOf(state.value, now()).agents.find((each) => each.agent.id === agent.value!.id)!)
-const lastDay = computed(() => longDay(addDays(startOfMonth(now()), costsOf(state.value, now()).of - 1)))
-const outlook = computed(() => (costs.value.reached === null ? t('agents.agent.limit.pace', { cost: euro(costs.value.pace), day: lastDay.value }) : t('agents.agent.limit.reached', { day: longDay(costs.value.reached), cost: euro(costs.value.pace) })))
+const costs = computed(() => month.of(agent.value!.id)!)
+/** What becomes of the budget that stands in the field. */
+function outlook(budget: Cents): string {
+  const { spent, pace, days } = costs.value
+  const reached = reachedOn(days, budget, now())
+  return t(`agents.agent.limit.${fateOf(spent, budget, reached)}`, { cost: euro(pace), day: longDay(reached ?? addDays(startOfMonth(now()), month.costs.value.of - 1)) })
+}
 const setBudget = async (value: number | null): Promise<boolean> => keep('budget', await act('setBudget', { agent: agent.value!.id, budget: (value ?? 0) as Cents }))
 const setLimit = async (limit: Limit, value: number | null): Promise<boolean> => keep(limit, await act('setLimit', { agent: agent.value!.id, [limit]: value }))
 </script>
@@ -36,7 +42,7 @@ const setLimit = async (limit: Limit, value: number | null): Promise<boolean> =>
     <p class="lead">{{ t('agents.agent.limit.lead') }}</p>
     <LimitRow v-for="limit in limits" :key="limit" :agent="agent!" :limit="limit" :value="agent![limit]" :suggested="suggested[limit]" :error="error?.limit === limit ? error.text : undefined" :set="(value) => setLimit(limit, value)" />
     <LimitRow :agent="agent!" limit="budget" :value="agent!.budget" :error="error?.limit === 'budget' ? error.text : undefined" :set="setBudget">
-      <template #effect="{ value }"><Meter class="meter" :label="t('agents.agent.limit.spent')" :value="costs.spent" :limit="value ?? agent!.budget" :mark="{ value: costs.pace, label: outlook }" :warn-at="0.9" :format="euro" show="numbers" :reach="1.1" /><span>{{ outlook }}</span></template>
+      <template #effect="{ value }"><Meter class="meter" :label="t('agents.agent.limit.spent')" :value="costs.spent" :limit="value ?? agent!.budget" :mark="{ value: costs.pace, label: outlook(value ?? agent!.budget) }" :warn-at="0.9" :format="euro" show="numbers" :reach="1.1" /><span>{{ outlook(value ?? agent!.budget) }}</span><span v-if="late">{{ t('agents.costs.late', { day: longDay(addDays(now(), -1)) }) }}</span></template>
     </LimitRow>
   </div>
 </template>

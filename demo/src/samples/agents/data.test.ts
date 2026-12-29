@@ -13,8 +13,9 @@ import { atRisk, riskSum } from './data/saturday'
 import { cancelled } from './data/titles'
 import { amountOf, deskOf, invoiced, yourTurn } from './rules/desk'
 import { fareOf, sumOf } from './rules/fares'
+import { lanesOf } from './rules/fleet'
 import { csvOf } from './costs/csv'
-import { costsOf, ordinaryDay, standsOut, stoppedBy, strainOf } from './rules/costs'
+import { costsOf, ordinaryDay, reachedOn, standsOut, stoppedBy, strainOf } from './rules/costs'
 import { changeOf } from './rules/lines'
 import { outputOf } from './rules/outputs'
 import { isWorking } from './rules/runs'
@@ -48,6 +49,15 @@ describe('the runs of November', () => {
     })
   })
 
+  test('a budget that is used up says on which day that was, one that is not when it will be', () => {
+    const { days } = costsOf(state, opening).agents.find(({ agent }) => agent.id === 'site')!
+    // 24.98 until the 9th, 31.54 until the 10th.
+    expect([reachedOn(days, 3000, opening), reachedOn(days, 2498, opening)]).toEqual([nov(10, '00:00'), nov(9, '00:00')])
+    // 92.11 until yesterday, 98.16 with today: that is today, and not the day an average would name.
+    expect(reachedOn(days, 9500, opening)).toBe(nov(19, '00:00'))
+    // €5.12 on an ordinary day.
+    expect([reachedOn(days, 14000, opening), reachedOn(days, 16000, opening)]).toEqual([nov(28, '00:00'), null])
+  })
   test('the file for a spreadsheet has every day of every agent, and adds up to the month', () => {
     const [head, ...lines] = csvOf('2026-11', costsOf(state, opening), []).split('\r\n')
     expect(head).toBe('Date,Agent,EUR')
@@ -58,6 +68,11 @@ describe('the runs of November', () => {
     const [all, known] = [costsOf(state, opening), costsOf(state, opening, true)]
     expect(known.days).toEqual(all.days.slice(0, -1))
     expect(known).toMatchObject({ spent: 24454 - 989, pace: 39108, day: 19, of: 30 })
+    // The fleet names the same amounts, and a dear run of today is not known yet either.
+    const [from, to] = [nov(19, '00:00'), nov(20, '00:00')]
+    expect(lanesOf(state, from, to, opening, true).map(({ agent, spent }) => [agent.id, spent]).sort()).toEqual(known.agents.map(({ agent, spent }) => [agent.id, spent]).sort())
+    const dear = { ...state, runs: state.runs.map((run) => (run.id === loopRun ? { ...run, startedAt: nov(19, '08:00') } : run)) }
+    expect([standsOut(dear, opening).dear.length, standsOut(dear, opening, true).dear.length]).toEqual([1, 0])
   })
 
   test('one thing stands out, the dear run; an agent that keeps to its budget does not, its pace is only marked as tight', () => {
@@ -149,12 +164,12 @@ test('three sailings are at risk on Saturday: 126 bookings, 301 guests, 88 cars'
 })
 
 test('the 40 cases: version 14 has 36 right, draft 15 has 37, with the sentence 39', () => {
-  const results = (habit: 'asks' | 'pays' | 'looks', upTo: number | null) => cases.filter((each) => each.set === 'refund-cases').map((each) => resultOf(each, { habit, upTo, model: 'Large' }))
+  const results = (habit: 'asks' | 'pays' | 'looks', upTo: number | null) => cases.filter((each) => each.set === 'refund-cases').map((each) => resultOf(each, { habit, upTo, matched: null, model: 'Large' }))
   const right = (of: ReturnType<typeof results>): number => of.filter((each) => each.right).length
   const asked = (of: ReturnType<typeof results>): number => of.filter((each) => each.asked).length
   const [live, first, second] = [results('asks', null), results('pays', 10000), results('looks', 10000)]
   expect([right(live), right(first), right(second)]).toEqual([36, 37, 39])
-  expect([asked(live), asked(first), asked(second)]).toEqual([40, 6, 7])
+  expect([asked(live), asked(first), asked(second)]).toEqual([40, 7, 8])
 })
 
 test('the other two sets: version 9 has 58 of 60 invoices right, version 5 has 81 of 85 answers', () => {
@@ -162,9 +177,9 @@ test('the other two sets: version 9 has 58 of 60 invoices right, version 5 has 8
   for (const set of state.sets) expect(new Set(state.cases.filter((each) => each.set === set.id).map((each) => each.title)).size).toBe(lastResult(state, set).of)
   const right = (set: string, working: Working): number => state.cases.filter((each) => each.set === set && resultOf(each, working).right).length
   // The small model makes mistakes the large one does not make; whoever may pay a difference alone pays what should be asked.
-  expect(right('refund-cases', { habit: 'asks', upTo: null, model: 'Small' })).toBe(33)
-  expect(right('handbook-questions', { habit: 'asks', upTo: null, model: 'Large' })).toBe(83)
-  expect(right('invoice-cases', { habit: 'pays', upTo: 50000, model: 'Large' })).toBeLessThan(58)
+  expect(right('refund-cases', { habit: 'asks', upTo: null, matched: null, model: 'Small' })).toBe(33)
+  expect(right('handbook-questions', { habit: 'asks', upTo: null, matched: null, model: 'Large' })).toBe(83)
+  expect(right('invoice-cases', { habit: 'pays', upTo: 50000, matched: 500000, model: 'Large' })).toBeLessThan(58)
   expect(state.cases.filter((each) => each.set === 'handbook-questions' && each.right > 0 && sections[each.right] === undefined)).toEqual([])
 })
 
@@ -186,10 +201,11 @@ test('a case that was kept after a test is known to no version until the next on
   const kept = { ...state.cases[0]!, id: 'refund-cases/41', n: 41, keptAt: opening }
   const more = { ...state, cases: [...state.cases, kept] }
   expect(lastResult(more, set)).toMatchObject({ right: 36, of: 40 })
-  const working = { habit: 'asks', upTo: null, model: 'Large' } as const
-  const run = { id: 'TR-9', set: set.id, agent: set.agent, version: 15, ...working, against: { ...working, version: 14 }, done: 40, missed: [], state: 'done', cost: 72, seconds: 21 } as const
+  const working = { habit: 'asks', upTo: null, matched: null, model: 'Large' } as const
+  const all = more.cases.filter((each) => each.set === set.id).map(({ id }) => id)
+  const run = { id: 'TR-9', set: set.id, cases: all.slice(0, 40), agent: set.agent, version: 15, ...working, against: { ...working, version: 14 }, done: 40, missed: [], state: 'done', cost: 72, seconds: 21 } as const
   expect(verdictOf(compare(more, { ...run, startedAt: opening - 1000 }))).toMatchObject({ of: 40, tested: 40, fresh: 1 })
-  expect(verdictOf(compare(more, { ...run, startedAt: opening + 1000, done: 41 }))).toMatchObject({ of: 41, tested: 41, fresh: 0 })
+  expect(verdictOf(compare(more, { ...run, cases: all, startedAt: opening + 1000, done: 41 }))).toMatchObject({ of: 41, tested: 41, fresh: 0 })
 })
 
 test('five runs are planned until this time tomorrow, and each rule names its next dates', () => {

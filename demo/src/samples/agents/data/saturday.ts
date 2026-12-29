@@ -21,8 +21,9 @@ export const safe = saturday.filter((each) => !isAtRisk(each))
 type Counted = 'bookings' | 'guests' | 'cars'
 const sum = (of: Counted, all: readonly Crossing[]): number => all.reduce((total, each) => total + each[of], 0)
 export const riskSum = (of: Counted): number => sum(of, atRisk)
+export const safeSum = (of: Counted): number => sum(of, safe)
 /** Whether the guests of the sailings at risk fit on the two others. */
-export const free = (of: 'guests' | 'cars'): number => safe.length * room[of] - sum(of, safe)
+export const free = (of: 'guests' | 'cars'): number => safe.length * room[of] - safeSum(of)
 
 /** How full the car deck of the 07:05 was in October 2026, in percent, and how often the day came. */
 export const october0705: readonly { day: string; full: number; times: number }[] = [

@@ -1,9 +1,12 @@
 // An agent as a person teaches it: every right with what it did this month, a draft that is not live until it
 // is published, and limits that say what they would have done before anybody sets them.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { Ref } from 'vue'
 import { settle } from '../../../../scripts/test/mount'
 import type { Showing } from '../sample'
 import { openSample } from '../testing'
+import { commands, perform, type CommandName, type InputOf } from './commands'
+import { useStore } from './store'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
@@ -28,6 +31,8 @@ const later = async (milliseconds: number): Promise<void> => { await new Promise
 const undo = (): HTMLElement | undefined => all(document, '.ui-toast button').filter((each) => text(each) === 'Undo').at(-1)
 const mode = (root: ParentNode, id: string, value: string) => press(root.querySelector(`[name="${id}.mode"][value="${value}"]`))
 
+const limitOf = (id: string) => useStore().state.value.agents.find((each) => each.id === id)!.perRun
+
 const narrow = globalThis.matchMedia
 beforeAll(() => { globalThis.matchMedia = ((query: string) => ({ ...narrow(query), matches: query.includes('min-width'), addEventListener: () => undefined, removeEventListener: () => undefined })) as typeof matchMedia })
 afterAll(() => { globalThis.matchMedia = narrow })
@@ -41,7 +46,7 @@ describe('the agents', () => {
     // The month is said once over the list, and what is in the list not again beside the name.
     expect(all(root, '[data-pane="list"] .ui-pane-head__subtitle').map(text)).toEqual(['Their work in November'])
     await press(root.querySelector('[data-pane="list"] a[href="/agents/refunds"]'))
-    expect(text(root.querySelector('.job'))).toBe('Its job is to pay back guests of cancelled sailings. €6.88 this month')
+    expect(text(root.querySelector('.job'))).toBe('Pay back guests of cancelled sailings. €6.88 this month')
     // What it asks people for is what one comes to change, so it stands first; the switch does not move the row.
     const order = (): (string | undefined)[] => all(root, '.tool').map((each) => each.dataset['tool'])
     expect(order()[0]).toBe('pay')
@@ -57,12 +62,57 @@ describe('the agents', () => {
     const { root } = await open('/agents/refunds')
     await mode(root, 'pay', 'alone')
     expect(tool(root, 'pay').querySelector<HTMLInputElement>('[name="pay.upTo"]')!.value).toBe('100.00')
-    expect(text(tool(root, 'pay'))).toContain('Of the 14 refunds it asks you about now, 13 would have gone out alone. It would still ask about Tarnholm School')
+    expect(text(tool(root, 'pay'))).toContain('Of the 14 refunds it asks you about now, 13 would have gone out alone. Erik Sand is among them, who travelled later. It would still ask about Tarnholm School')
     expect(text(tool(root, 'pay'))).toContain('Live: Asks every time')
     expect(text(bar(root))).toContain('Draft 15: 2 changes')
     expect(all(bar(root)!, '.acts > .ui-button[data-variant="primary"]').map(text)).toEqual(['Test the draft, €0.64'])
     await press(named(tool(root, 'pay'), 'Put back'))
     expect(bar(root)).toBeNull()
+  })
+
+  test('what is no amount says nothing about what would go out, and an empty field is any amount', async () => {
+    const { root } = await open('/agents/refunds')
+    await mode(root, 'pay', 'alone')
+    const field = root.querySelector<HTMLInputElement>('[name="pay.upTo"]')
+    const effect = (): string => text(tool(root, 'pay').querySelector('.effect'))
+    expect(effect()).toContain('13 would have gone out alone')
+    await fill(field, '5+')
+    field!.focus()
+    field!.blur()
+    await settle(4)
+    expect(effect()).toBe('')
+    await fill(field, '')
+    await settle(4)
+    expect(effect()).toContain('14 would have gone out alone')
+    await fill(field, '20')
+    await settle(4)
+    expect(effect()).toContain('would have gone out alone')
+    expect(effect()).not.toContain('14 would')
+  })
+
+  test('a sentence that is taken out again before it was saved does not come back', async () => {
+    const { root } = await open('/agents/refunds?tab=text', 'slow')
+    await later(2600)
+    const field = (): HTMLTextAreaElement => root.querySelector<HTMLTextAreaElement>('textarea[name="instructions"]')!
+    const before = field().value
+    await fill(field(), `${before}\n- Hurry.`)
+    await later(700)
+    await fill(field(), before)
+    await later(4200)
+    expect(field().value).toBe(before)
+    expect(useStore().state.value.agents.find(({ id }) => id === 'refunds')!.draft).toBeNull()
+  }, 15_000)
+
+  test('a version shows everything it has changed, also a switch or the model', async () => {
+    const { root } = await open('/agents/site?tab=history')
+    const { state, commit } = useStore()
+    const act = <Name extends CommandName>(name: Name, input: InputOf<Name>): void => { const outcome = perform(commands[name] as never, state.value, input, state.value.runs[0]!.startedAt + 1e9); if ('refused' in outcome) throw new Error(outcome.refused.key); commit(outcome.state) }
+    act('editDraft', { agent: 'site', changes: { model: 'Small' } })
+    act('publishDraft', { agent: 'site' })
+    await settle(8)
+    await press(all(root, 'button, summary').find((each) => text(each).includes('Different from version 22')))
+    expect(text(root.querySelector('.changes'))).toContain('Large')
+    expect(text(root.querySelector('.changes'))).toContain('Small')
   })
 
   test('Alt and an arrow go from agent to agent, and one stays on the same side', async () => {
@@ -77,6 +127,8 @@ describe('the agents', () => {
     expect(text(root.querySelector('.ui-activity'))).toContain('Oskar Lind put version 12 live')
     await press(all(root, '[data-action="restoreVersion"]').at(-1))
     expect(text(bar(root))).toContain('Draft 15')
+    // Taking another one now would put it in the place of that draft, and says so.
+    expect(all(root, '[data-action="restoreVersion"]').map(text)).toEqual(Array(2).fill('Take instead of draft 15'))
     await press(undo())
     expect(bar(root)).toBeNull()
   })
@@ -99,6 +151,27 @@ describe('the agents', () => {
     expect(bar(root)).toBeNull()
     await press(undo())
     expect(named(limit(), 'Remove the limit')).toBeUndefined()
+  })
+
+  test('what is no number takes no limit away: only an empty field and its button do', async () => {
+    const { root } = await open('/agents/refunds?tab=limits')
+    const limit = () => root.querySelector<HTMLElement>('[data-limit="perRun"]')!
+    await fill(limit().querySelector('input'), '5+')
+    limit().querySelector('input')!.dispatchEvent(new FocusEvent('blur'))
+    limit().querySelector('input')!.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(8)
+    expect(named(limit(), 'Remove the limit')).toBeUndefined()
+    await press(named(limit(), 'Save'))
+    expect(limitOf('refunds')).toBe(200)
+    await fill(limit().querySelector('input'), '')
+    await press(named(limit(), 'Remove the limit'))
+    expect(limitOf('refunds')).toBeNull()
+  })
+
+  test('that an agent could not be paused is said where it was asked', async () => {
+    const { root } = await open('/agents/refunds', 'refuse')
+    await press(root.querySelector('.ui-pane-head [data-action="pauseAgent"]'))
+    expect(all(root, '[role="alert"]').map(text)).toContain('The server did not take it. Nothing was changed, try again in a moment.')
   })
 
   test('a new agent starts as a draft that may do nothing, and one name stands for one agent', async () => {
@@ -140,7 +213,8 @@ describe('the tests', () => {
     await mode(root, 'pay', 'alone')
     await press(bar(root)!.querySelector('[data-action="runTest"]'))
     await wait(5)
-    expect(verdict()).toBe('Better overall, but 2 cases are newly wrong.')
+    expect(verdict()).toBe('2 cases are newly wrong, though 37 are right instead of 36.')
+    expect(text(root.querySelector('.verdict .money'))).toBe('€105.70 too much would go out without a yes, in the cases 12 Guest took the next sailing, 31 Half the group took a later sailing.')
     const steps = (): string[] => all(root, '.ui-page-header__actions .ui-button').map(text).filter((each) => /Test|Publish/.test(each))
     expect(steps()).toEqual(['Test again, €0.64', 'Publish version 15'])
     for (const n of ['12', '31', '12']) {
@@ -191,6 +265,81 @@ describe('the tests', () => {
     expect(all(root, '.ui-page-header [data-variant="primary"]').map(text)).toEqual(['Test version 14, €0.72'])
   }, 30_000)
 
+  test('a test that was stopped says how far it came, and the case that is still wrong opens in the test before it', async () => {
+    const { root, router, context } = await open('/tests/refund-cases')
+    const wait = async (seconds: number): Promise<void> => { context.clock.set(context.clock.now() + seconds * 1000); await settle(8) }
+    const act = () => root.querySelector('.ui-page-header [data-action="runTest"]')
+    await press(act())
+    await wait(5)
+    await press(act())
+    await wait(0.35)
+    await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))
+    // The clock runs on while the page is drawn: one or two more may have come back.
+    const came = /^Stopped after (\d) of 40 cases\.$/.exec(text(root.querySelector('.verdict h2')))?.[1]
+    expect(text(root.querySelector('.cases'))).toBe(`The ${came} cases it had come to are right.`)
+    await router.push('/tests')
+    await settle(8)
+    await press(all(root, '.wrong .ui-table__row a').find((each) => text(each).includes('Two sailings cancelled')))
+    expect(router.currentRoute.value.query).toMatchObject({ case: '22', test: 'TR-1' })
+    expect(text(root.querySelector('[data-pane="side"]'))).toContain('€29.60')
+    expect(text(root.querySelector('.verdict'))).toContain('not the last one')
+    await press(named(root, 'To the last one'))
+    expect(text(root.querySelector('.verdict h2'))).toBe(`Stopped after ${came} of 40 cases.`)
+  })
+
+  test('the first test stopped, a case that is still wrong opens as it was known before', async () => {
+    const { root, router, context } = await open('/tests/refund-cases')
+    await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
+    context.clock.set(context.clock.now() + 350)
+    await settle(8)
+    await press(root.querySelector('.ui-page-header [data-action="stopTest"]'))
+    await router.push('/tests')
+    await settle(8)
+    await press(all(root, '.wrong .ui-table__row a').find((each) => text(each).includes('Two sailings cancelled')))
+    expect(router.currentRoute.value.query).toMatchObject({ case: '22', test: 'known' })
+    expect(text(root.querySelector('.verdict h2'))).toBe('Version 14 gets 36 of 40 right.')
+    expect(text(root.querySelector('[data-pane="side"]'))).toContain('€29.60')
+  })
+
+  test('while a test runs its row leads to it, and offers no second one', async () => {
+    const { root, router, context } = await open('/tests/refund-cases')
+    await press(root.querySelector('.ui-page-header [data-action="runTest"]'))
+    await router.push('/tests')
+    await settle(8)
+    context.clock.set(context.clock.now() + 1000)
+    await settle(8)
+    const row = root.querySelector<HTMLElement>('.ui-table__row')!
+    expect(row.querySelector('[data-action="runTest"]')).toBeNull()
+    const way = all(row, 'a').find((each) => /^Testing, \d+ of 40$/.test(text(each)))
+    expect(way?.getAttribute('aria-label')).toMatch(/^Testing, \d+ of 40: Refund cases$/)
+    await press(way)
+    expect(router.currentRoute.value.path).toBe('/tests/refund-cases')
+  })
+
+  test('what somebody has begun to correct is still there after a look at the next case', async () => {
+    const { root } = await open('/tests/refund-cases?case=22')
+    const side = (): HTMLElement => root.querySelector<HTMLElement>('[data-pane="side"]')!
+    await press(named(side(), 'Leave out'))
+    await fill(side().querySelector('[name="reason"]'), 'It was paid twice')
+    const go = async (key: string): Promise<void> => { root.querySelector('main')!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); await settle(6) }
+    await go('j')
+    expect(side().querySelector('[name="reason"]')).toBeNull()
+    await go('k')
+    expect(side().querySelector<HTMLInputElement>('[name="reason"]')?.value).toBe('It was paid twice')
+  })
+
+  test('cases without an answer are counted in the list as well', async () => {
+    const { root, router } = await open('/tests', 'slow')
+    await later(2600)
+    await press(root.querySelector('[data-action="runTest"]'))
+    await later(1600 + 4300)
+    expect(router.currentRoute.value.path).toBe('/tests/refund-cases')
+    await router.push('/tests')
+    await later(2600)
+    expect(text(root.querySelector('.ui-table__row'))).toContain('33 of 37')
+    expect(text(root.querySelector('.ui-table__row'))).toContain('3 got no answer')
+  }, 30_000)
+
   test('the list says how each set went last, and who has none', async () => {
     const { root } = await open('/tests')
     expect(text(root)).toContain('36 of 40')
@@ -221,8 +370,8 @@ describe('the costs', () => {
   const row = (root: ParentNode, agent: string) => all(root, '.ui-table__row').find((each) => text(each.querySelector('[data-phone="title"]')).includes(agent))!
   test('the month in one look: the sum, the pace, the month before and what stands out', async () => {
     const { root } = await open('/costs')
-    expect(text(root.querySelector('.sum'))).toContain('of €500.00 for the month. October was €412.87.')
-    expect(text(root.querySelector('.sum'))).toContain('Day 19 of 30. At this pace €391.08 by 30 November.')
+    expect(text(root.querySelector('.sum'))).toContain('At this pace €391.08 by 30 November, €108.92 under the budget of €500.00.')
+    expect(text(root.querySelector('.sum'))).toContain('Day 19 of 30. October was €412.87.')
     expect(all(root, '.out li').map((each) => text(each.querySelector('a')))).toEqual(['Checkout test fails at random'])
     expect(named(root, 'Limit a run to €8.00')!.getAttribute('href')).toBe('/agents/site?tab=limits&perRun=800')
     expect(all(root, '[data-strain]').map((each) => [text(each), each.dataset['strain']])).toEqual([['€153.52', 'tight']])
@@ -235,10 +384,15 @@ describe('the costs', () => {
     field().dispatchEvent(new Event('change', { bubbles: true }))
     field().dispatchEvent(new FocusEvent('blur'))
     await settle(8)
-    expect(text(root.querySelector('.sum'))).toContain('of €480.00')
+    expect(text(root.querySelector('.sum'))).toContain('€88.92 under the budget of €480.00')
     expect(text(root.querySelector('.out'))).toContain('At this pace its €70.00 are used up on 27 November.')
+    await fill(field(), '30')
+    field().dispatchEvent(new Event('change', { bubbles: true }))
+    field().dispatchEvent(new FocusEvent('blur'))
+    await settle(8)
+    expect(text(root.querySelector('.out'))).toContain('Its €30.00 were used up on 12 November.')
     await press(undo())
-    expect(field().value).toBe('90.00')
+    expect(field().value).toBe('70.00')
   })
 
   test('a day has its own table, with the dearest run of each; a month before it only sums', async () => {
@@ -250,7 +404,28 @@ describe('the costs', () => {
     expect(text(root.querySelector('tfoot'))).toContain('€244.54')
     const october = (await open('/costs?month=2026-10')).root
     expect(text(october.querySelector('tfoot'))).toContain('€412.87')
+    // On a phone, too, it says how far off an agent was.
+    const off = all(row(october, 'Site mechanic'), '[data-phone="detail"]').map((cell) => text(cell))
+    expect(off).toContainEqual(expect.stringContaining('€11.40 over €160.00'))
     expect(october.querySelector('.ui-chart')).toBeNull()
+  })
+
+  test('a test of the day stands beside the runs, and an agent opens with everything of that day', async () => {
+    const { root, go, router } = await open('/tests/refund-cases')
+    await press(all(root, '[data-action="runTest"]')[0])
+    await go('/costs?day=2026-11-19')
+    const cells = (agent: string) => text(row(root, agent))
+    expect(cells('Refund clerk')).toContain('2 and 1 test')
+    expect(named(row(root, 'Refund clerk'), 'Test of version 14')!.getAttribute('href')).toStartWith('/tests/refund-cases?test=')
+    await go('/costs?day=2026-11-12')
+    await press(row(root, 'Site mechanic').querySelector('[data-phone="title"]'))
+    const sheet = document.querySelector<HTMLElement>('dialog[open]')!
+    expect(text(sheet.querySelector('h3'))).toBe('On 12 November: €38.69')
+    expect(all(sheet, 'section tbody tr')).toHaveLength(3)
+    // Of October there are only sums.
+    await go('/costs?month=2026-10&agent=site')
+    expect(router.currentRoute.value.query['agent']).toBe('site')
+    expect(document.querySelector('dialog[open]')).toBeNull()
   })
 
   test('a company without agents has spent nothing yet, and there is no month to go back to', async () => {
@@ -260,19 +435,43 @@ describe('the costs', () => {
   })
 
   test('as long as the provider has not reported today, the page says that today is missing', async () => {
-    const { root } = await open('/costs', 'slow')
+    const { root, go } = await open('/costs', 'slow')
     await later(2600)
     expect(text(root.querySelector('.sum'))).toContain('€234.65')
-    expect(text(root.querySelector('.sum'))).toContain('Without today: the provider reports with a delay of an hour.')
+    expect(text(root.querySelector('.sum'))).toContain('Up to 18 November: the provider has not reported today yet.')
+    // Its page counts the same days.
+    await go('/agents/site?tab=limits')
+    await later(2600)
+    expect(text(root.querySelector('.limits'))).toContain('€92.11')
+    expect(text(root.querySelector('.limits'))).toContain('Up to 18 November: the provider has not reported today yet.')
+    await go('/costs?agent=site')
+    await later(2600)
+    const sheet = document.querySelector<HTMLElement>('dialog[open]')!
+    expect(text(sheet)).toContain('€92.11 of €160.00')
+    expect(text(sheet)).toContain('Up to 18 November')
   }, 30_000)
+
+  test('what could not be read opens nothing either, and opens once it has been read', async () => {
+    const { context } = await open('/costs?agent=site', 'error')
+    expect(document.querySelector('dialog[open]')).toBeNull()
+    ;(context.show as Ref<Showing>).value = 'normal'
+    await press(named(document, 'Retry'))
+    await later(900)
+    expect(text(document.querySelector('dialog[open]'))).toContain('€98.16 of €160.00')
+  })
 
   test('an agent opens with its days and its dearest runs', async () => {
     const { root, router } = await open('/costs')
     await press(row(root, 'Site mechanic').querySelector('[data-phone="title"]'))
     expect(router.currentRoute.value.query['agent']).toBe('site')
     const sheet = document.querySelector<HTMLElement>('dialog[open]')!
-    expect(text(sheet)).toContain('The 5 dearest runs')
+    expect(text(sheet.querySelector('h3'))).toBe('What cost most')
+    expect(all(sheet, 'section tbody tr')).toHaveLength(5)
     expect(text(sheet)).toContain('€98.16 of €160.00')
     expect(text(sheet.querySelector('.ui-chart'))).toContain('An ordinary day')
+    // A step of its own: Back leads to the month again.
+    router.back()
+    await later(100)
+    expect([router.currentRoute.value.path, router.currentRoute.value.query['agent']]).toEqual(['/costs', undefined])
   })
 })

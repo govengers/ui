@@ -41,14 +41,14 @@ async function start(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('agents.task.title')" :busy="busy">
+  <Dialog v-model="open" :title="t('agents.task.title')" :busy="busy" :dirty="text.trim() !== (props.text ?? '').trim()">
     <form :id="id" ref="form" class="task" novalidate @submit.prevent="start">
       <Field :label="t('agents.task.what')" :hint="t('agents.task.whatHint')" :error="error?.at === 'task' ? error.text : undefined"><Textarea v-model="text" name="task" :rows="3" /></Field>
       <Field :label="t('agents.task.who')" :error="error?.at === 'agent' ? error.text : undefined"><Select v-model="agent" name="agent" :options="agents" /></Field>
       <p v-if="error && error.at === undefined" role="alert">{{ error.text }}</p>
     </form>
-    <template #actions>
-      <Button variant="ghost" @click="open = false">{{ t('agents.desk.act.cancel') }}</Button>
+    <template #actions="{ close }">
+      <Button variant="ghost" :disabled="busy" @click="close">{{ t('agents.desk.act.cancel') }}</Button>
       <Button type="submit" :form="id" variant="primary" data-action="startTask" :loading="busy">{{ t('agents.task.start') }}</Button>
     </template>
   </Dialog>

@@ -69,7 +69,7 @@ export const sources: Source[] = [
     ),
   },
   {
-    id: 'bookings', name: 'Bookings', place: 'As of 19 Nov 2026, 09:40', valid: 'Read again before every answer',
+    id: 'bookings', name: 'Bookings', place: 'As of 19 Nov 2026, 09:40', valid: 'Read again before every answer', live: true,
     text: text(
       '## Saturday, 21 Nov 2026, Ormsund to Tarnholm',
       '| Sailing | Bookings | Guests | Cars |\n|---|---:|---:|---:|\n| 07:05 | 22 | 37 | 14 |\n| 10:10 | 41 | 96 | 29 |\n| 13:20 | 38 | 88 | 26 |\n| 16:30 | 47 | 117 | 33 |\n| 19:40 | 19 | 41 | 12 |',

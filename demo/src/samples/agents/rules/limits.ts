@@ -1,5 +1,5 @@
 // What a limit would have done this month, worked out from the runs before anybody sets it.
-import type { Id, Moment, Run, State, Step } from '../model'
+import type { Cents, Id, Moment, Run, State, Step } from '../model'
 import { minute, startOfMonth } from './time'
 
 export const limits = ['perRun', 'minutes', 'sameStep'] as const
@@ -23,10 +23,18 @@ function repeats(state: State): Map<Id, number> {
   for (const step of state.steps) { const own = steps.get(step.run); if (own) own.push(step); else steps.set(step.run, [step]) }
   return new Map([...steps].map(([run, own]) => [run, Math.max(0, ...timesOf(own).map(({ nth }) => nth))]))
 }
-const measure: Record<Limit, (state: State) => (run: Run) => number> = {
+/** The step a run has begun most often, in the words it has while it runs. */
+export const repeatedIn = (state: State, run: Id): string => timesOf(state.steps.filter((step) => step.run === run)).reduce((most, each) => (each.nth > most.nth ? each : most), { step: { doing: '' }, nth: 0 }).step.doing
+/** How long it has worked: until it was over, without the time in which it waited for a person or for somebody outside, or the fleet rested. */
+export function workedIn({ before, state, since, startedAt, rested = 0 }: Run, now: Moment): Moment {
+  if (before.length === 0) return (state === 'working' ? now : since) - startedAt - rested
+  const all = [...before, { state, from: since }]
+  return all.reduce((sum, each, at) => (each.state === 'working' ? sum + (all[at + 1]?.from ?? now) - each.from : sum), -rested)
+}
+const measure: Record<Limit, (state: State, now: Moment) => (run: Run) => number> = {
   perRun: () => (run) => run.cost,
-  // Until it was over or somebody had to answer; the time a person took does not count.
-  minutes: () => (run) => Math.ceil(((run.before.find(({ state }) => state === 'yours' || state === 'stuck')?.from ?? run.since) - run.startedAt) / minute),
+  minutes: (_, now) => (run) => Math.ceil(workedIn(run, now) / minute),
+  // Runs without kept steps did each once.
   sameStep: (state) => { const own = repeats(state); return (run) => own.get(run.id) ?? 1 },
 }
 
@@ -38,7 +46,12 @@ export interface Effect {
   most: { run: Run; value: number } | null
 }
 export function effectOf(state: State, agent: Id, limit: Limit, value: number | null, now: Moment): Effect {
-  const read = measure[limit](state)
+  const read = measure[limit](state, now)
   const runs = state.runs.filter((run) => run.agent === agent && run.startedAt >= startOfMonth(now)).map((run) => ({ run, value: read(run) })).sort((left, right) => right.value - left.value)
   return { stopped: value === null ? [] : runs.filter((each) => each.value > value).map(({ run }) => run), of: runs.length, most: runs[0] ?? null }
+}
+/** The limit of its agent that a run has gone over, or would with a step that costs `ahead`, and how far it is now. */
+export function overLimit(state: State, run: Run, now: Moment, ahead: Cents): { limit: Limit; value: number; most: number } | undefined {
+  const agent = state.agents.find(({ id }) => id === run.agent)!
+  return limits.map((limit) => ({ limit, value: measure[limit](state, now)(run), most: agent[limit] ?? Infinity })).find(({ limit, value, most }) => value + (limit === 'perRun' ? ahead : 0) > most)
 }

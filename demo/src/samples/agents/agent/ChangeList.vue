@@ -1,25 +1,23 @@
 <script setup lang="ts">
-// Everything a draft changes, before and after: the switches and limits as fields, the text by its words.
+// Everything that is different between two setups, before and after: the switches and limits as fields, the text by its words.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import DiffFields from '../../../../../ui/blocks/Diff/DiffFields.vue'
-import type { Agent } from '../model'
 import type { SetupChange } from '../rules/changes'
 import { useChangeWords } from './changeWords'
 
-const props = defineProps<{ agent: Agent; changes: readonly SetupChange[] }>()
+const props = defineProps<{ changes: readonly SetupChange[]; /** The names of both sides: "Version 14", "Draft 15". */ before: string; after: string }>()
 const { t } = useI18n()
 const { fieldsOf } = useChangeWords()
 const fields = computed(() => fieldsOf(props.changes))
 const text = computed(() => props.changes.find((change) => change.kind === 'text'))
-const labels = computed(() => ({ before: props.agent.live === 0 ? t('agents.agent.nothingBefore') : t('agents.agent.version', { n: props.agent.live }), after: t('agents.agent.draft', { n: props.agent.live + 1 }) }))
 </script>
 
 <template>
   <div class="changes">
-    <DiffFields v-if="fields.length > 0" :fields="fields" :before-label="labels.before" :after-label="labels.after" :label="t('agents.agent.draftBar.see')" />
-    <Diff v-if="text" kind="lines" layout="unified" :context="1" :title="t('agents.agent.tab.text')" :before="text.before" :after="text.after" :before-label="labels.before" :after-label="labels.after" />
+    <DiffFields v-if="fields.length > 0" :fields="fields" :before-label="before" :after-label="after" :label="t('agents.agent.draftBar.see')" />
+    <Diff v-if="text" :tools="false" kind="lines" layout="unified" :context="1" :title="t('agents.agent.tab.text')" :before="text.before" :after="text.after" :before-label="before" :after-label="after" />
   </div>
 </template>
 

@@ -23,8 +23,9 @@ const agent = ({ does, questions = [], ...given }: Given): Agent => ({
   instructions: [given.job, ...does.map((line) => `- ${line}`)].join('\n'),
 })
 
-/** The sentence that lets the Refund clerk pay alone, and the one a test suggests before it. */
-export const payAlone = '- Pay refunds of up to €100 per booking without asking. Ask above that.'
+/** The sentence by which the Refund clerk asks about every payment, the one that takes its place when it may pay alone, and the one a test suggests before that. */
+export const askFirst = 'List what you want to pay and ask.'
+export const payAlone = 'Pay refunds of up to €100 per booking without asking. List the others and ask.'
 export const lookFirst = '- Look for a later booking of the same guest first. Then pay.'
 
 export const agents: Agent[] = [
@@ -34,7 +35,7 @@ export const agents: Agent[] = [
     does: [
       'Start when the guests\' time to choose has ended.',
       'Work out each amount by the terms of carriage, section 7.3. Quote the section when a guest gets less than the full fare.',
-      'List what you want to pay and ask. Put bookings you are unsure about on top and say why.',
+      `${askFirst} Put bookings you are unsure about on top and say why.`,
       'Write to a guest only after the money has left.',
     ],
     tools: [

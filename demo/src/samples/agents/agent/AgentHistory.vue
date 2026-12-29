@@ -6,14 +6,15 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import type { ActivityEntry } from '../../../../../ui/blocks/Activity/activity'
-import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import { useAct, type Refused } from '../act'
 import type { Agent, Version } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
+import { changesBetween } from '../rules/changes'
 import { wordsOf } from '../rules/desk'
 import { get } from '../rules/tables'
 import { useStore } from '../store'
+import ChangeList from './ChangeList.vue'
 
 const props = defineProps<{ agent: Agent }>()
 const { t } = useI18n()
@@ -31,7 +32,7 @@ const entries = computed<Entry[]>(() => [
     return {
       id: version.id, at: iso(version.at), by: name(version.by), what: t('agents.agent.history.version', { n: version.number, object: '{object}' }), text: version.note, icon: 'git-merge', version, former,
       ...(version.number === props.agent.live ? { tone: 'success' as const, result: t('agents.agent.history.live') } : {}),
-      ...(former && former.setup.instructions !== version.setup.instructions ? { detail: { label: t('agents.agent.history.compare', { n: former.number }) } } : {}),
+      ...(former && changesBetween(former.setup, version.setup).length > 0 ? { detail: { label: t('agents.agent.history.compare', { n: former.number }) } } : {}),
     }
   }),
   // The line that puts a version live is told by the version.
@@ -48,8 +49,8 @@ const restore = async (version: Version): Promise<void> => { refused.value = awa
   <div>
     <p v-if="refused" class="refused" role="alert">{{ refused.text }}</p>
     <Activity :entries="entries" order="newest" :limit="12" :label="t('agents.agent.tab.history')">
-      <template #detail="{ entry }"><Diff v-if="(entry as Entry).former" kind="lines" layout="unified" :context="1" :before="(entry as Entry).former!.setup.instructions" :after="(entry as Entry).version!.setup.instructions" :before-label="t('agents.agent.version', { n: (entry as Entry).former!.number })" :after-label="t('agents.agent.version', { n: (entry as Entry).version!.number })" /></template>
-      <template #end="{ entry }"><Button v-if="(entry as Entry).version && (entry as Entry).version!.number !== agent.live" size="sm" variant="ghost" data-action="restoreVersion" @click="restore((entry as Entry).version!)">{{ t('agents.agent.history.restore') }}</Button></template>
+      <template #detail="{ entry }"><ChangeList v-if="(entry as Entry).former" :changes="changesBetween((entry as Entry).former!.setup, (entry as Entry).version!.setup)" :before="t('agents.agent.version', { n: (entry as Entry).former!.number })" :after="t('agents.agent.version', { n: (entry as Entry).version!.number })" /></template>
+      <template #end="{ entry }"><Button v-if="(entry as Entry).version && (entry as Entry).version!.number !== agent.live" size="sm" variant="ghost" data-action="restoreVersion" @click="restore((entry as Entry).version!)">{{ agent.draft === null ? t('agents.agent.history.restore') : t('agents.agent.history.instead', { n: agent.draft.version }) }}</Button></template>
       <template #empty>{{ t('agents.agent.history.empty') }}</template>
     </Activity>
   </div>

@@ -29,7 +29,7 @@ export function startState(opened: number, empty = false): State {
   const base: State = {
     fleet: [{ id: 'fleet', paused: null, you }],
     people, agents, versions: versions(), sources, sets, cases, schedules,
-    runs: [...month(runsOnScreen), ...runsOnScreen], steps: [...loopSteps, ...steps], requests, threads, messages, docs, tests: [], entries: [], cues: [],
+    runs: [...month(runsOnScreen), ...runsOnScreen], steps: [...loopSteps, ...steps], requests, threads, messages, docs, tests: [], entries: [], cues: [], gone: [],
   }
   if (!empty) return openingScript(base, opened)
   return { ...base, agents: [], versions: [], schedules: [], runs: [], steps: [], requests: [], threads: [], messages: [], docs: [], sets: [], cases: [] }

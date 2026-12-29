@@ -2,7 +2,8 @@
 // begins; `share` is its part of the time the whole run takes.
 import type { Cents, Id, Moment, State } from '../model'
 import { addDays, minute, nov } from '../rules/time'
-import { clock, count, date } from '../rules/words'
+import { share } from '../rules/share'
+import { clock, count, date, euros } from '../rules/words'
 import { atRisk, saturday, windLimit } from './saturday'
 
 export interface Stage {
@@ -13,22 +14,28 @@ export interface Stage {
   back: string
   cents: Cents
   share: number
+  /** The tool it cannot be done without, and what it is about in money: the right to it decides whether it asks first. */
+  needs?: Id
+  amounts?: readonly Cents[]
 }
 export interface Programme { title: string; stages: Stage[]; line: string; results: number }
 interface Asked { state: State; at: Moment; /** Somebody pressed Start now; it looks at what has come in since. */ byHand: boolean }
 
+/** What the invoices of a morning come to, none of them dear. */
+const morning = share(5430618, Array.from({ length: 28 }, (_, n) => 3 + ((n * 7) % 11)))
 /** The sailings to Tarnholm that take trailers, with the declarations of a working day. */
 const freight: Record<string, number> = { '07:05': 9, '13:20': 12, '16:30': 8 }
 
 export const programmes: Record<Id, (asked: Asked) => Programme> = {
   'S-1': ({ at, byHand }) => {
-    const invoices = byHand ? 3 : 28
+    const amounts = byHand ? [61240, 118420, 38800] : morning
+    const invoices = amounts.length
     return {
       title: byHand ? 'Match the invoices that came in since 09:30' : `Match ${invoices} supplier invoices of ${date(addDays(at, -1))}`,
       stages: [
-        { text: 'Read the invoices', doing: `Reading ${invoices} invoices`, done: `Read ${invoices} invoices`, back: byHand ? '3 invoices, €2,184.60 in all.' : `${invoices} invoices, €54,306.18 in all.`, cents: byHand ? 4 : 36, share: 0.1 },
+        { text: 'Read the invoices', doing: `Reading ${invoices} invoices`, done: `Read ${invoices} invoices`, back: `${invoices} invoices, ${euros(amounts.reduce((sum, amount) => sum + amount, 0))} in all.`, cents: byHand ? 4 : 36, share: 0.1 },
         { text: 'Compare them with orders and deliveries', doing: 'Comparing them with orders and deliveries', done: 'Compared them with orders and deliveries', back: `All ${invoices} agree within €5.00.`, cents: byHand ? 21 : 212, share: 0.8 },
-        { text: 'Release what agrees', doing: `Releasing ${invoices} invoices`, done: `Released ${invoices} invoices`, back: 'They go out with the next payments on Friday, 15:00.', cents: 3, share: 0.1 },
+        { text: 'Release what agrees', doing: `Releasing ${invoices} invoices`, done: `Released ${invoices} invoices`, back: 'They go out with the next payments on Friday, 15:00.', cents: 3, share: 0.1, needs: 'match', amounts },
       ],
       line: `${invoices} of ${invoices} matched and released`, results: invoices,
     }
@@ -57,7 +64,8 @@ export const programmes: Record<Id, (asked: Asked) => Programme> = {
     stages: [
       { text: 'Look for new versions', doing: 'Looking for new versions', done: 'Looked for new versions', back: '5 packages have a newer one, none changes how it is used.', cents: 41, share: 0.1 },
       { text: 'Update them one by one', doing: 'Updating 5 packages', done: 'Updated 5 packages', back: 'Each in a commit of its own.', cents: 168, share: 0.5 },
-      { text: 'Run all tests', doing: 'Running all tests', done: 'Ran all tests', back: '224 of 224 passed.', cents: 97, share: 0.4 },
+      { text: 'Run all tests', doing: 'Running all tests', done: 'Ran all tests', back: '224 of 224 passed.', cents: 93, share: 0.3 },
+      { text: 'Merge the change', doing: 'Merging the change', done: 'Merged the change', back: 'It goes live with the next version on Tuesday.', cents: 4, share: 0.1, needs: 'merge' },
     ],
     line: 'Merged, all tests passed', results: 1,
   }),

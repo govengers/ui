@@ -15,15 +15,18 @@ const { t } = useI18n()
 const { state } = useStore()
 const { repair, busy } = useTesting()
 const { euro } = useWords()
-const { suggestion, test, verdict, set } = props.shown
+const { suggestion, test, set } = props.shown
+const n = computed(() => suggestion.value?.cases.length ?? 0)
+/** What went wrong: it paid too early, or only worked the amount out too early, where a person was asked in the end. */
+const why = computed(() => (suggestion.value?.cases.some((each) => each.draft?.asked) ? 'asked' : n.value === 2 ? 'both' : 'why'))
 const refused = ref('')
-const price = computed(() => euro(costOfTest({ habit: 'looks', upTo: 0, model: test.value!.model }, caseCount(state.value, set.value!.id)).cost))
+const price = computed(() => euro(costOfTest({ ...test.value!, habit: 'looks' }, caseCount(state.value, set.value!.id)).cost))
 async function add(): Promise<void> { refused.value = (await repair(set.value!.id))?.text ?? '' }
 </script>
 
 <template>
   <section v-if="suggestion" class="repair">
-    <div><h3>{{ t(verdict.worse === 2 ? 'agents.test.repair.both' : 'agents.test.repair.why', { n: verdict.worse, version: test!.version }, verdict.worse) }}</h3><p>{{ t('agents.test.repair.add') }} <q>{{ suggestion }}</q></p></div>
+    <div><h3>{{ t(`agents.test.repair.${why}`, { n, version: test!.version }, n) }}</h3><p>{{ t('agents.test.repair.add') }} <q>{{ suggestion.line }}</q></p></div>
     <Button variant="primary" data-action="addSuggestion" :loading="busy" @click="add">{{ t('agents.test.repair.go', { cost: price }) }}</Button>
     <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
   </section>

@@ -1,7 +1,7 @@
 // A conversation as it is read: which of several tries is shown, what the agent is doing, and where a
 // quoted sentence stands.
 import { sectionAt } from '../data/questionCases'
-import type { Cite, Doc, Id, Message, Moment, Request, Source, State, Thread } from '../model'
+import type { Cite, Doc, DocVersion, Id, Message, Moment, Request, Source, State, Thread } from '../model'
 import { cellsOf, isRow, plainOf } from './documents'
 import { you } from './runs'
 import { find, get } from './tables'
@@ -15,6 +15,9 @@ export function stateOf(state: State, message: Message): Message['state'] {
 const isUnderWay = (state: State, message: Message): boolean => ['thinking', 'writing'].includes(stateOf(state, message))
 export const answerUnderWay = (state: State, thread: Id): Message | undefined => state.messages.find((each) => each.thread === thread && isUnderWay(state, each))
 export const isAnswering = (state: State, thread: Id): boolean => answerUnderWay(state, thread) !== undefined
+
+/** The last answer broke off: what waits for it goes out only by hand. */
+export const hasBroken = (state: State, thread: Id): boolean => pathOf(state, thread).at(-1)?.message.state === 'broken'
 
 export interface Turn { message: Message; /** Everything that follows the same message, the shown one among it. */ tries: Message[] }
 /** The conversation as it stands: from the first message on always the chosen try, the newest without a choice. */
@@ -47,9 +50,11 @@ export function claimOf(text: string, n: number): string | undefined {
   const sentence = text.replace(/\n+/g, ' ').split(/(?<=[.!?](?:\s?\[\d+\])*)\s+/).find((each) => each.includes(`[${n}]`))
   return sentence === undefined ? undefined : plainOf(sentence.replace(/\s*\[\d+\]/g, ''))
 }
+/** What stands before a quoted passage. Of a table the rows need not follow each other: the first one counts. */
+const before = (text: string, quote: string): string => text.slice(0, text.indexOf(quote.split('\n')[0]!))
 /** The heading a quoted passage stands under: "4.2 Wind at the quays". */
 export function headingOf({ text }: Pick<Source, 'text'>, quote: string): string | undefined {
-  return text.slice(0, text.indexOf(quote)).match(/^#+ (.+)$/gm)?.at(-1)?.replace(/^#+ /, '')
+  return before(text, quote).match(/^#+ (.+)$/gm)?.at(-1)?.replace(/^#+ /, '')
 }
 /** The section the answer stands on, as the test questions number them: 42 is 4.2 of the manual, 1073 is 7.3 of the terms. */
 export function sectionOf(state: State, { cites }: Pick<Message, 'cites'>): number | undefined {
@@ -62,14 +67,14 @@ export function sectionOf(state: State, { cites }: Pick<Message, 'cites'>): numb
 /** A quoted passage as a sentence: the rows of a table say their columns, "Sailing 10:10, Bookings 41". */
 export function passageOf({ text }: Pick<Source, 'text'>, quote: string): string {
   if (!isRow(quote)) return quote
-  const table = text.slice(0, text.indexOf(quote)).split('\n')
+  const table = before(text, quote).split('\n')
   const heads = cellsOf(table.filter((line, at) => isRow(line) && !isRow(table[at - 1] ?? '')).at(-1) ?? '')
   return quote.split('\n').map((line) => cellsOf(line).map((cell, at) => (at === 0 ? cell : `${heads[at]!.toLowerCase()} ${cell}`)).join(', ')).join(';\n')
 }
 export const placeOf = (source: Source, { quote }: Pick<Cite, 'quote'>): string => headingOf(source, quote) ?? source.place
 
 // ---- the list ----
-export interface ThreadRow { thread: Thread; unread: boolean; answering: boolean; /** Where the words stand that somebody looks for, when it is not the title or a name. */ passage?: string }
+export interface ThreadRow { thread: Thread; unread: boolean; answering: boolean; /** Where the words stand that somebody looks for, when it is not the title or a name. */ passage?: { message: Id; text: string } }
 /** Somebody else has written since it was read. */
 export function isUnread(state: State, { id, seen }: Thread): boolean {
   const last = pathOf(state, id).at(-1)?.message
@@ -87,7 +92,8 @@ export function threadRows(state: State, now: Moment, find_: string): { key: 'to
   const words = find_.trim().toLowerCase()
   const row = (thread: Thread): ThreadRow[] => {
     const known = [thread.title, get(state, 'agents', thread.agent).name, ...thread.people.map((id) => get(state, 'people', id).name)].some((text) => text.toLowerCase().includes(words))
-    const passage = known ? undefined : state.messages.filter((each) => each.thread === thread.id).map(({ text }) => around(text, words)).find((each) => each !== undefined)
+    // Only what can be read there: the tries that are shown, as far as they have come.
+    const passage = known ? undefined : pathOf(state, thread.id).flatMap(({ message }) => { const text = around(shownOf(message), words); return text === undefined ? [] : [{ message: message.id, text }] })[0]
     return known || passage !== undefined ? [{ thread, unread: isUnread(state, thread), answering: isAnswering(state, thread.id), ...(passage === undefined ? {} : { passage }) }] : []
   }
   const [today, yesterday] = [startOfDay(now), addDays(startOfDay(now), -1)]
@@ -104,5 +110,12 @@ export function threadRows(state: State, now: Moment, find_: string): { key: 'to
 export const docsOf = (state: State, thread: Id): Doc[] => state.docs.filter((doc) => doc.thread === thread)
 /** The last request to send a document, whatever has become of it. */
 export const sendOf = (state: State, document: Id): Request | undefined => state.requests.filter(({ body }) => body.kind === 'send' && body.document === document).at(-1)
+/** The version somebody would be asked about now: the newest of a notice, unless that is what waits or what was sent. */
+export function toSend(state: State, { id, kind, versions }: Doc): DocVersion | undefined {
+  const last = sendOf(state, id)
+  const newest = versions.at(-1)!
+  const same = last?.body.kind === 'send' && last.body.version === newest.n
+  return kind !== 'notice' || (same && last.state !== 'declined') ? undefined : newest
+}
 /** Whether somebody else began it: then it can be read, and asked again in a conversation of one's own. */
 export const isMine = (state: State, thread: Thread): boolean => thread.people.includes(you(state))

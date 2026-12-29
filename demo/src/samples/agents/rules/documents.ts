@@ -1,6 +1,6 @@
 // The documents agents write, as Markdown made from rows, and the way back: which columns and rows a table
 // shows can be read from the table itself, so a version stores nothing but its text.
-import { brandt, fuel, isAtRisk, litres, saturday, type Crossing } from '../data/saturday'
+import { brandt, fuel, isAtRisk, litres, saturday } from '../data/saturday'
 import type { DiffBlock } from '../../../../../ui/blocks/Diff/diff'
 import { count, euros } from './words'
 
@@ -21,13 +21,11 @@ export function riskTable({ columns, sailings }: RiskTable = { columns: ['bookin
   const shown = inOrder.filter((column) => columns.includes(column))
   const rows = saturday.filter(({ sailing }) => sailings.includes(sailing))
   const risky = rows.filter(isAtRisk)
-  // The sailings that will take place need no counting: the sum is about the others.
-  const cell = (row: Crossing, column: Column): string | number => (column === 'ship' ? row.ship : isAtRisk(row) ? row[column] : '')
   const total = (column: Column): string => (column === 'ship' ? '' : bold(risky.reduce((sum, row) => sum + row[column], 0), true))
   return [
     rowOf('Sailing', 'Wind', ...shown.map((column) => heads[column])),
     rowOf('---', '---:', ...shown.map((column) => (column === 'ship' ? '---' : '---:'))),
-    ...rows.map((row) => rowOf(bold(row.sailing, isAtRisk(row)), bold(`${row.wind} m/s`, isAtRisk(row)), ...shown.map((column) => cell(row, column)))),
+    ...rows.map((row) => rowOf(bold(row.sailing, isAtRisk(row)), bold(`${row.wind} m/s`, isAtRisk(row)), ...shown.map((column) => row[column]))),
     rowOf(`**${risky.length} at risk**`, '', ...shown.map(total)),
   ].join('\n')
 }

@@ -34,8 +34,8 @@ const items = computed(() => [
       limit: linkTo('agents.detail', { id: agent.id }, { tab: 'limits', perRun: String(limitFor(agent, run)) })!, says: t('agents.costs.out.limit', { limit: euro(limitFor(agent, run)) }),
     }
   }),
-  ...out.value.over.map(({ agent, budget, reached }) => ({
-    id: agent.id, held: null, title: agent.name, to: linkTo('costs', {}, { agent: agent.id })!, text: t('agents.costs.out.reached', { budget: euro(budget), day: longDay(reached) }), limit: null, says: '',
+  ...out.value.over.map(({ agent, spent, budget, reached }) => ({
+    id: agent.id, held: null, title: agent.name, to: linkTo('costs', {}, { agent: agent.id })!, text: t(`agents.costs.out.${spent >= budget ? 'used' : 'reached'}`, { budget: euro(budget), day: longDay(reached) }), limit: null, says: '',
   })),
 ])
 </script>

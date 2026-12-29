@@ -62,7 +62,7 @@ describe('what the agents know', () => {
     for (const { text, cites = [], steps, without } of answers) {
       const marks = [...new Set(`${saidOf(text, start)}`.match(/\[\d+\]/g) ?? [])].sort()
       expect([saidOf(text, start), marks]).toEqual([saidOf(text, start), cites.map(({ n }) => `[${n}]`)])
-      for (const { source, quote } of cites) expect(get(start, 'sources', source).text).toContain(quote)
+      for (const { source, quote } of cites) for (const line of quote.split('\n')) expect(get(start, 'sources', source).text).toContain(line)
       for (const step of steps) expect(doingOf(step)).not.toBe(step)
       if (without !== undefined) expect(without.match(/\[\d+\]/g)).toEqual(['[1]'])
     }
@@ -154,7 +154,11 @@ describe('documents', () => {
   test('one passage is changed alone, and what cannot be done says what can', () => {
     const passage = 'You can move to the 07:05 or the 19:40 now, free of charge'
     const [before, after] = [get(written, 'docs', 'D-3'), get(revise(written, 'D-3', 'Shorter', 13, passage), 'docs', 'D-3')].map((doc) => doc.versions.at(-1)!.markdown.split('\n\n')) as [string[], string[]]
-    expect(after.filter((part, at) => part !== before[at])).toEqual(['Move to the 07:05 or the 19:40 for free, or get your money back.'])
+    expect(after.filter((part, at) => part !== before[at])).toEqual(['Move to the 07:05 or the 19:40 for free, or get your money back. They have 70 places for cars: first come, first served.'])
+    // Shorter leaves out how strong the wind gets, and says so; what the guests need stays.
+    const shorter = revise(written, 'D-3', 'Shorter', 13)
+    expect(last(shorter, 'T-1').text).toMatch(/^Version 2 has \d+ words instead of \d+\. It no longer says how strong the wind gets\.$/)
+    expect(get(shorter, 'docs', 'D-3').versions.at(-1)!.markdown).toContain('We decide on Friday at 16:00 and write to you again.')
     expect(last(revise(written, 'D-3', 'Paint it blue', 13), 'T-1')).toMatchObject({ opens: null, text: 'I left it as it is. I can make all of it or one passage shorter, take a passage out, or add the number of the counter.' })
     // Said in the conversation, without naming it, a wish is about the last document.
     expect(last(wait(ask('T-1', 'Make it shorter', 13, written), 30), 'T-1')).toMatchObject({ opens: 'D-3', version: 2 })
@@ -163,7 +167,69 @@ describe('documents', () => {
     const asked = run(written, 'requestSend', { document: 'D-3' }, 12)
     expect(deskOf(asked, opening).yours.at(-1)!.title).toBe('Send a notice to 126 bookings')
     expect(get(asked, 'requests', last(asked, 'T-1').request!).state).toBe('pending')
+    expect(get(asked, 'requests', last(asked, 'T-1').request!).lead).toEndWith('The two other sailings have no place for 18 of their 88 cars.')
     expect([refused(asked, 'requestSend', { document: 'D-3' }), refused(asked, 'deleteThread', { thread: 'T-1' }), refused(asked, 'requestSend', { document: 'D-1' })]).toEqual(['asked', 'sendWaits', 'noNotice'])
+  })
+  test('what is asked about is one version: a newer one takes its place only when somebody says so', () => {
+    const asked = run(written, 'requestSend', { document: 'D-3' }, 12)
+    const { id } = asked.requests.at(-1)!
+    const body = (state: State) => { const { body: content } = get(state, 'requests', id); if (content.kind !== 'send') throw new Error('not to be sent'); return content }
+    const first = get(asked, 'docs', 'D-3').versions[0]!.markdown
+    const shorter = revise(asked, 'D-3', 'Shorter', 13)
+    expect(get(shorter, 'docs', 'D-3').versions).toHaveLength(2)
+    expect(body(shorter)).toMatchObject({ version: 1, text: first })
+    // Approved now, the guests get what was read.
+    expect(body(run(shorter, 'decideRequest', { request: id, answer: 'approve' }, 30))).toMatchObject({ version: 1, text: first })
+    const instead = run(shorter, 'requestSend', { document: 'D-3' }, 30)
+    expect([instead.requests.length, body(instead)]).toEqual([asked.requests.length, { ...body(asked), version: 2, text: get(shorter, 'docs', 'D-3').versions[1]!.markdown }])
+    expect(refused(instead, 'requestSend', { document: 'D-3' })).toBe('asked')
+    // Sent is sent; another version is another request.
+    const sent = run(instead, 'decideRequest', { request: id, answer: 'approve' }, 31)
+    expect(refused(sent, 'requestSend', { document: 'D-3' })).toBe('sentAlready')
+    const again = run(revise(sent, 'D-3', 'Add a phone number', 60), 'requestSend', { document: 'D-3' }, 80)
+    expect(again.requests.at(-1)).toMatchObject({ state: 'pending', body: { version: 3 } })
+    // Declined, the same words can be asked for once more.
+    expect(refused(run(asked, 'decideRequest', { request: id, answer: 'decline', reason: 'Not yet' }, 13), 'requestSend', { document: 'D-3' })).toBeUndefined()
+  })
+  test('who wrote a document changes and sends it, whoever has the conversation now', () => {
+    const handed = wait(ask('T-1', '@Handbook May I bring a dog?', 13, written), 30)
+    expect([get(handed, 'threads', 'T-1').agent, last(handed, 'T-1').from]).toEqual(['handbook', 'handbook'])
+    const revised = revise(handed, 'D-3', 'Shorter', 31)
+    expect(last(revised, 'T-1')).toMatchObject({ from: 'timetable', opens: 'D-3', version: 2 })
+    expect(get(revised, 'docs', 'D-3').versions.at(-1)!.by).toBe('timetable')
+    const asked = run(revised, 'requestSend', { document: 'D-3' }, 50)
+    expect(get(asked, 'runs', asked.requests.at(-1)!.run).agent).toBe('timetable')
+    // Its author rests: nobody else does it instead.
+    const paused = run(handed, 'pauseAgent', { agent: 'timetable', paused: true }, 31)
+    expect([refused(paused, 'reviseDocument', { document: 'D-3', wish: 'Shorter' }), refused(paused, 'requestSend', { document: 'D-3' })]).toEqual(['paused', 'paused'])
+    // Handed over with a wish, the other one is asked something of its own.
+    expect(last(wait(ask('T-1', '@Handbook Make it shorter', 13, written), 30), 'T-1')).toMatchObject({ from: 'handbook', opens: null })
+  })
+  test('the yes to a document that was deleted is no yes to one that is written later', () => {
+    const begun = wait(run(start, 'startThread', { agent: 'timetable', text: 'Write to the guests' }, 1), 20)
+    const { thread, opens } = last(begun, begun.threads.at(-1)!.id)
+    const asked = run(begun, 'requestSend', { document: opens! }, 21)
+    const sent = run(asked, 'decideRequest', { request: asked.requests.at(-1)!.id, answer: 'approve' }, 22)
+    const again = wait(run(run(sent, 'deleteThread', { thread }, 60), 'startThread', { agent: 'timetable', text: 'Write to the guests' }, 61), 80)
+    const next = last(again, again.threads.at(-1)!.id)
+    expect([next.thread === thread, next.opens === opens]).toEqual([false, false])
+    expect(refused(again, 'requestSend', { document: next.opens! })).toBeUndefined()
+  })
+  test('a document belongs to one conversation: in another one it is written again, also when the first is gone', () => {
+    for (const [agent, text, title] of [['timetable', 'Which sailings are at risk on Saturday?', 'Saturday, 21 Nov: sailings at risk'], ['invoices', 'How did the price of our fuel move since August?', 'Fuel price since August']] as const) {
+      const from = agent === 'timetable' ? 'T-1' : 'T-3'
+      for (const before of [start, run(run(start, 'startThread', { agent, text: 'Who won the match?' }, 1), 'deleteThread', { thread: from }, 20)]) {
+        const asked = wait(run(before, 'startThread', { agent, text }, 30), 60)
+        const thread = asked.threads.at(-1)!.id
+        const { opens, version } = last(asked, thread)
+        expect(get(asked, 'docs', opens!)).toMatchObject({ thread, title, versions: [{ n: 1, by: agent }] })
+        expect(version).toBe(1)
+        // A wish is about the one that stands here.
+        expect(get(wait(run(asked, 'reviseDocument', { document: opens!, wish: agent === 'timetable' ? 'Add the cars' : 'Add percentages' }, 61), 80), 'docs', opens!).versions).toHaveLength(2)
+      }
+    }
+    // In its own conversation it is the same one.
+    expect(last(wait(ask('T-1', 'Which sailings are at risk on Saturday?'), 20), 'T-1')).toMatchObject({ opens: 'D-1', version: 2 })
   })
   test('asked for a second time it is written again only when it says something else', () => {
     const twice = wait(ask('T-1', 'Write to the guests', 13, written), 30)
@@ -199,6 +265,12 @@ describe('an answer that was wrong as a question of the test', () => {
 
 describe('a citation', () => {
   const { text, cites } = get(start, 'messages', 'M-5')
+  test('of rows that do not follow each other names each of them, and what is counted is what they say', () => {
+    const { text: said, cites: from } = last(wait(ask('T-1', 'Do they fit on the 07:05 and the 19:40?', 300), 330), 'T-1')
+    expect(said).toContain('78 guests and 26 cars are booked on them already [2]')
+    expect(passageOf(get(start, 'sources', 'bookings'), from[1]!.quote)).toBe('07:05, bookings 22, guests 37, cars 14;\n19:40, bookings 19, guests 41, cars 12')
+    expect(headingOf(get(start, 'sources', 'bookings'), from[1]!.quote)).toBe('Saturday, 21 Nov 2026, Ormsund to Tarnholm')
+  })
   test('knows the sentence it carries, its heading, and a table as words', () => {
     expect(claimOf(text, 2)).toBe('Ships do not berth at Tarnholm from 17 m/s between west and north.')
     expect(headingOf(get(start, 'sources', 'manual'), cites[1]!.quote)).toBe('4.2 Berthing at Tarnholm and Skerrin')
@@ -210,6 +282,11 @@ test('the list: by day, newest first, found by what was written in it', () => {
   expect(threadRows(start, opening, '').map(({ key, rows }) => [key, rows.map(({ thread }) => thread.id)])).toEqual([['today', ['T-2', 'T-1']], ['yesterday', ['T-3']]])
   expect(threadRows(start, opening, 'north-west').flatMap(({ rows }) => rows.map(({ thread }) => thread.id))).toEqual(['T-1'])
   expect(threadRows(start, nov(23, '08:00'), '')[0]!.key).toBe('before')
+  const found = (state: State, words: string) => threadRows(state, opening, words).flatMap(({ rows }) => rows.map(({ thread, passage }) => [thread.id, passage?.message]))
+  expect(found(start, 'north-west')).toEqual([['T-1', 'M-5']])
+  // What the Handbook is only about to write is not found yet, nor what stands in a try that is not shown.
+  expect([found(start, 'six side by side'), found(wait(start, 60), 'six side by side')]).toEqual([[], [['T-2', 'M-9']]])
+  expect(found(wait(run(start, 'editMessage', { message: 'M-4', text: 'How full was the 07:05 in October?' }), 20), 'north-west')).toEqual([])
 })
 
 test('an answer that was stopped names the sources it had come to, and no others', () => {
@@ -236,7 +313,7 @@ test('two tables are compared by their columns and rows; what is no table alone 
   const [first, second] = get(start, 'docs', 'D-1').versions
   const cars = compareTables(first!.markdown, second!.markdown)!
   expect(cars.heads.map(({ name, fate }) => [name, fate])).toEqual([['Sailing', 'same'], ['Wind', 'same'], ['Bookings', 'same'], ['Cars', 'new']])
-  expect(cars.rows.map(({ cells }) => cells.at(-1)!.fate)).toEqual(['same', 'new', 'new', 'new', 'same', 'new'])
+  expect(cars.rows.map(({ cells }) => cells.at(-1)!.fate)).toEqual(Array(6).fill('new'))
   // What is gone stands where it was.
   const fewer = compareTables(second!.markdown, revisedBy(second!.markdown, 'only the ones at risk, without the bookings'))!
   expect(fewer.rows.map(({ name, fate }) => [name, fate])).toEqual([['07:05', 'gone'], ['10:10', 'same'], ['13:20', 'same'], ['16:30', 'same'], ['19:40', 'gone'], ['3 at risk', 'same']])

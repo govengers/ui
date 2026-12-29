@@ -25,9 +25,9 @@ export function drop<Name extends Table>(state: State, table: Name, gone: (row: 
   return { ...state, [table]: (state[table] as RowOf<Name>[]).filter((row) => !gone(row)) }
 }
 
-/** The next free number behind a prefix: R-2423 is followed by R-2424. */
+/** The next free number behind a prefix: R-2423 is followed by R-2424. One that was deleted is not given again. */
 export function nextId(state: State, table: Table, prefix: string): Id {
-  const numbers = (state[table] as { id: Id }[]).flatMap(({ id }) => (id.startsWith(prefix) ? [Number(id.slice(prefix.length))] : [])).filter(Number.isInteger)
+  const numbers = ([...state[table], ...state.gone] as { id: Id }[]).flatMap(({ id }) => (id.startsWith(prefix) ? [Number(id.slice(prefix.length))] : [])).filter(Number.isInteger)
   return `${prefix}${Math.max(0, ...numbers) + 1}`
 }
 

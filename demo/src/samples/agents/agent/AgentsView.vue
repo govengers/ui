@@ -27,7 +27,7 @@ import NewAgent from './NewAgent.vue'
 const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const { state, now } = useStore()
+const { state, now, late } = useStore()
 const { number, now: today } = useWords()
 const { loading, failed, retry } = useReading()
 const wide = useWide('48rem')
@@ -49,7 +49,7 @@ const pane = computed<'list' | 'main' | 'side'>({
 const side = computed(() => (typeof route.query['tab'] === 'string' ? { tab: route.query['tab'] } : {}))
 // Beside the list a choice is no step worth going back to; on a phone the agent is a screen of its own.
 const toAgent = (to: Id): RouteLocationRaw => ({ name: 'agents.detail', params: { id: to }, query: side.value, replace: wide.value })
-const results = computed(() => new Map(costsOf(state.value, now()).agents.map((each) => [each.agent.id, each.results])))
+const results = computed(() => new Map(costsOf(state.value, now(), late.value).agents.map((each) => [each.agent.id, each.results])))
 /** Said once over the list: all of it is of this month. */
 const month = computed(() => t('agents.agent.work', { month: formatDateTime(today.value, locale.value, { month: 'long' }) }))
 const items = computed<ListItem[]>(() => agents.value.map((agent) => {

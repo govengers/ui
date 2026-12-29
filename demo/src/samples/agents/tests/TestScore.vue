@@ -20,12 +20,12 @@ const rows = computed<Row[]>(() => {
   const answered = value.of - value.missed
   const [then, now] = [costOfTest(live.value, answered), test.value ?? costOfTest(live.value, answered)]
   const done = says.value !== 'running' && says.value !== 'stopped'
-  // As long as cases are missing nothing is called better or worse.
+  // As long as cases are missing nothing is called better or worse. To ask less is good only where it is right: that is said by the cases.
   const judged = done && says.value !== 'partial'
-  const row = (key: string, before: number, after: number, words: (value: number) => string, more: boolean): Row => ({ key, before: words(before), after: done ? words(after) : '', better: !judged || before === after ? undefined : after > before === more })
+  const row = (key: string, before: number, after: number, words: (value: number) => string, more?: boolean): Row => ({ key, before: words(before), after: done ? words(after) : '', better: !judged || before === after || more === undefined ? undefined : after > before === more })
   return [
     ...(says.value === 'live' ? [] : [row('right', value.liveRight, value.right, (n) => t('agents.desk.of', { done: number(n), of: number(answered) }), true)]),
-    ...(set.value?.measure === 'paid' ? [row('asks', value.liveAsked, value.asked, number, false)] : []),
+    ...(set.value?.measure === 'paid' ? [row('asks', value.liveAsked, value.asked, number)] : []),
     row('seconds', then.seconds, now.seconds, (n) => t('agents.test.score.unit', { n: number(n) }), false),
     row('cost', then.cost, now.cost, euro, false),
   ]

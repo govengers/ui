@@ -16,6 +16,7 @@ import { linkTo } from '../routes'
 import { outputOf } from '../rules/outputs'
 import { isWorking } from '../rules/runs'
 import { find } from '../rules/tables'
+import { workedOut } from '../rules/tests'
 import { costOf } from '../rules/tokens'
 import { isFine, isKept, secondsOf, type TraceRow } from '../rules/trace'
 import OutputLines from '../run/OutputLines.vue'
@@ -58,7 +59,8 @@ const kept = computed(() => isKept(state.value, props.run))
 const refused = ref<Refused | null>(null)
 const retry = async (): Promise<void> => { refused.value = await tryFrom(props.run.id, props.step.id) }
 /** Only an agent that has cases can get one more. */
-const set = computed(() => state.value.sets.find((each) => each.agent === props.run.agent && find(state.value, 'cases', `${each.id}/1`)))
+/** Only what leaves an amount can be tested. */
+const set = computed(() => (workedOut(state.value, props.run.id) === undefined ? undefined : state.value.sets.find((each) => each.agent === props.run.agent && find(state.value, 'cases', `${each.id}/1`))))
 const keeping = ref(false)
 const keptAs = computed(() => state.value.cases.find((each) => each.from === props.run.id))
 </script>

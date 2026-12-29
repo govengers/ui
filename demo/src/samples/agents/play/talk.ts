@@ -20,16 +20,16 @@ const ticks = (text: string): number => Math.ceil(text.split(' ').length / atOnc
 /** How long an answer takes from its first look to its last word. */
 export const takes = ({ steps, text }: Pick<Message, 'steps' | 'text'>): Moment => steps.length * look + (ticks(text) - 1) * tick
 
-export interface Reply { thread: Id; after: Id; answer: Omit<Answer, 'by' | 'words' | 'text' | 'without'> & { text: string; breaks?: string }; about?: About[] }
+export interface Reply { thread: Id; after: Id; /** The agent that answers. */ by: Id; answer: Omit<Answer, 'by' | 'words' | 'text' | 'without'> & { text: string; breaks?: string }; about?: About[] }
 /** Puts an answer in line behind a message. */
-export function reply(state: State, { thread, after, answer }: Reply, at: Moment): State {
-  const agent = get(state, 'agents', get(state, 'threads', thread).agent)
+export function reply(state: State, { thread, after, by, answer }: Reply, at: Moment): State {
+  const agent = get(state, 'agents', by)
   const id = nextId(state, 'messages', 'M-')
-  const { text, steps, cites = [], gap = null, opens = null, writes = null, next = [], breaks = null } = answer
+  const { text, steps, cites = [], opens = null, writes = null, next = [], breaks = null } = answer
   const question = get(state, 'messages', after).text
   const begun = agent.makes[0] === 'answer' ? answeringRun(state, agent, question, steps, at) : { state, run: null }
   const version = opens === null ? null : get(state, 'docs', opens).versions.at(-1)!.n
-  const added = add(begun.state, 'messages', message({ id, thread, after, from: agent.id, at, text, steps, step: 0, cites, gap, next, opens, version, writes, breaks, run: begun.run, state: 'thinking', words: 0, ended: null }))
+  const added = add(begun.state, 'messages', message({ id, thread, after, from: agent.id, at, text, steps, step: 0, cites, next, opens, version, writes, breaks, run: begun.run, state: 'thinking', words: 0, ended: null }))
   return plan(added, at + look, 'look', begun.run, { message: id })
 }
 function answeringRun(state: State, agent: Agent, question: string, steps: string[], at: Moment): { state: State; run: Id } {

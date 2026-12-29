@@ -28,6 +28,7 @@ import TalkField from './TalkField.vue'
 import TalkWords from './TalkWords.vue'
 import TrySwitch from './TrySwitch.vue'
 import type { Chat } from './useChat'
+import Verdict from './Verdict.vue'
 
 const props = defineProps<{ thread: Thread; chat: Chat; reading: Reading }>()
 const { t } = useI18n()
@@ -48,6 +49,13 @@ const others = computed(() => props.thread.people.filter((id) => id !== me.value
 /** The first one that is new, as it was when the conversation was opened. */
 const newFrom = ref<string>()
 watch(() => props.thread.id, () => { newFrom.value = lines.value.find(({ from, message }) => from !== me.value && (message.ended ?? message.at) > props.thread.seen && !isUnderWay({ now: message.state }))?.id }, { immediate: true })
+
+/** Where a search led to: the focus stays in the list, where the next one is one key away. */
+const list = useTemplateRef<{ show(id: string, focus?: boolean): boolean }>('list')
+watch([props.chat.at, () => props.reading.loading.value], async ([at]) => {
+  await nextTick()
+  if (at !== undefined) list.value?.show(at, false)
+}, { immediate: true, flush: 'post' })
 
 const editing = ref<string>()
 const lastWords = computed(() => lines.value.filter(({ from }) => from === me.value).at(-1))
@@ -86,7 +94,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
       <template v-if="mine" #actions><Menu :items="menu" :label="t('agents.chat.menu.label')" /></template>
     </PaneHead>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
-    <MessageList class="messages"
+    <MessageList ref="list" class="messages" :marked="chat.at.value"
       :messages="reading.loading.value || reading.failed.value ? [] : lines" :author-of="authorOf" :label="thread.title" :me="me" :variant="opposite ? 'turns' : 'rows'" :place-key="`tillerway.${thread.id}`" :new-from="newFrom" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.failed') : undefined"
       @reload="reading.retry" @read="newFrom = undefined" @seen="act('readThread', { thread: thread.id })" @leave="field?.focus()"
     >
@@ -97,7 +105,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
       <template #extras="{ message: line }"><TrySwitch v-if="mine && line.tries.length > 1" :tries="line.tries" :shown="line.id" /></template>
       <template #actions="{ message: line }">
         <template v-if="line.from === me && mine"><Button v-if="editing !== line.id" size="sm" variant="ghost" data-action="editMessage" :label="t('agents.chat.edit.start')" @click="edit(line.id)"><template #icon><Icon name="pencil" /></template></Button></template>
-        <CopyButton v-else-if="!line.newest && line.text !== ''" :value="line.text" :label="t('agents.chat.copy')" icon-only />
+        <template v-else-if="!line.newest && line.text !== ''"><CopyButton :value="line.text" :label="t('agents.chat.copy')" icon-only /><Verdict v-if="!isAsked(line) && line.now === 'done' && !line.message.request" :message="line.message" /></template>
       </template>
     </MessageList>
     <div v-if="!reading.failed.value" class="field"><TalkField ref="field" :thread="thread" :agent="agent" :chat="chat" @last="edit(lastWords?.id)" @task="taskText = $event; task = true" /></div>

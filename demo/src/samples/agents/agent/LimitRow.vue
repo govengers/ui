@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One limit: its field, and what the number in it would have done this month. It is set by a press or Enter,
 // never by leaving the field: a limit that stops runs should not come about by the way.
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -24,10 +24,16 @@ const { limitWords } = useChangeWords()
 
 const typed = ref<number | null>(props.suggested !== undefined && Number.isFinite(props.suggested) && props.suggested > 0 ? props.suggested : props.value)
 watch(() => props.value, (next) => { typed.value = next })
-const open = computed(() => typed.value !== props.value)
+const open = computed(() => typed.value !== props.value || (typed.value === null && !blank.value))
 const sending = ref(false)
+/** What stands in the field, also where it is no number: "5+" is not an empty field, and takes no limit away. */
+const form = useTemplateRef<HTMLFormElement>('form')
+const blank = ref(typed.value === null)
+const look = (): void => { blank.value = form.value!.querySelector('input')!.value.trim() === '' }
+watch(typed, look, { flush: 'post' })
 async function send(value: number | null): Promise<void> {
-  if (value === props.value) return
+  if (value === props.value && (value !== null || blank.value)) return
+  if (value === null && !blank.value && !form.value!.checkValidity()) return
   sending.value = true
   await props.set(value)
   sending.value = false
@@ -47,7 +53,7 @@ const words = computed(() => {
 </script>
 
 <template>
-  <form class="limit" :data-limit="limit" novalidate @submit.prevent="send(typed)">
+  <form ref="form" class="limit" :data-limit="limit" novalidate @input="look" @submit.prevent="send(typed)">
     <Field :label="t(`agents.agent.limit.${limit}`)" :error="error">
       <MoneyInput v-if="isMoney" v-model="typed" :name="limit" :placeholder="t('agents.agent.limit.none')" />
       <NumberField v-else v-model="typed" :name="limit" block :min="1" :step="limit === 'minutes' ? 5 : 1" :unit="typed === null ? undefined : t(`agents.agent.limit.unit.${limit}`)" :placeholder="t('agents.agent.limit.none')" />
@@ -58,7 +64,7 @@ const words = computed(() => {
       </slot>
       <div v-if="open || (value !== null && limit !== 'budget')" class="acts">
         <template v-if="open">
-          <Button type="submit" size="sm" variant="primary" :data-action="limit === 'budget' ? 'setBudget' : 'setLimit'" :loading="sending">{{ typed === null ? t('agents.agent.limit.remove') : t('agents.agent.limit.set', { value: limitWords(limit === 'budget' ? 'perRun' : limit, typed) }) }}</Button>
+          <Button type="submit" size="sm" variant="primary" :data-action="limit === 'budget' ? 'setBudget' : 'setLimit'" :loading="sending">{{ typed === null ? t(blank ? 'agents.agent.limit.remove' : 'agents.agent.save') : t('agents.agent.limit.set', { value: limitWords(limit === 'budget' ? 'perRun' : limit, typed) }) }}</Button>
           <Button size="sm" variant="ghost" @click="typed = value">{{ t('agents.desk.act.cancel') }}</Button>
         </template>
         <Button v-else class="off" size="sm" variant="ghost" data-action="setLimit" @click="send(null)">{{ t('agents.agent.limit.remove') }}</Button>

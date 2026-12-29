@@ -1,6 +1,7 @@
 // The simulation: advance(state, now) does everything that was due up to now, each thing at its own time.
 // Pure, so a test can jump to any moment, and a jump gives the same as waiting.
 import type { Cue, Moment, State } from '../model'
+import { restsSince } from '../rules/runs'
 import { get } from '../rules/tables'
 import { handlers } from './cues'
 import { guard } from './guard'
@@ -9,12 +10,11 @@ import { duringRest } from './plan'
 /** What somebody has asked for in this moment and is looking at: an answer in the chat, the cases of a test. */
 const isAwaited = ({ kind }: Cue): boolean => kind === 'look' || kind === 'write' || kind === 'caseBack'
 
-/** A cue rests while the fleet is paused, its run is stopped or asks about a limit, and while somebody holds live updates. */
-function rests(state: State, cue: Cue, held: boolean): boolean {
+/** A cue rests while the fleet is paused or what it belongs to is stopped or asks first, and while somebody holds live updates. */
+function rests(state: State, cue: Cue, held = false): boolean {
   if (held && !isAwaited(cue)) return true
-  if (cue.run === null) return false
-  const run = get(state, 'runs', cue.run)
-  return state.fleet[0]!.paused !== null || run.state === 'stopped' || run.limit === 'asked'
+  if (cue.kind === 'caseBack') return get(state, 'tests', String(cue.given['test'])).state === 'stopped'
+  return cue.run !== null && (state.fleet[0]!.paused !== null || restsSince(get(state, 'runs', cue.run)) !== undefined)
 }
 
 /** The next cue that will happen, or nothing. */
@@ -31,3 +31,6 @@ export function advance(state: State, now: Moment, held = false): State {
   }
   return next
 }
+
+/** After a way back: what `was` at rest and goes on now comes as much later as it has rested. Or a stop taken back would do everything at once. */
+export const goOnAfter = (was: State, now: State, rested: number): State => ({ ...now, cues: now.cues.map((cue) => (rests(was, cue) && !rests(now, cue) ? { ...cue, at: cue.at + rested } : cue)) })

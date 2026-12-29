@@ -26,14 +26,14 @@ import { useFacts } from './facts'
 import { firstDay, useFleet, views } from './useFleet'
 
 const { t, locale } = useI18n()
-const { state } = useStore()
+const { state, late } = useStore()
 const { date, dates } = useWords()
 const { loading, failed, retry } = useReading()
 const wide = useWide('48rem')
 const fleet = useFleet()
 const { view, day, item, rule, range, isNow, hasBefore, step, goToday, now } = fleet
 
-const lanes = computed(() => lanesOf(state.value, range.value.from, range.value.to, now.value.getTime()))
+const lanes = computed(() => lanesOf(state.value, range.value.from, range.value.to, now.value.getTime(), late.value))
 const facts = useFacts(fleet, loading, wide)
 /** While it rests the shell says so on every page, with the way back. */
 const paused = computed(() => state.value.fleet[0]!.paused)

@@ -41,7 +41,7 @@ async function create(): Promise<void> {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('agents.agent.create.title')" :busy="busy">
+  <Dialog v-model="open" :title="t('agents.agent.create.title')" :busy="busy" :dirty="name.trim() + job.trim() !== ''">
     <form id="new-agent" ref="form" class="create" novalidate @submit.prevent="create">
       <Field :label="t('agents.agent.create.name')" :hint="t('agents.agent.create.nameHint')" :error="error('name')"><Input v-model="name" name="name" /></Field>
       <Field :label="t('agents.agent.create.job')" :hint="t('agents.agent.create.jobHint')" :error="error('job')"><Textarea v-model="job" name="job" :rows="2" /></Field>
@@ -49,7 +49,7 @@ async function create(): Promise<void> {
       <p v-if="refused && refused.at === undefined" role="alert">{{ refused.text }}</p>
     </form>
     <template #actions="{ close }">
-      <Button @click="close">{{ t('agents.desk.act.cancel') }}</Button>
+      <Button :disabled="busy" @click="close">{{ t('agents.desk.act.cancel') }}</Button>
       <Button type="submit" form="new-agent" variant="primary" data-action="createAgent" :loading="busy">{{ t('agents.agent.create.save') }}</Button>
     </template>
   </Dialog>

@@ -8,6 +8,7 @@ import Field from '../../../../../ui/Field/Field.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import { useAct, type Refused } from '../act'
 import ChangeList from '../agent/ChangeList.vue'
+import { useChangeWords } from '../agent/changeWords'
 import { useAgent } from '../agent/useAgent'
 import type { Agent, Id } from '../model'
 import type { SetupChange } from '../rules/changes'
@@ -19,6 +20,7 @@ const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { state } = useStore()
 const { act, busy } = useAct()
+const { sidesOf } = useChangeWords()
 const { agent, changes, test, stand } = useAgent(() => props.agent)
 /** What it is about, kept while it closes: once it is live there is no draft any more. */
 const about = shallowRef<{ agent: Agent; changes: SetupChange[]; doubts: { why: 'worse' | 'missed'; cases: Compared[] }[]; version: number }>()
@@ -46,7 +48,7 @@ async function publish(): Promise<void> {
   <Dialog v-model="open" :title="t('agents.agent.publish.title', { name: about?.agent.name, n: about?.version })" :busy="busy" :error="refused && refused.at !== 'reason' ? refused.text : undefined" :dirty="false">
     <form :id="`publish-${props.agent}`" ref="form" class="publish" novalidate @submit.prevent="publish">
       <p>{{ t(about?.agent.live === 0 ? 'agents.agent.publish.first' : 'agents.agent.publish.text') }}</p>
-      <ChangeList v-if="about" :agent="about.agent" :changes="about.changes" />
+      <ChangeList v-if="about" :changes="about.changes" v-bind="sidesOf(about.agent)" />
       <section v-if="about && about.doubts.length > 0" class="doubts">
         <template v-for="{ why, cases } in about.doubts" :key="why">
           <h3>{{ t(`agents.agent.publish.${why}`, { n: cases.length }, cases.length) }}</h3>

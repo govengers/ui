@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// What an agent answered: its steps, the text with its sources, what it found no source for, the document
-// it wrote, a request it leads to, and where to go on from here.
+// What an agent answered: its steps, the text with its sources, the document it wrote,
+// a request it leads to, and where to go on from here.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -15,7 +15,6 @@ import type { Thread } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { plainOf } from '../rules/documents'
-import { you } from '../rules/runs'
 import { find } from '../rules/tables'
 import { questionsOf } from '../rules/tests'
 import { useStore } from '../store'
@@ -33,7 +32,7 @@ const router = useRouter()
 const { state } = useStore()
 const { act } = useAct()
 const { toDocument, toSource } = useWays()
-const { name, time } = useWords()
+const { time } = useWords()
 
 const message = computed(() => props.line.message)
 const answer = computed(() => answerOf(props.line))
@@ -47,7 +46,6 @@ const request = computed(() => find(state.value, 'requests', message.value.reque
 const isToldBeside = computed(() => request.value?.body.kind === 'send' && props.opened?.id === request.value.body.document)
 const goesOn = computed(() => props.line.newest && !props.reading)
 const stopped = computed(() => props.line.now === 'stopped')
-const owner = computed(() => { const by = find(state.value, 'agents', message.value.from)?.owner ?? null; return by === you(state.value) ? undefined : name(by) })
 
 const open = (source: CitationSource): void => { void router.push(toSource(message.value.id, message.value.cites[sources.value.indexOf(source)]!)) }
 /** An agent that is tested with questions can learn from this one. */
@@ -73,14 +71,13 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
       @retry="again" @source="open" @navigate="router.push($event)"
     >
       <p v-if="stopped" class="aside"><Icon name="circle-stop" size="sm" /><span>{{ t(line.text === '' ? 'agents.chat.stoppedEarly' : 'agents.chat.stopped') }}</span><Button v-if="goesOn" size="sm" data-action="retryAnswer" @click="again">{{ t('ui.retry') }}</Button></p>
-      <p v-if="message.gap && line.now === 'done'" class="aside"><Icon name="circle-question-mark" size="sm" /><span>{{ message.gap }}</span></p>
       <RouterLink v-if="document && replaced" class="former" :to="toDocument(document.id, message.version!)" :aria-current="isOpen || undefined"><Icon name="file-text" size="sm" />{{ t('agents.chat.document.version', { n: message.version }) }}</RouterLink>
       <FileTile
         v-else-if="document" class="document" :name="document.title" type="text/markdown" :to="toDocument(document.id, message.version ?? undefined)" :current="isOpen"
         :detail="t('agents.chat.document.card', { n: message.version, time: time(document.versions[(message.version ?? 1) - 1]!.at) })"
       />
       <SentNote v-if="request && !isToldBeside" :request="request" />
-      <template v-if="!request" #foot><Verdict :message="message" :owner="owner" /></template>
+      <template v-if="!request" #foot><Verdict :message="message" /></template>
     </AgentAnswer>
     <div v-if="message.why" class="aside why">
       <span>{{ t('agents.chat.rate.said', { why: message.why }) }}</span>

@@ -9,6 +9,7 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import type { PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
+import { useMedia } from '../../../../../ui/media'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import PublishDialog from '../parts/PublishDialog.vue'
@@ -43,12 +44,12 @@ const refused = ref('')
 const publishing = ref(false)
 const running = computed(() => test.value?.state === 'running')
 async function run(): Promise<void> {
-  shown.outcome.value = null
+  shown.toLast()
   refused.value = (await testAll(id.value))?.text ?? ''
 }
 const stop = async (): Promise<void> => { refused.value = (await act('stopTest', { test: test.value!.id }))?.text ?? '' }
-/** Cases nobody knows the answer to yet: the next step is one more test, which the repair brings along. */
-const unknown = computed(() => verdict.value.fresh + verdict.value.missed > 0)
+/** Cases nobody knows the answer to yet, or that do not count any more: the next step is one more test, which the repair brings along. */
+const unknown = computed(() => verdict.value.fresh + verdict.value.missed + verdict.value.out > 0)
 const actions = computed<PageAction[]>(() => {
   if (running.value) return [{ label: t('agents.test.stop'), icon: 'circle-stop', action: 'stopTest', run: () => void stop() }]
   const draft = agent.value?.draft ?? null
@@ -58,15 +59,18 @@ const actions = computed<PageAction[]>(() => {
   // Publishing always stands last: it does not change places with the test when there is something to repair.
   return [
     { label: t(`agents.test.run.${key}`, { cost: euro(testPrice.value), n: draft?.version ?? agent.value?.live }), icon: 'play', action: 'runTest', primary: (draft !== null && !current.value) || (unknown.value && shown.suggestion.value === null), loading: busy.value, run: () => void run() },
-    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, primary: verdict.value.worse === 0 && !unknown.value, run: () => { publishing.value = true } }] : []),
+    ...(may ? [{ label: t('agents.agent.publish.open', { n: draft!.version }), icon: 'git-merge' as const, action: 'publishDraft', primary: verdict.value.worse === 0 && !unknown.value, run: () => { publishing.value = true } }] : []),
   ]
 })
 /** Twenty or ten cells in a row beside the numbers, by the room there is; else the numbers stand under them, on a phone under the cases. */
-const [cell, score] = [44, 272]
+const isTouch = useMedia('(pointer: coarse)')
+/** A cell with the gap after it: 40 px, on touch 44, and 4 between two. */
+const cell = computed(() => (isTouch.value ? 48 : 44))
+const score = 272
 const overview = useTemplateRef<HTMLElement>('overview')
 const width = ref(0)
-const perRow = computed(() => [20, 10].find((each) => width.value >= each * cell + 32 + score))
-const narrow = computed(() => width.value > 0 && width.value < 10 * cell)
+const perRow = computed(() => [20, 10].find((each) => width.value >= each * cell.value + 32 + score))
+const narrow = computed(() => width.value > 0 && width.value < 10 * cell.value)
 let observer: ResizeObserver | undefined
 watch(overview, (box) => {
   observer?.disconnect()

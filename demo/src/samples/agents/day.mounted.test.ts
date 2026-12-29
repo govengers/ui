@@ -1,8 +1,10 @@
 // One application, not six views: every link leads to something, what is counted in two places agrees after
 // every action, Undo works from wherever one is, and what comes by itself is said where it is not seen.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { Ref } from 'vue'
 import { settle, unmountAll } from '../../../../scripts/test/mount'
 import type { PaletteAnswer } from '../../../../ui/blocks/CommandPalette/palette'
+import type { Showing } from '../sample'
 import { openSample } from '../testing'
 import { linkTo } from './routes'
 import { costsOf } from './rules/costs'
@@ -184,7 +186,7 @@ describe('the search', () => {
     const { router } = await openSample('agents')
     const { state } = useStore()
     const groups = searchGroups(() => state.value, (key) => key, () => '')
-    expect(groups.map(({ key }) => key)).toEqual(['requests', 'agents', 'runs', 'threads', 'documents', 'sources', 'tests'])
+    expect(groups.map(({ key }) => key)).toEqual(['requests', 'agents', 'threads', 'documents', 'sources', 'tests', 'runs'])
     const find = async (group: string, words: string): Promise<string[]> => {
       const answer = await groups.find(({ key }) => key === group)!.search(undefined as never, words, new AbortController().signal)
       return (Array.isArray(answer) ? answer : answer.results).map(({ id }) => id)
@@ -198,9 +200,73 @@ describe('the search', () => {
     }
     expect(linkTo('nowhere')).toBeUndefined()
     // Whoever types a name finds the one who has it first, and what is cut says so.
-    const runs = groups.find(({ key }) => key === 'runs')!.search(undefined as never, 'refund clerk', new AbortController().signal) as PaletteAnswer
+    const answer = (group: string, words: string) => groups.find(({ key }) => key === group)!.search(undefined as never, words, new AbortController().signal) as PaletteAnswer
     expect(await find('agents', 'refund clerk')).toEqual(['refunds'])
-    expect([runs.results.length, runs.total! > runs.results.length]).toEqual([5, true])
+    expect([answer('tests', 'invoice').results.length, answer('tests', 'invoice').total! > 8]).toEqual([8, true])
+    // No page lists the runs: all that were found can be gone through here.
+    expect(answer('runs', 'refund').results.length).toBe(answer('runs', 'refund').total!)
+    // Whoever has the guest on the phone.
+    for (const words of ['58213', 'Erik Sand']) expect(answer('requests', words).results).toMatchObject([{ id: 'A-322', also: ['58213 Erik Sand', 'Guests were told they hear from us by 10:00.'] }])
+    // What was opened last has the name it has now, and what has been decided is not offered as open any more.
+    const known = (group: string, id: string) => groups.find(({ key }) => key === group)!.known!(id)
+    expect([known('requests', 'A-322')?.label, known('agents', 'refunds')?.label]).toEqual(['Pay 14 refunds for the cancelled 15:10 to Tarnholm', 'Refund clerk'])
+    useStore().commit({ ...state.value, requests: state.value.requests.map((each) => (each.id === 'A-322' ? { ...each, state: 'approved' as const } : each)) })
+    expect(known('requests', 'A-322')).toBeUndefined()
     expect(groups.every(({ icon }) => icon !== undefined)).toBe(true)
+  })
+})
+
+test('starting over asks first: what was typed goes with it', async () => {
+  const { context } = await openSample('agents', '/costs')
+  let started = 0
+  context.startOver = () => { started += 1 }
+  const button = (name: string) => all(document, 'button').filter((each) => text(each) === name).at(-1)
+  await press(document.querySelector<HTMLElement>('.ui-app-shell [aria-haspopup="menu"]'))
+  await press(all(document, '[role="menuitem"], button').filter((each) => text(each) === 'Start over').at(-1))
+  expect([started, text(document.querySelector('dialog[open]'))]).toEqual([0, expect.stringContaining('what you have typed and not sent')])
+  await press(button('Start over'))
+  expect(started).toBe(1)
+})
+
+describe('while somebody holds live updates, or has no connection', () => {
+  const minutes = async ({ context }: Awaited<ReturnType<typeof openSample>>, n: number): Promise<void> => { context.clock.set(context.clock.now() + n * 60_000); await settle(8) }
+  const toasts = (): string[] => all(document, '.ui-toast').map(text)
+
+  test('what a colleague has decided meanwhile counts, though it is not shown yet', async () => {
+    const here = await openSample('agents', '/?item=A-317')
+    const { root } = here
+    const { hold, state } = useStore()
+    hold(true)
+    await minutes(here, 6)
+    expect(state.value.requests.find(({ id }) => id === 'A-317')!.state).toBe('pending')
+    await press(root.querySelector<HTMLElement>('.ui-pane-foot [data-action="decideRequest"]'))
+    expect(text(root.querySelector('[data-pane="main"]'))).toContain('Priya Raman')
+    expect(state.value.requests.find(({ id }) => id === 'A-317')!.state).toBe('pending')
+    hold(false)
+    await settle(8)
+    expect(state.value.requests.find(({ id }) => id === 'A-317')).toMatchObject({ state: 'approved', decidedBy: 'priya' })
+  })
+
+  test('the requests that have come in are said together once they arrive', async () => {
+    const here = await openSample('agents', '/costs')
+    const { hold } = useStore()
+    hold(true)
+    await minutes(here, 3)
+    expect(toasts().join()).not.toContain('requests')
+    hold(false)
+    await settle(8)
+    expect(toasts().join()).toContain('Meanwhile 2 requests have come in for you')
+  })
+
+  test('Undo and Redo wait for the connection, too', async () => {
+    const { root, context } = await openSample('agents', '/agents/refunds')
+    const { state } = useStore()
+    const paused = () => state.value.agents.find(({ id }) => id === 'refunds')!.paused
+    await press(root.querySelector<HTMLElement>('.ui-pane-head [data-action="pauseAgent"]'))
+    expect(paused()).not.toBeNull()
+    ;(context.show as Ref<Showing>).value = 'offline'
+    await settle(4)
+    await press(all(document, '.ui-toast button').filter((each) => text(each) === 'Undo').at(-1))
+    expect(paused()).not.toBeNull()
   })
 })

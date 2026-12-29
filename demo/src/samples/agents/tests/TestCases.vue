@@ -16,7 +16,7 @@ const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
 const { state } = useStore()
 const { act } = useAct()
-const { alone, listed, says, open, outcome, set, test, agent: owner, published } = props.shown
+const { alone, listed, says, verdict, open, outcome, set, test, agent: owner, published } = props.shown
 const { amount, how } = useResultWords()
 const measure = computed(() => set.value!.measure)
 const refused = ref('')
@@ -31,6 +31,8 @@ const columns = computed<TableColumn[]>(() => [
 interface Row { id: string; n: number; title: string; right: string; each: Compared; change: string }
 const rows = computed<Row[]>(() => listed.value.flatMap(({ change, cases }) => cases.map((each) => ({ id: each.case.id, n: each.case.n, title: each.case.title, right: amount(measure.value, each.case.right), each, change }))))
 const groups = computed(() => listed.value.map(({ change }) => ({ key: change, label: t(alone.value && change !== 'missed' && change !== 'open' ? `agents.test.only.${change}` : changeMarks[change].word) })))
+/** All of them are right only where all of them were asked. */
+const none = computed(() => (outcome.value !== null ? t('agents.test.cases.noneOf') : says.value === 'stopped' ? t('agents.test.cases.noneYet', { n: verdict.value.tested }, verdict.value.tested) : t('agents.test.cases.none')))
 const out = computed(() => state.value.cases.filter((each) => each.set === set.value!.id && each.leftOut !== null))
 const back = async (id: string): Promise<void> => { refused.value = (await act('leaveOutCase', { case: id, reason: null }))?.text ?? '' }
 </script>
@@ -41,7 +43,7 @@ const back = async (id: string): Promise<void> => { refused.value = (await act('
       <template #cell-before="{ row }"><span v-if="!row.each.fresh && !(alone && row.each.change === 'missed')" class="answer" :data-wrong="row.each.live.right ? undefined : row.change"><span v-if="how(measure, row.each.live)" class="how">{{ how(measure, row.each.live) }}</span>{{ amount(measure, row.each.live.amount) }}</span></template>
       <template #cell-after="{ row }"><span v-if="row.each.draft" class="answer" :data-wrong="row.each.draft.right ? undefined : row.change"><span v-if="how(measure, row.each.draft)" class="how">{{ how(measure, row.each.draft) }}</span>{{ amount(measure, row.each.draft.amount) }}</span></template>
     </Table>
-    <p v-else class="none">{{ t(outcome === null ? 'agents.test.cases.none' : 'agents.test.cases.noneOf') }}</p>
+    <p v-else class="none">{{ none }}</p>
     <div v-if="out.length > 0" class="out">
       <h3>{{ t('agents.test.cases.out', { n: out.length }, out.length) }}</h3>
       <p v-for="each in out" :key="each.id"><span>{{ each.n }} {{ each.title }}: {{ each.leftOut }}</span><Button size="sm" variant="ghost" data-action="leaveOutCase" @click="back(each.id)">{{ t('agents.test.cases.back') }}</Button></p>

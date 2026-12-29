@@ -70,7 +70,7 @@ export interface Draft {
   tested: Id | null
 }
 
-export interface Version { id: Id; agent: Id; number: number; at: Moment; by: Id; note: string; setup: Setup }
+export interface Version { id: Id; agent: Id; number: number; at: Moment; by: Id; note: string; setup: Setup; /** The test it went live on. */ test?: Id | null }
 
 /** `yours`: a request waits on the Desk. `stuck`: it cannot go on without a person. `waiting`: for a system or somebody outside. */
 export type RunState = 'working' | 'yours' | 'stuck' | 'waiting' | 'done' | 'failed' | 'stopped' | 'declined'
@@ -111,8 +111,12 @@ export interface Run {
   told: { text: string; by: Id; at: Moment } | null
   /** The run this one goes on from. */
   continues: Id | null
-  /** It went over a limit of its agent: it has asked, or somebody let it go on this once. */
-  limit?: 'asked' | 'lifted'
+  /** It went over a limit of its agent, or would with its next step: it has asked, or somebody let it go on this once. */
+  limit?: 'asked' | 'lifted' | undefined
+  /** It has come to this step of its plan, which it may not do without a yes, and rests until somebody has answered. */
+  asks?: Id | undefined
+  /** The steps somebody has said yes to. */
+  may?: readonly Id[]
   /** How long the whole fleet rested while it was at work, in milliseconds: no limit counts that. */
   rested?: number
 }
@@ -165,11 +169,12 @@ export type Body =
   | { kind: 'payments'; sailing: string; lines: RefundLine[]; paid: number }
   | { kind: 'difference'; supplier: string; invoice: string; order: string; fields: { label: string; ordered: number; invoiced: number; unit: 'litres' | 'perLitre' }[] }
   | { kind: 'account'; supplier: string; before: string; after: string; letter: string; /** What is odd about the letter. */ odd: Odd; /** The number from before the letter, the one to call. */ onFile: { phone: string; name: string; since: number }; invoice: Cents }
-  | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id }; /** It went over this limit and wants to know whether it may go on. */ limit?: 'perRun' | 'minutes' | 'sameStep' }
+  | { kind: 'question'; options: { id: Id; label: string; effect: string }[]; note: string; /** Payments that have stopped at this line and go on with the answer. */ stopped?: { request: Id; line: Id }; /** It went over this limit and wants to know whether it may go on. */ limit?: 'perRun' | 'minutes' | 'sameStep'; /** It needs a yes to this step of its plan. */ step?: Id }
   | { kind: 'review'; cause: string; checks: string; files: ReviewFile[]; comments: { file: string; line: number; text: string }[] }
   | { kind: 'scan'; trailer: string; haulier: string; fine: number; of: number; mail: { to: string; subject: string; text: string } }
   | { kind: 'restart'; what: string; seconds: number; findings: { label: string; value: string; odd?: boolean }[] }
-  | { kind: 'send'; thread: Id; document: Id; to: string; count: number }
+  /** What is sent is what stood in that version when somebody asked, whatever becomes of the document. */
+  | { kind: 'send'; thread: Id; document: Id; version: number; text: string; to: string; count: number }
 
 export interface ReviewFile { name: string; before: string; after: string }
 
@@ -251,8 +256,6 @@ export interface Message {
   /** How many of the steps are done. */
   step: number
   cites: Cite[]
-  /** What it found no source for. */
-  gap: string | null
   /** The document it opens, and the version it wrote. */
   opens: Id | null
   version: number | null
@@ -280,7 +283,7 @@ export type DocKind = 'risk' | 'notice' | 'fuel' | 'text'
 export interface DocVersion { n: number; at: Moment; by: Id; markdown: string; /** What is new in it, for the list of versions. */ what: string }
 export interface Doc { id: Id; thread: Id; title: string; kind: DocKind; versions: DocVersion[] }
 export interface Writing { document: Id | null; title: string; kind: DocKind; markdown: string; what: string }
-export interface Source { id: Id; name: string; place: string; valid: string; text: string }
+export interface Source { id: Id; name: string; place: string; valid: string; text: string; /** It changes all day: an answer stands on what it said when it was read. */ live?: true }
 
 /** `measure`: what an answer is. An amount that was paid or released, or the section of a manual it stands on (data/questionCases.ts). */
 export interface TestSet { id: Id; agent: Id; name: string; unit: string; measure: 'paid' | 'released' | 'section' }
@@ -293,6 +296,8 @@ export interface Case {
   title: string
   story: string
   right: Cents
+  /** What an agent works out by itself, where somebody has corrected `right` since: its answers do not change with that. */
+  worked?: Cents
   /** Only where it differs from the right answer or is unsure: by the model, else by the way of working (rules/tests.ts). */
   answers: Partial<Record<Habit | Model, Answer>>
   leftOut: string | null
@@ -302,9 +307,9 @@ export interface Case {
   from?: Id
 }
 /** How a setup works on the cases: `asks` before every payment, `pays` alone, or `looks` for later bookings first and then pays. */
-export type Habit = 'asks' | 'pays' | 'looks'
-/** What of a setup shows in a test. `upTo`: alone up to this amount; null: it asks every time. */
-export interface Working { habit: Habit; upTo: Cents | null; model: Model }
+export type Habit = 'asks' | 'pays' | 'looks' | 'blind'
+/** What of a setup shows in a test. `upTo`: it pays alone up to this amount; `matched`: so it releases an invoice that agrees with its order. null: it asks every time. */
+export interface Working { habit: Habit; upTo: Cents | null; matched: Cents | null; model: Model }
 export interface Test extends Working {
   id: Id
   set: Id
@@ -313,7 +318,9 @@ export interface Test extends Working {
   /** The version that was live when it ran, which is what it is measured against. */
   against: Working & { version: number }
   startedAt: Moment
-  /** How many cases have come back. */
+  /** The cases it runs on, in their order: what is left out or taken back in later changes no test of before. */
+  cases: readonly Id[]
+  /** How many of them have come back. */
   done: number
   /** Cases the model gave no answer to in time. */
   missed: readonly Id[]
@@ -321,6 +328,8 @@ export interface Test extends Working {
   cost: Cents
   /** Median, in seconds. */
   seconds: number
+  /** Its draft was discarded: it says nothing about any version there is. */
+  dropped?: boolean
 }
 
 /** One line of history: every command writes one. */
@@ -351,6 +360,8 @@ export interface State {
   messages: Message[]
   docs: Doc[]
   sources: Source[]
+  /** The numbers of what was deleted. */
+  gone: { id: Id }[]
   sets: TestSet[]
   cases: Case[]
   tests: Test[]

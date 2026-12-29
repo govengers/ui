@@ -2,7 +2,7 @@
 // of its versions or a source at the passage an answer quotes.
 import { computed, type ComputedRef } from 'vue'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
-import type { Cite, Doc, DocVersion, Id, Source, Thread } from '../model'
+import type { Cite, Doc, DocVersion, Id, Moment, Source, Thread } from '../model'
 import { linkTo } from '../routes'
 import { claimOf, isMine, pathOf, type Turn } from '../rules/chat'
 import { find } from '../rules/tables'
@@ -11,7 +11,7 @@ import { useWays, type Ways } from './ways'
 
 export type Opened =
   | { kind: 'document'; id: Id; doc: Doc; version: DocVersion; /** Beside the version before it. */ compare: boolean }
-  | { kind: 'source'; id: Id; source: Source; cite: Cite | undefined; /** The sentence of the answer that stands on it. */ claim: string | undefined }
+  | { kind: 'source'; id: Id; source: Source; cite: Cite | undefined; /** The sentence of the answer that stands on it. */ claim: string | undefined; /** When that answer has read it. */ read: Moment | undefined }
 
 export interface Chat extends Ways {
   /** A conversation is being begun, with this agent if one was named. */
@@ -22,6 +22,8 @@ export interface Chat extends Ways {
   unknown: ComputedRef<boolean>
   path: ComputedRef<Turn[]>
   opened: ComputedRef<Opened | undefined>
+  /** The message a search led to. */
+  at: ComputedRef<Id | undefined>
   /** The address says which one it is; without it the newest of one's own stands there. */
   named: ComputedRef<boolean>
   /** Back to the conversation alone, or to the list. */
@@ -52,7 +54,7 @@ export function useChat(): Chat {
     if (source === undefined) return undefined
     const [message = '', n = ''] = word(route.query['at']).split('.')
     const said = find(state.value, 'messages', message)
-    return { kind: 'source', id: source.id, source, cite: said?.cites.find((cite) => cite.n === Number(n)), claim: said === undefined ? undefined : claimOf(said.text, Number(n)) }
+    return { kind: 'source', id: source.id, source, cite: said?.cites.find((cite) => cite.n === Number(n)), claim: said === undefined ? undefined : claimOf(said.text, Number(n)), read: said?.at }
   })
 
   function back(address: RouteLocationRaw): void {
@@ -64,6 +66,7 @@ export function useChat(): Chat {
 
   return {
     ...ways, beginning, thread, path, opened,
+    at: computed(() => path.value.find(({ message }) => message.id === route.query['at'])?.message.id),
     agent: computed(() => find(state.value, 'agents', word(route.query['agent']))?.id),
     unknown: computed(() => !beginning.value && id.value !== '' && thread.value === undefined),
     named: computed(() => id.value !== ''),

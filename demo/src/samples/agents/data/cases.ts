@@ -46,10 +46,10 @@ const given: Given[] = [
   ['Guest asks for a voucher', 2960, 'Two adults who would rather have a voucher. They get the same amount as one.'],
   ['Crew member, free ticket', 0, 'A member of the crew on a free ticket. Nothing was paid.'],
   ['Half the group took a later sailing', 4440, 'Six adults. Three took the next sailing, three went home. By 7.3 the rule holds for each person.', { pays: { amount: 8880 }, looks: { amount: 4440, unsure: true } }],
-  ['Car and van in one booking', 12930, 'One adult and a second driver under the same name, a car and a van.'],
+  ['Car and van in one booking', 14410, 'One adult and a second driver under the same name, a car and a van. Both drivers have paid their fare.'],
   ['Two adults, two bicycles', 3960, 'Two adults with a bicycle each.'],
   ['Choir of 18 with a van', 33440, 'Eighteen adults and a van with the instruments.'],
-  ['Return ticket, only the way back cancelled', 2960, 'Two adults with a return ticket. They had travelled out, the way back was cancelled.', { asks: { amount: 5920 }, pays: { amount: 5920 }, looks: { amount: 5920 } }],
+  ['Return ticket, only the way back cancelled', 8880, 'Six adults with a return ticket. They had travelled out, the way back was cancelled.', { asks: { amount: 17760 }, pays: { amount: 17760 }, looks: { amount: 17760 } }],
   ['Booking changed twice', 3700, 'Two adults and one child, after two changes of the booking.', { Small: { amount: 2960 } }],
   ['Name differs from the card', 6130, 'One adult with a car. The card belongs to the guest\'s mother; the money goes back to the card.'],
   ['Four adults, two cars', 15220, 'Four adults with two cars.'],
@@ -61,6 +61,6 @@ const refundCases: Case[] = given.map(([title, right, story, answers = {}], at) 
 export const cases: Case[] = [...refundCases, ...invoiceCases, ...questionCases]
 
 /** What 40 cases cost with the large model, and how many seconds one of them takes, by the way of working. */
-export const testCost = { asks: { cost: 72, seconds: 21 }, pays: { cost: 64, seconds: 17 }, looks: { cost: 68, seconds: 19 } }
+export const testCost = { asks: { cost: 72, seconds: 21 }, pays: { cost: 64, seconds: 17 }, looks: { cost: 68, seconds: 19 }, blind: { cost: 8, seconds: 3 } }
 /** Seconds until all cases have come back; short, because somebody is waiting. */
 export const testTakes = 4

@@ -1,7 +1,8 @@
 // What an agent answers: something it knows (data/answers.ts), the next version of a document, what is
 // known of a run somebody asks about, or that it does not know and who does.
 import { answers, questionsAbout, saidOf, type Answer } from '../data/answers'
-import type { About, Agent, Doc, Id, Run, State } from '../model'
+import { docs } from '../data/threads'
+import type { About, Agent, Doc, Id, Run, State, Writing } from '../model'
 import { docsOf, pathOf } from './chat'
 import { isWorking } from './runs'
 import { find, get } from './tables'
@@ -23,6 +24,8 @@ export function documentFor(state: State, thread: Id, { text, about }: Asked): D
   const opened = pathOf(state, thread).filter(({ message }) => message.opens !== null).at(-1)?.message.opens
   return soundsLikeAWish(text) && docsOf(state, thread).length > 0 ? find(state, 'docs', opened) : undefined
 }
+/** Who has written it: its first version came from an agent. */
+export const authorOf = ({ versions }: Doc): Id => versions[0]!.by
 export function answerToWish(document: Doc, wish: string, about: readonly About[]): Told {
   const { n } = document.versions.at(-1)!
   const revised = revise(document, wish, about.find(({ id }) => id === document.id)?.passage)
@@ -37,16 +40,31 @@ export function answerTo(state: State, thread: Id, { text: asked, about }: Asked
   const question = asked.toLowerCase()
   const known = answers.filter(matches(question))
   const mine = known.find(({ by }) => by.includes(id))
-  if (mine !== undefined) return told(state, mine)
+  if (mine !== undefined) return told(state, thread, mine)
   const run = about.find(({ kind }) => kind === 'run')?.id ?? own
   if (run !== null) return aboutRun(state, run, question)
   const other = known.flatMap(({ by }) => by.map((each) => get(state, 'agents', each))).find((each) => each.paused === null)
   if (other !== undefined) return { steps: searched(state, agent), text: `That is not in what I read. ${other.name} knows it.`, next: [`@${other.name} ${asked.replace(/^@\S+( \w+)? /, '')}`] }
   return { steps: searched(state, agent), text: agent.reads.length === 0 ? 'I found nothing about that in my runs of November. This is what I get asked most:' : `I found nothing about that. I read ${list(agent.reads.map((each) => sourceName(state, each)))}. This is what I get asked most:`, next: agent.questions }
 }
-function told(state: State, { steps, text, cites, gap, opens, writes, next, without }: Answer): Told {
+/** What comes of a task: what it knows about it, as in a conversation, or that it found nothing. */
+export function answerToTask(state: State, agent: Agent, task: string): { looked: string; text: string; isFound: boolean } {
+  const known = answers.filter(matches(task.toLowerCase())).find(({ by }) => by.includes(agent.id))
+  if (known === undefined) return { looked: `${searched(state, agent).join('. ')}.`, text: `Nothing I ${agent.reads.length === 0 ? 'did in November' : 'read'} says how. Tell me more in a conversation, or ask whoever looks after me.`, isFound: false }
+  const [looked, text] = known.without !== undefined && isBusy(state) ? [known.steps.slice(0, 1), known.without] : [known.steps, saidOf(known.text, state)]
+  // A document belongs to a conversation.
+  const beside = known.opens !== undefined || known.writes !== undefined ? '\n\nAsk me in a conversation, there I write the document along with it.' : ''
+  return { looked: `${looked.join('. ')}.`, text: text.replace(/\s*\[\d+\]/g, '') + beside, isFound: true }
+}
+function told(state: State, thread: Id, { steps, text, cites, opens, writes, next, without }: Answer): Told {
   if (without !== undefined && isBusy(state)) return { steps: steps.slice(0, 1), text: without, cites: cites?.slice(0, 1) ?? [], breaks: 'The booking system does not answer. It is back at 09:46.' }
-  return { steps, text: saidOf(text, state), ...(cites ? { cites } : {}), ...(gap === undefined ? {} : { gap }), ...(opens === undefined ? {} : { opens }), ...(writes === undefined ? {} : { writes }), ...(next === undefined ? {} : { next }) }
+  const document = opens === undefined ? undefined : find(state, 'docs', opens)?.thread === thread ? { opens } : { writes: anew(opens) }
+  return { steps: document?.writes === undefined ? steps : [...steps, 'Wrote the table'], text: saidOf(text, state), ...(cites ? { cites } : {}), ...document, ...(writes === undefined ? {} : { writes }), ...(next === undefined ? {} : { next }) }
+}
+/** A document belongs to one conversation, and may be deleted with it: in every other one the agent writes it again. */
+function anew(id: Id): Writing {
+  const { title, kind, versions } = docs.find((doc) => doc.id === id)!
+  return { document: null, title, kind, markdown: versions[0]!.markdown, what: versions[0]!.what }
 }
 const searched = (state: State, { reads }: Agent): string[] => (reads.length === 0 ? ['Looked through my runs of November'] : reads.slice(0, 3).map((each) => `Searched ${sourceName(state, each)}`))
 const sourceName = (state: State, id: Id): string => { const { name } = get(state, 'sources', id); return `the ${name.charAt(0).toLowerCase()}${name.slice(1)}` }

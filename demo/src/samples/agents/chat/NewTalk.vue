@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The first question of a conversation: whom, what that agent is for and reads, and what others asked it.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
@@ -11,6 +11,7 @@ import { accepted, useAct } from '../act'
 import { useWords } from '../parts/words'
 import { isMine } from '../rules/chat'
 import { find, get } from '../rules/tables'
+import { jobOf } from '../rules/words'
 import { useStore } from '../store'
 import type { Chat } from './useChat'
 
@@ -22,13 +23,16 @@ const { act } = useAct()
 const { when } = useWords()
 /** The one that was asked last, unless the address names another. */
 const last = [...state.value.threads].filter((each) => isMine(state.value, each)).sort((left, right) => right.at - left.at)[0]?.agent
-const id = ref<string | number | null>(props.chat.agent.value ?? last ?? state.value.agents.find((each) => each.paused === null && each.live > 0)?.id ?? state.value.agents[0]!.id)
+/** Whom a question that has not gone out is for: the words are kept by the Composer. */
+const chosen = 'tillerway.new.agent'
+const waits = sessionStorage.getItem('ui-draft:tillerway.new') === null ? undefined : find(state.value, 'agents', sessionStorage.getItem(chosen))?.id
+const id = ref<string | number | null>(props.chat.agent.value ?? waits ?? last ?? state.value.agents.find((each) => each.paused === null && each.live > 0)?.id ?? state.value.agents[0]!.id)
 const agent = computed(() => get(state.value, 'agents', String(id.value)))
+watch(id, (now) => sessionStorage.setItem(chosen, String(now)), { immediate: true })
 const agents = computed(() => state.value.agents.map((each) => {
   const rests = each.live === 0 ? t('agents.refused.notLive', { name: each.name }) : each.paused === null ? undefined : t('agents.chat.field.paused', { name: each.name, when: when(each.paused.at) })
   return { value: each.id, label: each.name, icon: each.icon, note: rests ?? jobOf(each.job), disabled: rests !== undefined }
 }))
-const jobOf = (job: string): string => { const said = job.replace(/^You /, ''); return said.charAt(0).toUpperCase() + said.slice(1) }
 const reads = computed(() => agent.value.reads.map((each) => find(state.value, 'sources', each)!.name))
 
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')

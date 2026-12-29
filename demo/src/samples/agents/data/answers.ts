@@ -2,13 +2,13 @@
 // words all occur wins; `by` says whose answer it is. Whatever moves while the application runs is asked of
 // the state, so an answer never says what is no longer true.
 import type { Cents, Cite, Id, Run, State, Writing } from '../model'
-import { brandtTable, wordsIn } from '../rules/documents'
+import { brandtTable, rowOf, wordsIn } from '../rules/documents'
 import { fareOf } from '../rules/fares'
 import { isWorking } from '../rules/runs'
 import { get } from '../rules/tables'
 import { count, euros, refunds } from '../rules/words'
 import { notice, noticeTitle } from './notice'
-import { atRisk, averageFull, brandt, extraSailing, free, fuel, october0705, riskSum, room, safe, windLimit } from './saturday'
+import { atRisk, averageFull, brandt, extraSailing, free, fuel, october0705, riskSum, room, safe, safeSum, windLimit } from './saturday'
 import { batteries, stormCites } from './threads'
 import { cancelled } from './titles'
 
@@ -20,8 +20,7 @@ export interface Answer {
   steps: string[]
   text: Said<string>
   cites?: Cite[]
-  gap?: string
-  /** A document that is there already. */
+  /** A document of one conversation, which every other one gets written anew. */
   opens?: Id
   /** A document it writes along with the answer. */
   writes?: Writing
@@ -44,14 +43,14 @@ export const answers: Answer[] = [
   // ---- Timetable planner ----
   {
     by: ['timetable'], words: ['write|notice|tell', 'guest'], steps: ['Read the table of the sailings at risk', 'Wrote the notice in English and German'],
-    text: `The notice is ready, ${wordsIn(notice)} words in English and German. I cannot send it: a message to ${riskSum('bookings')} bookings needs your yes.`,
+    text: `The notice is ready, ${wordsIn(notice)} words in English and German. The two other sailings have ${free('cars')} places for ${riskSum('cars')} cars, so it asks guests with a car to be quick. I cannot send it: a message to ${riskSum('bookings')} bookings needs your yes.`,
     writes: { document: null, title: noticeTitle, kind: 'notice', markdown: notice, what: 'The first one' }, next: ['Make it shorter', 'Add a phone number'],
   },
   {
     by: ['timetable'], words: ['fit|room|enough'], steps: ['Read the winter timetable', 'Counted the bookings of the 07:05 and the 19:40'],
     without: `The two ships of the ${spoken(safe.map(({ sailing }) => sailing))} carry ${room.guests} guests and ${room.cars} cars each [1].`,
-    text: `The guests fit, the cars do not. The two ships of the ${spoken(safe.map(({ sailing }) => sailing))} carry ${room.guests} guests and ${room.cars} cars each [1]. ${free('guests')} seats are free for ${riskSum('guests')} guests, and ${free('cars')} places for ${riskSum('cars')} cars [2]. If everybody moves, ${riskSum('cars') - free('cars')} cars stay on the quay.`,
-    cites: [{ n: 1, source: 'timetable', quote: `The Alma and the Birka carry ${room.guests} guests and ${room.cars} cars each.` }, { n: 2, source: 'bookings', quote: '| 07:05 | 22 | 37 | 14 |' }],
+    text: `The guests fit, the cars do not. The two ships of the ${spoken(safe.map(({ sailing }) => sailing))} carry ${room.guests} guests and ${room.cars} cars each [1]. ${safeSum('guests')} guests and ${safeSum('cars')} cars are booked on them already [2]. That leaves ${free('guests')} seats for ${riskSum('guests')} guests, and ${free('cars')} places for ${riskSum('cars')} cars. If everybody moves, ${riskSum('cars') - free('cars')} cars stay on the quay.`,
+    cites: [{ n: 1, source: 'timetable', quote: `The Alma and the Birka carry ${room.guests} guests and ${room.cars} cars each.` }, { n: 2, source: 'bookings', quote: safe.map(({ sailing, bookings, guests, cars }) => rowOf(sailing, bookings, guests, cars)).join('\n') }],
     next: ['What does an extra sailing on Sunday cost?', 'Write to the guests'],
   },
   {
@@ -74,8 +73,8 @@ export const answers: Answer[] = [
   },
   {
     by: ['timetable'], words: ['crew'], steps: ['Read the winter timetable', 'Searched the operations manual'],
-    text: 'The Alma sails the 10:10 and the 16:30, the Birka the 13:20 [1]. If all three are cancelled, both crews stay at Ormsund until the 19:40.',
-    cites: [{ n: 1, source: 'timetable', quote: '| 10:10 | 10:55 | Alma |\n| 13:20 | 14:05 | Birka |\n| 16:30 | 17:15 | Alma |' }], gap: 'Nothing I read says what that does to their hours. Hanne Birk plans them.',
+    text: 'The Alma sails the 10:10 and the 16:30, the Birka the 13:20 [1]. If all three are cancelled, both crews stay at Ormsund until the 19:40.\n\nNothing I read says what that does to their hours. Hanne Birk plans them.',
+    cites: [{ n: 1, source: 'timetable', quote: '| 10:10 | 10:55 | Alma |\n| 13:20 | 14:05 | Birka |\n| 16:30 | 17:15 | Alma |' }],
   },
   { by: ['timetable'], words: ['22:40|christmas'], steps: ['Counted the tickets of 24 Dec in the last three years'], text: 'Few. 6 last year, 14 and 9 in the two years before, most of them from the late shift at Skerrin. The last bus from Tarnholm quay leaves at 23:35, and only the 22:40 or an earlier sailing reaches it.' },
   // ---- Refund clerk ----

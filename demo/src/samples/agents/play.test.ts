@@ -11,7 +11,7 @@ import { deskOf, workedFrom } from './rules/desk'
 import { sumOf } from './rules/fares'
 import { glanceOf } from './rules/fleet'
 import { you } from './rules/runs'
-import { get } from './rules/tables'
+import { get, set } from './rules/tables'
 import { nov, opening, second } from './rules/time'
 import { euros } from './rules/words'
 import { centsOf } from './rules/tokens'
@@ -73,7 +73,7 @@ test('at 09:47 a colleague is faster, in her name; whoever has answered before k
   expect(state.entries.at(-1)).toMatchObject({ by: 'priya', run: 'R-2410', text: 'Approved invoice 88417, €18,423.00' })
   expect(you(state)).toBe(you(start))
   // The other request of that run still waits for you.
-  expect(get(state, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you' })
+  expect(get(state, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: 'Waits 10 seconds, then releases €18,423.00, 1 still waits for you' })
   const declined = perform(commands.decideRequest, start, { request: 'A-317', answer: 'decline', reason: 'amount' }, opening)
   if ('refused' in declined) throw new Error('refused')
   expect(get(advance(declined.state, at), 'requests', 'A-317')).toMatchObject({ state: 'declined', decidedBy: you(start) })
@@ -159,8 +159,8 @@ test('while it runs, a run still costs what its steps cost, and the month adds u
     for (const id of ['R-2419', 'R-2420', 'R-2421', 'R-2422', 'R-2423']) expect([seconds, id, centsOf(stepsOf(state, get(state, 'runs', id)))]).toEqual([seconds, id, get(state, 'runs', id).cost])
     const costs = costsOf(state, opening + seconds * second)
     expect(costs.spent).toBe(state.runs.reduce((sum, run) => sum + run.cost, 0))
-    // The pace counts full days only, so today's work does not move it.
-    expect(costs.pace).toBe(39108)
+    // The pace counts full days only, so today's work does not move it; what a colleague lets go on at 09:47 is a run of yesterday.
+    expect(costs.pace).toBe(seconds <= 300 ? 39108 : 39113)
   }
 })
 
@@ -177,4 +177,141 @@ test('after a pause the runs come as much later as it was long', () => {
   const later = delay(start, () => 60 * second)
   expect(advance(later, opening + 60 * second)).toBe(later)
   expect(get(advance(later, opening + 65 * second), 'runs', 'R-2423').state).toBe('done')
+})
+
+const act = <Name extends keyof typeof commands>(state: State, name: Name, input: Parameters<(typeof commands)[Name]>[1], seconds: number): State => {
+  const outcome = perform(commands[name] as never, after(seconds, state), input, opening + seconds * second)
+  if ('refused' in outcome) throw new Error(outcome.refused.key)
+  return outcome.state
+}
+const asks = (state: State, run: string) => state.requests.find((request) => request.run === run && request.state === 'pending')!
+
+describe('a limit', () => {
+  const limited = act(start, 'setLimit', { agent: 'invoices', perRun: 5 }, 0)
+
+  test('stops a run that goes over it, also one that is at work, and asks', () => {
+    // The 31 invoices of this morning have cost more than that already.
+    expect(get(after(5, limited), 'runs', 'R-2420')).toMatchObject({ state: 'yours', limit: 'asked', results: 23 })
+    const begun = act(after(6, act(limited, 'runNow', { schedule: 'S-1' }, 5)), 'pauseAgent', { agent: 'reviews', paused: false }, 6)
+    const run = begun.runs.at(-1)!
+    const over = after(120, begun)
+    // Before the step that would cost more than the limit leaves, not after it.
+    expect(get(over, 'runs', run.id)).toMatchObject({ state: 'yours', line: 'At its limit, waits for you', cost: 4, results: 0 })
+    expect(asks(over, run.id)).toMatchObject({ run: run.id, state: 'pending', lead: 'It has cost €0.04, and "Compare them with orders and deliveries" costs about €0.21 more. Its limit is €0.05.' })
+    expect(stepsOf(over, get(over, 'runs', run.id)).map(({ done }) => done)).toEqual(['Read 3 invoices'])
+    const on = act(over, 'decideRequest', { request: asks(over, run.id).id, answer: 'on' }, 130)
+    expect(get(after(131, on), 'runs', run.id).state).toBe('working')
+    expect(get(after(300, on), 'runs', run.id)).toMatchObject({ state: 'done', results: 3 })
+    const ended = act(over, 'decideRequest', { request: asks(over, run.id).id, answer: 'stop' }, 130)
+    expect(get(after(400, ended), 'runs', run.id)).toMatchObject({ state: 'stopped', results: 0, cost: 4 })
+    // From its own page it can still go on, and comes to its end.
+    expect(get(after(600, act(ended, 'continueRun', { run: run.id }, 410)), 'runs', run.id)).toMatchObject({ state: 'done', results: 3 })
+  })
+
+  test('of nobody stops a run on an ordinary day', () => {
+    expect(advance(start, nov(24, '09:00')).requests.filter(({ body }) => body.kind === 'question' && body.limit !== undefined)).toEqual([])
+  })
+
+  test('counts for a task as well', () => {
+    const asked = act(act(start, 'setLimit', { agent: 'site', perRun: 10 }, 0), 'startTask', { agent: 'site', text: 'Check the van fares' }, 1)
+    expect(get(after(120, asked), 'runs', asked.runs.at(-1)!.id)).toMatchObject({ state: 'yours', cost: 7 })
+  })
+})
+
+describe('what a run does follows from its rights and its plan', () => {
+  /** The match right of Invoice matcher, live. */
+  const right = (mode: 'asks' | 'never' | 'alone', upTo: number | null = null, state = start): State => {
+    const agent = get(state, 'agents', 'invoices')
+    const { id, setup } = get(state, 'versions', `invoices/${agent.live}`)
+    const tools = agent.tools.map((tool) => (tool.id === 'match' ? { ...tool, mode, upTo } : tool))
+    return set(set(state, 'versions', id, { setup: { ...setup, tools } }), 'agents', agent.id, { tools })
+  }
+  const begin = (state: State): { state: State; run: string } => { const begun = act(state, 'runNow', { schedule: 'S-1' }, 40); return { state: begun, run: begun.runs.at(-1)!.id } }
+
+  test('what stands on Asks waits for a yes, what stands on Never is left out', () => {
+    const { state, run } = begin(right('asks'))
+    const waits = after(120, state)
+    expect(get(waits, 'runs', run)).toMatchObject({ state: 'yours', line: 'Waits for your yes: Release what agrees', results: 0 })
+    expect(get(after(200, act(waits, 'decideRequest', { request: asks(waits, run).id, answer: 'on' }, 130)), 'runs', run)).toMatchObject({ state: 'done', results: 3 })
+    const never = begin(right('never'))
+    expect(get(after(120, never.state), 'runs', never.run)).toMatchObject({ state: 'done', line: 'Done without "Release what agrees"', results: 0 })
+  })
+
+  test('over the amount it may do alone it asks before it does it, and says which', () => {
+    // The three invoices since this morning: €612.40, €1,184.20 and €388.00.
+    const { state, run } = begin(right('alone', 100000))
+    const waits = after(120, state)
+    expect(get(waits, 'runs', run)).toMatchObject({ state: 'yours', results: 0 })
+    expect(asks(waits, run)).toMatchObject({ tool: 'match', lead: '1 of 3 is over €1,000.00: €1,184.20.', rule: '"Release a matched invoice" stands on Alone up to €1,000.00.' })
+    const free = begin(right('alone', 200000))
+    expect(get(after(120, free.state), 'runs', free.run)).toMatchObject({ state: 'done', results: 3 })
+  })
+
+  test('a run that has begun keeps the rights it began with', () => {
+    const { state, run } = begin(start)
+    expect(get(after(120, set(state, 'agents', 'invoices', { live: 99, tools: get(right('never', null, state), 'agents', 'invoices').tools })), 'runs', run)).toMatchObject({ state: 'done', results: 3 })
+  })
+
+  test('the yes to a limit is no yes to a step that asks', () => {
+    const { state, run } = begin(act(right('asks'), 'setLimit', { agent: 'invoices', perRun: 5 }, 0))
+    const limit = after(120, state)
+    expect(asks(limit, run)).toMatchObject({ tool: null, body: { limit: 'perRun' } })
+    const step = after(300, act(limit, 'decideRequest', { request: asks(limit, run).id, answer: 'on' }, 130))
+    expect(get(step, 'runs', run)).toMatchObject({ state: 'yours', results: 0, line: 'Waits for your yes: Release what agrees' })
+    expect(asks(step, run)).toMatchObject({ tool: 'match' })
+  })
+
+  test('Site mechanic asks before it merges its weekly updates', () => {
+    const night = advance(start, nov(24, '03:00'))
+    const run = night.runs.filter(({ agent }) => agent === 'site').at(-1)!
+    expect(run).toMatchObject({ state: 'yours', results: 0, line: 'Waits for your yes: Merge the change' })
+  })
+
+  test('without the step that brings the result nobody says that there is one', () => {
+    const { state, run } = begin(start)
+    const cut = act(state, 'editPlan', { run, drop: `${run}/3` }, 41)
+    expect(get(after(120, cut), 'runs', run)).toMatchObject({ state: 'done', line: 'Done without "Release what agrees"', results: 0 })
+  })
+
+  test('two steps with the same words are two steps, and the run comes to its end', () => {
+    const asked = act(start, 'startTask', { agent: 'site', text: 'Check the van fares' }, 1)
+    const { id } = asked.runs.at(-1)!
+    const twice = act(asked, 'editPlan', { run: id, add: 'Answer' }, 2)
+    const over = get(after(200, twice), 'runs', id)
+    expect([over.state, over.cost]).toEqual(['done', 1 + 3 * 6])
+  })
+})
+
+describe('refunds and invoices that take another way', () => {
+  test('the last refund is refused by the bank and left out: the guests still hear of the others, and everything goes on', () => {
+    let state = act(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: true }, 0)
+    const { body } = get(state, 'requests', 'A-322')
+    if (body.kind !== 'payments') throw new Error('no payments')
+    const from = body.lines.findIndex(({ id }) => id === '58213')
+    for (const { id } of body.lines.slice(from + 1)) state = act(state, 'setRefundLine', { request: 'A-322', line: id, pay: false }, 0)
+    const stuck = after(60, act(state, 'decideRequest', { request: 'A-322', answer: 'approve' }, 0))
+    expect(get(stuck, 'runs', 'R-2418').state).toBe('stuck')
+    const refusal = stuck.requests.find((request) => request.run === 'R-2418' && request.state === 'pending')!
+    const over = after(100, act(stuck, 'decideRequest', { request: refusal.id, answer: 'leave' }, 61))
+    expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', results: from })
+  })
+
+  test('what was paid before the run was ended counts', () => {
+    const stuck = after(60, act(act(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: true }, 0), 'decideRequest', { request: 'A-322', answer: 'approve' }, 0))
+    const refusal = stuck.requests.find((request) => request.run === 'R-2418' && request.state === 'pending')!
+    const ended = act(stuck, 'decideRequest', { request: refusal.id, answer: 'decline', reason: 'I check the list first' }, 61)
+    expect(get(ended, 'runs', 'R-2418')).toMatchObject({ state: 'declined', results: 6 })
+    expect(costsOf(ended, opening).agents.find(({ agent }) => agent.id === 'refunds')!.results).toBe(68)
+  })
+
+  test('a supplier who was asked answers, whatever else of the run still waits', () => {
+    const asked = act(start, 'decideRequest', { request: 'A-317', answer: 'ask', text: 'Why is it dearer?' }, 0)
+    const { results } = get(start, 'runs', 'R-2410')
+    const answered = get(after(120, asked), 'runs', 'R-2410')
+    expect(answered).toMatchObject({ state: 'yours', results: results + 1 })
+    expect(answered.line).toContain('corrected the invoice')
+    // The other way round: the account is settled first, and the answer is waited for.
+    const settled = act(asked, 'decideRequest', { request: 'A-318', answer: 'decline', reason: 'It is not theirs' }, 5)
+    expect(get(after(120, settled), 'runs', 'R-2410').results).toBe(results + 1)
+  })
 })

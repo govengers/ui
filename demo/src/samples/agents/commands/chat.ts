@@ -1,12 +1,12 @@
 // The conversations: a question and its answer, other tries of both, the documents an agent writes, and
 // what it may only ask for. What an answer says is worked out in rules/reply.ts, how it comes in play/talk.ts.
 import { request } from '../data/requests'
-import { riskSum } from '../data/saturday'
+import { free, riskSum } from '../data/saturday'
 import { message } from '../data/threads'
-import type { About, Id, Message, Moment, State } from '../model'
+import type { About, Doc, Id, Message, Moment, State } from '../model'
 import { hush, reply } from '../play/talk'
-import { answerUnderWay, docsOf, isAnswering, isUnread, pathOf, sendOf } from '../rules/chat'
-import { answerTo, answerToWish, documentFor } from '../rules/reply'
+import { answerUnderWay, docsOf, isAnswering, isUnread, pathOf, sendOf, toSend } from '../rules/chat'
+import { answerTo, answerToWish, authorOf, documentFor } from '../rules/reply'
 import { nextStep, turn, you } from '../rules/runs'
 import { add, drop, get, nextId, set } from '../rules/tables'
 import { titleOf } from '../rules/words'
@@ -23,13 +23,17 @@ function resting(state: State, id: Id): Refused | undefined {
 const handedTo = (state: State, text: string): Id | undefined => state.agents.find(({ name }) => text.toLowerCase().startsWith(`@${name.toLowerCase()}`))?.id
 
 interface Said { text: string; about?: About[] }
+/** The document that somebody wants changed. Who is handed the conversation is asked something of their own, unless the document stands with it. */
+const wished = (state: State, thread: Id, { text, about = [] }: Said): Doc | undefined => (handedTo(state, text) === undefined || about.some(({ kind }) => kind === 'document') ? documentFor(state, thread, { text, about }) : undefined)
 /** A message at a place in the conversation, and the answer to it. */
 function say(state: State, thread: Id, after: Id | null, { text, about = [] }: Said, at: Moment): Outcome {
   if (text.trim() === '') return refuse('empty', undefined, 'message')
   if (isAnswering(state, thread)) return refuse('answering')
   const { agent: before, chosen } = get(state, 'threads', thread)
   const agent = handedTo(state, text) ?? before
-  const rests = resting(state, agent)
+  const wish = wished(state, thread, { text, about })
+  // A document is changed by the one that wrote it, whoever has the conversation now.
+  const rests = resting(state, wish === undefined ? agent : authorOf(wish))
   if (rests !== undefined) return rests
   const id = nextId(state, 'messages', 'M-')
   const asked = add(state, 'messages', message({ id, thread, after, from: you(state), at, text: text.trim(), about }))
@@ -38,8 +42,8 @@ function say(state: State, thread: Id, after: Id | null, { text, about = [] }: S
 /** The answer to a message, or one more try at it. */
 function answer(state: State, id: Id, at: Moment): State {
   const { thread, text, about } = get(state, 'messages', id)
-  const wish = documentFor(state, thread, { text, about })
-  return reply(state, { thread, after: id, answer: wish === undefined ? answerTo(state, thread, { text, about }) : answerToWish(wish, text, about) }, at)
+  const wish = wished(state, thread, { text, about })
+  return reply(state, wish === undefined ? { thread, after: id, by: get(state, 'threads', thread).agent, answer: answerTo(state, thread, { text, about }) } : { thread, after: id, by: authorOf(wish), answer: answerToWish(wish, text, about) }, at)
 }
 const lastOf = (state: State, thread: Id): Message | undefined => pathOf(state, thread).at(-1)?.message
 
@@ -62,10 +66,10 @@ export const cancelAnswer: Command<{ thread: Id }> = (state, { thread }, at) => 
 
 /** Another answer to the same words; the one before stays, one switch away. */
 export const retryAnswer: Command<{ message: Id }> = (state, { message: id }, at) => {
-  const { thread, after } = get(state, 'messages', id)
+  const { thread, after, from } = get(state, 'messages', id)
   if (after === null) return refuse('gone')
   if (isAnswering(state, thread)) return refuse('answering')
-  const rests = resting(state, get(state, 'threads', thread).agent)
+  const rests = resting(state, from)
   if (rests !== undefined) return rests
   const { chosen } = get(state, 'threads', thread)
   return done(answer(set(state, 'threads', thread, { chosen: Object.fromEntries(Object.entries(chosen).filter(([from]) => from !== after)) }), after, at))
@@ -97,7 +101,9 @@ export const deleteThread: Command<{ thread: Id }> = (state, { thread: id }) => 
   if (isAnswering(state, id)) return refuse('answering')
   if (docsOf(state, id).some((doc) => sendOf(state, doc.id)?.state === 'pending')) return refuse('sendWaits')
   const { title } = get(state, 'threads', id)
-  return done(drop(drop(drop(state, 'docs', (doc) => doc.thread === id), 'messages', (each) => each.thread === id), 'threads', (thread) => thread.id === id), 'deleted', { title })
+  // Their numbers stay taken: a yes to a document that is gone is no yes to one that is written later.
+  const gone = [id, ...docsOf(state, id).map((doc) => doc.id), ...state.messages.filter((each) => each.thread === id).map((each) => each.id)]
+  return done(drop(drop(drop(add(state, 'gone', ...gone.map((each) => ({ id: each }))), 'docs', (doc) => doc.thread === id), 'messages', (each) => each.thread === id), 'threads', (thread) => thread.id === id), 'deleted', { title })
 }
 
 // ---- documents ----
@@ -124,13 +130,19 @@ export const keepAnswer: Command<{ message: Id }> = (state, { message: id }, at)
   return done(set(filed, 'messages', id, { opens: doc, version: 1 }), 'kept', { title })
 }
 
-/** The agent cannot send by itself: sending is a request on the Desk, in a run of its own. */
+/** The agent cannot send by itself: sending one version is a request on the Desk, in a run of its own. */
 export const requestSend: Command<{ document: Id }> = (state, { document: id }, at) => {
-  const { thread, kind } = get(state, 'docs', id)
+  const doc = get(state, 'docs', id)
+  const { thread, kind } = doc
   if (kind !== 'notice') return refuse('noNotice')
-  if (sendOf(state, id)?.state === 'pending') return refuse('asked')
+  const version = toSend(state, doc)
+  const before = sendOf(state, id)
+  if (version === undefined) return refuse(before!.state === 'pending' ? 'asked' : 'sentAlready')
   if (answerUnderWay(state, thread) !== undefined) return refuse('answering')
-  const { agent } = get(state, 'threads', thread)
+  const content = { version: version.n, text: version.markdown }
+  // Nobody has decided yet: the same request asks about the newer words.
+  if (before?.state === 'pending' && before.body.kind === 'send') return done(log(set(state, 'requests', before.id, { body: { ...before.body, ...content } }), at, `Version ${version.n} of the notice takes the place of version ${before.body.version}`, { run: before.run }), 'sendReplaced', { n: version.n })
+  const agent = authorOf(doc)
   const rests = resting(state, agent)
   if (rests !== undefined) return rests
   const run = nextId(state, 'runs', 'R-')
@@ -139,8 +151,8 @@ export const requestSend: Command<{ document: Id }> = (state, { document: id }, 
   const asking = nextStep(started, run, { at, seconds: 2, cents: 3, kind: 'question', doing: 'Asking to send the notice', done: 'Asked to send the notice' })
   const asked = add(asking, 'requests', request({
     id: asks, run, askedAt: at, tool: 'mail', short: `Send a notice to ${to} bookings`, title: `Send the notice about Saturday to ${to} bookings`,
-    lead: `${riskSum('guests')} guests of three sailings get it by e-mail and text message.`, rule: 'It never writes to guests by itself.', did: 'Wrote the notice and took the addresses from the bookings.',
-    body: { kind: 'send', thread, document: id, to: 'Guests of the 10:10, 13:20 and 16:30 on Saturday', count: to },
+    lead: `${riskSum('guests')} guests of three sailings get it by e-mail and text message. The two other sailings have no place for ${riskSum('cars') - free('cars')} of their ${riskSum('cars')} cars.`, rule: 'It never writes to guests by itself.', did: 'Wrote the notice and took the addresses from the bookings.',
+    body: { kind: 'send', thread, document: id, ...content, to: 'Guests of the 10:10, 13:20 and 16:30 on Saturday', count: to },
   }))
   const told = add(asked, 'messages', message({ id: nextId(state, 'messages', 'M-'), thread, after: lastOf(state, thread)!.id, from: agent, at, text: `I have asked for a yes to send it to ${to} bookings.`, request: asks }))
   return done(log(turn(set(told, 'threads', thread, { at, seen: at }), run, 'yours', 'Waits for your yes to send', at), at, `Asked to send a notice to ${to} bookings`, { run, agent }), 'sendAsked')

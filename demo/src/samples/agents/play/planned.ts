@@ -2,10 +2,12 @@
 // after it takes its place. Whoever changes a schedule puts its cue in line again (planNext).
 import { programmes } from '../data/programmes'
 import type { Cue, Id, Moment, PlanStep, Schedule, State } from '../model'
+import { rightTo } from '../rules/rights'
 import { endStep, finish, hear, log, nextStep, planTo, turn } from '../rules/runs'
 import { nextRun } from '../rules/schedule'
-import { add, drop, get, nextId } from '../rules/tables'
+import { add, drop, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
+import { mayNot } from './guard'
 import { plan } from './plan'
 
 /** What somebody starts by hand is over while they look; one that the clock starts takes as long as it does. */
@@ -28,6 +30,8 @@ export function begin(state: State, { id: schedule, agent: id }: Schedule, at: M
   const begun = nextStep(added, run, { at, seconds: null, cents: first!.cents, doing: first!.doing, done: first!.done })
   return { state: plan(begun, at + first!.share * takes(state, schedule, by), 'stage', run, { schedule }), run }
 }
+/** What a step costs that a person has added to a plan. */
+const addedStep = 4
 const takes = (state: State, schedule: Id, by: Id | null): number => (by === null ? get(state, 'schedules', schedule).minutes * minute : byHandTakes)
 
 /** The moment of a planned run has come. While its agent or the fleet is paused it falls out. */
@@ -44,18 +48,24 @@ export function planned(state: State, { at, given }: Cue): State {
 /** The next stage of a planned run. Its plan may have been changed since: what was taken out is passed over, what was added is done. */
 export function stage(state: State, { at, run: id, given }: Cue): State {
   const schedule = String(given['schedule'])
-  const { startedAt, by, plan: before } = get(state, 'runs', id!)
+  const run = get(state, 'runs', id!)
+  const { startedAt, by, plan: before } = run
   const { stages, line, results } = programmes[schedule]!({ state, at: startedAt, byHand: by !== null })
   const of = (text: string | undefined) => stages.find((each) => each.text === text)
   const heard = hear(endStep(state, id!, at, { back: of(before.find((step) => step.state === 'doing')?.text)?.back ?? '' }), id!, at)
-  const steps = get(heard, 'runs', id!).plan
+  // What it may never do is left out, whatever its programme says.
+  const steps = get(heard, 'runs', id!).plan.map((step) => (step.state === 'open' && rightTo(state, run, of(step.text)?.needs)?.mode === 'never' ? { ...step, state: 'dropped' as const } : step))
+  const known = set(heard, 'runs', id!, { plan: steps })
   const next = steps.find((step) => step.state === 'open')
   if (next === undefined) {
     // Its sentence is about all of it.
     const left = steps.filter((step) => step.state === 'dropped').map(({ text }) => `"${text}"`)
-    return left.length === 0 ? finish(heard, id!, line, at, results) : finish(heard, id!, `Done without ${left.join(' and ')}`, at)
+    return left.length === 0 ? finish(known, id!, line, at, results) : finish(known, id!, `Done without ${left.join(' and ')}`, at)
   }
-  const { doing, done, cents, share } = of(next.text) ?? { doing: next.text, done: next.text, cents: 4, share: 0.2 }
-  const working = nextStep(planTo(heard, id!, next.id), id!, { at, seconds: null, cents, doing, done })
+  const { doing, done, cents, share, needs, amounts } = of(next.text) ?? { doing: next.text, done: next.text, cents: addedStep, share: 0.2 }
+  // It comes back to this step with the answer.
+  const asks = mayNot(known, id!, at, { step: next, cents, needs, amounts })
+  if (asks !== undefined) return plan(asks, at, 'stage', id, given)
+  const working = nextStep(planTo(known, id!, next.id), id!, { at, seconds: null, cents, doing, done })
   return plan(turn(working, id!, 'working', doing, at), at + share * takes(state, schedule, by), 'stage', id, given)
 }

@@ -3,7 +3,7 @@
 import { computed, effectScope, onScopeDispose, readonly, ref, shallowReadonly, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import { useSample, type SampleContext } from '../sample'
 import { startState } from './data/start'
-import type { Moment, State } from './model'
+import type { Id, Moment, State } from './model'
 import { advance, nextCue } from './play/advance'
 
 export interface Store {
@@ -17,6 +17,10 @@ export interface Store {
   hold(rest: boolean): void
   /** Since when there is no connection; null while there is one. */
   readonly lostSince: ComputedRef<Moment | null>
+  /** The model provider is behind: what it says about today is not here yet. */
+  readonly late: ComputedRef<boolean>
+  /** Instructions that were typed and are not in the draft yet, by agent: without a connection they wait here, whatever is looked at meanwhile. */
+  readonly unsaved: Map<Id, string>
 }
 
 const stores = new WeakMap<object, Store>()
@@ -60,7 +64,7 @@ function createStore({ clock, show }: Pick<SampleContext, 'clock' | 'show'>): St
 
   return {
     // Shallow: a deep readonly() hands out proxies, and the way back of a command compares rows by identity.
-    state: shallowReadonly(state), commit, now: () => clock.now(), heldSince: readonly(heldSince), lostSince: computed(() => lost.value),
+    state: shallowReadonly(state), commit, now: () => clock.now(), heldSince: readonly(heldSince), lostSince: computed(() => lost.value), late: computed(() => show.value === 'slow'), unsaved: new Map(),
     hold(rest) {
       if (rest === isHeld()) return
       heldSince.value = rest ? clock.now() : null
@@ -74,8 +78,6 @@ export interface Reading {
   /** The first answer is on its way. */
   loading: Readonly<Ref<boolean>>
   failed: Readonly<Ref<boolean>>
-  /** The model provider is behind: what it says about today is not here yet. */
-  late: Readonly<Ref<boolean>>
   retry(): void
 }
 /** How a view comes to its data (`?show=`): at once, late, never, or not at all. Called once per view. */
@@ -87,7 +89,7 @@ export function useReading(): Reading {
   if (show.value === 'slow') timer = setTimeout(() => { loading.value = false }, 2500)
   onScopeDispose(() => clearTimeout(timer))
   return {
-    loading: readonly(loading), failed: readonly(failed), late: computed(() => show.value === 'slow'),
+    loading: readonly(loading), failed: readonly(failed),
     retry() {
       failed.value = false
       loading.value = true

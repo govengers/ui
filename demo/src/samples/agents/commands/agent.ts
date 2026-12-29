@@ -1,21 +1,28 @@
 // Changing an agent: everything goes into a draft first; only a tested draft goes live.
-import type { Agent, Cents, Draft, Id, Moment, Setup, State } from '../model'
+import type { Agent, Cents, Draft, Id, Moment, Setup, State, ToolRule } from '../model'
 import { kits } from '../data/kits'
-import { payAlone } from '../data/people'
+import { askFirst, payAlone } from '../data/people'
 import { you } from '../rules/runs'
-import { add, find, get, set } from '../rules/tables'
+import { sameRule } from '../rules/changes'
+import { add, drop, find, get, set } from '../rules/tables'
 import { compare, liveSetup, setupOf, verdictOf } from '../rules/tests'
 import { euros } from '../rules/words'
 import { done, log, refuse, type Command } from './command'
 
 const same = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right)
+/** Of tools their rules: how often they were used is no change. */
+const sameIn = (field: string, left: unknown, right: unknown): boolean => (field === 'tools' ? (left as ToolRule[]).every((tool) => sameRule(tool, (right as ToolRule[]).find(({ id }) => id === tool.id))) : same(left, right))
+/** Its tests are history: the next draft has the same number. */
+const withoutTests = (state: State, { id, draft }: Agent): State => (draft === null ? state : { ...state, tests: state.tests.map((test) => (test.agent === id && test.version === draft.version ? { ...test, dropped: true } : test)) })
 
 /** The draft with these changes in it; what is as in the live version leaves it, and an empty draft is none. */
 function drafted(state: State, agent: Agent, changes: Partial<Setup>, at: Moment): State {
   const live = liveSetup(agent)
-  const all = Object.fromEntries(Object.entries({ ...agent.draft?.changes, ...changes }).filter(([field, value]) => !same(value, live[field as keyof Setup]))) as Partial<Setup>
-  const draft: Draft | null = Object.keys(all).length === 0 ? null : { version: agent.live + 1, by: agent.draft?.by ?? you(state), at, changes: all, tested: null }
-  return set(state, 'agents', agent.id, { draft })
+  const all = Object.fromEntries(Object.entries({ ...agent.draft?.changes, ...changes }).filter(([field, value]) => !sameIn(field, value, live[field as keyof Setup]))) as Partial<Setup>
+  // One that was never live keeps its draft, whatever is taken out of it: without one there would be nothing left to work on.
+  const draft: Draft | null = Object.keys(all).length === 0 && agent.live > 0 ? null : { version: agent.live + 1, by: agent.draft?.by ?? you(state), at, changes: all, tested: null }
+  // Changed back by hand it is gone as well.
+  return set(draft === null ? withoutTests(state, get(state, 'agents', agent.id)) : state, 'agents', agent.id, { draft })
 }
 
 export const editDraft: Command<{ agent: Id; changes: Partial<Setup> }> = (state, { agent: id, changes }, at) => {
@@ -31,14 +38,25 @@ export const setTool: Command<{ agent: Id; tool: Id; mode: 'alone' | 'asks' | 'n
   const setup = setupOf(agent)
   const tools = setup.tools.map((each) => (each.id === tool ? { ...each, mode, upTo: mode === 'alone' && each.money ? upTo : null } : each))
   const pays = id === 'refunds' && tool === 'pay'
-  const plain = setup.instructions.split('\n').filter((line) => !line.startsWith('- Pay refunds of up to'))
-  const instructions = !pays ? setup.instructions : mode === 'alone' && upTo !== null ? [...plain, payAlone.replace('€100', euros(upTo).replace('.00', ''))].join('\n') : plain.join('\n')
+  const instructions = pays ? saysAlone(setup.instructions, mode === 'alone' ? upTo : null) : setup.instructions
   return editDraft(state, { agent: id, changes: { tools, instructions } }, at)
 }
+/** The instructions with the one sentence that says about paying what the switch says: ask about all, or pay alone up to an amount and ask about the rest. Whatever somebody has added beside it stays. */
+function saysAlone(instructions: string, upTo: Cents | null): string {
+  const said = upTo === null ? askFirst : payAlone.replace('€100', euros(upTo).replace('.00', ''))
+  const present = instructions.match(paying)?.[0] ?? (instructions.includes(askFirst) ? askFirst : undefined)
+  if (present !== undefined) return instructions.replace(present, said)
+  // Somebody has taken it out: asking needs no sentence, paying alone does.
+  return upTo === null ? instructions : `${instructions}\n- ${said}`
+}
+const paying = /Pay refunds of up to €[\d,.]*\d per booking without asking\. List the others and ask\./
 export const discardDraft: Command<{ agent: Id }> = (state, { agent: id }, at) => {
-  const { draft } = get(state, 'agents', id)
+  const agent = get(state, 'agents', id)
+  const { draft, live, name } = agent
   if (draft === null) return refuse('noDraft')
-  return done(log(set(state, 'agents', id, { draft: null }), at, `Discarded draft ${draft.version}`, { agent: id }), 'draftGone', { n: draft.version })
+  // Without a version and without its draft there is nothing left of it.
+  if (live === 0) return done(add(drop(state, 'agents', (each) => each.id === id), 'gone', { id }), 'agentGone', { name })
+  return done(log(set(withoutTests(state, agent), 'agents', id, { draft: null }), at, `Discarded draft ${draft.version}`, { agent: id }), 'draftGone', { n: draft.version })
 }
 /** A new agent: a name, a job, and tools it may not use yet. Nothing of it is live before somebody puts it live. */
 export const createAgent: Command<{ name: string; job: string; kit: Id }> = (state, { name: given, job: about, kit }, at) => {
@@ -48,15 +66,17 @@ export const createAgent: Command<{ name: string; job: string; kit: Id }> = (sta
   if (state.agents.some((each) => each.name.toLowerCase() === name.toLowerCase())) return refuse('nameTaken', { name }, 'name')
   if (job === '') return refuse('job', undefined, 'job')
   const { tools, reads } = kits.find((each) => each.id === kit) ?? kits[0]!
-  const id = `${name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent'}${state.agents.some((each) => each.id === name.toLowerCase()) ? '-2' : ''}`
+  // Two names can come to the same address: "Group desk" and "Group-desk".
+  const address = name.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'agent'
+  const id = [address, ...state.agents.map((_, n) => `${address}-${n + 2}`)].find((free) => find(state, 'agents', free) === undefined && find(state, 'gone', free) === undefined)!
   const agent: Agent = { id, name, job, icon: 'bot', owner: you(state), live: 0, draft: null, paused: null, budget: 1000, makes: ['result', 'results'], reads, questions: [], instructions: '', tools, model: 'Small', perRun: 100, sameStep: 10, minutes: 20 }
   const begun = add(state, 'agents', { ...agent, draft: { version: 1, by: you(state), at, changes: { instructions: job }, tested: null } })
   return done(log(begun, at, `Created ${name}`, { agent: id }), 'created', { name })
 }
-/** An old version as a new draft; it has to be tested like any other. */
+/** An old version as a new draft; it has to be tested like any other. The limits are no way of working: those of today stay. */
 export const restoreVersion: Command<{ agent: Id; version: Id }> = (state, { agent: id, version }, at) => {
-  const { number, setup } = get(state, 'versions', version)
-  const next = drafted(state, { ...get(state, 'agents', id), draft: null }, setup, at)
+  const { number, setup: { instructions, tools, model } } = get(state, 'versions', version)
+  const next = drafted(state, { ...get(state, 'agents', id), draft: null }, { instructions, tools, model }, at)
   return done(log(next, at, `Took version ${number} as a draft`, { agent: id }), 'restored', { n: number })
 }
 
@@ -68,12 +88,13 @@ export const publishDraft: Command<{ agent: Id; reason?: string }> = (state, { a
   const test = find(state, 'tests', draft.tested)
   if (test === undefined && state.sets.some((each) => each.agent === id)) return refuse('untested', { n: draft.version })
   if (test?.state === 'running') return refuse('testing')
+  if (test?.state === 'stopped') return refuse('untested', { n: draft.version })
   const { worse, missed } = test === undefined ? { worse: 0, missed: 0 } : verdictOf(compare(state, test))
   if (worse + missed > 0 && reason.trim() === '') return refuse('worse', { n: worse + missed }, 'reason')
   const setup = setupOf(agent)
   const note = reason.trim() === '' ? noteOf(draft) : reason.trim()
   const live = set(state, 'agents', id, { ...setup, live: draft.version, draft: null })
-  const kept = add(live, 'versions', { id: `${id}/${draft.version}`, agent: id, number: draft.version, at, by: you(state), note, setup })
+  const kept = add(live, 'versions', { id: `${id}/${draft.version}`, agent: id, number: draft.version, at, by: you(state), note, setup, test: draft.tested })
   return done(log(kept, at, `Put version ${draft.version} live: ${note}`, { agent: id }), 'live', { name: agent.name, n: draft.version })
 }
 const fieldNames: Record<keyof Setup, string> = { instructions: 'instructions', tools: 'what it may do', model: 'model', perRun: 'limit per run', sameStep: 'limit for the same step', minutes: 'minutes per run' }

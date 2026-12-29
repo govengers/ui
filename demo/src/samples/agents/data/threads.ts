@@ -13,7 +13,7 @@ export const threads: Thread[] = [
 ]
 
 export const message = (given: Pick<Message, 'id' | 'thread' | 'after' | 'from' | 'at' | 'text'> & Partial<Message>): Message => ({
-  about: [], steps: [], step: given.steps?.length ?? 0, cites: [], gap: null, opens: null, version: null, writes: null, request: null, run: null,
+  about: [], steps: [], step: given.steps?.length ?? 0, cites: [], opens: null, version: null, writes: null, request: null, run: null,
   state: 'done', words: given.text.split(' ').length, ended: given.at, breaks: null, next: [], liked: null, why: null, ...given,
 })
 
@@ -28,12 +28,11 @@ const rise = fuel.at(-1)!.price - fuel[0]!.price
 /** What the Handbook tells Hanne, in the first five seconds. */
 export const batteries = {
   steps: ['Read chapter 7 of the operations manual'],
-  text: 'Vehicles with a lithium battery stand on the open part of the car deck, at most six side by side [1]. Loose batteries need a declaration, up to 30 kg per vehicle [2].',
+  text: 'Vehicles with a lithium battery stand on the open part of the car deck, at most six side by side [1]. Loose batteries need a declaration, up to 30 kg per vehicle [2].\n\nHow many vehicles in all, the manuals do not say. The master of the ship decides that.',
   cites: [
     { n: 1, source: 'manual', quote: 'Vehicles with a lithium battery stand on the open part of the car deck, at most six side by side, with one empty lane to the next group.' },
     { n: 2, source: 'manual', quote: 'Up to 30 kg per vehicle are allowed with a declaration.' },
   ],
-  gap: 'How many vehicles in all, the manuals do not say. The master of the ship decides that.',
 }
 
 export const messages: Message[] = [

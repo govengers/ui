@@ -14,6 +14,7 @@ import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { useTesting } from '../tests/useTesting'
 import ChangeList from './ChangeList.vue'
+import { useChangeWords } from './changeWords'
 import type { OpenAgent } from './useAgent'
 
 const props = defineProps<{ open: OpenAgent }>()
@@ -22,6 +23,7 @@ const router = useRouter()
 const { act } = useAct()
 const { run, busy } = useTesting()
 const { time, euro } = useWords()
+const { sidesOf } = useChangeWords()
 const { agent, changes, set, stand, test, verdict, testPrice } = props.open
 const refused = ref<Refused | null>(null)
 const seeing = ref(false)
@@ -42,7 +44,13 @@ async function testIt(): Promise<void> {
   refused.value = await run(set.value!.id)
   if (refused.value === null && toTest.value) await router.push(toTest.value)
 }
-const discard = async (): Promise<void> => { refused.value = await act('discardDraft', { agent: agent.value!.id }) }
+/** One that was never live is gone with its draft. */
+const discardLabel = computed(() => t(agent.value?.live === 0 ? 'agents.agent.draftBar.remove' : 'agents.agent.draftBar.discard'))
+async function discard(): Promise<void> {
+  const { id } = agent.value!
+  refused.value = await act('discardDraft', { agent: id })
+  if (refused.value === null && agent.value === undefined) await router.replace(linkTo('agents')!)
+}
 </script>
 
 <template>
@@ -51,13 +59,13 @@ const discard = async (): Promise<void> => { refused.value = await act('discardD
       <p class="about" :role="refused ? 'alert' : 'status'"><strong>{{ t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length) }}</strong> <span :data-refused="refused !== null || undefined">{{ refused?.text ?? about }}</span></p>
       <div class="acts">
         <Button class="aside" variant="ghost" @click="seeing = true">{{ t('agents.agent.draftBar.see') }}</Button>
-        <Button class="aside" variant="ghost" data-action="discardDraft" @click="discard">{{ t('agents.agent.draftBar.discard') }}</Button>
-        <Menu class="folded" :label="t('agents.agent.draftBar.more')" :items="[{ label: t('agents.agent.draftBar.see'), icon: 'file-diff', run: () => { seeing = true } }, { label: t('agents.agent.draftBar.discard'), icon: 'undo-2', action: 'discardDraft', run: () => void discard() }]" />
+        <Button class="aside" variant="ghost" data-action="discardDraft" @click="discard">{{ discardLabel }}</Button>
+        <Menu class="folded" :label="t('agents.agent.draftBar.more')" :items="[{ label: t('agents.agent.draftBar.see'), icon: 'file-diff', run: () => { seeing = true } }, { label: discardLabel, icon: 'undo-2', action: 'discardDraft', run: () => void discard() }]" />
         <Button v-if="stand === 'running' || stand === 'tested'" :variant="stand === 'running' ? 'primary' : 'secondary'" :to="toTest!" data-link="test">{{ t('agents.agent.draftBar.toTest') }}</Button>
         <Button v-if="stand === 'tested' || stand === 'free'" variant="primary" @click="publishing = true">{{ t('agents.agent.publish.open', { n: draft.version }) }}</Button>
         <Button v-else-if="stand !== 'running'" variant="primary" data-action="runTest" :loading="busy" @click="testIt">{{ t('agents.agent.draftBar.test', { cost: euro(testPrice) }) }}</Button>
       </div>
-      <Sheet v-model="seeing" size="lg" :title="t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length)" :description="agent!.name"><ChangeList :agent="agent!" :changes="changes" /></Sheet>
+      <Sheet v-model="seeing" size="lg" :title="t('agents.agent.draftBar.title', { version: draft.version, n: changes.length }, changes.length)" :description="agent!.name"><ChangeList :changes="changes" v-bind="sidesOf(agent!)" /></Sheet>
       <PublishDialog v-model="publishing" :agent="agent!.id" />
     </PaneFoot>
   </Transition>

@@ -25,7 +25,7 @@ const { t } = useI18n()
     <p v-if="body.note">{{ body.note }}</p>
     <!-- Where payments have stopped there is a foot, and it is said there. -->
     <p v-if="error && error.at !== 'answer' && !body.stopped" class="refused" role="alert">{{ error.text }}</p>
-    <form v-if="!closed && !body.stopped && !body.limit" novalidate @submit.prevent="emit('decide', '')">
+    <form v-if="!closed && !body.stopped && !body.limit && !body.step" novalidate @submit.prevent="emit('decide', '')">
       <Field :label="t('agents.desk.question.own')" :error="error?.at === 'answer' ? error.text : undefined"><Input v-model="text" name="answer" autocomplete="off" /></Field>
       <Button type="submit" data-action="decideRequest">{{ t('agents.desk.question.answer') }}</Button>
     </form>

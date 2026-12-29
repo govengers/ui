@@ -26,7 +26,7 @@ const usual = computed(() => ordinaryDay(costs.value.days, costs.value.day))
   <section class="chart">
     <Chart
       v-model:picked="day" type="bar" :label="t('agents.costs.perDay')" :categories="loading ? [] : categories" :series="[{ key: 'spent', label: t('agents.costs.spentShort'), values: loading ? [] : costs.days }]" :format="cents" :loading="loading"
-      :tick-format="(value) => euro(value).replace(/[.,]00/, '')" :rest="day === null ? { label: t('agents.costs.usualDay'), value: cents(usual) } : undefined" v-bind="dearDay ? { ...(day === null ? { highlight: dearDay } : {}), marks: [{ at: dearDay, label: t('agents.costs.oneRun', { cost: euro(dear!.run.cost) }) }] } : {}" height="clamp(9rem, 14vw, 14rem)" :by="t('agents.costs.day')"
+      :tick-format="(value) => euro(value).replace(/[.,]00/, '')" :rest="day === null ? { label: t('agents.costs.usualDay'), value: cents(usual) } : undefined" v-bind="dearDay ? { ...(day === null ? { highlight: dearDay } : {}), marks: [{ at: dearDay, label: t('agents.costs.oneRun', { day: euro(costs.days[new Date(dear!.run.startedAt).getDate() - 1]!), cost: euro(dear!.run.cost) }) }] } : {}" height="clamp(9rem, 14vw, 14rem)" :by="t('agents.costs.day')"
     />
   </section>
 </template>

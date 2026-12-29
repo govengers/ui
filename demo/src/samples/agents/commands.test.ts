@@ -1,26 +1,28 @@
 // What a person can do: what it changes, when it is refused and why, and that all of it can be taken back.
 import { describe, expect, test } from 'bun:test'
-import { commands, perform, type CommandName, type InputOf } from './commands'
+import { commands, perform, type CommandName, type InputOf, type TakeBack } from './commands'
 import { effectOfPause } from './commands/fleet'
-import { payAlone } from './data/people'
+import { askFirst, payAlone } from './data/people'
 import { startState } from './data/start'
 import { requests } from './data/requests'
 import type { Moment, RefundLine, State } from './model'
 import { advance } from './play/advance'
 import { costsOf } from './rules/costs'
 import { amountOf, deskOf } from './rules/desk'
+import { stepsOn } from './rules/caseSteps'
 import { kept } from './rules/fares'
 import { glanceOf } from './rules/fleet'
 import { nextRun } from './rules/schedule'
 import { get } from './rules/tables'
-import { compare, setupOf, suggestionFor, verdictOf } from './rules/tests'
+import { changesOf } from './rules/changes'
+import { compare, lastResult, overpaidIn, setupOf, suggestionFor, verdictOf, wasDraft } from './rules/tests'
 import { verdictKey } from './rules/verdict'
 import { hour, nov, opening, second } from './rules/time'
 import { titleOf } from './rules/words'
 import { entriesOf } from './run/entries'
 
 const start = startState(opening)
-function run<Name extends CommandName>(state: State, name: Name, input: InputOf<Name>, at: Moment = opening): { state: State; undo: (state: State) => State | undefined; said?: string | undefined } {
+function run<Name extends CommandName>(state: State, name: Name, input: InputOf<Name>, at: Moment = opening): { state: State; undo: TakeBack; said?: string | undefined } {
   const outcome = perform(commands[name] as never, state, input, at)
   if ('refused' in outcome) throw new Error(`${name}: ${outcome.refused.key}`)
   return { ...outcome, said: outcome.said?.key }
@@ -99,7 +101,9 @@ describe('the other requests', () => {
   })
   test('a run with two requests waits until both are answered', () => {
     const one = run(start, 'decideRequest', { request: 'A-317', answer: 'approve' }).state
-    expect(get(one, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you' })
+    expect(get(one, 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: 'Waits 10 seconds, then releases €18,423.00, 1 still waits for you', results: 25 })
+    // Counted once it has happened, not with the yes.
+    expect(get(wait(one, 15), 'runs', 'R-2410')).toMatchObject({ state: 'yours', line: '26 matched and released, 1 still waits for you', results: 26 })
     const both = run(one, 'decideRequest', { request: 'A-318', answer: 'approve', text: '0926' }).state
     expect(get(both, 'runs', 'R-2410').state).toBe('working')
     expect(get(wait(both, 30), 'runs', 'R-2410')).toMatchObject({ state: 'done', results: 27 })
@@ -170,8 +174,17 @@ describe('steering a run', () => {
   test('a new task runs through its plan and ends', () => {
     const { state } = run(start, 'startTask', { agent: 'handbook', text: 'Who may board without a ticket?' })
     expect(deskOf(state, opening).working.at(-1)!.id).toBe('R-2424')
-    expect(get(wait(state, 120), 'runs', 'R-2424')).toMatchObject({ state: 'done', results: 1 })
+    const over = wait(state, 120)
+    expect(get(over, 'runs', 'R-2424')).toMatchObject({ state: 'done', line: 'Answered Maren Toft', results: 1 })
+    expect(over.steps.filter((step) => step.run === 'R-2424').map(({ done, back }) => [done, back.slice(0, 48)])).toEqual([['Read the task', ''], ['Looked for what it asks', 'Read the operations manual, 2.1.'], ['Answered Maren Toft', 'Children under four, guide dogs and the crews of']])
     expect(refused(start, 'startTask', { agent: 'reviews', text: 'Sum up' })).toMatchObject({ key: 'agents.refused.paused' })
+  })
+  test('a task brings no refund and no change: what it knows is said, and that it found nothing', () => {
+    const task = (agent: string, text: string) => { const over = wait(run(start, 'startTask', { agent, text }).state, 120); return { ...get(over, 'runs', 'R-2424'), said: over.steps.filter((step) => step.run === 'R-2424').at(-1)!.back } }
+    expect(task('refunds', 'List unpaid bookings')).toMatchObject({ state: 'done', line: 'Found nothing about it', results: 0, said: 'Nothing I read says how. Tell me more in a conversation, or ask whoever looks after me.' })
+    expect(task('refunds', 'Why does Erik Sand get nothing?')).toMatchObject({ line: 'Answered Maren Toft', results: 0 })
+    // The booking system is busy until 09:46: it says how far it got.
+    expect(task('timetable', 'Is there enough room on Saturday?').said).toStartWith('The two ships of the')
   })
   test('a long task is named by its first words, and stands in full under the first step', () => {
     const text = 'Rebook every guest with a wheelchair or a companion ticket from the cancelled 15:10 to Tarnholm onto the 17:40\nTell the crew in Veddo.'
@@ -203,6 +216,27 @@ describe('the fleet', () => {
     const on = run(paused, 'resumeFleet', {}, opening + 60 * second).state
     expect(get(wait(on, 64), 'runs', 'R-2423').state).toBe('working')
     expect(get(wait(on, 65), 'runs', 'R-2423').state).toBe('done')
+  })
+  test('a run that rested by itself rests no longer because the fleet did', () => {
+    const paying = run(run(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: false }).state, 'decideRequest', { request: 'A-322', answer: 'approve' }).state
+    /** The first payment comes ten seconds after the yes, plus every second in which it could not. */
+    const first = (state: State): Moment => state.cues.find((cue) => cue.run === 'R-2418')!.at
+    const at = (seconds: number): Moment => opening + seconds * second
+    // Stopped at 2, the fleet rests from 5 to 20, it goes on at 30.
+    const before = run(run(run(run(paying, 'stopRun', { run: 'R-2418' }, at(2)).state, 'pauseFleet', {}, at(5)).state, 'resumeFleet', {}, at(20)).state, 'continueRun', { run: 'R-2418' }, at(30)).state
+    expect(first(before)).toBe(at(10 + 28))
+    // The fleet rests from 2 to 20, it is stopped at 5 and goes on at 30.
+    const during = run(run(run(run(paying, 'pauseFleet', {}, at(2)).state, 'stopRun', { run: 'R-2418' }, at(5)).state, 'resumeFleet', {}, at(20)).state, 'continueRun', { run: 'R-2418' }, at(30)).state
+    expect(first(during)).toBe(at(10 + 28))
+    // Stopped at 2, the fleet rests from 5 to 20, it is let go on at 10 and rests with the fleet until 20.
+    const within = run(run(run(run(paying, 'stopRun', { run: 'R-2418' }, at(2)).state, 'pauseFleet', {}, at(5)).state, 'continueRun', { run: 'R-2418' }, at(10)).state, 'resumeFleet', {}, at(20)).state
+    expect(first(within)).toBe(at(10 + 18))
+  })
+  test('a run that was left out cannot be brought back once its time has passed', () => {
+    const from = nov(19, '15:10')
+    const { state, undo } = run(start, 'skipOnce', { schedule: 'S-4', at: from })
+    expect(undo(advance(state, from - second), from - second)).toBeDefined()
+    expect(undo(advance(state, from + second), from + second)).toBeUndefined()
   })
   test('a planned run is left out, moved once, or moved for good', () => {
     const at = nov(24, '02:00')
@@ -309,7 +343,9 @@ describe('teaching the Refund clerk', () => {
     const agent = get(drafted, 'agents', 'refunds')
     expect(agent.live).toBe(14)
     expect(agent.draft!.version).toBe(15)
-    expect(setupOf(agent).instructions).toEndWith(payAlone)
+    // One sentence says what the switch says: the one that asks about everything has gone.
+    expect(setupOf(agent).instructions).toContain(`- ${payAlone} Put bookings you are unsure about on top and say why.`)
+    expect(setupOf(agent).instructions).not.toContain(askFirst)
     expect(get(run(drafted, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'asks' }).state, 'agents', 'refunds').draft).toBeNull()
   })
   test('is only published after a test, with a reason when something is newly wrong', () => {
@@ -320,11 +356,13 @@ describe('teaching the Refund clerk', () => {
   test('the first test is better overall with 2 newly wrong, the second 39 of 40 with none', () => {
     const first = wait(test1, 4)
     expect(first.tests.at(-1)).toMatchObject({ state: 'done', done: 40, cost: 64 })
-    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 6, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34, fresh: 0, missed: 0 })
+    expect(verdict(first)).toEqual({ of: 40, tested: 40, right: 37, liveRight: 36, asked: 7, liveAsked: 40, better: 3, worse: 2, wrong: 1, same: 34, fresh: 0, missed: 0, out: 0 })
+    // €61.30 for a guest who travelled, and €44.40 for three who did.
+    expect(overpaidIn(compare(first, first.tests.at(-1)!))).toMatchObject({ cases: [{ n: 12 }, { n: 31 }], cents: 6130 + 4440 })
     expect(compare(first, first.tests.at(-1)!).filter((each) => each.change === 'worse').map((each) => each.case.n)).toEqual([12, 31])
-    expect(suggestionFor(first.tests.at(-1)!, verdict(first))).not.toBeNull()
+    expect(suggestionFor(first.tests.at(-1)!, compare(first, first.tests.at(-1)!))!.cases.map((each) => each.case.n)).toEqual([12, 31])
     const repaired = wait(run(first, 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)
-    expect(verdict(repaired)).toMatchObject({ right: 39, worse: 0, asked: 7 })
+    expect(verdict(repaired)).toMatchObject({ right: 39, worse: 0, asked: 8 })
     const live = run(repaired, 'publishDraft', { agent: 'refunds' }).state
     expect(get(live, 'agents', 'refunds')).toMatchObject({ live: 15, draft: null })
     // Two tests are booked on the agent.
@@ -341,6 +379,70 @@ describe('teaching the Refund clerk', () => {
     expect(refused(slow, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.worse' })
     const again = wait(run(slow, 'runTest', { set: 'refund-cases', late: true }, opening + 5 * second).state, 10)
     expect(verdict(again)).toMatchObject({ tested: 40, missed: 0, right: 37 })
+  })
+  test('a wrong amount that somebody was asked about and now goes out is newly wrong, and no sentence repairs it', () => {
+    const more = run(drafted, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 30000 }).state
+    const first = wait(run(more, 'runTest', { set: 'refund-cases' }).state, 4)
+    expect(compare(first, first.tests.at(-1)!).filter((each) => each.change === 'worse').map((each) => each.case.n)).toEqual([12, 31, 35])
+    const repaired = wait(run(first, 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)
+    expect(verdict(repaired)).toMatchObject({ worse: 1, wrong: 0 })
+    expect(suggestionFor(repaired.tests.at(-1)!, compare(repaired, repaired.tests.at(-1)!))).toBeNull()
+    expect(refused(repaired, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.worse', params: { n: 1 } })
+  })
+  test('a corrected right answer changes the verdict about an answer, not the answer', () => {
+    const tested = wait(run(start, 'runTest', { set: 'refund-cases' }).state, 4)
+    const { state } = run(tested, 'correctCase', { case: 'refund-cases/1', right: 2000 })
+    expect(compare(state, state.tests.at(-1)!)[0]).toMatchObject({ draft: { amount: 1480, right: false }, live: { amount: 1480, right: false } })
+    expect(verdict(state).right).toBe(35)
+    expect(verdict(run(state, 'correctCase', { case: 'refund-cases/1', right: 1480 }).state).right).toBe(36)
+  })
+  test('a case that is taken back in after a test was not part of it, and the others keep their answers', () => {
+    const without = run(start, 'leaveOutCase', { case: 'refund-cases/12', reason: 'Not sure' }).state
+    const tested = wait(run(without, 'runTest', { set: 'refund-cases' }).state, 5)
+    const back = run(tested, 'leaveOutCase', { case: 'refund-cases/12', reason: null }).state
+    expect(verdict(back)).toMatchObject({ of: 39, tested: 39, fresh: 1 })
+    expect(compare(back, back.tests.at(-1)!).filter(({ draft }) => draft === null).map((each) => each.case.n)).toEqual([12])
+  })
+  test('once a draft is discarded its test says nothing about any version', () => {
+    const tested = wait(test1, 4)
+    const set = get(start, 'sets', 'refund-cases')
+    expect(lastResult(tested, set)).toMatchObject({ version: 15, right: 37 })
+    expect(lastResult(run(tested, 'discardDraft', { agent: 'refunds' }).state, set)).toMatchObject({ version: 14, right: 36 })
+  })
+  test('a draft that is changed back by hand is gone like one that is discarded', () => {
+    const back = run(wait(test1, 4), 'setTool', { agent: 'refunds', tool: 'pay', mode: 'asks' }).state
+    expect(get(back, 'agents', 'refunds').draft).toBeNull()
+    expect(lastResult(back, get(start, 'sets', 'refund-cases'))).toMatchObject({ version: 14, draft: false, right: 36 })
+  })
+  test('live is the test it went live on, not an earlier one of a draft with the same number', () => {
+    const repaired = wait(run(wait(test1, 4), 'addSuggestion', { set: 'refund-cases' }, opening + 5 * second).state, 10)
+    const live = run(repaired, 'publishDraft', { agent: 'refunds' }).state
+    expect(live.tests.map((test) => [test.version, wasDraft(live, test)])).toEqual([[15, true], [15, false]])
+  })
+  test('to leave out what went wrong makes no draft better: the next test does without it', () => {
+    const first = wait(test1, 4)
+    const without = ['refund-cases/12', 'refund-cases/31'].reduce((state, each) => run(state, 'leaveOutCase', { case: each, reason: 'Rare' }).state, first)
+    expect(verdict(without)).toMatchObject({ of: 40, worse: 2, out: 2 })
+    expect(refused(without, 'publishDraft', { agent: 'refunds' })).toMatchObject({ key: 'agents.refused.worse', params: { n: 2 } })
+    const again = wait(run(without, 'runTest', { set: 'refund-cases' }, opening + 5 * second).state, 10)
+    expect(verdict(again)).toMatchObject({ of: 38, worse: 0, out: 0 })
+  })
+  test('a run that is kept as a case brings its own amount, not the one it should have been', () => {
+    const kept = run(start, 'keepAsCase', { run: 'R-2418', title: 'Fourteen refunds', right: 123 }).state
+    const tested = (state: State) => compare(state, state.tests.at(-1)!).find((each) => each.case.n === 41)!
+    const of = (state: State) => wait(run(state, 'runTest', { set: 'refund-cases' }).state, 5)
+    expect(tested(of(kept)).draft).toMatchObject({ amount: 76390, right: false })
+    // With the right amount: all but the one who travelled, whom only one that looks for later bookings leaves out.
+    const right = run(start, 'keepAsCase', { run: 'R-2418', title: 'Fourteen refunds', right: 70260 }).state
+    const alone = run(right, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }).state
+    expect([tested(of(alone)).draft!.right, tested(of(run(alone, 'addSuggestion', { set: 'refund-cases', test: false }).state)).draft!.right]).toEqual([false, true])
+    // What leaves no amount cannot be compared.
+    expect(refused(start, 'keepAsCase', { run: 'R-2422', title: 'Not asked yet', right: 0 })).toMatchObject({ key: 'agents.refused.noAmount' })
+  })
+  test('without the right to read there is nothing to work out: it asks about every case', () => {
+    const blind = wait(run(run(start, 'setTool', { agent: 'refunds', tool: 'read', mode: 'never' }).state, 'runTest', { set: 'refund-cases' }).state, 4)
+    expect(verdict(blind)).toMatchObject({ right: 0, asked: 40, worse: 36 })
+    expect(stepsOn('paid', blind.tests.at(-1)!, { amount: 0, right: false, asked: true })).toEqual(['blocked', 'ask'])
   })
   test('any change after the test voids it', () => {
     const edited = run(wait(test1, 4), 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 5000 }).state
@@ -361,7 +463,7 @@ test('taking everything back restores the start, whatever was done in between', 
     sendMessage: [{ thread: 'T-1', text: 'Add the ship' }], cancelAnswer: [{ thread: 'T-1' }, { thread: 'T-5' }], deleteThread: [{ thread: 'T-5' }], renameThread: [{ thread: 'T-1', title: 'Wind on Saturday' }], readThread: [{ thread: 'T-2' }], rateAnswer: [{ message: 'M-2', liked: false, why: 'The tax is missing' }],
     keepAnswer: [{ message: 'M-9' }], takeVersion: [{ document: 'D-1', version: 1 }], requestSend: [{ document: 'D-3' }], chooseTry: [{ message: 'M-4' }], editMessage: [{ message: 'M-4', text: 'And on Sunday?' }], retryAnswer: [{ message: 'M-9' }], reviseDocument: [{ document: 'D-2', wish: 'Add the change in percent' }],
     createAgent: [{ name: 'Crew planner', job: 'You plan who works on which ship.', kit: 'office' }], setTool: [{ agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }], editDraft: [{ agent: 'site', changes: { perRun: 800 } }], runTest: [{ set: 'refund-cases' }], stopTest: [{ test: 'TR-1' }], addSuggestion: [{ set: 'refund-cases', test: false }],
-    publishDraft: [{ agent: 'site' }], discardDraft: [{ agent: 'refunds' }], restoreVersion: [{ agent: 'refunds', version: 'refunds/13' }], setBudget: [{ agent: 'site', budget: 18000 }], setLimit: [{ agent: 'site', sameStep: 12 }], pauseAgent: [{ agent: 'night', paused: true }], correctCase: [{ case: 'refund-cases/7', right: 1480 }], leaveOutCase: [{ case: 'refund-cases/30', reason: 'Not a guest' }], keepAsCase: [{ run: 'R-2422', title: 'Nineteen bookings', right: 0 }], keepQuestion: [{ message: 'M-9', title: 'Lithium batteries, how many?', right: 74 }],
+    publishDraft: [{ agent: 'site' }], discardDraft: [{ agent: 'refunds' }], restoreVersion: [{ agent: 'refunds', version: 'refunds/13' }], setBudget: [{ agent: 'site', budget: 18000 }], setLimit: [{ agent: 'site', sameStep: 12 }], pauseAgent: [{ agent: 'night', paused: true }], correctCase: [{ case: 'refund-cases/7', right: 1480 }], leaveOutCase: [{ case: 'refund-cases/30', reason: 'Not a guest' }], keepAsCase: [{ run: 'R-2418', title: 'Fourteen bookings', right: 70260 }], keepQuestion: [{ message: 'M-9', title: 'Lithium batteries, how many?', right: 74 }],
   }
   expect(Object.keys(inputs).sort()).toEqual(Object.keys(commands).sort())
   let state = start
@@ -379,4 +481,97 @@ test('taking everything back restores the start, whatever was done in between', 
     state = before
   }
   for (const table of Object.keys(start) as (keyof State)[]) expect([table, JSON.stringify(state[table]) === JSON.stringify(start[table])]).toEqual([table, true])
+})
+
+test('an invoice goes out by the right it needs: what agrees by one, a difference by the other', () => {
+  const tested = (tool: string, mode: 'alone' | 'never', upTo: number | null): State => wait(run(run(start, 'setTool', { agent: 'invoices', tool, mode, upTo }).state, 'runTest', { set: 'invoice-cases' }).state, 5)
+  const all = (state: State) => compare(state, state.tests.at(-1)!)
+  const never = all(tested('match', 'never', null))
+  expect(never[0]).toMatchObject({ change: 'worse', live: { amount: 128460 }, draft: { amount: 0, asked: true } })
+  expect(never.filter(({ draft }) => draft!.amount > 0)).toEqual([])
+  const less = all(tested('match', 'alone', 100000))
+  expect(less.filter(({ draft }) => draft!.amount > 100000)).toEqual([])
+  // The sentence that repairs refunds is none for invoices.
+  const alone = tested('pay', 'alone', 50000)
+  expect(all(alone).some(({ change }) => change === 'worse')).toBe(true)
+  expect(suggestionFor(alone.tests.at(-1)!, all(alone))).toBeNull()
+})
+
+describe('taken back after a rest', () => {
+  test('a run that had stopped goes on as late as it has rested, and pays nothing at once', () => {
+    const left = run(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: false }).state
+    const paying = wait(run(left, 'decideRequest', { request: 'A-322', answer: 'approve' }).state, 5)
+    const { state, undo } = run(paying, 'stopRun', { run: 'R-2418' }, opening + 5 * second)
+    const back = undo(wait(state, 50), opening + 50 * second)!
+    expect(get(wait(back, 50), 'runs', 'R-2418')).toMatchObject({ state: 'working', line: 'Waits 10 seconds before the first payment' })
+    expect(get(wait(back, 58), 'runs', 'R-2418').progress).toEqual({ done: 2, of: 13 })
+  })
+
+  test('a test that had stopped goes on where it was and comes to its end', () => {
+    const running = wait(run(start, 'runTest', { set: 'refund-cases' }).state, 1)
+    const { state, undo } = run(running, 'stopTest', { test: running.tests.at(-1)!.id }, opening + second)
+    const done = state.tests.at(-1)!.done
+    const back = undo(wait(state, 9), opening + 9 * second)!
+    expect(wait(back, 9).tests.at(-1)).toMatchObject({ state: 'running', done })
+    expect(wait(back, 13).tests.at(-1)).toMatchObject({ state: 'done', done: 40 })
+  })
+})
+
+describe('an agent', () => {
+  test('keeps its address to itself, however its name is written', () => {
+    const create = (state: State, name: string): State => run(state, 'createAgent', { name, job: 'You help.', kit: 'read' }).state
+    const all = ['Refunds!', 'Group desk', 'Group-desk', 'Group.desk'].reduce(create, start).agents.map(({ id }) => id)
+    expect(all.slice(-4)).toEqual(['refunds-2', 'group-desk', 'group-desk-2', 'group-desk-3'])
+    expect(new Set(all).size).toBe(all.length)
+  })
+  test('keeps what somebody has added to the sentence about paying alone', () => {
+    const setTool = (state: State, mode: 'alone' | 'asks', upTo: number | null): State => run(state, 'setTool', { agent: 'refunds', tool: 'pay', mode, upTo }).state
+    const said = (state: State): string => setupOf(get(state, 'agents', 'refunds')).instructions.split('\n')[3]!.replace('- ', '')
+    const rest = ' Put bookings you are unsure about on top and say why.'
+    const alone = setTool(start, 'alone', 10000)
+    expect(said(alone)).toBe(payAlone + rest)
+    const added = run(alone, 'editDraft', { agent: 'refunds', changes: { instructions: setupOf(get(alone, 'agents', 'refunds')).instructions.replace(rest, `${rest} Leave out disputed cards.`) } }).state
+    expect(said(setTool(added, 'alone', 8000))).toBe(`${payAlone.replace('€100', '€80')}${rest} Leave out disputed cards.`)
+    expect(said(setTool(added, 'asks', null))).toBe(`${askFirst}${rest} Leave out disputed cards.`)
+    // Back on Asks the text is the one that is live: nothing is left of the draft.
+    expect(get(setTool(alone, 'asks', null), 'agents', 'refunds').draft).toBeNull()
+    // Whoever has taken the sentence out gets one of its own again.
+    const without = run(alone, 'editDraft', { agent: 'refunds', changes: { instructions: 'You pay back guests.' } }).state
+    expect(setupOf(get(setTool(without, 'alone', 5000), 'agents', 'refunds')).instructions).toBe(`You pay back guests.\n- ${payAlone.replace('€100', '€50')}`)
+  })
+  test('goes live with its new rules, and with what people have decided meanwhile', () => {
+    const { state: drafted } = run(start, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 })
+    const tested = wait(run(drafted, 'runTest', { set: 'refund-cases' }).state, 4)
+    const decided = run(run(tested, 'setRefundLine', { request: 'A-322', line: '58213', pay: false }).state, 'decideRequest', { request: 'A-322', answer: 'approve' }).state
+    const live = run(decided, 'publishDraft', { agent: 'refunds', reason: 'We look after it' }).state
+    const pay = (state: State) => get(state, 'agents', 'refunds').tools.find(({ id }) => id === 'pay')!
+    expect(pay(start)).toMatchObject({ used: 49, asked: { approved: 41, changed: 6, declined: 2 } })
+    expect(pay(live)).toMatchObject({ mode: 'alone', upTo: 10000, used: 50, asked: { approved: 41, changed: 7, declined: 2 } })
+    // More work is no change: without another rule there is no draft.
+    const other = run(run(start, 'setTool', { agent: 'refunds', tool: 'book', mode: 'asks' }).state, 'decideRequest', { request: 'A-322', answer: 'decline', reason: 'later' }).state
+    expect(changesOf(get(other, 'agents', 'refunds')).map((each) => each.kind === 'tool' && each.tool.id)).toEqual(['book'])
+    expect(get(run(other, 'setTool', { agent: 'refunds', tool: 'book', mode: 'never' }).state, 'agents', 'refunds').draft).toBeNull()
+  })
+  test('that never went live is gone with its draft, and its number of changes does not end it', () => {
+    const made = run(start, 'createAgent', { name: 'Crew planner', job: 'You plan.', kit: 'office' }).state
+    const emptied = run(made, 'editDraft', { agent: 'crew-planner', changes: { instructions: '' } }).state
+    expect(get(emptied, 'agents', 'crew-planner').draft).not.toBeNull()
+    const { state, said, undo } = run(made, 'discardDraft', { agent: 'crew-planner' })
+    expect([said, state.agents.length]).toEqual(['agents.said.agentGone', start.agents.length])
+    expect(undo(state)!.agents.at(-1)!.name).toBe('Crew planner')
+    // The name is free again, the address is not: what happened to the other one stays with it.
+    expect(run(state, 'createAgent', { name: 'Crew planner', job: 'You plan.', kit: 'office' }).state.agents.at(-1)!.id).toBe('crew-planner-2')
+  })
+  test('takes back an old way of working, not an old limit', () => {
+    const limited = run(start, 'setLimit', { agent: 'refunds', perRun: 50 }).state
+    const taken = run(limited, 'restoreVersion', { agent: 'refunds', version: 'refunds/13' }).state
+    expect(Object.keys(get(taken, 'agents', 'refunds').draft!.changes)).toEqual(['instructions'])
+    expect(setupOf(get(taken, 'agents', 'refunds')).perRun).toBe(50)
+  })
+  test('does not go live on a test that was stopped', () => {
+    const drafted = run(start, 'setTool', { agent: 'refunds', tool: 'pay', mode: 'alone', upTo: 10000 }).state
+    const running = wait(run(drafted, 'runTest', { set: 'refund-cases' }).state, 1)
+    const stopped = run(running, 'stopTest', { test: running.tests.at(-1)!.id }, opening + second).state
+    expect(refused(stopped, 'publishDraft', { agent: 'refunds', reason: 'It looks well' })).toMatchObject({ key: 'agents.refused.untested' })
+  })
 })

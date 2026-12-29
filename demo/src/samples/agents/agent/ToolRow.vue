@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One thing an agent can do: alone, only after asking, or never. An amount opens its limit under the switch,
 // with what that limit would have done to the last request.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -50,22 +50,29 @@ watch(() => props.tool.upTo, (next) => { upTo.value = next })
 function settle(value: Cents | null): void {
   if (value !== props.tool.upTo) emit('change', 'alone', value)
 }
+/** What stands in the field is no amount: that is not "any amount", so nothing is said about it. */
+const unread = ref(false)
+const look = ({ target }: Event): void => { const typed = (target as HTMLInputElement).value.trim(); void nextTick(() => { unread.value = typed !== '' && upTo.value === null }) }
 /** The last request once more, with the amount that stands in the field. */
 const replay = computed(() => {
-  if (props.tool.id !== 'pay' || props.tool.mode !== 'alone') return null
+  if (props.tool.id !== 'pay' || props.tool.mode !== 'alone' || unread.value || props.error !== undefined) return null
   return replayOf(state.value, props.agent.id, { ...props.setup, tools: props.setup.tools.map((tool) => (tool.id === 'pay' ? { ...tool, upTo: upTo.value } : tool)) })
 })
 const effect = computed(() => {
   const { value } = replay
   if (value === null) return ''
   const { request, lines, alone } = value
-  const key = request.state === 'approved' || request.state === 'declined' ? request.state : 'pending'
-  return t(`agents.agent.replay.${key}`, { of: lines.length, n: alone.length, time: when(request.decidedAt ?? request.askedAt) }, alone.length)
+  return t(`agents.agent.replay.${request.state === 'pending' ? 'pending' : 'over'}`, { of: lines.length, n: alone.length, time: when(request.askedAt) }, alone.length)
 })
 const still = computed(() => {
   const asks = replay.value?.asks ?? []
   const [first] = [...asks].sort((left, right) => fareOf(right.party) - fareOf(left.party))
   return first === undefined ? '' : t('agents.agent.replay.asks', { n: asks.length, guest: first.guest, amount: euro(fareOf(first.party)) }, asks.length)
+})
+/** Who should have got nothing, and would have: worth more than the count. */
+const wrong = computed(() => {
+  const paid = replay.value?.alone.filter((line) => line.doubt !== null) ?? []
+  return paid.length === 0 ? '' : t('agents.test.real.wrong', { guests: paid.map(({ guest }) => guest).join(', ') }, paid.length)
 })
 const remark = computed(() => remarksOn(props.setup).find((each) => each.tool.id === props.tool.id))
 </script>
@@ -80,12 +87,13 @@ const remark = computed(() => remarksOn(props.setup).find((each) => each.tool.id
     </div>
     <SegmentedControl class="mode" size="sm" block :model-value="tool.mode" :options="modes" :label="tool.name" :name="`${tool.id}.mode`" data-action="setTool" @update:model-value="take($event as Mode)" />
     <div v-if="tool.mode === 'alone' && tool.money" class="amount">
-      <div class="sentence">
+      <div class="sentence" @input="look" @focusout="look">
         <span aria-hidden="true">{{ t('agents.agent.tool.aloneTo') }}</span>
         <Field class="limit" :label="t('agents.agent.tool.upTo', { tool: tool.name })" hide-label :error="error"><MoneyInput v-model="upTo" size="sm" :name="`${tool.id}.upTo`" :min="1" :placeholder="t('agents.agent.tool.any')" @change="settle" /></Field>
         <span aria-hidden="true">{{ t('agents.agent.tool.above') }}</span>
       </div>
-      <p v-if="effect" class="effect" role="status">{{ effect }} {{ still }}</p>
+      <Button v-if="error" class="retry" size="sm" @click="emit('change', 'alone', upTo)">{{ t('ui.retry') }}</Button>
+      <p v-if="effect" class="effect" role="status">{{ [effect, wrong, still].filter(Boolean).join(' ') }}</p>
     </div>
     <p v-if="error && !(tool.mode === 'alone' && tool.money)" class="refused" role="alert">{{ error }}</p>
     <p v-if="changed" class="was"><span>{{ live ? t('agents.agent.tool.was', { rule: ruleWords(live) }) : t('agents.agent.tool.new') }}</span><Button v-if="live" size="sm" variant="ghost" @click="emit('change', live.mode, live.upTo)"><template #icon><Icon name="undo-2" /></template>{{ t('agents.agent.tool.back') }}</Button></p>

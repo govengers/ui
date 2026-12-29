@@ -11,9 +11,8 @@ export const sameRule = (left: ToolRule | undefined, right: ToolRule | undefined
 /** How often people had to answer for it this month. */
 export const askedOf = ({ asked }: ToolRule): number => (asked === null ? 0 : asked.approved + asked.changed + asked.declined)
 
-export function changesOf(agent: Agent): SetupChange[] {
-  if (agent.draft === null) return []
-  const [live, next] = [liveSetup(agent), setupOf(agent)]
+export const changesOf = (agent: Agent): SetupChange[] => (agent.draft === null ? [] : changesBetween(liveSetup(agent), setupOf(agent)))
+export function changesBetween(live: Setup, next: Setup): SetupChange[] {
   return [
     ...next.tools.flatMap((tool): SetupChange[] => {
       const before = live.tools.find((each) => each.id === tool.id) ?? null

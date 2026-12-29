@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One agent: what it may do, what it is told, its limits, when it runs, what has happened to it. What is
 // changed here goes into a draft, and the bar at the end says how far that is from going live.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -18,10 +18,11 @@ import { useAct } from '../act'
 import type { Id } from '../model'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWide } from '../parts/media'
+import { useMonth } from '../parts/month'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import type { SetupChange } from '../rules/changes'
-import { costsOf } from '../rules/costs'
+import { jobOf } from '../rules/words'
 import { useStore } from '../store'
 import AgentHistory from './AgentHistory.vue'
 import AgentLimits from './AgentLimits.vue'
@@ -34,9 +35,9 @@ import { useAgent } from './useAgent'
 const props = defineProps<{ id: Id; loading: boolean }>()
 const { t } = useI18n()
 const route = useRoute()
-const { state, now } = useStore()
+const { state, lostSince, unsaved } = useStore()
 const { act, busy } = useAct()
-const { date, euro, name } = useWords()
+const { date, euro, name, time } = useWords()
 const open = useAgent(() => props.id)
 const { agent, changes, remarks } = open
 
@@ -54,20 +55,23 @@ const subtitle = computed(() => {
   if (agent.value.live === 0) return t('agents.agent.notLive')
   return version.value ? t(wide.value ? 'agents.agent.liveSince' : 'agents.agent.liveSinceOnly', { n: agent.value.live, date: date(version.value.at), name: name(version.value.by) }) : t('agents.agent.version', { n: agent.value.live })
 })
-const costs = computed(() => costsOf(state.value, now()).agents.find((each) => each.agent.id === props.id))
+const month = useMonth()
+const costs = computed(() => month.of(props.id))
 /** What it cost; how much it got done for that stands in the list beside it. */
 const spent = computed(() => (costs.value === undefined || costs.value.spent === 0 ? '' : t('agents.agent.spent', { cost: euro(costs.value.spent) })))
 const paused = computed(() => agent.value?.paused ?? null)
 const wide = useWide('48rem')
-const pause = (): void => { void act('pauseAgent', { agent: props.id, paused: paused.value === null }) }
+const refused = ref('')
+const pause = async (): Promise<void> => { refused.value = (await act('pauseAgent', { agent: props.id, paused: paused.value === null }))?.text ?? '' }
 const more = computed<MenuItem[]>(() => [
   // On a phone the line under the name needs the room.
-  ...(wide.value || paused.value ? [] : [{ label: t('agents.agent.pause'), icon: 'pause' as const, action: 'pauseAgent', run: pause }]),
+  ...(wide.value || paused.value ? [] : [{ label: t('agents.agent.pause'), icon: 'pause' as const, action: 'pauseAgent', run: () => void pause() }]),
   ...(agent.value?.live ? [{ label: t('agents.agent.ask'), icon: 'message-square' as const, to: linkTo('chat.thread', { id: 'new' }, { agent: props.id })! }] : []),
   { label: t('agents.agent.inFleet'), icon: 'chart-no-axes-gantt', to: linkTo('fleet')! },
   ...(linkTo('costs') ? [{ label: t('agents.agent.itsCosts'), icon: 'wallet' as const, to: linkTo('costs', {}, { agent: props.id })! }] : []),
 ])
-useShortcuts(() => agent.value?.name ?? '', () => [{ keys: 'mod+s', label: t('agents.agent.save'), run: () => { toast({ message: t('agents.agent.saved'), key: 'draft' }) }, inFields: true }])
+/** The text has its own: it says so only when it was saved. */
+useShortcuts(() => agent.value?.name ?? '', () => [{ keys: 'mod+s', label: t('agents.agent.save'), when: side.value !== 'text', run: () => { toast({ message: lostSince.value !== null && unsaved.has(props.id) ? t('agents.refused.offline', { time: time(lostSince.value) }) : t('agents.agent.saved'), key: 'draft' }) }, inFields: true }])
 /** What the Desk or the costs have asked to look at. */
 const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun: Number(route.query['perRun'] ?? NaN), sameStep: Number(route.query['sameStep'] ?? NaN) }))
 </script>
@@ -83,7 +87,8 @@ const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun:
     </template>
   </PaneHead>
   <div class="agent" :data-agent="id">
-    <p class="job">{{ t('agents.agent.job', { job: agent!.job.replace(/^You /, '') }) }} <RouterLink v-if="linkTo('costs')" :to="linkTo('costs', {}, { agent: id })!">{{ spent }}</RouterLink><template v-else>{{ spent }}</template></p>
+    <p class="job">{{ jobOf(agent!.job) }} <RouterLink v-if="linkTo('costs')" class="spent" :to="linkTo('costs', {}, { agent: id })!">{{ spent }}</RouterLink><template v-else>{{ spent }}</template></p>
+    <p v-if="refused" class="refused" role="alert">{{ refused }}</p>
     <p v-if="paused" class="paused"><Icon name="pause" size="sm" />{{ t('agents.agent.pausedBy', { name: name(paused.by), date: date(paused.at) }) }}</p>
     <Tabs id="agent" v-model="side" :label="agent!.name" :items="tabs" />
     <Skeleton v-if="loading" shape="row" lead="none" :count="5" />
@@ -102,6 +107,9 @@ const asked = computed(() => ({ tool: String(route.query['tool'] ?? ''), perRun:
 .agent { display: grid; gap: var(--ui-space-4); align-content: start; }
 p { margin: 0; }
 .job { color: var(--ui-ink-2); max-inline-size: var(--ui-measure); }
+/* A sum and its month are one thing: they do not part at the end of a line. */
+.spent { white-space: nowrap; }
+.refused { color: var(--ui-danger); }
 .paused { display: flex; align-items: center; gap: var(--ui-space-2); color: var(--ui-warning-ink); }
 .side { min-inline-size: 0; }
 </style>

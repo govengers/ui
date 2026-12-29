@@ -1,6 +1,6 @@
 // The answers to what waits on the Desk. Every yes leaves ten seconds to take it back before the agent
 // goes on; what follows is put in line as cues (play/cues.ts).
-import type { Id, Moment, Request, RequestState, State } from '../model'
+import type { Id, Moment, Request, RequestState, Run, State } from '../model'
 import { plan, wake } from '../play/plan'
 import { invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
 import { fareOf, kept, sumOf } from '../rules/fares'
@@ -56,12 +56,18 @@ export const decideRequest: Command<Decision> = (state, decision, at) => {
 function settle(state: State, request: Request, as: RequestState, answer: string, at: Moment, reason: string | null = null): State {
   return set(state, 'requests', request.id, { state: as, decidedBy: you(state), decidedAt: at, answer, reason })
 }
+/** What has been paid before the run ends stays paid, and counts. */
+function creditPaid(state: State, { run, body }: Request): State {
+  const paid = body.kind === 'question' && body.stopped ? get(state, 'requests', body.stopped.request).body : undefined
+  return paid?.kind === 'payments' ? set(state, 'runs', run, { results: get(state, 'runs', run).results + paid.paid }) : state
+}
+
 type Answering = (state: State, request: Request, decision: Decision, at: Moment) => Outcome
 const decline: Answering = (state, request, { reason = '' }, at) => {
   if (reason.trim() === '') return refuse('reason', undefined, 'reason')
-  const settled = settle(state, request, 'declined', 'decline', at, reason)
+  const settled = creditPaid(settle(state, request, 'declined', 'decline', at, reason), request)
   const logged = log(settled, at, `Declined: ${request.short.replace('{n} ', '')}`, { run: request.run })
-  if (request.body.kind === 'question' && request.body.limit !== undefined) return done(stopHere(logged, request, at), 'declined', { title: request.short })
+  if (request.body.kind === 'question' && isHeld(request.body)) return done(countAsked(stopHere(logged, request, at), request, 'declined'), 'declined', { title: request.short })
   const left = waitingOf(logged, request.run)
   const letter = logged.cues.find((cue) => cue.run === request.run && cue.given['wait'] !== undefined)
   const line = request.body.kind === 'question' && request.body.stopped !== undefined ? 'Stopped, the other refunds were not paid' : declinedLine[request.body.kind]
@@ -86,10 +92,9 @@ interface Then {
 /** The run goes on: its line at once, what it does when the ten seconds are over. */
 function goOn(state: State, request: Request, at: Moment, line: string, { results = 0, ...then }: Then): State {
   const waits = waitingOf(state, request.run)
-  const next = (given: number): State => plan(state, at + grace, 'carryOut', request.run, { ...then, results: given })
-  // Two requests of one run: the run stays with the person until the last one is answered.
-  if (waits > 0) return turn(next(0), request.run, 'yours', still(then.line, waits), at, { results: get(state, 'runs', request.run).results + results })
-  return turn(next(results), request.run, 'working', line, at)
+  const next = plan(state, at + grace, 'carryOut', request.run, { ...then, results })
+  // Two requests of one run: the run stays with the person until the last one is answered, and what was decided is done all the same.
+  return waits > 0 ? turn(next, request.run, 'yours', still(line, waits), at) : turn(next, request.run, 'working', line, at)
 }
 /** Somebody outside was asked: the answer comes, whatever else of this run still waits for a person. `line` says for whom it waits. */
 function wait(state: State, request: Request, at: Moment, line: string, seconds: number, then: { doing: string; done: string; line: string; results?: number }): State {
@@ -137,10 +142,10 @@ const accept: Record<Request['body']['kind'], Answering> = {
     const { body } = request
     if (body.kind !== 'question') return refuse('gone')
     const option = body.options.find(({ id }) => id === answer) ?? optionOf(body, text)
-    if (body.limit !== undefined || body.stopped !== undefined) {
-      // Money and limits hang on it: words that nobody can read for certain are no yes.
+    if (isHeld(body) || body.stopped !== undefined) {
+      // Money, limits and rights hang on it: words that nobody can read for certain are no yes.
       if (option === undefined) return refuse('choose')
-      return body.stopped === undefined ? overLimit(state, request, option.id, option.label, at) : payOn(state, request, body.stopped, option.id, option.label, at)
+      return body.stopped === undefined ? letOn(state, request, option.id, option.label, at) : payOn(state, request, body.stopped, option.id, option.label, at)
     }
     const words = option?.label ?? text.trim()
     if (words === '') return refuse('answer', undefined, 'answer')
@@ -183,7 +188,7 @@ const accept: Record<Request['body']['kind'], Answering> = {
   send(state, request, _, at) {
     const { body } = request
     if (body.kind !== 'send') return refuse('gone')
-    const approved = log(settle(state, request, 'approved', 'approve', at), at, `Approved the notice to ${body.count} bookings`, { run: request.run })
+    const approved = log(settle(state, request, 'approved', 'approve', at), at, `Approved version ${body.version} of the notice to ${body.count} bookings`, { run: request.run })
     return done(countAsked(goOn(approved, request, at, 'Waits 10 seconds, then sends', { doing: `Writing to ${body.count} bookings`, done: `Wrote to ${body.count} bookings`, step: 'Send it', seconds: 6, line: `${body.count} bookings told by e-mail and text message`, results: 1 }), request, 'approved'), 'sent', { n: body.count })
   },
 }
@@ -201,18 +206,24 @@ function payOn(state: State, request: Request, { request: id, line }: { request:
   return done(asks ? plan(next, at + 60 * second, 'accountBack', request.run, { request: id, account: line, wait: `Waits for the account of ${guest}` }) : next, 'answered', { answer: words })
 }
 
-/** It went over a limit. With a yes this run goes on without one; its cues have rested since it asked (play/advance.ts). */
-function overLimit(state: State, request: Request, option: string, words: string, at: Moment): Outcome {
+type Question = Extract<Request['body'], { kind: 'question' }>
+/** Everything the run has in line rests until this is answered: it is at a limit, or at a step it may not do without a yes. */
+const isHeld = ({ limit, step }: Question): boolean => limit !== undefined || step !== undefined
+/** With a yes it goes on: without a limit, or with this one step of its plan and no other. Its cues have rested since it asked (play/advance.ts). */
+function letOn(state: State, request: Request, option: string, words: string, at: Moment): Outcome {
   const answered = log(settle(state, request, 'answered', words, at), at, `Answered: ${words}`, { run: request.run })
-  if (option === 'stop') return done(stopHere(answered, request, at), 'answered', { answer: words })
+  if (option === 'stop') return done(countAsked(stopHere(answered, request, at), request, 'declined'), 'answered', { answer: words })
   const run = get(state, 'runs', request.run)
-  const on = turn(answered, run.id, 'working', lastStep(state, run.id)?.doing ?? run.title, at, { progress: run.progress, limit: 'lifted' })
-  return done(wake(on, run, at), 'answered', { answer: words })
+  const { step } = request.body as Question
+  const free: Partial<Run> = step === undefined ? { limit: 'lifted' } : { asks: undefined, may: [...(run.may ?? []), step] }
+  const on = turn(answered, run.id, 'working', lastStep(state, run.id)?.doing ?? run.title, at, { progress: run.progress, ...free })
+  return done(countAsked(wake(on, run, at), request, 'approved'), 'answered', { answer: words })
 }
-/** It stays where it is; whoever lets it go on later has lifted the limit too. */
+/** It stays where it is. Whoever lets it go on later has lifted the limit too; for a step that needs a yes it asks again. */
 const stopHere = (state: State, request: Request, at: Moment): State => {
   const run = get(state, 'runs', request.run)
-  return wake(turn(state, run.id, 'stopped', 'Stopped at its limit', at, { progress: run.progress, limit: 'lifted' }), run, at)
+  const isLimit = (request.body as Question).limit !== undefined
+  return wake(turn(state, run.id, 'stopped', isLimit ? 'Stopped at its limit' : 'Ended here by you, what it has done is kept', at, { progress: run.progress, ...(isLimit ? { limit: 'lifted' as const } : { asks: undefined }) }), run, at)
 }
 
 export const lastFour = (account: string): string => account.replace(/\s/g, '').slice(-4)

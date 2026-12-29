@@ -6,7 +6,7 @@ import type { Cents, Id, State } from '../model'
 import { plan as cue } from '../play/plan'
 import { sectionOf } from '../rules/chat'
 import { add, get, nextId, set } from '../rules/tables'
-import { caseCount, casesOf, costOfTest, liveSetup, questionsOf, setupOf, workingOf } from '../rules/tests'
+import { caseCount, casesOf, costOfTest, liveSetup, questionsOf, setupOf, workedOut, workingOf } from '../rules/tests'
 import { second } from '../rules/time'
 import { done, log, refuse, type Command, type Outcome } from './command'
 import { editDraft } from './agent'
@@ -23,9 +23,10 @@ export const runTest: Command<{ set: Id; late?: boolean }> = (state, { set: id, 
   const agent = get(state, 'agents', agentId)
   const working = workingOf(setupOf(agent))
   const again = (state.tests.filter((each) => each.set === id).at(-1)?.missed.length ?? 0) > 0
-  const missed = late && !again ? casesOf(state, id).filter((_, n) => n % 13 === 12).map((each) => each.id) : []
+  const cases = casesOf(state, id).map((each) => each.id)
+  const missed = late && !again ? cases.filter((_, n) => n % 13 === 12) : []
   const test = nextId(state, 'tests', 'TR-')
-  const started = add(state, 'tests', { id: test, set: id, agent: agentId, version: agent.draft?.version ?? agent.live, ...working, against: { version: agent.live, ...workingOf(liveSetup(agent)) }, startedAt: at, done: 0, missed, state: 'running', ...costOfTest(working, of - missed.length) })
+  const started = add(state, 'tests', { id: test, set: id, agent: agentId, version: agent.draft?.version ?? agent.live, ...working, against: { version: agent.live, ...workingOf(liveSetup(agent)) }, startedAt: at, cases, done: 0, missed, state: 'running', ...costOfTest(working, of - missed.length) })
   const marked = agent.draft === null ? started : set(started, 'agents', agentId, { draft: { ...agent.draft, tested: test } })
   return done(log(cue(marked, at + (testTakes * second) / of, 'caseBack', null, { test }), at, `Tested ${agent.draft === null ? 'version' : 'draft'} ${agent.draft?.version ?? agent.live} on ${of} cases`, { agent: agentId }))
 }
@@ -40,17 +41,17 @@ export const addSuggestion: Command<{ set: Id; test?: boolean; late?: boolean }>
   const agent = get(state, 'agents', agentId)
   const lines = setupOf(agent).instructions.split('\n')
   if (lines.includes(lookFirst)) return refuse('there')
-  const place = lines.findIndex((line) => line.startsWith('- Pay refunds of up to'))
+  const place = lines.findIndex((line) => line.includes('Pay refunds of up to'))
   lines.splice(place < 0 ? lines.length : place, 0, lookFirst)
   const edited = editDraft(state, { agent: agentId, changes: { instructions: lines.join('\n') } }, at)
   return test && 'state' in edited ? runTest(edited.state, { set: id, late }, at) : edited
 }
 
-/** The right answer was wrong. What was tested stays; the comparison is worked out anew. */
+/** The right answer was wrong. What the agent has answered stays; whether that was right is worked out anew. */
 export const correctCase: Command<{ case: Id; right: Cents }> = (state, { case: id, right }, at) => {
   if (!Number.isInteger(right) || right < 0) return refuse('amount', undefined, 'right')
-  const { set: from, n } = get(state, 'cases', id)
-  return done(log(set(state, 'cases', id, { right }), at, `Corrected the right answer of case ${n}`, { agent: get(state, 'sets', from).agent }), 'caseCorrected', { n })
+  const { set: from, n, right: before, worked = before } = get(state, 'cases', id)
+  return done(log(set(state, 'cases', id, { right, worked }), at, `Corrected the right answer of case ${n}`, { agent: get(state, 'sets', from).agent }), 'caseCorrected', { n })
 }
 export const leaveOutCase: Command<{ case: Id; reason: string | null }> = (state, { case: id, reason }, at) => {
   if (reason !== null && reason.trim() === '') return refuse('leftOut', undefined, 'reason')
@@ -80,6 +81,9 @@ export const keepAsCase: Command<{ run: Id; title: string; right: Cents }> = (st
   if (from === undefined || from.measure === 'section') return refuse('noSet')
   if (state.cases.some((each) => each.from === id)) return refuse('keptCase')
   if (title.trim() === '') return refuse('empty', undefined, 'title')
+  // Its own amount, never the one it should have been: or a test would find it right whatever it does.
+  const answers = workedOut(state, id)
+  if (answers === undefined) return refuse('noAmount')
   const n = nextCase(state, from.id)
-  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `${run.title}.`, right, answers: {}, leftOut: null, keptAt: at, from: id }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
+  return done(log(add(state, 'cases', { id: `${from.id}/${n}`, set: from.id, n, title: title.trim(), story: `${run.title}.`, right, answers, leftOut: null, keptAt: at, from: id }), at, `Kept ${id} as case ${n}`, { agent: run.agent, run: id }), 'caseKept', { n })
 }

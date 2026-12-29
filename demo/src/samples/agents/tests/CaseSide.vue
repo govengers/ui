@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // One case: what happened, what is right, and what both versions do with it, step by step, with the step that
 // came too late. Whoever knows better corrects the right answer here.
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -50,9 +50,16 @@ const origin = computed(() => {
   return thread && { to: linkTo('chat.thread', { id: thread.id })!, title: thread.title }
 })
 
-const asks = ref<'right' | 'out' | null>(null)
-const right = ref<number | null>(null)
-const reason = ref('')
+/** What was begun here before somebody looked at another case. */
+const before = props.shown.begun.get(props.each.case.id)
+const asks = ref(before?.what ?? null)
+const right = ref<number | null>(before?.right ?? null)
+const reason = ref(before?.reason ?? '')
+watch([asks, right, reason], () => {
+  const { begun } = props.shown
+  if (asks.value === null) begun.delete(props.each.case.id)
+  else begun.set(props.each.case.id, { what: asks.value, right: right.value, reason: reason.value })
+})
 const refused = ref<Refused | null>(null)
 const form = useTemplateRef<HTMLFormElement>('form')
 async function begin(what: 'right' | 'out'): Promise<void> {
@@ -79,6 +86,7 @@ async function send(): Promise<void> {
   </PaneHead>
   <article class="case" :data-case="each.case.n">
     <p class="mark"><StateMark :mark="mark" word /></p>
+    <p v-if="each.case.leftOut !== null" class="origin">{{ t('agents.test.cases.leftOut', { reason: each.case.leftOut }) }}</p>
     <p v-if="each.case.story !== `${each.case.title}.`">{{ each.case.story }}</p>
     <p v-if="origin" class="origin">{{ t('agents.test.cases.from') }} <RouterLink :to="origin.to">{{ origin.title }}</RouterLink></p>
     <p class="right"><span>{{ t('agents.test.cases.right') }}</span><strong>{{ amount(measure, each.case.right) }}</strong></p>
@@ -104,7 +112,7 @@ async function send(): Promise<void> {
     </form>
     <div v-else class="acts">
       <Button size="sm" @click="begin('right')">{{ t('agents.test.correct.open') }}</Button>
-      <Button size="sm" @click="begin('out')">{{ t('agents.test.out.open') }}</Button>
+      <Button v-if="each.case.leftOut === null" size="sm" @click="begin('out')">{{ t('agents.test.out.open') }}</Button>
     </div>
   </article>
 </template>

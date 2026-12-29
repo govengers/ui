@@ -10,9 +10,10 @@ import type { ComposerChip, ComposerMessage, ComposerTrigger } from '../../../..
 import { accepted, useAct } from '../act'
 import type { About, Agent, Thread } from '../model'
 import { useWords } from '../parts/words'
-import { isAnswering, isMine, pathOf } from '../rules/chat'
+import { hasBroken, isAnswering, isMine, pathOf } from '../rules/chat'
 import { get } from '../rules/tables'
 import { useStore } from '../store'
+import { useAlong } from './along'
 import type { Chat } from './useChat'
 
 const props = defineProps<{ thread: Thread; agent: Agent; chat: Chat }>()
@@ -24,7 +25,8 @@ const { act } = useAct()
 const { name, when } = useWords()
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')
 const text = ref('')
-const chips = ref<readonly ComposerChip[]>([])
+const draft = `tillerway.${props.thread.id}`
+const chips = useAlong(draft)
 
 const answering = computed(() => isAnswering(state.value, props.thread.id))
 const mine = computed(() => isMine(state.value, props.thread))
@@ -66,8 +68,8 @@ defineExpose({ focus: () => field.value?.focus() })
 
 <template>
   <Composer
-    ref="field" v-model="text" v-model:chips="chips" :label="t('agents.chat.field.ask', { agent: agent.name })" :send="send" action="sendMessage" :answering="answering" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer"
-    :offline="lostSince !== null" :triggers="triggers" :draft-key="`tillerway.${thread.id}`" :closed="closed" @last="emit('last')"
+    ref="field" v-model="text" v-model:chips="chips" :label="t('agents.chat.field.ask', { agent: agent.name })" :send="send" action="sendMessage" :answering="answering" :hold="hasBroken(state, thread.id)" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer"
+    :offline="lostSince !== null" :triggers="triggers" :draft-key="draft" :closed="closed" @last="emit('last')"
   >
     <template #closed>
       <Button v-if="!mine" data-action="startThread" @click="askAgain">{{ t('agents.chat.field.askAgain') }}</Button>

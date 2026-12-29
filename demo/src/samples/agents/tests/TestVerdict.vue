@@ -2,7 +2,9 @@
 // The answer in one sentence, and under it what it would have meant for the last real request. While the test runs it counts and judges nothing.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Button from '../../../../../ui/Button/Button.vue'
 import ProgressBar from '../../../../../ui/ProgressBar/ProgressBar.vue'
+import { testedAt } from '../data/cases'
 import { useWords } from '../parts/words'
 import { replayOf } from '../rules/replay'
 import { sumOf } from '../rules/fares'
@@ -13,11 +15,13 @@ import type { OpenTest } from './useTest'
 const props = defineProps<{ shown: OpenTest }>()
 const { t } = useI18n()
 const { state } = useStore()
-const { euro, time } = useWords()
-const { alone, test, verdict, says, current, published, agent: open } = props.shown
+const { euro, time, when } = useWords()
+const { alone, test, verdict, says, overpaid, set, current, earlier, published, agent: open, toLast } = props.shown
 
 const version = computed(() => test.value?.version ?? open.agent.value?.live ?? 0)
-const sentence = computed(() => (published.value ? t('agents.test.verdict.published', { n: version.value }) : t(`agents.test.verdict.${says.value}`, { n: verdict.value.worse, version: version.value, done: verdict.value.tested, of: verdict.value.of, right: verdict.value.right || verdict.value.liveRight }, says.value === 'mixed' || says.value === 'worse' ? verdict.value.worse : 1)))
+const sentence = computed(() => (published.value ? t('agents.test.verdict.published', { n: version.value }) : t(`agents.test.verdict.${says.value}`, { n: verdict.value.worse, version: version.value, done: verdict.value.tested, of: verdict.value.of, right: verdict.value.right || verdict.value.liveRight, before: verdict.value.liveRight }, says.value === 'mixed' || says.value === 'worse' ? verdict.value.worse : 1)))
+/** Money first: what would leave the house without anybody having looked. */
+const money = computed(() => (says.value === 'running' || overpaid.value.cases.length === 0 ? '' : t('agents.test.overpaid', { amount: euro(overpaid.value.cents), cases: overpaid.value.cases.map(({ n, title }) => `${n} ${title}`).join(', ') }, overpaid.value.cases.length)))
 /** Why it gives no verdict: cases are missing, because somebody stopped or the model gave no answer. */
 const unknown = computed(() => [
   ...(says.value === 'partial' ? [t('agents.test.missed', { n: verdict.value.missed }, verdict.value.missed)] : []),
@@ -25,7 +29,7 @@ const unknown = computed(() => [
 ].join(' '))
 /** The last real request once more: what a test of old cases means for next time. */
 const real = computed(() => {
-  if (open.agent.value === undefined || says.value === 'running' || (!published.value && (!current.value || open.stand.value === 'none'))) return ''
+  if (open.agent.value === undefined || earlier.value || says.value === 'running' || (!published.value && (!current.value || open.stand.value === 'none'))) return ''
   const replay = replayOf(state.value, open.agent.value.id, setupOf(open.agent.value))
   if (replay === null || replay.alone.length === 0) return ''
   const guests = (lines: typeof replay.lines): string => lines.map((line) => line.guest).join(', ')
@@ -43,10 +47,13 @@ const real = computed(() => {
   <section class="verdict">
     <h2 :aria-live="says === 'running' ? 'off' : 'polite'">{{ sentence }}</h2>
     <ProgressBar v-if="says === 'running'" class="run" :value="verdict.tested / verdict.of" :label="sentence" />
+    <p v-if="money" class="money">{{ money }}</p>
     <p v-if="unknown">{{ unknown }}</p>
     <p v-if="real">{{ real }}</p>
-    <p v-if="!current && test" class="old">{{ t('agents.test.old') }}</p>
+    <p v-if="earlier" class="old">{{ t('agents.test.earlier', { time: when(test?.startedAt ?? testedAt[set!.id]!) }) }} <Button size="sm" @click="toLast">{{ t('agents.test.toLast') }}</Button></p>
+    <p v-else-if="!current && test" class="old">{{ t('agents.test.old') }}</p>
     <p v-if="says !== 'running' && verdict.fresh > 0" class="old">{{ t('agents.test.new', { n: verdict.fresh }, verdict.fresh) }}</p>
+    <p v-if="says !== 'running' && verdict.out > 0" class="old">{{ t('agents.test.outSince', { n: verdict.out }, verdict.out) }}</p>
   </section>
 </template>
 
@@ -56,4 +63,5 @@ h2 { margin: 0; font-family: var(--ui-font-display); font-size: var(--ui-text-2x
 p { margin: 0; color: var(--ui-ink-2); max-inline-size: var(--ui-content-max); font-variant-numeric: tabular-nums; }
 .run { max-inline-size: 28rem; }
 .old { color: var(--ui-warning-ink); }
+.money { color: var(--ui-danger); font-weight: var(--ui-weight-medium); }
 </style>

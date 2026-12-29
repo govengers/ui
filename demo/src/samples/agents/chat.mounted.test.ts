@@ -100,7 +100,7 @@ describe('the chat', () => {
     expect(count(root)).toBe('6')
     await press(pane(root, 'side').querySelector('[data-action="requestSend"]'))
     expect(count(root)).toBe('7')
-    expect(text(pane(root, 'side'))).toContain('Waits for you on the Desk')
+    expect(text(pane(root, 'side'))).toContain('Version 2 waits for you on the Desk')
     expect(text(document.activeElement)).toBe('Decide now')
     await press(document.activeElement)
     expect(router.currentRoute.value.name).toBe('desk')
@@ -113,11 +113,49 @@ describe('the chat', () => {
     await press(named(pane(root, 'main'), 'Write to the guests'))
     await pass(here, 20)
     await press(pane(root, 'side').querySelector('[data-action="requestSend"]'))
-    const waits = (name: 'main' | 'side'): number => all(pane(root, name), '.sent').filter((each) => text(each).includes('Waits for you on the Desk')).length
+    const waits = (name: 'main' | 'side'): number => all(pane(root, name), '.sent').filter((each) => text(each).includes('Version 1 waits for you on the Desk')).length
     expect([waits('main'), waits('side')]).toEqual([0, 1])
     await press(named(pane(root, 'side'), 'Close'))
     expect(waits('main')).toBe(1)
     expect(text(said(root).at(-1))).toContain('Decide now')
+  })
+
+  test('the Desk asks about the version somebody submitted, and says that there is a newer one', async () => {
+    const here = await open('/chat/T-1')
+    const { root, router } = here
+    await press(named(pane(root, 'main'), 'Write to the guests'))
+    await pass(here, 20)
+    await press(named(pane(root, 'side'), 'Submit for approval'))
+    await write(field(root, 'wish'), 'Only in English, please')
+    await send(field(root, 'wish'))
+    await pass(here, 20)
+    expect(text(pane(root, 'side').querySelector('.sent'))).toContain('Version 1 waits for you on the Desk')
+    await press(named(pane(root, 'side'), 'Decide now'))
+    const page = (): string => text(root.querySelector('article .page'))
+    expect(page()).toContain('Samstag')
+    expect(text(root.querySelector('article .newer'))).toContain('There is a version 2. Only version 1 is sent.')
+    await press(named(root.querySelector('article')!, 'Open version 2'))
+    await press(named(pane(root, 'side'), 'Submit version 2 instead'))
+    expect(text(pane(root, 'side').querySelector('.sent'))).toContain('Version 2 waits for you on the Desk')
+    expect(pane(root, 'side').querySelector('[data-action="requestSend"]')).toBeNull()
+    expect(text(document.activeElement)).toBe('Decide now')
+    await press(document.activeElement)
+    expect(router.currentRoute.value.name).toBe('desk')
+    expect(page()).not.toContain('Samstag')
+    expect(root.querySelector('article .newer')).toBeNull()
+  })
+
+  test('what waits for an answer that broke off is not sent into the same failure', async () => {
+    const here = await open('/chat/T-1')
+    const { root } = here
+    await press(named(pane(root, 'main'), 'Do they fit on the 07:05 and the 19:40?'))
+    await write(field(root), 'Write to the guests')
+    await send(field(root))
+    const before = said(root).length
+    await pass(here, 20)
+    expect(text(said(root).at(-1))).toContain('The booking system does not answer.')
+    expect(said(root)).toHaveLength(before)
+    expect(text(pane(root, 'main').querySelector('.ui-composer'))).toContain('Write to the guests')
   })
 
   test('two versions of a table are compared as a table, and only the last one stands there as a document', async () => {
@@ -132,7 +170,7 @@ describe('the chat', () => {
     await settle(8)
     const side = pane(root, 'side')
     expect(all(side, 'thead th').map(text)).toEqual(['Sailing', 'Wind', 'Bookings', 'Cars'])
-    expect(all(side, 'ins').map(text)).toEqual(['Cars', 'Added: 29', 'Added: 26', 'Added: 33', 'Added: 88'])
+    expect(all(side, 'ins').map(text)).toEqual(['Cars', 'Added: 14', 'Added: 29', 'Added: 26', 'Added: 33', 'Added: 12', 'Added: 88'])
     expect(side.querySelector('del')).toBeNull()
   })
 
@@ -168,15 +206,83 @@ describe('the chat', () => {
     expect(said(root)).toHaveLength(2)
   })
 
+  test('a question that has not gone out keeps the agent it is for', async () => {
+    const here = await open('/chat/new?agent=handbook')
+    await write(field(here.root), 'May I bring a dog?')
+    await here.router.push('/chat/T-1')
+    await settle(8)
+    await here.router.push('/chat/new')
+    await settle(8)
+    expect(field(here.root)!.value).toBe('May I bring a dog?')
+    expect(text(pane(here.root, 'main'))).toContain('It reads: Operations manual')
+    sessionStorage.clear()
+  })
+
+  test('a wish that has not gone out keeps the passage it is about, as long as that stands there', async () => {
+    const here = await open('/chat/T-1')
+    const { root, router } = here
+    await write(field(root), 'Write to the guests')
+    await send(field(root))
+    await pass(here, 20)
+    const passage = 'You can move to the 07:05 or the 19:40 now, free of charge'
+    sessionStorage.setItem('tillerway.D-3.along', JSON.stringify([{ id: passage, label: passage, icon: 'quote' }, { id: 'Nobody wrote this', label: 'Nobody', icon: 'quote' }]))
+    await router.push('/chat/T-1?open=D-1')
+    await settle(8)
+    await router.push('/chat/T-1?open=D-3')
+    await settle(8)
+    expect(text(pane(root, 'side').querySelector('.ui-composer'))).toContain(passage)
+    expect(text(pane(root, 'side').querySelector('.ui-composer'))).not.toContain('Nobody')
+    await write(field(root, 'wish'), 'Make it shorter')
+    await send(field(root, 'wish'))
+    await pass(here, 10)
+    expect(text(pane(root, 'side'))).toContain('One passage shorter')
+    sessionStorage.clear()
+  })
+
+  test('an answer says when it has read what changes all day', async () => {
+    const { root } = await open('/chat/T-1?open=bookings&at=M-5.3')
+    expect(text(pane(root, 'side'))).toContain('Read for this answer 09:10')
+  })
+
   test('who says that an answer was wrong is asked why, and an empty line is refused where it stands', async () => {
     const { root } = await open('/chat/T-1')
     await press(named(root, 'This was wrong'))
     const why = root.querySelector<HTMLInputElement>('input[name="why"]')
     await press(named(root, 'Say it'))
-    expect(text(why!.closest('.ui-field')!.querySelector('[role="alert"], .ui-field__error'))).toBe('Say why, the agent learns from it.')
+    expect(text(why!.closest('.ui-field')!.querySelector('[role="alert"], .ui-field__error'))).toBe('Say why. Whoever looks after the agent reads it.')
     await write(why, 'The 07:05 is at risk, too')
     await press(named(root, 'Say it'))
     expect(text(said(root).at(-1))).toContain('You said what was wrong: The 07:05 is at risk, too')
+  })
+
+  test('what somebody began to say about a wrong answer is still there, and the rating can be taken back', async () => {
+    const { root } = await open('/chat/T-1')
+    const why = (): HTMLInputElement | null => root.querySelector<HTMLInputElement>('input[name="why"]')
+    const bad = (): HTMLElement => named(root, 'This was wrong')!
+    await press(bad())
+    await write(why(), 'The 07:05 is at')
+    why()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await settle(8)
+    await press(bad())
+    expect([bad().getAttribute('aria-pressed'), why()?.value]).toEqual(['true', 'The 07:05 is at'])
+    await press(named(root, 'Take the rating back'))
+    expect(bad().getAttribute('aria-pressed')).toBe('false')
+  })
+
+  test('an answer further up can be called wrong as well', async () => {
+    const here = await open('/chat/T-1')
+    const { root } = here
+    await write(field(root), 'What about the crew?')
+    await send(field(root))
+    await pass(here, 20)
+    const older = said(root).find((each) => text(each).includes('Three. Wind from the north-west'))!
+    expect(older.querySelector('[data-action="rateAnswer"]')).toBeNull()
+    older.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    await settle(4)
+    await press(named(older, 'This was wrong'))
+    await write(older.querySelector<HTMLInputElement>('input[name="why"]'), 'The 07:05 is at risk, too')
+    await press(named(older, 'Say it'))
+    expect(text(older)).toContain('You said what was wrong: The 07:05 is at risk, too')
   })
 
   test('what the Handbook got wrong is kept as a question of its test, once', async () => {
@@ -250,24 +356,41 @@ test('what stands open beside the list is not marked as unread there', async () 
 })
 
 test('a conversation is found by what was said in it, and the row shows where', async () => {
-  const { root } = await open('/chat/T-1')
+  const { root, router } = await open('/chat/T-1')
   await write(pane(root, 'list').querySelector<HTMLInputElement>('input[name="find"]'), 'calling Nordkai')
   expect(all(pane(root, 'list'), 'li a').map(text)).toEqual(['Unread, Fuel price since August15:26... Maren, I am calling Nordkai about the invoice that waits on the Desk.'])
+  // It opens there, and the document stays beside it.
+  await press(pane(root, 'list').querySelector('li a'))
+  expect(router.currentRoute.value.query).toEqual({ open: 'D-2', at: 'M-3' })
+  expect(all(pane(root, 'main'), '[aria-current="true"][data-message]').map((each) => each.dataset['message'])).toEqual(['M-3'])
 })
 
-test('on a phone one of the three stands there at a time, and it heads the page', async () => {
-  // jsdom lays nothing out: how much room the panes have is said here.
+/** jsdom lays nothing out: how much room the panes have is said here. */
+async function onPhone(use: () => Promise<void>): Promise<void> {
   const own = Object.getOwnPropertyDescriptor(Element.prototype, 'clientWidth')!
   Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
-  try {
-    for (const [path, title] of [['/chat', 'Chat'], ['/chat/T-1', 'Storm on Saturday'], ['/chat/T-1?open=D-1', 'Saturday, 21 Nov: sailings at risk'], ['/chat/T-1?open=manual&at=M-5.2', 'Operations manual']]) {
-      const { root } = await open(path)
-      expect(all(root, 'h1').filter((each) => each.closest('[inert]') === null).map(text)).toEqual([title!])
-    }
-  } finally {
-    Object.defineProperty(Element.prototype, 'clientWidth', own)
+  try { await use() } finally { Object.defineProperty(Element.prototype, 'clientWidth', own) }
+}
+test('on a phone a wish that changes nothing is answered where it was typed', () => onPhone(async () => {
+  const here = await open('/chat/T-1?open=D-1')
+  const { root } = here
+  expect(root.querySelector('.answered')).toBeNull()
+  await write(field(root, 'wish'), 'Paint it blue')
+  await send(field(root, 'wish'))
+  await pass(here, 20)
+  expect(text(root.querySelector('.answered[role="status"]'))).toStartWith('I left the table as it is. I can add the guests')
+  await write(field(root, 'wish'), 'Add the ship')
+  await send(field(root, 'wish'))
+  await pass(here, 20)
+  expect(root.querySelector('.answered')).toBeNull()
+}))
+
+test('on a phone one of the three stands there at a time, and it heads the page', () => onPhone(async () => {
+  for (const [path, title] of [['/chat', 'Chat'], ['/chat/T-1', 'Storm on Saturday'], ['/chat/T-1?open=D-1', 'Saturday, 21 Nov: sailings at risk'], ['/chat/T-1?open=manual&at=M-5.2', 'Operations manual']]) {
+    const { root } = await open(path)
+    expect(all(root, 'h1').filter((each) => each.closest('[inert]') === null).map(text)).toEqual([title!])
   }
-})
+}))
 
 describe('the states of the chat', () => {
   test('on its way: the frame stands, nothing can be mistaken for an answer', async () => {

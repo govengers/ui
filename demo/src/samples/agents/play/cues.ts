@@ -7,15 +7,15 @@ import { passesNow } from '../data/loop'
 import { paymentReview, refusedRefund, restart, skerrinLines, skerrinRefunds } from '../data/requests'
 import { cancelled } from '../data/titles'
 import { testTakes } from '../data/cases'
-import type { Cents, Cue, Id, Moment, RefundLine, Request, State } from '../model'
+import type { Cents, Cue, Id, Moment, RefundLine, Request, State, Step } from '../model'
 import { still, waitingOf } from '../rules/desk'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
-import { charge, endStep, finish, hear, lastStep, nextStep, planTo, turn } from '../rules/runs'
+import { charge, endStep, finish, hear, lastStep, nameOf, nextStep, planTo, turn, type ofTask } from '../rules/runs'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
-import { count, euros, refunds } from '../rules/words'
-import { caseCount } from '../rules/tests'
+import { clock, count, euros, refunds } from '../rules/words'
+import { mayNot } from './guard'
 import { onward } from './onward'
 import { plan } from './plan'
 import { planned, planNext, stage } from './planned'
@@ -28,15 +28,24 @@ type Handler = (state: State, cue: Cue) => State
 const say = (state: State, run: string, line: string, done: number, of: number): State => set(state, 'runs', run, { line, progress: { done, of } })
 
 /** How a run does a step of its plan. `given`: what the step before knew. Ends with a cue, which goes on (onward.ts). */
-type Script = (state: State, run: Id, at: Moment, given: Cue['given'], text: string) => State
+type Script = ((state: State, run: Id, at: Moment, given: Cue['given'], text: string) => State) & { cents?: Cents }
 /** It works for some seconds and says what came of it; then the plan goes on. */
-const does = (step: { doing: string; done: string; seconds: number; cents: Cents; asked?: string; back?: string }, end: Cue['given'] = {}): Script => (state, run, at, given) => {
+const does = (step: { doing: string; done: string; seconds: number; cents: Cents; kind?: Step['kind']; asked?: string; back?: string }, end: Cue['given'] = {}): Script => Object.assign((state: State, run: Id, at: Moment, given: Cue['given']) => {
   const { seconds, back = '', ...what } = step
   const working = turn(nextStep(state, run, { at, seconds: null, ...what }), run, 'working', step.doing, at)
   return plan(working, at + seconds * second, 'stepEnds', run, { ...given, ...end, ...(back === '' ? {} : { back }) })
-}
+}, { cents: step.cents })
 /** A step somebody has put in, or one of a task: in its own words. */
-const inItsWords: Script = (state, run, at, given, text) => does({ doing: text, done: text, seconds: Number(given['seconds'] ?? 8), cents: 6 })(state, run, at, given, text)
+const ownStep = 6
+const inItsWords: Script = (state, run, at, given, text) => does({ doing: text, done: text, seconds: Number(given['seconds'] ?? 8), cents: ownStep })(state, run, at, given, text)
+/** The steps of a task: `looked` and `answer` came with it. */
+const task: Record<(typeof ofTask)[number], Script> = {
+  'Look for what it asks': (state, run, at, given) => does({ doing: 'Looking for what it asks', done: 'Looked for what it asks', back: String(given['looked']), seconds: 12, cents: ownStep })(state, run, at, given, ''),
+  Answer: (state, run, at, given) => {
+    const person = nameOf(state, get(state, 'runs', run).by)
+    return does({ doing: `Answering ${person}`, done: `Answered ${person}`, back: String(given['answer']), kind: 'answer', seconds: 12, cents: ownStep })(state, run, at, given, '')
+  },
+}
 const paidLine = (lines: readonly RefundLine[], told: string): string => (lines.length === 0 ? 'Nothing was paid' : `${lines.length} paid, ${euros(sumOf(lines))}, ${told}`)
 
 const writeToGuests: Script = (state, run, at, given, text) => {
@@ -83,7 +92,10 @@ export const handlers: Record<string, Handler> = {
   /** The next step of its plan. */
   step(state, { at, run, given }) {
     const next = get(state, 'runs', run!).plan.find((step) => step.state === 'open')!
-    return (scripts[`${run}: ${next.text}`] ?? inItsWords)(planTo(state, run!, next.id), run!, at, given, next.text)
+    const script = scripts[`${run}: ${next.text}`] ?? (given['answer'] === undefined ? undefined : task[next.text as keyof typeof task]) ?? inItsWords
+    const asks = mayNot(state, run!, at, { step: next, cents: script.cents ?? ownStep })
+    if (asks !== undefined) return plan(asks, at, 'step', run, given)
+    return script(planTo(state, run!, next.id), run!, at, given, next.text)
   },
   stepEnds(state, { at, run, given: { back, ...end } }) {
     return onward(state, run!, at, end, back === undefined ? {} : { back: String(back) })
@@ -116,7 +128,7 @@ export const handlers: Record<string, Handler> = {
   findCause: (state, { at }) => onward(state, 'R-2421', at, { line: 'Server 2 is the cause, it was left as it is' }, { back: 'Servers 1 and 3 answer in 0.4 s, server 2 in 6.8 s. Its memory is 97% full.' }),
 
   /** The booking system answers again; Refund clerk reads the bookings of the 17:40. */
-  bookingSystem: (state, { at }) => onward(state, 'R-2422', at, { line: `Looked at ${skerrin} bookings` }, { back: 'Back at 09:46, second try.' }),
+  bookingSystem: (state, { at }) => onward(state, 'R-2422', at, { line: `Looked at ${skerrin} bookings` }, { back: `Back at ${clock(at)}, second try.` }),
   laterBookings(state, { at, given }) {
     const done = Number(given['done'])
     const next = say(state, 'R-2422', 'Looking for later bookings', done, skerrin)
@@ -163,8 +175,9 @@ export const handlers: Record<string, Handler> = {
   /** What somebody has said yes to, once it can no longer be taken back. */
   carryOut(state, { at, run, given: { doing, done, seconds, step, ...end } }) {
     const what = { doing: String(doing), done: String(done), seconds: Number(seconds) }
-    // Something else of this run still waits for a person: it does this one thing meanwhile.
-    if (waitingOf(state, run!) > 0) return nextStep(state, run!, { at, ...what })
+    // Something else of this run still waits for a person: it does this one thing meanwhile, and only then it counts.
+    const waits = waitingOf(state, run!)
+    if (waits > 0) return turn(nextStep(step === undefined ? state : planTo(state, run!, String(step)), run!, { at, cents: 3, ...what }), run!, 'yours', still(String(end['line']), waits), at, { results: get(state, 'runs', run!).results + Number(end['results'] ?? 0) })
     return does({ ...what, cents: 3 }, end)(step === undefined ? state : planTo(state, run!, String(step)), run!, at, {}, '')
   },
   /** Somebody outside has answered. */
@@ -224,7 +237,7 @@ export const handlers: Record<string, Handler> = {
   caseBack(state, { at, given }) {
     const test = get(state, 'tests', String(given['test']))
     if (test.state !== 'running') return state
-    const of = caseCount(state, test.set)
+    const of = test.cases.length
     const done = test.done + 1
     const next = set(state, 'tests', test.id, { done, state: done < of ? 'running' : 'done' })
     return done < of ? plan(next, at + (testTakes * second) / of, 'caseBack', null, given) : next

@@ -4,12 +4,14 @@ import { textIn, useAddress } from '../../../../../ui/address'
 import { dayOf, type Day } from '../../../../../ui/dates'
 import { isPeriod, type Period } from '../../../../../ui/blocks/PeriodPicker/period'
 import { agents as seeded, october } from '../data/people'
-import type { Agent, Cents, Id, Run } from '../model'
+import type { Agent, Cents, Id } from '../model'
+import { useMonth } from '../parts/month'
 import { useWords } from '../parts/words'
-import { costsOf, standsOut, type Costs } from '../rules/costs'
+import { standsOut, type Costs } from '../rules/costs'
 import { find } from '../rules/tables'
 import { addDays, startOfDay, startOfMonth } from '../rules/time'
 import { useStore } from '../store'
+import { useCharges, type Charge } from './charges'
 
 /** One line of the table, for a month, a month before, or a day. */
 export interface CostRow {
@@ -21,8 +23,8 @@ export interface CostRow {
   pace: Cents | null
   results: number | null
   perResult: Cents | null
-  /** Of a single day. */
-  runs: Run[]
+  /** Of a single day: what the amount is made of. */
+  charges: Charge[]
 }
 export interface OpenCosts {
   month: WritableComputedRef<Period>
@@ -44,9 +46,13 @@ export interface OpenCosts {
 export const firstMonth: Period = '2026-10'
 export const lastMonth: Cents = Object.values(october.spent).reduce((sum, spent) => sum + spent, 0)
 
-/** `late`: today is not in it yet. */
-export function useCosts(late: () => boolean): OpenCosts {
-  const { state } = useStore()
+/** What is opened is a step that Back takes back; going on from one to the next, and closing, is none. */
+const step = (from: unknown, to: unknown): 'push' | 'replace' => ((from ?? null) === null && (to ?? null) !== null ? 'push' : 'replace')
+
+export function useCosts(): OpenCosts {
+  const { state, late } = useStore()
+  const { costs } = useMonth()
+  const chargesOf = useCharges()
   const { now } = useWords()
   const { query, write } = useAddress()
   const current = computed<Period>(() => dayOf(now.value).slice(0, 7))
@@ -55,22 +61,22 @@ export function useCosts(late: () => boolean): OpenCosts {
     set: (next) => write({ month: next === current.value ? undefined : next, day: undefined }),
   })
   const isNow = computed(() => month.value === current.value)
-  const costs = computed(() => costsOf(state.value, now.value.getTime(), late()))
   const from = computed(() => startOfMonth(now.value.getTime()))
   const day = computed<Day | null>({
     get: () => { const given = textIn(query.value, 'day'); const at = Number(given?.slice(8)); return isNow.value && given?.startsWith(current.value) && at >= 1 && at <= costs.value.days.length ? given : null },
-    set: (next) => write({ day: next ?? undefined }),
+    set: (next) => write({ day: next ?? undefined }, step(day.value, next)),
   })
-  const open = computed<Id | undefined>({ get: () => find(state.value, 'agents', textIn(query.value, 'agent'))?.id, set: (next) => write({ agent: next }) })
+  /** Of a month before only the sums are kept: there is nothing an agent could open with. */
+  const open = computed<Id | undefined>({ get: () => (isNow.value ? find(state.value, 'agents', textIn(query.value, 'agent'))?.id : undefined), set: (next) => write({ agent: next }, step(open.value, next)) })
 
   const rows = computed<CostRow[]>(() => {
-    if (!isNow.value) return month.value !== firstMonth ? [] : state.value.agents.filter(({ id }) => id in october.spent).map((agent): CostRow => ({ id: agent.id, agent, spent: october.spent[agent.id]!, budget: seeded.find((each) => each.id === agent.id)!.budget, pace: null, results: null, perResult: null, runs: [] })).sort((left, right) => right.spent - left.spent)
-    if (day.value === null) return costs.value.agents.map(({ agent, spent, budget, pace, results, perResult }) => ({ id: agent.id, agent, spent, budget, pace, results, perResult, runs: [] }))
+    if (!isNow.value) return month.value !== firstMonth ? [] : state.value.agents.filter(({ id }) => id in october.spent).map((agent): CostRow => ({ id: agent.id, agent, spent: october.spent[agent.id]!, budget: seeded.find((each) => each.id === agent.id)!.budget, pace: null, results: null, perResult: null, charges: [] })).sort((left, right) => right.spent - left.spent)
+    if (day.value === null) return costs.value.agents.map(({ agent, spent, budget, pace, results, perResult }) => ({ id: agent.id, agent, spent, budget, pace, results, perResult, charges: [] }))
     const at = Number(day.value.slice(8)) - 1
     const [start, end] = [startOfDay(addDays(from.value, at)), startOfDay(addDays(from.value, at + 1))]
     return costs.value.agents.filter((each) => each.days[at]! > 0).map(({ agent, days }): CostRow => ({
       id: agent.id, agent, spent: days[at]!, budget: null, pace: null, results: null, perResult: null,
-      runs: state.value.runs.filter((run) => run.agent === agent.id && run.startedAt >= start && run.startedAt < end).sort((left, right) => right.cost - left.cost),
+      charges: chargesOf(agent.id, start, end),
     })).sort((left, right) => right.spent - left.spent)
   })
   return {
@@ -78,6 +84,6 @@ export function useCosts(late: () => boolean): OpenCosts {
     before: computed(() => month.value < firstMonth), unused: computed(() => state.value.agents.length === 0),
     spent: computed(() => (isNow.value ? costs.value.spent : rows.value.reduce((sum, row) => sum + row.spent, 0))),
     budget: computed(() => (isNow.value ? costs.value.budget : october.of)),
-    out: computed(() => standsOut(state.value, now.value.getTime(), late())),
+    out: computed(() => standsOut(state.value, now.value.getTime(), late.value)),
   }
 }

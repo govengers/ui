@@ -1,6 +1,6 @@
 // What becomes of a document when somebody wishes for something: the next version and the sentence that
 // says what is new, or what can be done with such a document. The wish is matched by its words.
-import { english, german, phone, rule } from '../data/notice'
+import { english, german, phone, rule, strongest } from '../data/notice'
 import { atRisk, riskSum, saturday } from '../data/saturday'
 import type { Doc, DocKind } from '../model'
 import { fuelTable, plainOf, readFuelTable, readRiskTable, riskTable, wordsIn, type Column } from './documents'
@@ -71,7 +71,7 @@ const byKind: Record<DocKind, (wish: Wish) => Revised> = {
     if (has(text, wantsShort)) {
       const all = [...english, ...german]
       const shorter = parts.map((part) => (passage === undefined || touches(part, passage) ? all.find(({ long }) => long === part)?.short ?? part : part)).join('\n\n')
-      return { markdown: shorter, what: passage === undefined ? 'Shorter' : 'One passage shorter', text: `says the same in ${wordsIn(shorter)} words instead of ${wordsIn(markdown)}.` }
+      return { markdown: shorter, what: passage === undefined ? 'Shorter' : 'One passage shorter', text: `has ${wordsIn(shorter)} words instead of ${wordsIn(markdown)}.${markdown.includes(`${strongest} m/s`) && !shorter.includes(`${strongest} m/s`) ? ' It no longer says how strong the wind gets.' : ''}` }
     }
     return withoutPassage(wish) ?? { cannot: 'I left it as it is. I can make all of it or one passage shorter, take a passage out, or add the number of the counter.' }
   },
@@ -79,7 +79,7 @@ const byKind: Record<DocKind, (wish: Wish) => Revised> = {
     const { text, markdown } = wish
     if (has(text, wantsShort)) {
       const shorter = markdown.split('\n\n').map((part) => (part.startsWith('|') || part.startsWith('-') ? part : (part.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? part))).join('\n\n')
-      return { markdown: shorter, what: 'Shorter', text: `says it in ${wordsIn(shorter)} words instead of ${wordsIn(markdown)}.` }
+      return { markdown: shorter, what: 'Shorter', text: `keeps the first sentence of every paragraph: ${wordsIn(shorter)} words instead of ${wordsIn(markdown)}.` }
     }
     return withoutPassage(wish) ?? { cannot: 'I left it as it is. I can make it shorter, or take a passage out that you have marked.' }
   },

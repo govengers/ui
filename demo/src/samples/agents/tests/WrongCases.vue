@@ -4,10 +4,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
+import type { TestSet } from '../model'
 import { linkTo } from '../routes'
-import { lastAnswers } from '../rules/tests'
+import { lastAnswers, lastDone, testsOn } from '../rules/tests'
 import { useStore } from '../store'
 import { useResultWords } from './resultWords'
+import { known } from './useTest'
 
 const { t } = useI18n()
 const { state } = useStore()
@@ -18,15 +20,20 @@ const columns = computed<TableColumn[]>(() => [
   { key: 'right', label: t('agents.test.cases.right'), align: 'end', phone: 'detail' },
   { key: 'given', label: t('agents.test.cases.given'), align: 'end', phone: 'figure' },
 ])
+/** The case in the test these answers come from, also when another one was begun and stopped since. */
+function testOf(set: TestSet): Record<string, string> {
+  const done = lastDone(state.value, set)
+  return done === testsOn(state.value, set.id).at(-1) ? {} : { test: done?.id ?? known }
+}
 const rows = computed(() => state.value.sets.flatMap((set) => lastAnswers(state.value, set).flatMap(({ case: { id, n, title, right }, answer }) => (answer === null || answer.right ? [] : [
-  { id, n, title, set: set.id, right: amount(set.measure, right), given: amount(set.measure, answer.amount), how: how(set.measure, answer) },
+  { id, n, title, set: set.id, query: { case: String(n), ...testOf(set) }, right: amount(set.measure, right), given: amount(set.measure, answer.amount), how: how(set.measure, answer) },
 ]))))
 const groups = computed(() => state.value.sets.map(({ id, name }) => ({ key: id, label: name })).filter(({ key }) => rows.value.some((row) => row.set === key)))
 const heading = computed(() => t('agents.test.wrong', { n: rows.value.length }, rows.value.length))
 </script>
 
 <template>
-  <Table v-if="rows.length > 0" class="wrong" :columns="columns" :rows="rows" row-key="id" group-by="set" :groups="groups" :caption="heading" :row-to="(row) => linkTo('tests.detail', { id: row.set }, { case: String(row.n) })">
+  <Table v-if="rows.length > 0" class="wrong" :columns="columns" :rows="rows" row-key="id" group-by="set" :groups="groups" :caption="heading" :row-to="(row) => linkTo('tests.detail', { id: row.set }, row.query)">
     <template #toolbar><h2>{{ heading }}</h2></template>
     <template #cell-given="{ row }"><span class="given"><span v-if="row.how" class="how">{{ row.how }}</span>{{ row.given }}</span></template>
   </Table>

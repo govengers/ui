@@ -24,9 +24,10 @@ export const untilOf = (run: Run, now: Moment): Moment => (isOver(run) ? run.sin
 export const comes = (state: State, { agent }: Pick<Planned, 'agent'>): boolean => state.agents.find((each) => each.id === agent)?.paused === null
 export const endOfPlanned = ({ at, schedule }: Planned): Moment => at + schedule.minutes * minute
 
-export function lanesOf(state: State, from: Moment, to: Moment, now: Moment): FleetLane[] {
+/** `late`: the provider has not reported today yet, so what was spent ends with yesterday, as on every other page. */
+export function lanesOf(state: State, from: Moment, to: Moment, now: Moment, late = false): FleetLane[] {
   const planned = plannedOf(state, Math.max(addDays(from, -1), now), to).filter((each) => comes(state, each) && endOfPlanned(each) > from)
-  const spent = new Map(costsOf(state, now).agents.map((each) => [each.agent.id, each.spent]))
+  const spent = new Map(costsOf(state, now, late).agents.map((each) => [each.agent.id, each.spent]))
   return state.agents.map((agent) => {
     const runs = state.runs.filter((run) => run.agent === agent.id && run.startedAt < to && untilOf(run, now) > from).sort((left, right) => left.startedAt - right.startedAt)
     return { agent, runs, planned: planned.filter((each) => each.agent === agent.id), began: runs.filter((run) => run.startedAt >= from).length, spent: spent.get(agent.id) ?? 0 }
