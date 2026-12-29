@@ -8,6 +8,9 @@ const controls = 'a[href], button:not(:disabled), input:not(:disabled, [type="hi
 /** Those that open the keyboard of a touch screen. */
 const texts = 'textarea, [contenteditable], input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"], [type="button"], [type="submit"])'
 
+/** A dialog that closes, or has closed: it gives the focus back itself, to where it was opened from. */
+const closing = 'dialog:not([open]), dialog[data-closing]'
+
 /** What is read out by itself: no place to go on at. */
 const said = '[role="status"], [role="alert"], [aria-live]'
 
@@ -17,7 +20,7 @@ const takesFocus = (element: Element): boolean => element.matches(`${controls}, 
 /** On the page, drawn, and not in a part that is inert or on its way out. */
 function drawn(element: Element): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected || element.matches(':disabled')) return false
-  if (element.closest('[inert], dialog:not([open]), dialog[data-closing]')) return false
+  if (element.closest(`[inert], ${closing}`)) return false
   return element.checkVisibility?.({ visibilityProperty: true }) ?? true
 }
 
@@ -192,8 +195,7 @@ export function rememberFocus(from: Element | null = document.activeElement): ()
   }
 
   return () => {
-    // In a dialog on its way out: that one gives the focus back itself.
-    if (settled() || from.closest('dialog[data-closing]')) return
+    if (settled() || from.closest(closing)) return
     if (!usable(from)) return move()
     from.focus({ preventScroll: true })
     if (document.activeElement === from) follow(from, move)
@@ -267,7 +269,7 @@ function follow(element: HTMLElement, move: () => void): void {
   const watcher = new MutationObserver(() => {
     if (usable(element) && takesFocus(element)) return
     end()
-    if (location.pathname === pathname) move()
+    if (location.pathname === pathname && !element.closest(closing)) move()
   })
   const leave = (event: Event): void => {
     // The icon in it is still the same button.

@@ -226,6 +226,19 @@ describe('an element that goes a moment after it got the focus back (the push of
       at('#card').removeAttribute('inert')
     }
   })
+  test('hands on nothing of a dialog that closes: that one knows where it was opened from, and a key opened it from nowhere', async () => {
+    document.body.innerHTML = '<div id="app"><a id="skip" href="#main">Skip to content</a><main id="main"></main></div><dialog id="dialog" open><button id="start">Start</button></dialog>'
+    at('#start').focus()
+    const later = rememberFocus()
+    later()
+    at('#dialog').removeAttribute('open')
+    at('#start').blur()
+    await seen()
+    expect(active()).toBe('BODY')
+    // Nor when the answer comes after it has closed.
+    later()
+    expect(active()).toBe('BODY')
+  })
   test('hands on nothing to another page, which says itself where one begins', async () => {
     const before = location.pathname
     at('#delete2').focus()

@@ -68,7 +68,8 @@ async function remove(file: File) {
 
 ## Gotchas
 
-- An element counts as gone when it is off the page, hidden, disabled, `inert`, or in a dialog that closes.
+- An element counts as gone when it is off the page, hidden, disabled or `inert`. What stood in a dialog that closes is not handed on: the
+  dialog gives the focus back itself, to where it was opened from, and one that a key opened from nowhere to nothing.
 - An element that is still there gets the focus, and is watched for 5 s: a deleted row often leaves only
   with the server's push, and the focus moves on then, also when it is turned off, hidden or inert. After the 5 s nobody watches. A press or a focus elsewhere ends that.
 - Focus that already stands somewhere sensible is left there, and so is what the card of a [Spotlight](Spotlight/Spotlight.md) or
