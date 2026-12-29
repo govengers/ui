@@ -56,13 +56,14 @@ Do not load:
 - With both marks the last one is the decimal mark: `1.234,50` and `1,234.50` mean the same everywhere.
 - With one mark the language decides, unless it cannot be thousands: `1234.5` in German is 1.234,50,
   `1.234` is 1.234,00.
-- `120,-` and `120.--` are 120.00: the dash stands for the zeros. `12€50` is 12.50.
+- `120,-` and `120.--` are 120.00: the dash stands for the zeros. `12€50` is 12.50, and `1.234€50` is
+  1,234.50 in every language.
 - Full-width signs and Arabic figures are read, 0 to 9 are written. The Arabic marks say which is which in
   every language: `١٬٠٠٠` is a thousand on a German page, too.
 - Spaces, apostrophes, currencies and invisible characters of copied cells are no matter.
 - Plus, minus, times, divided by, brackets, and a percentage of what stands before it: `2380-2%`. Brackets around
   one number are less than nothing to a bookkeeper: `(47.60)` is -47.60, and `100+(47.60)` is refused.
-- A date (`28.12.2026`, `2026-12-28`, `28-12-26`; a sum that looks like one is written with spaces, `20 - 5 - 10`), a time, thousands in the wrong places, two values at once
+- A date (`28.12.2026`, `2026-12-28`, `28-12-26`; a sum that looks like one is written with spaces, `2000 - 5 - 10`), a time, thousands in the wrong places, two values at once
   (a tab, a line, two spaces or a currency between them): `undefined`. It never guesses.
 - Rounded half up on the written digits: `1.005` is 1.01.
 

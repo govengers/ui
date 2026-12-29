@@ -19,6 +19,9 @@ export function formatAmount(units: number, locale: string, digits = 2, plain = 
   return new Intl.NumberFormat(locale, { minimumFractionDigits: least, maximumFractionDigits: digits, useGrouping: !plain, numberingSystem: 'latn' }).format(value)
 }
 
+/** Stands where a text says itself which mark is the decimal one, whatever the language of the page. */
+const point = '\ue000'
+
 /** An exact fraction; `percent` as long as it is a bare "2%". */
 interface Ratio { top: bigint; bottom: bigint; percent?: boolean }
 
@@ -27,7 +30,8 @@ function readNumber(raw: string, decimal: string): Ratio | undefined {
   const other = decimal === ',' ? '.' : ','
   const count = (mark: string): number => raw.split(mark).length - 1
   let mark = decimal
-  if (count('.') > 0 && count(',') > 0) mark = raw.lastIndexOf('.') > raw.lastIndexOf(',') ? '.' : ','
+  if (raw.includes(point)) mark = point
+  else if (count('.') > 0 && count(',') > 0) mark = raw.lastIndexOf('.') > raw.lastIndexOf(',') ? '.' : ','
   else if (count(decimal) > 1) mark = '' // 1,234,567 in German: only thousands can come twice.
   else if (count(other) === 1) {
     // 1234.5 in German: no thousands, so the mark of the number block. 1.234 stays a thousand.
@@ -55,9 +59,9 @@ function readSum(text: string, decimal: string): Ratio | undefined {
       const from = at
       const value = sum()
       // Brackets around one number do nothing in a sum, and mean less than nothing to a bookkeeper: 100+(47.60) is not guessed.
-      return take(')') && value && !/^[\d.,'’ ]+$/.test(text.slice(from, at - 1)) ? value : undefined
+      return take(')') && value && !/^[\d.,'’ \ue000]+$/.test(text.slice(from, at - 1)) ? value : undefined
     }
-    const raw = /^[\d.,'’ ]+/.exec(text.slice(at))?.[0] ?? ''
+    const raw = /^[\d.,'’ \ue000]+/.exec(text.slice(at))?.[0] ?? ''
     at += raw.length
     const value = readNumber(raw, decimal)
     return value && take('%') ? { top: value.top, bottom: value.bottom * 100n, percent: true } : value
@@ -81,17 +85,15 @@ function readSum(text: string, decimal: string): Ratio | undefined {
       const sign = text[at++] === '+' ? 1n : -1n
       const next = term()
       if (!next) return undefined
-      const { top, bottom } = next.percent ? { top: value.top * next.top, bottom: value.bottom * next.bottom } : next
-      value = { top: value.top * bottom + sign * top * value.bottom, bottom: value.bottom * bottom }
+      value = next.percent
+        ? { top: value.top * (next.bottom + sign * next.top), bottom: value.bottom * next.bottom }
+        : { top: value.top * next.bottom + sign * next.top * value.bottom, bottom: value.bottom * next.bottom }
     }
     return value
   }
   const value = sum()
   return at === text.length && !value?.percent ? value : undefined
 }
-
-/** Stands where a text says itself which mark is the decimal one, whatever the language of the page. */
-const point = '\ue000'
 
 /** The names of money in a text: a sign, or three capitals that are no part of a word. */
 const names = /\p{Sc}|(?<!\p{L})[A-Z]{3}(?!\p{L})/gu
@@ -111,7 +113,8 @@ function tidy(text: string): string {
   return text
     // 12€50, as prices are written in French: the sign stands where the mark would, and is the only one of its number. Any other between digits stays, and is refused.
     .replace(/[^-+*/()]+/g, (number) => (number.match(names)?.length === 1 ? number.replace(/(?<=\d)\p{Sc}(?=\d{2}(?!\d))/gu, point) : number))
-    .replace(/(?<!\d\s*)\p{Sc}|\p{Sc}(?!\s*\d)|^\s*[A-Z]{3}(?=[\s\d(-])|[A-Z]{3}\s*$/gu, '')
+    // Between two figures a sign parts two amounts, however many signs and spaces stand there: it stays, and is refused.
+    .replace(/(?<!\d[\s\p{Sc}]*)\p{Sc}|\p{Sc}(?![\s\p{Sc}]*\d)|^\s*[A-Z]{3}(?=[\s\d(-])|[A-Z]{3}\s*$/gu, '')
     .trim()
     // A space between two digits may part thousands, any other means nothing.
     .replace(/(\d)\s(?=\d)/g, '$1_').replace(/\s/g, '').replace(/_/g, ' ')
@@ -127,15 +130,13 @@ function tidy(text: string): string {
 export function parseAmount(text: string, locale: string, digits = 2, up = false): number | null | undefined {
   const bare = plain(text)
   if (cells.test(bare)) return undefined
-  let raw = tidy(bare)
+  const raw = tidy(bare)
   if (raw === '') return bare.trim() === '' ? null : undefined
   if (isDate(raw, /\d\s*-\s*\d/.test(bare) && !/\s-|-\s/.test(bare))) return undefined
   const decimal = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(0.5).find((part) => part.type === 'decimal')?.value ?? '.'
-  raw = raw.replaceAll(point, decimal)
   // The two ways of bookkeeping to write a negative number: (120.00) and 120.00-.
-  const negative = /^\(([\d.,'’ ]+)\)$|^([\d.,'’ ]+)-$/.exec(raw)
-  if (negative) raw = `-${negative[1] ?? negative[2]}`
-  const value = readSum(raw, decimal)
+  const negative = /^\(([\d.,'’ \ue000]+)\)$|^([\d.,'’ \ue000]+)-$/.exec(raw)
+  const value = readSum(negative ? `-${negative[1] ?? negative[2]}` : raw, decimal)
   if (!value) return undefined
   const below = value.top < 0n !== value.bottom < 0n
   const [top, bottom] = [value.top, value.bottom].map((part) => (part < 0n ? -part : part)) as [bigint, bigint]
@@ -147,7 +148,8 @@ export function parseAmount(text: string, locale: string, digits = 2, up = false
 
 /**
  * A date from another cell, not a sum: 2026-12-28, 28-12-2026, 12-28-2026, and with its year in two figures 28-12-26. What
- * can be none is worked out, 1000-50-25; and so is what looks like a short one and is written like a sum, `20 - 5 - 10`.
+ * can be none is worked out, 1000-50-25; and so is what is written like a sum, `20 - 5 - 10` and `2000 - 5 - 10`. With its year
+ * at the end it stays a date: nobody takes a year away from a day.
  */
 function isDate(raw: string, tight: boolean): boolean {
   const parts = /^(\d{1,4})-(\d{1,2})-(\d{1,4})$/.exec(raw)?.slice(1) ?? []
@@ -155,7 +157,7 @@ function isDate(raw: string, tight: boolean): boolean {
   const isYear = (part: string): boolean => /^(19|20)\d{2}$/.test(part)
   const isDay = (one: string, other: string): boolean => [one, other].every((part) => Number(part) >= 1 && Number(part) <= 31) && Math.min(Number(one), Number(other)) <= 12
   const [first, middle, last] = parts as [string, string, string]
-  if (isYear(first)) return last.length <= 2 && isDay(middle, last)
+  if (isYear(first)) return tight && last.length <= 2 && isDay(middle, last)
   if (isYear(last)) return first.length <= 2 && isDay(first, middle)
   return tight && parts.every((part) => part.length <= 2) && last.length === 2 && (isDay(first, middle) || isDay(middle, last))
 }

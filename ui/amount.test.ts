@@ -29,7 +29,10 @@ describe('one number', () => {
   })
   test('with its sign where the mark stands, and never with one that is just dropped', () => {
     expect(['12€50', '1.234€50', '3€50+4€50'].map(read('de'))).toEqual([1250, 123450, 800])
-    expect(['1€234', '12 €50', '45€ 44€', '€45€44', '45€44€', 'EUR 45€44'].map(read('de'))).toEqual(Array(6).fill(undefined))
+    expect(['1€234', '12 €50', '45€ 44€', '€45€44', '45€44€', 'EUR 45€44', '45 € €44', '45€€44', '45 € € 44 €'].map(read('de'))).toEqual(Array(9).fill(undefined))
+    // The sign says which mark is the decimal one, so the other one parts thousands in every language.
+    expect(['1.234€50', '1,234€50', '(1.234€50)'].flatMap((text) => ['de', 'en'].map((locale) => read(locale)(text)))).toEqual([123450, 123450, 123450, 123450, -123450, -123450])
+    expect(['45 € + €44', '€45 - 5 €'].map(read('de'))).toEqual([8900, 4000])
   })
   test('one cell, not two, whatever signs stand between them', () => {
     expect(['€1  €125.00', '€1 €125.00', '1 €  125 €', '45  €  2.50'].map(read('en'))).toEqual([undefined, undefined, undefined, undefined])
@@ -55,7 +58,8 @@ describe('one number', () => {
     for (const text of ['12-28-2026', '12-03-26', '28-12-26', '26-12-28', '12–03–26', '12/03/26']) for (const locale of ['de', 'en']) expect([text, read(locale)(text)]).toEqual([text, undefined])
   })
   test('what can be no date is a sum, and so is one that is written like a sum', () => {
-    expect(['1000-50-25', '2000-50-25', '1000-5-2', '120-30-5', '12 - 3 - 26', '99-45-50'].map(read('de'))).toEqual([92500, 192500, 99300, 8500, -1700, 400])
+    expect(['1000-50-25', '2000-50-25', '1000-5-2', '120-30-5', '12 - 3 - 26', '99-45-50', '2000 - 5 - 10'].map(read('de'))).toEqual([92500, 192500, 99300, 8500, -1700, 400, 198500])
+    expect(['28 - 12 - 2026', '2026-5-10'].map(read('de'))).toEqual([undefined, undefined])
   })
 })
 
@@ -69,6 +73,11 @@ describe('a small sum', () => {
   })
   test('a percentage is of what stands before it: a discount, a tax', () => {
     expect(['2.380-2%', '100+19%', '1200*19%'].map(read('de'))).toEqual([233240, 11900, 22800])
+    // One after the other, and a long paste of them holds nobody up.
+    expect(['100+10%-10%', '-100+19%'].map(read('de'))).toEqual([9900, -11900])
+    const from = performance.now()
+    expect(read('de')(`100${'+1%'.repeat(200)}`)).toBe(73160)
+    expect(performance.now() - from).toBeLessThan(200)
     // Brackets around it change nothing, and alone it is no amount.
     expect(['100+(10%)', '100-(10%)', '(19%)', '((19%))'].map(read('de'))).toEqual([11000, 9000, undefined, undefined])
   })
