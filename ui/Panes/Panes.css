@@ -46,6 +46,9 @@
   container: ui-pane / inline-size;
 }
 .ui-panes :deep(.ui-pane__inner:has(> .ui-pane-head)) { --ui-sticky-top: var(--ui-pane-head-h); }
+/* What gets the focus, or is scrolled to, comes to stand between the head and the foot, not behind them. */
+.ui-panes > :deep(.ui-pane:has(> .ui-pane__inner > .ui-pane-head)) { scroll-padding-block-start: calc(var(--ui-pane-head-h) + var(--ui-space-3)); }
+.ui-panes > :deep(.ui-pane:has(> .ui-pane__inner > .ui-pane-foot)) { scroll-padding-block-end: calc(var(--ui-control-h) + 3 * var(--ui-space-3)); }
 .ui-panes > :deep(.ui-pane:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-panes :deep(.ui-pane__inner) { box-sizing: border-box; display: flex; flex-direction: column; min-height: 100%; padding: var(--_pane-p); }
 .ui-panes > :deep(:is(.ui-pane[data-pane="list"], .ui-pane[data-bare])) { --_pane-p: 0px; --ui-table-inset: var(--ui-page-p); --ui-table-out: 0px; }
