@@ -68,6 +68,19 @@ test('the last press opens another page: the card goes with its target, and does
   end()
 })
 
+test('what a press took away is not looked for while the tour is still on the page it leaves', async () => {
+  const { heard, by, page, router, end } = stage('<button id="a" type="button">A</button>', [press('a'), { kind: 'navigate', path: '/later' }, press('b')])
+  await wait(40)
+  by('a').addEventListener('click', () => by('a').remove())
+  by('a').click()
+  await wait(1100)
+  expect([words(), heard, router().currentRoute.value.path]).toEqual([undefined, ['step 0'], '/'])
+  page.insertAdjacentHTML('beforeend', '<button id="b" type="button">B</button>')
+  await wait(700)
+  expect([words(), router().currentRoute.value.path]).toEqual(['press b', '/later'])
+  end()
+})
+
 test('a message that is sent leaves its field empty: the tour goes past its button, whoever pressed what', async () => {
   for (const by of ['Enter', 'the button']) {
     const { heard, by: one, end } = stage('<form><textarea id="m"></textarea><button id="s">Send</button></form><p id="r">Sent</p>', [type('m', 'x'), press('s'), look('r')])

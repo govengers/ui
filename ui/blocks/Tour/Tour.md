@@ -92,7 +92,8 @@ bike goes on the list". A tour of one stop is a hint: no count, and "Got it" in 
 ## Motion
 
 Spotlight's: ring and light travel to the next target, the card fades out and in beside it. What the person
-did stays in sight for 400 ms before the tour goes on, and for 1.5 s where it leaves the page. Where something is to be
+did stays in sight for 400 ms before the tour goes on, and for 1.5 s where it leaves the page; the card goes with
+a target that went with the press. Where something is to be
 moved the page stays bright and the card stands at its edge. Under reduced motion nothing travels.
 
 ## Agent

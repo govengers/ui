@@ -58,6 +58,8 @@ export function useWalk(options: WalkOptions) {
   let watcher: ReturnType<typeof setInterval> | undefined
   /** The step is done; the page still answers, or only the beat is left. */
   const going = ref(false)
+  /** The step is done and answered; what it did stays in sight for a moment before the tour leaves the page. */
+  const leaving = ref(false)
   /** The page takes its time with the answer: nothing can be passed over now. */
   const waits = ref(false)
   /** Counts what was begun, so that an answer to something older changes nothing. */
@@ -90,7 +92,7 @@ export function useWalk(options: WalkOptions) {
   function rest(): void {
     clearTimeout(timer)
     clearInterval(watcher)
-    going.value = waits.value = false
+    going.value = waits.value = leaving.value = false
     turn += 1
   }
 
@@ -156,6 +158,7 @@ export function useWalk(options: WalkOptions) {
     const next = taken() ? past() : to
     const page = pathOf(next)
     if (after > 0 && page !== undefined && page !== here()) {
+      leaving.value = true
       await rests(farewell - after)
       if (mine !== turn) return
     }
@@ -387,7 +390,7 @@ export function useWalk(options: WalkOptions) {
     for (const [type, hear] of Object.entries(heard)) document.removeEventListener(type, hear, true)
   })
 
-  return { stops, index, stop, sight, going, waits, passable, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave }
+  return { stops, index, stop, sight, going, leaving, waits, passable, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave }
 }
 
 /** The page marks it as wrong. */

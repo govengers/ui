@@ -35,7 +35,7 @@ const spotlight = useTemplateRef<{ focus(): void }>('spotlight')
 /** After the last stop: the closing word stands there. */
 const over = ref(false)
 
-const { stops, index, stop, sight, going, waits, passable, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave } = useWalk({
+const { stops, index, stop, sight, going, leaving, waits, passable, needed, holds, strayed, refused, back, elsewhere, does, skips, go, goBack, next, found, acted, set, leave } = useWalk({
   acts: () => props.acts === true,
   begins(at) {
     if (props.remember) keep(props.remember, { outline: outlineOf(props.plan), index: at })
@@ -54,9 +54,9 @@ const { stops, index, stop, sight, going, waits, passable, needed, holds, straye
 const asked = computed(() => needed.value && !holds.value && !does.value && sight.value === 'there' && stop.value?.until === 'value')
 /** Passing over it would lead to nothing that can be shown: a form that was not opened, a row that was not made. */
 const sole = computed(() => sight.value === 'there' && ['press', 'done'].includes(stop.value?.until ?? '') && !does.value && !passable.value)
-/** The target went with the press that did the last step: there is nothing to look for any more, the card goes with it. */
+/** The target went with the press that did the step, and there is nothing to look for here any more, after the last one or before the tour leaves the page: the card goes with it. */
 const went = ref(false)
-const parting = computed(() => went.value && going.value && !waits.value && index.value === stops.value.length - 1)
+const parting = computed(() => went.value && (leaving.value || (going.value && !waits.value && index.value === stops.value.length - 1)))
 function see(there: boolean): void {
   went.value = !there
   found(there)
