@@ -104,7 +104,7 @@ const range = computed(() => words.range())
   .ui-lanes__corner { padding-inline: 0; }
   .ui-lanes__heading { padding-inline: var(--ui-space-3); }
   .ui-lanes__tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); justify-items: center; }
-  .ui-lanes__today { grid-area: 2 / 1 / auto / -1; justify-self: start; min-block-size: 2rem; block-size: 2rem; margin: 0; }
+  .ui-lanes__today { grid-area: 2 / 1 / auto / -1; justify-self: start; min-block-size: max(2rem, var(--ui-touch-floor)); block-size: max(2rem, var(--ui-touch-floor)); margin: 0; }
   .ui-lanes__tools:has(.ui-lanes__today) + .ui-lanes__heading { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
 }
 /* So for a finger where the bars have two lines: their days need the room more than the names do. */
@@ -112,7 +112,7 @@ const range = computed(() => words.range())
   .ui-lanes[data-tall] .ui-lanes__tools { flex-wrap: wrap; }
   /* Under the others, also where there is room beside them. */
   .ui-lanes[data-tall] .ui-lanes__tools:has(.ui-lanes__today)::after { content: ""; order: 1; flex-basis: 100%; }
-  .ui-lanes[data-tall] .ui-lanes__today { order: 2; min-block-size: 2rem; block-size: 2rem; }
+  .ui-lanes[data-tall] .ui-lanes__today { order: 2; min-block-size: max(2rem, var(--ui-touch-floor)); block-size: max(2rem, var(--ui-touch-floor)); }
   .ui-lanes[data-tall] .ui-lanes__tools:has(.ui-lanes__today) + .ui-lanes__heading { position: absolute; inline-size: 1px; block-size: 1px; clip-path: inset(50%); }
 }
 .ui-lanes__heading { overflow: hidden; font-weight: var(--ui-weight-medium); text-overflow: ellipsis; white-space: nowrap; }
@@ -123,7 +123,7 @@ const range = computed(() => words.range())
 /* The month stays readable while its days scroll by. */
 .ui-lanes__group > span { position: sticky; inset-inline-start: var(--_name); display: inline-block; padding-inline: var(--ui-space-2); }
 .ui-lanes__tick { inset-block-end: 0; block-size: 2rem; padding-inline: var(--ui-space-2); line-height: 2rem; }
-.ui-lanes__tick::before { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: var(--ui-border-width); block-size: 0.375rem; background: var(--ui-border-strong); }
+.ui-lanes__tick::before { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: var(--ui-border-width); block-size: 0.375rem; background: currentcolor; opacity: 0.6; }
 .ui-lanes__tick[data-now] { color: var(--ui-on-table-head-active); font-weight: var(--ui-weight-semibold); }
 .ui-lanes__now-label {
   position: absolute;
