@@ -42,7 +42,7 @@ export interface User { id: string; name: string; email: string }
 const clientStates = ['active', 'onHold', 'churned'] as const
 export type ClientStatus = (typeof clientStates)[number]
 interface StoredClient { id: string; name: string; contact: string; phone: string; email: string; city: string; country: string; status: ClientStatus; tags: string[]; note: string; reason: string; owner: string; createdAt: string }
-export interface Client extends StoredClient { revenue: number; waiting: number; late: boolean; lateDays: number; lastOrderAt: string | null; activeAt: string }
+export interface Client extends StoredClient { revenue: number; waiting: number; overdue: number; late: boolean; lateDays: number; lastOrderAt: string | null; activeAt: string }
 export type ClientsFilter = Filter<Client>
 const newClient = { name: nonEmpty, email, country: nonEmpty, status: oneOf(clientStates), contact: optional(text), phone: optional(text), city: optional(text), tags: optional(stringList), note: optional(text), reason: optional(text), owner: optional(nonEmpty) }
 export type CreateClient = Body<typeof newClient>
@@ -79,9 +79,11 @@ export const world = define({
       show: ({ tables, now }) => client => {
         const own = tables.invoices.filter(({ clientId }) => clientId === client.id)
         const sum = (paid: boolean) => own.reduce((total, invoice) => (invoice.paid === paid ? total + invoice.net : total), 0)
-        const lateDays = Math.max(0, ...own.filter(({ paid }) => !paid).map(({ due }) => Math.ceil((Date.parse(now()) - Date.parse(due)) / 86_400_000)))
+        const past = own.filter(({ paid, due }) => !paid && due < now())
+        const overdue = past.reduce((total, { net }) => total + net, 0)
+        const lateDays = Math.max(0, ...past.map(({ due }) => Math.ceil((Date.parse(now()) - Date.parse(due)) / 86_400_000)))
         const lastOrderAt = own.map(({ at }) => at).sort().at(-1) ?? null
-        return { ...client, revenue: sum(true), waiting: sum(false), late: lateDays > 0, lateDays, lastOrderAt, activeAt: lastOrderAt ?? client.createdAt }
+        return { ...client, revenue: sum(true), waiting: sum(false), overdue, late: past.length > 0, lateDays, lastOrderAt, activeAt: lastOrderAt ?? client.createdAt }
       },
     },
   },

@@ -188,7 +188,7 @@ pieces, too). No match here:
 - pages/LoginPage: Sign-in, forgot, change password and signed out, alone or beside the brand (logout, login page)
 - pages/MosaicDashboard*: Start page of unlike tiles, each one sentence and what it speaks of, with the work of the day in the large one (bento grid, overview)
 - pages/SettingsPage*: Settings in parts, each saved for itself (preferences)
-- pages/WatchDashboard*: Start page of what is late, stopped or waiting, and the last day (watch list, on call)
+- pages/WatchDashboard*: Start page of what has stopped, is late or waits, and the last day (watch list, on call)
 
 ## Patterns
 - patterns/adding-to-an-app-that-exists.md: One piece on one page of an app with its own styles, without setting a whole project up (existing app, alias)
