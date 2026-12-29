@@ -1,5 +1,5 @@
 <script lang="ts">
-export type MailOrder = Pick<Order, 'number' | 'customerName' | 'total' | 'currency' | 'createdAt'>
+export type MailOrder = Pick<Order, 'number' | 'customerName' | 'total' | 'vat' | 'currency' | 'createdAt'>
 </script>
 
 <script setup lang="ts">
@@ -15,8 +15,8 @@ import { formatCurrency } from '../../ui/format'
 const props = defineProps<{
   fields: UpdateSettings
   order: MailOrder
-  /** Nobody ordered yet: the order is made up, and the caption says so. */
-  invented?: boolean | undefined
+  /** What it is; none where that stands over it already. */
+  caption?: string | undefined
   /** The name of the field somebody is in. */
   about?: string | undefined
 }>()
@@ -32,7 +32,7 @@ const placed = computed(() => new Intl.DateTimeFormat(region.value, { dateStyle:
 
 <template>
   <figure class="mail">
-    <figcaption>{{ t(invented ? 'settings.mail.captionExample' : 'settings.mail.caption') }}</figcaption>
+    <figcaption v-if="caption">{{ caption }}</figcaption>
     <div class="mail__sheet" :lang="language">
       <dl class="mail__head">
         <dt>{{ say('from') }}</dt><dd><span :data-about="about === 'companyName' || undefined">{{ fields.companyName }}</span></dd>
@@ -43,7 +43,7 @@ const placed = computed(() => new Intl.DateTimeFormat(region.value, { dateStyle:
       <i18n-t keypath="settings.mail.body" tag="p" scope="global" :locale="language">
         <template #time><span :data-about="about === 'timezone' || undefined">{{ placed }}</span></template>
       </i18n-t>
-      <p>{{ say('total', { total: formatCurrency(order.total, region, order.currency) }) }}</p>
+      <p>{{ say('total', { total: formatCurrency(order.total + order.vat, region, order.currency) }) }}</p>
       <p>{{ say('regards') }}<br><span :data-about="about === 'companyName' || undefined">{{ fields.companyName }}</span></p>
     </div>
   </figure>
@@ -52,13 +52,14 @@ const placed = computed(() => new Intl.DateTimeFormat(region.value, { dateStyle:
 <style scoped>
 .mail { display: flex; flex-direction: column; gap: var(--ui-space-2); min-width: 0; margin: 0; }
 .mail figcaption { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-/* It lies on the page as a letter does, in the colours of the theme: a white sheet would outshine the form in the dark. */
-.mail__sheet { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-5); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); background: var(--ui-raised); color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; }
+/* It lies on the page as a card does, not with the outline of a control: nothing in it can be typed in. In the colours of the theme:
+   a white sheet would outshine the form in the dark. */
+.mail__sheet { display: grid; gap: var(--ui-space-3); padding: var(--ui-space-5); border: var(--ui-card-line-w) solid var(--ui-card-line); border-radius: var(--ui-radius-card); background: var(--ui-raised); color: var(--ui-ink); font-size: var(--ui-text-sm); line-height: var(--ui-leading); overflow-wrap: anywhere; }
 .mail__head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); margin: 0; padding-block-end: var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
 .mail__head dt { color: var(--ui-muted); }
 .mail__head dd { margin: 0; }
 .mail__subject { font-weight: var(--ui-weight-semibold); }
 /* A text marker's stroke over what the field changes. */
-.mail__sheet span { border-radius: 2px; transition: background-color var(--ui-duration-fast) var(--ui-ease), box-shadow var(--ui-duration-fast) var(--ui-ease); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.mail__sheet span { border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .mail__sheet [data-about]:not(:empty) { background: var(--ui-paper-mark); box-shadow: 0 0 0 2px var(--ui-paper-mark); color: var(--ui-on-paper); }
 </style>

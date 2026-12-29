@@ -49,9 +49,13 @@ test('the email a customer reads follows the form, marks what the field changes,
   name.focus()
   await type(name, 'Northwind Beans')
   expect([...root.querySelectorAll('.mail [data-about]')].map((mark) => mark.textContent)).toEqual(['Northwind Beans', 'Northwind Beans'])
+  // Whoever goes down to look at it still finds the mark; the next field takes it.
   name.blur()
   await nextTick()
-  expect(root.querySelector('.mail [data-about]')).toBeNull()
+  expect(root.querySelectorAll('.mail [data-about]')).toHaveLength(2)
+  at<HTMLInputElement>(root, 'input[name="supportEmail"]').focus()
+  await nextTick()
+  expect([...root.querySelectorAll('.mail [data-about]')].map((mark) => mark.textContent)).toEqual([at<HTMLInputElement>(root, 'input[name="supportEmail"]').value])
 
   const language = at<HTMLSelectElement>(root, 'select[name="language"]')
   language.value = 'de'
@@ -167,8 +171,9 @@ test('on the first day there is a preview, too, and the way out speaks of what i
   })
   expect(text(root, '.mail')).toContain('We have your order')
   expect(text(root, '.mail')).toContain('Café Morgenrot')
+  expect(text(root, '.mail figcaption')).toEndWith('with an order made up for you')
   expect(text(root, '.company__delete')).toMatch(/There is nothing in it yet, but all \d+ people can no longer sign in/)
-  expect(text(root, '.company__delete')).not.toContain('Save the customers')
+  expect(text(root, '.company__delete')).not.toContain('Download')
 })
 
 test('whoever may not delete the workspace reads who can, and is asked nothing', async () => {

@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Settings in parts, each saved for itself
 intent: [preferences, profile page, notification settings, settings page, configuration page, account page, delete workspace, danger zone, theme setting, language setting, appearance, email preferences]
-uses: [Page, PageHeader, NavList, Tabs, Card, Field, Input, Select, Combobox, RadioGroup, SegmentedControl, Switch, Button, Avatar, EmptyState, Skeleton, Dialog, Toast, DetailForm, LiveForm, ApiKeyManager, theme, format, now, submit, listbox, agent]
+uses: [Page, PageHeader, NavList, Tabs, Card, Field, Input, Select, Combobox, RadioGroup, SegmentedControl, Switch, Button, Avatar, EmptyState, Skeleton, Disclosure, Dialog, Toast, DetailForm, LiveForm, ApiKeyManager, theme, format, now, submit, listbox, agent]
 livewire: true
 status: ready
 laws: [chunking, law-of-common-region, millers-law, pareto-principle, serial-position-effect, von-restorff-effect]
@@ -47,7 +47,7 @@ Do not load:
 
 | `?tab=` | What stands there | How it is saved |
 |---------|-------------------|-----------------|
-| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it (below it on a narrow page) the confirmation of the newest order as the customer reads it, a made up one that says so while there is no order, and a Retry where the order did not come, with what the focused field changes marked; last the way to delete the workspace, for an administrator; others read who can do it | one Save for the form, only what was changed is sent |
+| `company` (also an unknown value) | name, support email, time zone with the time there now, language of emails; beside it (on a narrow page in a Disclosure before Save) the confirmation of the newest order as the customer reads it, a made up one that says so while there is no order, and a Retry where the order did not come, with what the field one is in, or was in last, changes marked; last the way to delete the workspace, with its customers and orders as files before, for an administrator; others read who can do it | one Save for the form, only what was changed is sent |
 | `profile` | picture, name, and the address one signs in with | the picture at once, the name with a Save |
 | `appearance` | language, look (when `looks` is given), theme, density, motion | nothing to save: each choice is worn at once and kept on this device |
 | `mails` | one Switch per event, with when the email comes | each switch by its press; a refusal puts it back and says why |

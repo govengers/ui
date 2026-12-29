@@ -39,10 +39,14 @@ const what = computed(() => {
 })
 
 const { submit: save, busy: saving, done: saved, error: failed } = useSubmit(async () => {
-  const { blob } = await pair.value.client.download(downloads.customers, { format: 'csv' })
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'customers.csv' })
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href))
+  // All of what the sentence names, before one of them is handed over: half of it would look like everything.
+  const { client } = pair.value
+  const [customers, orders] = await Promise.all([client.download(downloads.customers, { format: 'csv' }), client.download(downloads.orders, { format: 'csv' })])
+  for (const [name, { blob }] of Object.entries({ customers, orders })) {
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${name}.csv` })
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href))
+  }
 })
 
 const confirm = useConfirm()
