@@ -4,6 +4,9 @@ import type { ListOption } from '../../ui/listbox'
 /** Each language named in itself, so that people find theirs whatever the current one is. */
 export const languages = ['en', 'de'].map((code) => ({ value: code, label: new Intl.DisplayNames([code], { type: 'language' }).of(code) ?? code }))
 
+/** The one of them that a page speaks which knows its country, too: `en` of `en-GB`. */
+export const languageOf = (locale: string): string => new Intl.Locale(locale).language
+
 /** All of them by town, the one of this computer first. `Intl.supportedValuesOf` leaves UTC out in Chrome. */
 export function timezones(here: string): ListOption[] {
   const own = Intl.DateTimeFormat().resolvedOptions().timeZone

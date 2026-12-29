@@ -105,6 +105,18 @@ test('the choices of appearance are worn at once', async () => {
   await nextTick()
 })
 
+test('the language of the page is marked, also where the page knows the country', async () => {
+  const { root } = await open({ tab: 'appearance' })
+  const marked = (): string[] => [...root.querySelectorAll<HTMLInputElement>('[name="locale"]:checked')].map(({ value }) => value)
+  expect(marked()).toEqual(['en'])
+  locale!.value = 'en-GB'
+  await nextTick()
+  expect(marked()).toEqual(['en'])
+  locale!.value = 'de-AT'
+  await nextTick()
+  expect(marked()).toEqual(['de'])
+})
+
 test('one look is no choice', async () => {
   const { root } = await open({ tab: 'appearance', look: 'a', looks: [{ value: 'a', label: 'Plain' }] })
   expect(root.querySelector('[name="look"]')).toBeNull()

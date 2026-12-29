@@ -9,7 +9,7 @@ import RadioGroup from '../../ui/RadioGroup/RadioGroup.vue'
 import SegmentedControl from '../../ui/SegmentedControl/SegmentedControl.vue'
 import { useTheme, type Theme } from '../../ui/theme'
 import ThemePicture from './ThemePicture.vue'
-import { languages } from './choices'
+import { languageOf, languages } from './choices'
 
 export interface LookOption { value: string; label: string }
 
@@ -35,7 +35,7 @@ const motions = computed(() => words('motions', ['system', 'reduced', 'full'] as
     <div class="appearance__choices">
       <!-- First: who cannot read the others has to find it. -->
       <Field row group :label="t('settings.appearance.language')">
-        <SegmentedControl :model-value="locale" name="locale" :options="languages" @update:model-value="locale = $event as 'en' | 'de'" />
+        <SegmentedControl :model-value="languageOf(locale)" name="locale" :options="languages" @update:model-value="locale = $event as 'en' | 'de'" />
       </Field>
       <Field v-if="looks && looks.length > 1" row group :label="t('settings.appearance.look')" :hint="t('settings.appearance.lookHint')">
         <RadioGroup layout="pictures" name="look" :options="looks" :model-value="look" @update:model-value="emit('update:look', String($event))">

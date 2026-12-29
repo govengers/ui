@@ -38,6 +38,9 @@ export function createSampleApp({ sample, context, history, locale = 'en', laten
     legacy: false, locale: locales[locale] as string, fallbackLocale: 'en',
     messages: { en: { ...pieces.en, ...shared.en, ...sample.messages.en }, de: { ...pieces.de, ...shared.de, ...sample.messages.de } },
   }) as unknown as SampleApp['i18n']
+  // A page that lets one choose knows the language only (`en`): the country is the application's, or the dates would turn round.
+  const spoken = i18n.global.locale as unknown as Ref<string>
+  watch(spoken, (now) => { spoken.value = (locales as Record<string, string>)[now] ?? now }, { flush: 'sync' })
   const router = createRouter({
     history,
     routes: [...sample.routes, { path: '/:rest(.*)*', component: () => import('./SampleMissing.vue') }],

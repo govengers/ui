@@ -106,7 +106,7 @@ const foot = computed(() => [
           </template>
           <span class="login-page__languages">
             <!-- By its place: the button that was pressed stays, and the focus with it. -->
-            <button v-for="({ value, label }, index) in languages.filter(({ value }) => value !== locale)" :key="index" type="button" :lang="value" @click="locale = value">{{ label }}</button>
+            <button v-for="({ value, label }, index) in languages.filter(({ value }) => value !== new Intl.Locale(locale).language)" :key="index" type="button" :lang="value" @click="locale = value">{{ label }}</button>
           </span>
         </footer>
       </main>
