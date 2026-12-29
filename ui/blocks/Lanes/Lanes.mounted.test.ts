@@ -256,6 +256,33 @@ describe('the other view, and what is not there', () => {
     await settle(1)
     expect([opened, root.querySelectorAll('tbody').length]).toEqual([['work'], 2])
   })
+  test('a row that closes or opens takes what is under it along: the rows slide, what comes waits for its place', async () => {
+    for (const view of ['lanes', 'table'] as const) {
+      const { root } = show({ view })
+      const rows = () => [...root.querySelectorAll<HTMLElement>('.ui-lanes__row, tbody')]
+      root.style.setProperty('--ui-motion', '1')
+      root.style.setProperty('--ui-duration', '200ms')
+      const moved: [string | undefined, unknown][] = []
+      const was = HTMLElement.prototype.getBoundingClientRect
+      HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement) { return { top: rows().indexOf(this) * 40, height: 0 } as DOMRect }
+      Object.assign(HTMLElement.prototype, {
+        getAnimations: () => [],
+        animate(this: HTMLElement, frames: { translate?: string[]; opacity?: number[] }, { delay }: KeyframeAnimationOptions) { moved.push([this.closest<HTMLElement>('[data-lane-row]')?.dataset['laneRow'], frames.translate?.[0] ?? delay]) },
+      })
+      const fold = () => root.querySelector<HTMLElement>('[data-lane-row="work"] :is(.ui-lanes__fold, .ui-lanes-table__fold)')!
+      try {
+        fold().click()
+        await settle(1)
+        expect(moved.splice(0)).toEqual([['check', '0 120px']])
+        fold().click()
+        await settle(1)
+        expect(moved).toEqual([['check', '0 -120px'], ['dig', 80], ['pour', 80], ['walls', 80]])
+      } finally {
+        HTMLElement.prototype.getBoundingClientRect = was
+        for (const name of ['animate', 'getAnimations']) Reflect.deleteProperty(HTMLElement.prototype, name)
+      }
+    }
+  })
   test('in the table a folded row is one line with all that is in it; the way to one of them unfolds it', async () => {
     const lanes = ref<InstanceType<typeof Lanes>>()
     const folded = ref(['work'])

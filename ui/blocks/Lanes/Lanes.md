@@ -4,7 +4,7 @@ tier: block
 group: Figures
 line: Bars on a time axis and their links
 intent: [gantt chart, timeline, project plan, schedule, production plan, resource planning, day plan, trace, waterfall, roadmap, planning board, booking plan]
-uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, TokenField, Tooltip, changed, dates, drag, format, now, place, submit, tempo]
+uses: [Button, DateField, Dialog, EmptyState, Field, Icon, Menu, Select, Skeleton, TimeField, TokenField, Tooltip, changed, dates, drag, format, now, place, rows, submit, tempo]
 livewire: false
 status: ready
 laws: [law-of-common-region, fittss-law, postels-law]
@@ -47,7 +47,7 @@ table with the same rows, dates and menus; of a run, how long each step took and
 | `rules.ts`, `rules.test.ts` | when a server has to move by the same rules, or to change them | what gives way, pure |
 | `axis.ts` | to change what is written above the time | the units, the ticks, the zoom |
 | `LanesRow.vue`, `LanesHead.vue`, `LanesLinks.vue`, `LanesNote.vue`, `LanesTable.vue`, `LanesDates.vue`, `LanesLoad.vue` | to change one of these parts | none of them is used alone |
-| `sight.ts`, `card.ts`, `moving.ts`, `ties.ts`, `far.ts`, `glides.ts` | to change one of these jobs | scroll and zoom; the card at a bar; moves; links; the rows out of sight; the lines that go along with a gliding bar |
+| `sight.ts`, `card.ts`, `moving.ts`, `ties.ts`, `far.ts`, `glides.ts`, `folding.ts` | to change one of these jobs | scroll and zoom; the card at a bar; moves; links; the rows out of sight; the lines that go along with a gliding bar; how a row closes |
 | [`drag`](../../drag.md) | to change how a bar is lifted | pointer, keys, focus, the copy at the pointer |
 
 Do not load:
@@ -194,7 +194,8 @@ The rows and their bars are one tab stop; the buttons over them are their own.
 
 What gives way slides to its new place, one after the other within 160 ms, and the lines of its links with it; what somebody else changed is just
 there. What the person took back slides back: [undo](../../undo.md) and [submit](../../submit.md) say so, else
-`own()` from [changed](../../changed.md). With `--ui-motion: 0` nothing slides.
+`own()` from [changed](../../changed.md). When a row closes or opens, what is under it slides, and then the rows in it are there.
+With `--ui-motion: 0` nothing slides.
 
 ## Agent
 

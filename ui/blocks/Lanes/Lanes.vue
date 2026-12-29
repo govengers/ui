@@ -17,6 +17,7 @@ import { axisOf, rulesOf, type LaneScale } from './axis'
 import { useCard } from './card'
 import { lanesKey } from './context'
 import { useFar } from './far'
+import { slideWith } from './folding'
 import { useGlides } from './glides'
 import LanesDates from './LanesDates.vue'
 import LanesHead from './LanesHead.vue'
@@ -306,8 +307,10 @@ function goTo(to: Place, how: 'focus' | 'scroll' = 'focus'): void {
   })
 }
 function fold(row: string, open: boolean): void {
-  folded.value = open ? folded.value.filter((id) => id !== row) : [...folded.value, row]
-  place.value = { row }
+  void slideWith(root.value!, () => {
+    folded.value = open ? folded.value.filter((id) => id !== row) : [...folded.value, row]
+    place.value = { row }
+  })
 }
 function onFocusin(event: FocusEvent): void {
   const element = event.target as HTMLElement

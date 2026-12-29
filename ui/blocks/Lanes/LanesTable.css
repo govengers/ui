@@ -1,6 +1,6 @@
 /* The table of Lanes. Narrow, a row is two lines: the name and its menu, the dates and where they lie. */
 .ui-lanes-table { overflow: auto; background: var(--ui-table-ground); border: var(--ui-table-frame) solid var(--ui-border); border-block-width: max(var(--ui-table-frame), var(--ui-table-edge)); border-radius: var(--ui-table-radius); }
-table { inline-size: 100%; border-collapse: collapse; font-size: var(--ui-table-text); }
+table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ui-table-text); }
 th, td { padding: var(--ui-row-py) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-table-rule); font-weight: var(--ui-weight-normal); text-align: start; vertical-align: baseline; }
 [data-align="end"] { text-align: end; }
 tbody:last-child > tr:last-child > * { border-block-end: 0; }
