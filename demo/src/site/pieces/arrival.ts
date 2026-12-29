@@ -1,5 +1,6 @@
 import { nextTick, onMounted, watch, type Ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { arriveAt } from '../frame/arrive'
 
 /**
  * A link to a part of the page. The router puts the part at the upper edge of the window, under the
@@ -14,7 +15,7 @@ export function useArrival(content: Ref<unknown>): void {
     // Behind the router, which scrolls after the page has changed.
     await new Promise(requestAnimationFrame)
     await new Promise(requestAnimationFrame)
-    document.getElementById(decodeURIComponent(route.hash.slice(1)))?.scrollIntoView()
+    arriveAt(route.hash)
   }
   onMounted(() => {
     const stop = watch(content, there => {

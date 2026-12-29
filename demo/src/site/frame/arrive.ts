@@ -19,11 +19,24 @@ export function titleFor(route: RouteLocationNormalized): string {
   return own ? `${own} - ${site}` : `${site}: Vue components you copy into your project`
 }
 
+/**
+ * To a part of the page. The router reckons without the room the page keeps free under its bar; the
+ * browser knows it. The focus goes along, or the next Tab goes on from the link and leads back up.
+ */
+export function arriveAt(hash: string): void {
+  const part = document.getElementById(decodeURIComponent(hash.slice(1)))
+  if (!part) return
+  part.scrollIntoView()
+  const heading = part.matches('summary, h1, h2, h3') ? part : part.querySelector<HTMLElement>('summary, h2, h3') ?? part
+  if (heading.tabIndex < 0) heading.tabIndex = -1
+  heading.focus({ preventScroll: true })
+}
+
 export const scroll: RouterScrollBehavior = (to, from, saved) => {
   if (saved) return saved
-  // The router reckons without the room the page keeps free under its bar; the browser knows it.
   if (to.hash) {
-    document.getElementById(decodeURIComponent(to.hash.slice(1)))?.scrollIntoView()
+    // A new query beside the same part, a prop that was set, is no way there.
+    if (to === from || to.hash !== from.hash || to.path !== from.path) arriveAt(to.hash)
     return false
   }
   // The same page with another tab, filter or application stays where it is.

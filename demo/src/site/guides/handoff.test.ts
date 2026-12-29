@@ -1,8 +1,8 @@
-import { expect, mock, test } from 'bun:test'
+import { expect, test } from 'bun:test'
 import { looks } from '../../looks'
+import { mockAppearance } from '../appearance.mock'
 
-// The looks derived from a brand, which Vite collects.
-await mock.module('../../presets', () => ({ brandLooks: [] }))
+mockAppearance()
 const { handoff } = await import('./handoff')
 
 const look = looks.find(({ preset }) => preset === 'ledger')!
