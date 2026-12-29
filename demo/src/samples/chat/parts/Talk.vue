@@ -16,7 +16,7 @@ import { useAct } from '../act'
 import { isNew } from '../commands/receive'
 import { deliver, deleteMessage, editId, editMessage, saveEdit } from '../commands/write'
 import { urgentIn } from '../derive/decisions'
-import { personIn, personOf, placeOf } from '../derive/places'
+import { personIn, personOf, placeId, placeOf } from '../derive/places'
 import type { Loading } from '../server'
 import { addressOf } from '../places'
 import { useCovers } from '../room'
@@ -194,7 +194,7 @@ defineExpose({
 </script>
 
 <template>
-  <section ref="page" class="talk" :aria-label="words.titleOf(place)">
+  <section ref="page" class="talk" :data-place="placeId(place)" :aria-label="words.titleOf(place)">
     <TalkHead ref="head" :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew" @asked="list?.show($event)"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <!-- The conversation lies over the frame and its banner: the line that is cut is said here. -->
     <Banner v-if="covers && show === 'offline'" variant="warning" wide>{{ t('chat.talk.offline') }}</Banner>

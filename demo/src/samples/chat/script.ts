@@ -134,7 +134,10 @@ function afterMessage(message: Message, after: After, writes: Writes): void {
   }
 
   // "1,050", "1050 mm", "1 050", "1.050", "1050mm".
-  const height = /\b1[,.\s]?([01])50(?!\d)/.exec(text)?.[1]
+  const heights = [...new Set([...text.matchAll(/\b1[,.\s]?([01])50(?!\d)/g)].map(([, tens]) => tens))]
+  const [height] = heights
+  // Two of them, or another one than he asked about: he does not cut before he knows.
+  if (message.thread === 'p1' && (heights.length > 1 || (height === undefined && /\d\s*mm\b/i.test(text) && !wroteToday('kofi', 'p1')?.text.startsWith('1,')))) return writes('kofi', place, 2, 4, 'Which one do I cut, 1,050 or 1,150?')
   if (message.thread === 'p1' && height !== undefined) {
     if (wroteToday('kofi', 'p1')?.text.startsWith(`1,${height}50`)) return nods('kofi')
     return writes('kofi', place, 2, 4, `1,${height}50 it is. 7 to 14 are cut by 11:00.`)

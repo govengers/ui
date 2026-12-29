@@ -613,6 +613,16 @@ describe('the colleagues', () => {
       here = stand()
     }
   })
+  test('Kofi asks before he cuts where two heights stand, or another one than he asked about', async () => {
+    for (const text of ['Not 1,150 mm, use 1,050 mm.', '105 mm']) {
+      const { sending } = sendMessage({ place: plan, text })
+      await sending
+      here!.pass(5)
+      expect([text, last(plan)?.text]).toEqual([text, 'Which one do I cut, 1,050 or 1,150?'])
+      here!.end()
+      here = stand()
+    }
+  })
   test('Kofi cuts at the height he is given', async () => {
     const { sending } = sendMessage({ place: plan, text: '1150 mm, please.' })
     await sending
