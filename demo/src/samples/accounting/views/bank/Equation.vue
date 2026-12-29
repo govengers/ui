@@ -65,7 +65,7 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
 .moved { position: absolute; inset-block-start: 100%; inset-inline-end: 0; font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); color: var(--ui-ink-2); animation: moved var(--ui-duration) var(--ui-ease-out) backwards; }
 @keyframes moved { from { opacity: 0; translate: var(--ui-travel-lg) 0; } }
 [data-done] .value { color: var(--ui-muted); }
-.apart > * { color: var(--ui-danger-ink); }
+.apart > * { color: var(--ui-danger); }
 /* On a phone it is added up the way it is on paper: one under the other, the line, the sum. Over a list that goes under it
    (`data-stays`) it has the height of one line, and in a narrow pane the figures give way instead. */
 @container proof (max-width: 36rem) {
