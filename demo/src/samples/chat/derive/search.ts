@@ -1,6 +1,6 @@
 // Search over everything you can read: messages, files, people, channels.
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
-import { findFiles, replacedBy } from './files'
+import { filesOfMessage, findFiles, replacedBy } from './files'
 import { byTime, isChannel, isMine, nameOf } from './places'
 import { allows, fold, hasWord, holds, mentioned, sentencesOf } from './text'
 
@@ -35,7 +35,7 @@ export const narrows = (query: string, { in: places, from, has, since, until, ex
 
 const names = (state: State, message: Message): boolean => message.from !== state.me && mentioned(message.text, Object.values(state.people)).includes(state.me)
 const hasOf = (state: State, message: Message): HasKind[] => hasKinds.filter((kind) => ({
-  file: () => (message.files?.length ?? 0) > 0, decision: () => message.decision !== undefined, reaction: () => (message.reactions?.length ?? 0) > 0, mention: () => names(state, message),
+  file: () => filesOfMessage(message).length > 0, decision: () => message.decision !== undefined, reaction: () => (message.reactions?.length ?? 0) > 0, mention: () => names(state, message),
 })[kind]())
 
 /** How well it fits: the words as they were typed, then as whole words, then in what was written before the lines of a question. */

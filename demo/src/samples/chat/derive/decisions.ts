@@ -12,6 +12,8 @@ export const openIn = (messages: readonly Message[], person?: Id): Question | un
   messages.filter((message): message is Question => message.decision?.status === 'open' && message.deletedAt === undefined && message.state === undefined && (person === undefined || message.decision.of === person)).at(-1)
 /** Answered: others act on it, and what it costs is spent. It stays where it stands. */
 export const isSettled = ({ decision }: Message): boolean => decision?.status === 'approved' || decision?.status === 'declined'
+/** Nobody can answer it any more: its time is over, or it was taken back. */
+export const isOver = ({ decision }: Message): boolean => decision?.status === 'expired' || decision?.status === 'withdrawn'
 /** The one that waits for you at a place. */
 export const openAt = (state: State, place: Place): Question | undefined => openIn(messagesAt(state, place), state.me)
 
@@ -27,9 +29,10 @@ export function contingencyLeft(state: State, project: Id): number {
   return contingency - spent - approved.reduce((sum, { decision }) => sum + (decision.amount ?? 0), 0)
 }
 
-/** What is left once this decision is approved; the same figure before and after. One that was declined costs nothing. */
+/** What is left once this decision is approved; the same figure before and after, whatever is spent later. One that was declined costs nothing. */
 export function leftAfter(state: State, decision: Decision): number | undefined {
   if (decision.project === undefined || decision.amount === undefined) return undefined
+  if (decision.status === 'approved' && decision.left !== undefined) return decision.left
   return contingencyLeft(state, decision.project) - (decision.status === 'open' ? decision.amount : 0)
 }
 

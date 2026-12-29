@@ -18,10 +18,10 @@ const running = (): Huddle => {
   return found
 }
 
-/** Calls: in a channel you wait there, somebody you call directly has to answer. */
-export function startHuddle({ conversation }: { conversation: Id }): Inverse {
-  mayChange()
-  if (isOffline()) throw new Refused('offline')
+/** Calls: in a channel you wait there, somebody you call directly has to answer. `instead` leaves the one that runs, once nothing stands in the way of this one. */
+export function startHuddle({ conversation, instead = false }: { conversation: Id; instead?: boolean }): Inverse {
+  mayReach()
+  if (instead && huddle() !== undefined) leaveHuddle()
   const before = huddle()
   if (before !== undefined && before.state !== 'unanswered') throw new Refused('talking')
   const room = isChannel(state.conversations[conversation])
@@ -70,7 +70,7 @@ export function holdHuddle({ lost }: { lost: boolean }): Inverse {
 export function saveHuddleNotes({ conversation, text }: { conversation: Id; text: string }): Inverse {
   return change((rows) => rows.put('notes', { id: conversation, text }))
 }
-/** Ends it for two, leaves it for more. The conversation keeps how long it was, who was there and the notes. */
+/** Ends it for two, leaves it for more. The conversation keeps how long it was, who was there and the notes; without a line it gets them when that is back. */
 export function leaveHuddle(): Inverse {
   const { id, startedAt, people, lostAt, files } = running()
   callOff(id)
@@ -78,7 +78,7 @@ export function leaveHuddle(): Inverse {
     rows.drop('huddles', id)
     if (startedAt === undefined || people.length < 2) return
     const at = now()
-    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '', ...(files === undefined ? {} : { files }) } })
+    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '', ...(files === undefined ? {} : { files }) }, ...(isOffline() ? { state: 'waiting' as const } : {}) })
     if (state.notes[id]) rows.drop('notes', id)
   })
 }

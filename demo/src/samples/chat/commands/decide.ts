@@ -1,6 +1,6 @@
 // A question with one answer, a name and a time, and what a thread led to.
 import { change, state, type Inverse } from '../state'
-import { canWithdraw, decisionsOf } from '../derive/decisions'
+import { canWithdraw, decisionsOf, leftAfter } from '../derive/decisions'
 import { placeOf, threadOf } from '../derive/places'
 import { firstSentence } from '../derive/text'
 import { answered, mayChange, Refused } from '../server'
@@ -8,8 +8,8 @@ import { timeOf } from '../time'
 import { callOff, colleaguesHear, refusals } from '../script'
 import type { Decision, Id, Message, Place } from '../types'
 import { changeThread } from './thread'
-import { now, readTo } from './triage'
-import { sendMessage } from './write'
+import { now, readTo, waitAt } from './triage'
+import { saveAside, sendMessage } from './write'
 
 const asked = (id: Id): Message & { decision: Decision } => {
   const message = state.messages[id]
@@ -28,23 +28,24 @@ export function requestDecision({ place, text = '', files = [], decision, again 
 export async function decideRequest({ id, status, note }: { id: Id; status: 'approved' | 'declined'; note?: string | undefined }): Promise<Inverse> {
   const before = asked(id)
   if (before.decision.of !== state.me) throw new Refused('notYours')
-  try {
-    await answered(refusals[id])
-  } catch (failure) {
-    // The offer it was about is no longer there: nobody can say yes to it, and whoever asked asks again.
-    if (failure instanceof Refused && failure.reason === 'offerChanged') takeBack(id)
-    throw failure
-  }
-  // Its time may have come while the answer was on its way.
-  if (isOver(asked(id).decision)) expire(id)
+  /** What the person had before them when they said yes. */
+  const seen = leftAfter(state, before.decision)
+  const refusal: unknown = await answered(refusals[id]).then(() => undefined, (failure: unknown) => failure)
+  // Its time may have come while the answer was on its way, and then that is what became of it.
+  if (isDue(asked(id).decision)) end(id, 'expired')
   const message = asked(id)
   if (message.decision.status === 'expired') throw new Refused('expired', { time: timeOf(message.decision.until) })
   if (message.decision.status !== 'open') throw new Refused('decided')
+  // The offer it was about is no longer there: nobody can say yes to it, and whoever asked asks again.
+  if (refusal instanceof Refused && refusal.reason === 'offerChanged') end(id, 'withdrawn')
+  if (refusal !== undefined) throw refusal
+  const left = status === 'approved' ? leftAfter(state, message.decision) : undefined
+  if (status === 'approved' && left !== seen) throw new Refused('spent')
   const at = now()
   const back = change((rows) => {
-    rows.patch('messages', id, { decision: { ...message.decision, status, decidedAt: at, ...(note?.trim() ? { note: note.trim() } : {}) } })
+    rows.patch('messages', id, { decision: { ...message.decision, status, decidedAt: at, ...(left === undefined ? {} : { left }), ...(note?.trim() ? { note: note.trim() } : {}) } })
     if (message.thread !== undefined) changeThread(rows, message.thread, () => ({ outcome: { message: id, text: message.decision.title, by: state.me, at, status } }))
-    readTo(rows, placeOf(message))
+    readTo(rows, placeOf(message), message.at)
     if (state.drafts[reasonId(id)]) rows.drop('drafts', reasonId(id))
   })
   colleaguesHear(id, 'decided')
@@ -53,25 +54,19 @@ export async function decideRequest({ id, status, note }: { id: Id; status: 'app
 
 /** Why one says no, while it is written: it stays with its question when the thread is closed, as what stands in the field does. */
 export const reasonId = (question: Id): Id => `reason ${question}`
-export function saveReason({ id, text }: { id: Id; text: string }): Inverse {
-  const at = reasonId(id)
-  return change((rows) => (text === '' ? rows.drop('drafts', at) : rows.put('drafts', { id: at, text, files: [] })))
-}
+export const saveReason = ({ id, text }: { id: Id; text: string }): Inverse => saveAside(reasonId(id), text === '' ? undefined : text)
 
-function takeBack(id: Id): void {
-  change((rows) => rows.patch('messages', id, { decision: { ...asked(id).decision, status: 'withdrawn' } }))
+/** From now on nobody can answer it, and whoever asked hears of it. An open question ends once: what became of it before stays. */
+function end(id: Id, how: 'expired' | 'withdrawn'): void {
+  const { decision } = asked(id)
+  if (decision.status !== 'open') return
+  change((rows) => rows.patch('messages', id, { decision: { ...decision, status: how } }))
   colleaguesHear(id, 'decided')
 }
-
-/** Nobody has answered in time: from now on nobody can, and whoever asked hears of it. */
-function expire(id: Id): void {
-  change((rows) => rows.patch('messages', id, { decision: { ...asked(id).decision, status: 'expired' } }))
-  colleaguesHear(id, 'decided')
-}
-const isOver = ({ status, until }: Decision): boolean => status === 'open' && until <= now()
+const isDue = ({ status, until }: Decision): boolean => status === 'open' && until <= now()
 /** The questions whose time has come; the frame calls it every minute. */
 export function expireDue(): void {
-  for (const { message, decision } of decisionsOf(state)) if (isOver(decision)) expire(message.id)
+  for (const { message, decision } of decisionsOf(state)) if (isDue(decision)) end(message.id, 'expired')
 }
 
 /** Opens the question again, as long as whoever asked has not acted on the answer. */
@@ -80,13 +75,15 @@ export async function withdrawDecision({ id }: { id: Id }): Promise<Inverse> {
   const message = asked(id)
   if (!canWithdraw(state, message)) throw new Refused('actedOn', { name: state.people[message.from]?.name ?? '' })
   callOff(id)
-  const { decidedAt: _, note: __, ...open } = message.decision
+  const { decidedAt: _, note: __, left: ___, ...open } = message.decision
   const back = change((rows) => {
     rows.patch('messages', id, { decision: { ...open, status: 'open' } })
     if (message.thread !== undefined && threadOf(state, message.thread).outcome?.message === id) changeThread(rows, message.thread, () => ({ outcome: undefined }))
+    // It asks again, also where one was done with it.
+    waitAt(rows, placeOf(message))
   })
   // Taken back after its time: it is open for nobody any more.
-  if (isOver(asked(id).decision)) expire(id)
+  if (isDue(asked(id).decision)) end(id, 'expired')
   return back
 }
 
@@ -100,7 +97,10 @@ export function setOutcome({ thread, message }: { thread: Id; message: Id | null
   mayChange()
   const said = message === null ? undefined : state.messages[message]
   if (message !== null && (said === undefined || said.deletedAt !== undefined || said.state !== undefined || said.text === '')) throw new Refused('gone')
-  return change((rows) => changeThread(rows, thread, () => ({ outcome: said && { message: said.id, text: firstSentence(said.text), by: state.me, at: now() } })))
+  const back = change((rows) => changeThread(rows, thread, () => ({ outcome: said && { message: said.id, text: firstSentence(said.text), by: state.me, at: now() } })))
+  const mine = state.threads[thread]?.outcome
+  // What it has led to since then stays: an order that was confirmed is not taken back with a flag.
+  return () => { if (state.threads[thread]?.outcome === mine) back() }
 }
 
 export function renameThread({ thread, title }: { thread: Id; title: string }): Inverse {

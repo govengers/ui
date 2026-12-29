@@ -15,8 +15,8 @@ describe('who speaks', () => {
     expect(new Set(seconds.map((second) => speakerIn({ ...talk, lostAt: on(19, '08:55') }, 'ines', second)))).toEqual(new Set([undefined]))
     expect(speakerIn({ ...talk, people: ['ines'] }, 'ines', 8)).toBeUndefined()
   })
-  test('a talk of a few seconds counts as a minute', () => {
-    expect([12, 60, 131].map(minutesOf)).toEqual([1, 1, 2])
+  test('a talk of a few seconds is under a minute', () => {
+    expect([12, 59, 60, 131].map(minutesOf)).toEqual([0, 0, 1, 2])
   })
 })
 

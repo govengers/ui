@@ -4,7 +4,7 @@
 import type { FileItem, Id, Message, Moment, Place, State } from '../types'
 import { waiting, type Entry } from './catchup'
 import { decisionsOf } from './decisions'
-import { replacedBy } from './files'
+import { filesOfMessage, replacedBy } from './files'
 import { byTime, isMine, messagesByPlace, placeId, threadOf } from './places'
 
 /** A question that waits for its answer, or something that was settled. */
@@ -28,9 +28,10 @@ export function standingIn(state: State, conversation: Id): Standing[] {
   const open = decisions.filter(({ decision }) => decision.status === 'open')
     .map(({ message, decision }): Standing => ({ id: message.id, thread: message.thread, text: decision.title, status: 'open', by: decision.of, at: decision.until, amount: decision.amount }))
   const led = Object.values(state.threads).flatMap(({ id, outcome }): Standing[] => (outcome === undefined || state.messages[id]?.in !== conversation ? [] : [{ id: outcome.message, thread: id, text: outcome.text, status: outcome.status ?? 'told', by: outcome.by, at: outcome.at }]))
-  // Asked in the channel itself: no thread holds what it led to.
+  // Asked in the channel itself, or approved while its thread says something else by now: the money is spent all the same.
+  const said = new Set(Object.values(state.threads).flatMap(({ outcome }) => (outcome === undefined ? [] : [outcome.message, outcome.decision])))
   const answered = decisions.flatMap(({ message, decision: { status, title, of, decidedAt } }): Standing[] =>
-    (message.thread !== undefined || (status !== 'approved' && status !== 'declined') ? [] : [{ id: message.id, text: title, status, by: of, at: decidedAt ?? message.at }]))
+    (said.has(message.id) || (status !== 'approved' && (status !== 'declined' || message.thread !== undefined)) ? [] : [{ id: message.id, thread: message.thread, text: title, status, by: of, at: decidedAt ?? message.at }]))
   return [...open.sort(byTime), ...[...led, ...answered].sort((one, other) => -byTime(one, other))]
 }
 
@@ -41,9 +42,9 @@ export const pinnedIn = (state: State, conversation: Id): Message[] =>
 export interface Posted { file: FileItem; /** Where it was posted here last. */ message: Message }
 /** Every file once, the newest first. One that a newer version took the place of is left out: here nobody picks an old plan. */
 export function filesIn(state: State, conversation: Id): Posted[] {
-  const posted = Object.values(state.messages).filter((message) => message.in === conversation && message.deletedAt === undefined && message.files !== undefined).sort((one, other) => -byTime(one, other))
+  const posted = Object.values(state.messages).filter((message) => message.in === conversation && message.deletedAt === undefined).sort((one, other) => -byTime(one, other))
   const seen = new Set<Id>()
-  return posted.flatMap((message) => message.files!.flatMap((id) => {
+  return posted.flatMap((message) => filesOfMessage(message).flatMap((id) => {
     const file = state.files[id]
     if (file === undefined || seen.has(id) || replacedBy(state, id) !== undefined) return []
     seen.add(id)

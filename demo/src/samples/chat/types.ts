@@ -74,6 +74,8 @@ export interface Decision {
   until: Moment
   status: DecisionStatus
   decidedAt?: Moment | undefined
+  /** Cents of the contingency that were left when it was approved: what is spent later does not change that. */
+  left?: number | undefined
   note?: string | undefined
   /** What stands in the channel once it is approved. */
   outcome?: string | undefined
@@ -105,7 +107,7 @@ export interface Message {
 }
 
 /** What a thread led to. With `status` it is the answer to a decision that nobody has carried out yet. */
-export interface Outcome { message: Id; text: string; by: Id; at: Moment; status?: 'approved' | 'declined' | undefined }
+export interface Outcome { message: Id; text: string; by: Id; at: Moment; status?: 'approved' | 'declined' | undefined; /** The question whose answer was carried out with it. */ decision?: Id | undefined }
 export interface Thread {
   /** The first message. */
   id: Id

@@ -27,7 +27,7 @@ export function useLines() {
       case 'decide': case 'asks': return { wants: words.why(reason), about: words.titleOf(place) }
       case 'named': return { wants: words.line(message), about: words.titleOf(place) }
       case 'answered': return { wants: t('chat.person.says', { name: t('chat.person.you'), text: words.line(reason.own) }), about: words.why(reason) }
-      case 'decided': return { wants: message.decision?.title ?? words.line(message), about: words.why(reason) }
+      case 'decided': case 'expired': return { wants: message.decision?.title ?? words.line(message), about: words.why(reason) }
       case 'direct': return { wants: lastAsked(message) ?? words.line(message), about: reason.guest ? `${t('chat.person.guest')}, ${personOf(state, message.from).role}` : '' }
       default: return { wants: words.line(message), about: words.why(reason) }
     }

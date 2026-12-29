@@ -29,6 +29,9 @@ export function messagesByPlace(state: Pick<State, 'messages'>): Map<Id, Message
 /** The messages of a conversation, or the replies of a thread. */
 export const messagesAt = (state: Pick<State, 'messages'>, place: Place): Message[] => messagesByPlace(state).get(placeId(place)) ?? []
 
+/** Where the new ones begin when everything from this message on is unread: the first message of a thread is none of its replies. */
+export const unreadFrom = (state: Pick<State, 'messages'>, place: Place, message: Id): Id | undefined => (message === place.thread ? messagesAt(state, place).find(({ deletedAt }) => deletedAt === undefined)?.id : message)
+
 export const isChannel = (conversation: Conversation | undefined): conversation is Channel => conversation?.kind === 'channel'
 /** You are in it: a direct conversation, or a channel you have a place in. */
 export const isMine = (state: State, conversation: Id): boolean => state.conversations[conversation]?.kind === 'direct' || state.seats[conversation] !== undefined

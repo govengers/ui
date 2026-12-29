@@ -9,7 +9,7 @@ import { firstSentence } from '../derive/text'
 import type { Decision, Id, Mark, Message, Moment, Place, Reaction } from '../types'
 import { newId } from './receive'
 import { changeThread } from './thread'
-import { now, readTo } from './triage'
+import { now } from './triage'
 
 export interface Sent {
   place: Place
@@ -38,8 +38,6 @@ export function sendMessage({ place, text, files, alsoInChannel, decision, keeps
     if (place.thread !== undefined) {
       changeThread(rows, place.thread, ({ followers }) => ({ followers: [...new Set([...followers, state.me])] }))
     }
-    // Whoever answers has read what stands there.
-    readTo(rows, place)
     if (!keepsDraft && state.drafts[placeId(place)]) rows.drop('drafts', placeId(place))
   })
   return Object.assign(() => { callOff(id); back() }, { id, sending: deliver(id) })
@@ -81,14 +79,19 @@ export function editMessage({ id, text }: { id: Id; text: string }): Inverse {
   mayChange()
   const message = own(id)
   // Of a talk one changes what was noted down; it may have none.
-  if (message.call !== undefined) return message.call.notes === text.trim() ? () => undefined : change((rows) => rows.patch('messages', id, { call: { ...message.call!, notes: text.trim() }, editedAt: now() }))
-  if (text.trim() === '') throw new Refused('nothing')
-  if (message.text === text.trim()) return () => undefined
+  if (message.call === undefined && text.trim() === '') throw new Refused('nothing')
+  saveEdit({ id, text: undefined })
+  if ((message.call?.notes ?? message.text) === text.trim()) return () => undefined
   return change((rows) => {
-    rows.patch('messages', id, { text: text.trim(), editedAt: now() })
-    ledTo(rows, message, firstSentence(text))
+    rows.patch('messages', id, { ...(message.call === undefined ? { text: text.trim() } : { call: { ...message.call, notes: text.trim() } }), editedAt: now() })
+    if (message.call === undefined) ledTo(rows, message, firstSentence(text))
   })
 }
+/** What is typed over a message and not saved: it stays with it when the conversation is closed. `undefined` drops it. */
+export const editId = (message: Id): Id => `edit ${message}`
+export const saveEdit = ({ id, text }: { id: Id; text: string | undefined }): Inverse => saveAside(editId(id), text)
+/** What is being written anywhere else than in the field of a place. */
+export const saveAside = (id: Id, text: string | undefined): Inverse => change((rows) => (text === undefined ? rows.drop('drafts', id) : rows.put('drafts', { id, text, files: [] })))
 /** What a thread led to says what its message says, and goes when that is deleted. */
 function ledTo(rows: Writer, { id, thread, text: before }: Message, text: string | undefined): void {
   const outcome = thread === undefined ? undefined : state.threads[thread]?.outcome

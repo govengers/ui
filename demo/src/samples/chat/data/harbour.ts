@@ -27,7 +27,7 @@ export const standard = [124_000, 9_500] as const
 export const order: Decision = {
   title: 'Order the pane for showcase 7, express',
   // What a no leads to stands beside what the yes costs: the opening is on Friday.
-  values: [{ label: 'Supplier', value: 'Brenholm Glass' }, { label: 'Arrives', value: 'Wed 20.01.2027, 14:00, ramp\u00a02' }, { label: 'Standard instead', value: '1,335.00 EUR, Tue\u00a026.01.2027' }],
+  values: [{ label: 'Supplier', value: 'Brenholm Glass' }, { label: 'Arrives', value: 'Wed 20.01.2027, 14:00, ramp\u00a02' }, { label: 'Standard instead', value: '1,335.00 EUR, Tue\u00a026.01.2027, four days after the opening' }],
   amount: express.reduce((sum, cents) => sum + cents, 0),
   project: 'harbour-museum',
   of: 'ines',

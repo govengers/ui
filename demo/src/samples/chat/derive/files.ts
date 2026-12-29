@@ -7,9 +7,12 @@ import { allows, holds } from './text'
 export const filesOf = (state: State): FileItem[] =>
   Object.values(state.files).filter((file) => file.workspace === state.workspace && postedIn(state, file.id).length > 0).sort((one, other) => -byTime(one, other))
 
+/** The files a message brings: what was attached to it, and what was shown in the talk it stands for. */
+export const filesOfMessage = ({ files = [], call }: Pick<Message, 'files' | 'call'>): Id[] => [...new Set([...files, ...(call?.files ?? [])])]
+
 /** The messages that carry a file, in conversations that are yours, the oldest first. */
 export const postedIn = (state: State, file: Id): Message[] =>
-  Object.values(state.messages).filter((message) => message.deletedAt === undefined && message.files?.includes(file) && isMine(state, message.in)).sort(byTime)
+  Object.values(state.messages).filter((message) => message.deletedAt === undefined && filesOfMessage(message).includes(file) && isMine(state, message.in)).sort(byTime)
 
 /** The newer version, when there is one: this one is not valid any more. */
 export const replacedBy = (state: State, file: Id): FileItem | undefined => Object.values(state.files).find((each) => each.replaces === file)

@@ -1,6 +1,6 @@
 // Files: every one belongs to a message, so whoever adds one says where.
 import { change, state, all, type Inverse } from '../state'
-import { olderThan, replacedBy, revisionOf } from '../derive/files'
+import { filesOfMessage, olderThan, replacedBy, revisionOf } from '../derive/files'
 import { answered, mayChange, Refused } from '../server'
 import type { FileItem, FileKind, Id, Place } from '../types'
 import { newId } from './receive'
@@ -65,8 +65,13 @@ export function removeFile({ file }: { file: Id }): Inverse {
     // The chain of versions closes over the gap.
     if (newer !== undefined) rows.patch('files', newer.id, { replaces: older?.id })
     for (const message of Object.values(state.messages)) {
-      if (!message.files?.includes(file)) continue
-      const files = message.files.filter((id) => id !== file)
+      if (!filesOfMessage(message).includes(file)) continue
+      const without = (files: readonly Id[] = []): Id[] => files.filter((id) => id !== file)
+      if (message.call !== undefined) {
+        rows.patch('messages', message.id, { call: { ...message.call, files: without(message.call.files) } })
+        continue
+      }
+      const files = without(message.files)
       // A message that was nothing but this file goes with it.
       rows.patch('messages', message.id, { files, ...(files.length === 0 && message.text === '' && message.decision === undefined ? { deletedAt: now() } : {}) })
     }

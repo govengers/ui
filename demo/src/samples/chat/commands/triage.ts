@@ -1,8 +1,8 @@
 // What the reader does with what waits: read it, be done with it, keep it for later.
 import { change, state, type Inverse, type Writer } from '../state'
 import { openAt } from '../derive/decisions'
-import { messagesAt, personOf, placeId } from '../derive/places'
-import { placeOfItem } from '../derive/catchup'
+import { messagesAt, personOf, placeId, placeOf, unreadFrom } from '../derive/places'
+import { placeOfItem, standsFor } from '../derive/catchup'
 import { firstName } from '../derive/text'
 import { mayChange, Refused } from '../server'
 import { momentOf, timeOf } from '../time'
@@ -17,9 +17,10 @@ export function markRead({ places }: { places: readonly Place[] }): Inverse {
   mayChange()
   return change((rows) => { for (const place of places) readTo(rows, place) })
 }
-export function readTo(rows: Writer, place: Place): void {
+/** Without `until` to its end. */
+export function readTo(rows: Writer, place: Place, until?: Moment): void {
   const id = placeId(place)
-  const last = messagesAt(state, place).at(-1)?.at
+  const last = until ?? messagesAt(state, place).at(-1)?.at
   if (last !== undefined && last > (state.reads[id]?.until ?? state.lastVisit)) rows.put('reads', { id, until: last })
 }
 
@@ -27,10 +28,17 @@ export function readTo(rows: Writer, place: Place): void {
 export function markUnread({ place, message }: { place: Place; message: Id }): Inverse {
   mayChange()
   const messages = messagesAt(state, place)
-  const at = messages.findIndex((each) => each.id === message)
+  const from = unreadFrom(state, place, message)
+  const at = messages.findIndex((each) => each.id === from)
   if (at < 0) throw new Refused('gone')
   const until = messages[at - 1]?.at ?? '0'
   return change((rows) => rows.put('reads', { id: placeId(place), until }))
+}
+
+/** It waits for you, whatever you had done with it before. */
+export function waitAt(rows: Writer, place: Place): void {
+  const id = placeId(place)
+  if (state.items[id]?.state !== 'waiting') rows.put('items', { id, ...place, state: 'waiting' })
 }
 
 const itemOf = (id: Id): Item => {
@@ -57,9 +65,8 @@ export function snoozeItem({ id, message, until }: { id?: Id; message?: Id; unti
   mayChange()
   if (until !== undefined && until <= now()) throw new Refused('past')
   const about = message === undefined ? undefined : state.messages[message]
-  // The first message of a thread that waits stands for the thread.
-  const thread = about && state.items[about.id]?.thread
-  const item: Item = about === undefined || thread !== undefined ? itemOf(about?.id ?? id!) : { id: about.id, ...placeOfItem({ conversation: about.in, thread: about.thread }), message: about.id, state: 'later' }
+  const whole = about && standsFor(state, about)
+  const item: Item = about === undefined ? itemOf(id!) : whole !== undefined ? state.items[placeId(whole)] ?? { id: placeId(whole), ...whole, state: 'waiting' } : { id: about.id, ...placeOf(about), message: about.id, state: 'later' }
   const due = item.message === undefined ? openAt(state, placeOfItem(item))?.decision.until : undefined
   if (due !== undefined && due > now() && (until === undefined || until >= due)) throw new Refused('late', { time: timeOf(due) })
   return change((rows) => {

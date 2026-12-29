@@ -1,7 +1,7 @@
 // The start view, worked out: who waits for you and why, what you follow, what came back, what is done.
 import type { Id, Item, Message, Moment, Person, Place, State } from '../types'
-import { openIn } from './decisions'
-import { addresses, byTime, isMine, messagesByPlace, personOf, placeId, threadOf, unreadAt } from './places'
+import { isOver, openIn } from './decisions'
+import { addresses, byTime, isMine, messagesByPlace, personOf, placeId, placeOf, threadOf, unreadAt } from './places'
 import { questionIn } from './text'
 
 /** Why a conversation stands in the list. The words are made of it in messages.ts (chat.reason.*). */
@@ -14,6 +14,7 @@ export type Reason =
   | { kind: 'kept'; at: Moment | undefined }
   | { kind: 'answered'; at: Moment; own: Message }
   | { kind: 'decided'; status: 'approved' | 'declined'; at: Moment }
+  | { kind: 'expired'; at: Moment }
 
 export interface Entry {
   /** The item's id. */
@@ -35,6 +36,13 @@ type Places = ReadonlyMap<Id, Message[]>
 export const isDue = (item: Item, now: Moment): boolean => item.state === 'later' && item.until !== undefined && item.until <= now
 export const placeOfItem = (item: Pick<Item, 'conversation' | 'thread'>): Place => ({ conversation: item.conversation, ...(item.thread === undefined ? {} : { thread: item.thread }) })
 
+/** The place that is put aside with this message: a question for you, and the first message of a thread that waits, stand for all of it. Any other is kept by itself. */
+export function standsFor(state: State, message: Message): Place | undefined {
+  if (openIn([message], state.me)) return placeOf(message)
+  const item = state.items[message.id]
+  return item?.thread === undefined || item.message !== undefined ? undefined : placeOfItem(item)
+}
+
 const itemsIn = (state: State, workspace: Id): Item[] => Object.values(state.items).filter((item) => state.conversations[item.conversation]?.workspace === workspace && isMine(state, item.conversation))
 
 /** For you: what asks for an answer with a deadline first, then the newest. */
@@ -47,8 +55,8 @@ export function waiting(state: State, now: Moment, workspace: Id = state.workspa
 }
 /** Until when it wants an answer. */
 export const dueOf = ({ reason }: Pick<Entry, 'reason'>): Moment | undefined => (reason.kind === 'decide' ? reason.until : undefined)
-/** Answered or decided: it stands there until you are done with it, and needs nothing more from you. */
-export const isAnswered = ({ reason }: Pick<Entry, 'reason'>): boolean => reason.kind === 'answered' || reason.kind === 'decided'
+/** Answered, decided, or nobody can answer it any more: it stands there until you are done with it, and needs nothing more from you. */
+export const isAnswered = ({ reason }: Pick<Entry, 'reason'>): boolean => reason.kind === 'answered' || reason.kind === 'decided' || reason.kind === 'expired'
 /** How many conversations need you: the count in the navigation. */
 export const waitingCount = (state: State, now: Moment, workspace: Id = state.workspace): number => waiting(state, now, workspace).filter((entry) => !isAnswered(entry)).length
 
@@ -95,7 +103,7 @@ function whyAt(state: State, messages: readonly Message[]): { message: Message |
 
   // What has not arrived has answered nobody.
   const own = present.filter(({ from, state: way }) => from === state.me && way === undefined).at(-1)
-  const toMe = present.filter((message) => addresses(state, message))
+  const toMe = present.filter((message) => addresses(state, message) && !isOver(message))
   const decided = toMe.filter(({ decision }) => decision?.decidedAt !== undefined).at(-1)
   const answeredAt = [own?.at ?? '', decided?.decision?.decidedAt ?? ''].sort().at(-1)!
   const unanswered = toMe.filter(({ at }) => at > answeredAt)
@@ -108,6 +116,9 @@ function whyAt(state: State, messages: readonly Message[]): { message: Message |
     const question = questionIn(last.text)
     return { message: last, reason: question === undefined ? { kind: 'named' } : { kind: 'asks', question } }
   }
+  // Its time went by without an answer, and nobody has asked again.
+  const missed = present.filter((message) => message.decision?.of === state.me && message.decision.status === 'expired' && message.at > answeredAt).at(-1)
+  if (missed !== undefined) return { message: missed, reason: { kind: 'expired', at: missed.decision!.until } }
   if (decided?.decision?.decidedAt !== undefined && decided.decision.decidedAt >= (own?.at ?? '')) return { message: decided, reason: { kind: 'decided', status: decided.decision.status === 'declined' ? 'declined' : 'approved', at: decided.decision.decidedAt } }
   // Answered: the line shows who you answered, not yourself.
   const other = present.filter(({ from }) => from !== state.me).at(-1) ?? present.at(-1)
