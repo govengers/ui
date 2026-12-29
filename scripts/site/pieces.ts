@@ -9,7 +9,7 @@ import { isPiece, published, read, type Collection } from './collection'
 import { foundationName } from './registry'
 
 /** What one read of an agent may cost. */
-export const pageBudget = 16 * 1024
+export const pageBudget = 18 * 1024
 
 /** An example longer than this costs more than it says: a shorter one of the demo takes its place. */
 const exampleBudget = 4500
