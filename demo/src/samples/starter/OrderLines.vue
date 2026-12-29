@@ -7,7 +7,7 @@ import type { Order } from '@/fake/api'
 import { formatCountry, formatCurrency, formatNumber } from '../../../../ui/format'
 import { amounts } from './orders'
 
-const props = defineProps<{ order: Order }>()
+const props = defineProps<{ order: Order; /** For whoever packs it: how many comes first, in large figures. */ bench?: boolean | undefined }>()
 const { t, locale } = useI18n()
 const money = (value: number): string => formatCurrency(value, locale.value, props.order.currency)
 /** "1 kg" stays on one line. */
@@ -20,12 +20,13 @@ const sums = computed(() => amounts(props.order.lines ?? []))
     <table>
       <caption class="ui-visually-hidden">{{ t('starter.order.lines') }}</caption>
       <thead>
-        <tr><th scope="col">{{ t('starter.order.article') }}</th><th scope="col" class="end">{{ t('starter.order.quantity') }}</th><th scope="col" class="end price">{{ t('starter.order.price') }}</th><th scope="col" class="end">{{ t('starter.order.amount') }}</th></tr>
+        <tr><th v-if="bench" scope="col" class="count">{{ t('starter.order.quantity') }}</th><th scope="col">{{ t('starter.order.article') }}</th><th v-if="!bench" scope="col" class="end">{{ t('starter.order.quantity') }}</th><th scope="col" class="end price">{{ t('starter.order.price') }}</th><th scope="col" class="end">{{ t('starter.order.amount') }}</th></tr>
       </thead>
       <tbody>
         <tr v-for="line in order.lines" :key="line.article">
+          <td v-if="bench" class="count">{{ formatNumber(line.quantity, locale) }}</td>
           <th scope="row">{{ whole(line.name) }}<span class="detail">{{ line.article }}<span class="each">{{ t('starter.order.each', { price: money(line.price) }) }}</span></span></th>
-          <td class="end">{{ formatNumber(line.quantity, locale) }}</td>
+          <td v-if="!bench" class="end">{{ formatNumber(line.quantity, locale) }}</td>
           <td class="end price">{{ money(line.price) }}</td>
           <td class="end">{{ money(line.quantity * line.price) }}</td>
         </tr>
@@ -44,7 +45,8 @@ const sums = computed(() => amounts(props.order.lines ?? []))
 /* As a Table in a Card: the head in the letters and on the ground of the look, its text on the edge of the title
    (--ui-table-inset), its lines as far as the box goes, or as far as the text in a look that wants that. */
 .box { container-type: inline-size; margin-inline: calc(-1 * var(--ui-table-out)); }
-table { width: 100%; border-collapse: collapse; font-size: var(--ui-text-sm); font-variant-numeric: tabular-nums; }
+/* The text of the look's tables, in the size they have where they are no wider than this one. */
+table { width: 100%; border-collapse: collapse; font-size: var(--ui-table-text-narrow); font-variant-numeric: tabular-nums; }
 th { font-weight: var(--ui-weight-normal); text-align: start; }
 th, td { padding: var(--ui-space-3) 0; vertical-align: baseline; }
 th + *, td + * { padding-inline-start: var(--ui-space-4); }
@@ -56,16 +58,22 @@ tr > :last-child { padding-inline-end: var(--ui-table-inset); }
   tr > :last-child { padding-inline-end: 0; }
 }
 .end { text-align: end; white-space: nowrap; }
+/* Figures under figures at the start of the row, and no wider than they are. */
+.count { width: 1%; text-align: end; }
+td.count { font-family: var(--ui-font-figures); font-size: var(--ui-text-xl); font-weight: var(--ui-weight-semibold); line-height: 1; }
+.count + th { font-size: var(--ui-text-lg); line-height: var(--ui-leading-tight); }
+thead .count + th { font-size: inherit; }
+.count + th > .detail { font-size: var(--ui-text-sm); }
 td.end { font-family: var(--ui-font-figures); }
 tbody td.end, tfoot tr:not(.gross) > td.end { font-size: var(--ui-table-figure-size); }
 /* The amounts stand behind the line the look has in its tables, from the first to the sum. */
-@container (min-width: 30.01rem) {
+@container (min-width: 17.01rem) {
   tr > .end:last-child { border-inline-start: var(--ui-table-figure-rule); }
   tr > :nth-last-child(2) { padding-inline-end: var(--ui-space-4); }
 }
 thead th { padding-block: var(--ui-space-2); background: var(--ui-table-head-card); border-block-end: var(--ui-border-width) solid var(--ui-table-total-ink); color: var(--ui-on-table-head); font-family: var(--ui-font-table-head); font-size: var(--ui-table-head-text); font-weight: var(--ui-table-head-weight); }
 /* As low as the rows of the look's tables. */
-tbody :is(th, td) { padding-block: min(var(--ui-space-3), calc((var(--ui-table-row-min) - var(--ui-text-sm) * var(--ui-leading)) / 2)); }
+tbody :is(th, td) { padding-block: min(var(--ui-space-3), calc((var(--ui-table-row-min) - var(--ui-table-text-narrow) * var(--ui-leading)) / 2)); }
 tbody tr { border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 .detail { margin-inline-start: var(--ui-space-2); color: var(--ui-muted); white-space: nowrap; }
 .each { display: none; margin-inline-start: var(--ui-space-2); }
@@ -78,8 +86,10 @@ tfoot tr:first-child > * { padding-block-start: var(--ui-space-4); }
 tfoot tr:nth-last-child(2) > * { padding-block-end: var(--ui-space-3); }
 @container (max-width: 30rem) {
   .price { display: none; }
+  /* Without the price the quantity stands before that line. */
+  :is(thead, tbody) tr > :nth-last-child(3) { padding-inline-end: var(--ui-space-3); }
   /* One line: it goes on under the quantity, where nothing stands. Three lines each pushed the sum out of the preview. */
-  .detail { display: flex; gap: 0 var(--ui-space-2); margin-inline: 0 -4rem; }
+  .detail { display: flex; gap: 0 var(--ui-space-2); margin-inline: 0 -4rem; font-size: var(--ui-text-sm); }
   .each { display: inline; margin: 0; }
 }
 /* Letters of twice the size on a phone: the article has the line to itself, and what it comes to the next. */

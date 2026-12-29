@@ -56,14 +56,14 @@ export function facets(t: Translate, names: Names, step: OrderStatus | undefined
   ]
 }
 
-/** The menu of a row: where it leads, and what comes next for this order. */
+/** The menu of a row: where it leads, and what comes next for this order, whose number it says: on a phone the menu may lie over the row. */
 export function rowActions(t: Translate, { next, remind }: Pick<OrderActions, 'next' | 'remind'>): (order: Order) => MenuItem[] {
   return (order) => {
     const step = next(order)
     return [
       { label: t('starter.orders.open'), icon: 'arrow-right', to: { name: 'orders.detail', params: { id: order.id } } },
       { label: t('starter.orders.openCustomer'), icon: 'user', to: { name: 'customers.detail', params: { id: order.customerId } } },
-      ...(step ? [{ label: '-' }, { label: step.label, icon: step.icon, action: step.action, disabled: step.busy, run: () => void step.run() }] : []),
+      ...(step ? [{ label: '-' }, { label: step.label, hint: order.number, icon: step.icon, action: step.action, disabled: step.busy, run: () => void step.run() }] : []),
       ...(order.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, run: () => void remind(order) }] : []),
     ]
   }

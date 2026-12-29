@@ -35,7 +35,9 @@ const settings = useLive(live.settings)
 watch(() => settings.data.value?.companyName, (name) => { if (name) companyName.value = name })
 const me = useLive(live.me)
 const waiting = useLive(live.ordersWaiting)
-const counts = computed(() => ({ 'orders.list': waiting.data.value?.orders }))
+// What is late waits for one of us; what is not due yet waits for the customer, and what is to be shipped leads the start page of whoever packs.
+const counts = computed(() => ({ 'orders.list': waiting.data.value?.late }))
+const countLabels = computed(() => ({ 'orders.list': t('starter.nav.late', { n: waiting.data.value?.late ?? 0 }) }))
 
 const searching = ref(false)
 const groups = computed(() => [
@@ -69,7 +71,7 @@ const account = computed<Account>(() => ({ name: me.data.value?.name ?? '', src:
 </script>
 
 <template>
-  <SampleShell :title="title" :nav="nav" :counts="counts" :account="account">
+  <SampleShell :title="title" :nav="nav" :counts="counts" :count-labels="countLabels" :account="account">
     <template #actions>
       <UpdateHint :version="version" :latest="latest" :reload="reload" />
       <Button variant="ghost" :label="t('starter.search')" @click="searching = true"><template #icon><Icon name="search" /></template></Button>

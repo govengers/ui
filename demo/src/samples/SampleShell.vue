@@ -10,11 +10,13 @@ const props = defineProps<{
   nav: SampleNavItem[]
   /** Live counts by the name of the route; 0 shows none. */
   counts?: Record<string, number | undefined> | undefined
+  /** What each of them counts, with the number: "16 waiting for payment". */
+  countLabels?: Record<string, string | undefined> | undefined
 }>()
 const { look } = useSample()
 const items = computed<NavItem[]>(() => props.nav.map(({ name, label, icon, to, match }) => {
   const count = props.counts?.[name]
-  return { label, icon, to: to ?? { name }, match, ...(count === undefined ? {} : { count }) }
+  return { label, icon, to: to ?? { name }, match, ...(count === undefined ? {} : { count, countLabel: props.countLabels?.[name] }) }
 }))
 </script>
 

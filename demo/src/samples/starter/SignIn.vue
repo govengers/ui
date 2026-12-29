@@ -62,16 +62,15 @@ function onInput({ target: field }: Event): void {
   >
     <template #after>
       <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : initial.password ? t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) : t('starter.signIn.whoever', { one: person.email, other: colleague.email }) }}</p>
-      <!-- Where the panel of the brand has no room, or the look has none, whoever cannot get in finds it here. -->
-      <p class="how" :class="{ beside: look.pattern !== 'none' }">{{ t('starter.signIn.note') }}</p>
+      <!-- For whoever cannot get in: under the form at every width, not on the panel of the brand. -->
+      <p class="how">{{ t('starter.signIn.note') }}</p>
     </template>
     <template v-if="look.pattern !== 'none'" #aside="{ shape }">
-      <BrandPanel :shape="shape" :name="companyName" :line="t('starter.signIn.line')" :note="shape === 'panel' ? t('starter.signIn.note') : undefined" :image="look.preset === 'soft' ? roastery : undefined" />
+      <BrandPanel :shape="shape" :name="companyName" :line="t('starter.signIn.line')" :image="look.preset === 'soft' ? roastery : undefined" />
     </template>
   </LoginPage>
 </template>
 
 <style scoped>
 .how { color: var(--ui-muted); font-size: var(--ui-text-sm); line-height: var(--ui-leading); text-wrap: pretty; }
-@container login-page (min-width: 56rem) { .beside { display: none; } }
 </style>

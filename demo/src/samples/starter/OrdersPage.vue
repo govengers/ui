@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useLive, useLiveList } from '@/api/vue'
 import { live, type Order, type OrdersFilter, type OrderStatus } from '@/fake/api'
+import Avatar from '../../../../ui/Avatar/Avatar.vue'
 import Badge from '../../../../ui/Badge/Badge.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
@@ -26,6 +27,7 @@ import { formatCountry, formatCurrency } from '../../../../ui/format'
 import { useShortcuts } from '../../../../ui/shortcuts'
 import { messages } from '../../../../pages/DetailPage/messages'
 import NewOrder from '../../../../pages/DetailPage/NewOrder.vue'
+import { useSample } from '../sample'
 import { useOwn } from '../../../../pages/DetailPage/own'
 import OrderDay from './OrderDay.vue'
 import OrderNext from './OrderNext.vue'
@@ -37,6 +39,7 @@ import { columns, defaultSort, facets, rowActions, type Names } from './orders.l
 const { t, locale } = useI18n({ useScope: 'global', messages })
 const route = useRoute()
 const router = useRouter()
+const { look } = useSample()
 const { pay, ship, next, remind, statusName } = useOrderActions()
 
 const tab = computed(() => statuses.find((status) => status === route.query['tab']))
@@ -186,8 +189,8 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
           searchable sync-query @update:open="id => (open = id ?? null)" @rows="items => (rows = items)">
           <template #toolbar><FacetFilter v-model="clauses" :facets="facetList" :distinct="live['orders.distinct']" :base-filter="only(tab)" :search="search" sync-query /></template>
           <!-- On a phone the customer is what one looks for: the name stands in the first line and the number in the second. -->
-          <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name">{{ row.customerName }}</span> <span :class="{ told: !oneCustomer }">{{ row.number }}</span></template>
-          <template #cell-customerName="{ row }"><span class="wide long">{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
+          <template #cell-number="{ row }"><span v-if="!oneCustomer" class="narrow name"><Avatar v-if="look.pictures" class="place" kind="company" photo size="sm" :name="row.customerName" :src="row.customerPicture ?? undefined" aria-hidden="true" />{{ row.customerName }}</span> <span :class="{ told: !oneCustomer }">{{ row.number }}</span></template>
+          <template #cell-customerName="{ row }"><span class="wide long"><Avatar v-if="look.pictures" class="place" kind="company" photo size="sm" :name="row.customerName" :src="row.customerPicture ?? undefined" aria-hidden="true" />{{ row.customerName }}</span><span class="narrow number">{{ row.number }}</span></template>
           <template #cell-createdAt="{ row }"><OrderDay :at="row.createdAt" /></template>
           <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ lateText(row) }}</Badge><span v-else :class="{ usual: row.status === 'shipped' }">{{ statusName(row.status) }}</span></template>
           <template #cell-dueAt="{ row }"><span :class="{ wide: row.late }"><span class="narrow">{{ t('starter.orders.dueAt') }}&nbsp;</span><OrderDay :at="row.dueAt" /></span><span v-if="row.late" class="late">{{ lateText(row) }}</span></template>
@@ -204,7 +207,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
         </SearchTable>
       </template>
       <template #status="{ item }"><Badge v-if="item.late" variant="danger">{{ lateText(item) }}</Badge><Badge v-else-if="item.held && item.status === 'paid'" variant="warning">{{ t('starter.orders.held') }}</Badge><Badge v-else-if="item.status === 'draft' || item.status === 'cancelled'">{{ statusName(item.status) }}</Badge></template>
-      <template #default="{ item }"><OrderPreview :order="item" /></template>
+      <template #default="{ item }"><OrderPreview :order="item" :bench="look.arrange === 'next'" :pictures="look.pictures" /></template>
       <template #actions="{ item }"><Button v-if="item.late" @click="remind(item)"><template #icon><Icon name="mail" /></template>{{ t('starter.orders.remindShort') }}</Button><OrderNext v-if="next(item)" :order="item" :next="next" /></template>
     </DetailDrawer>
 
@@ -217,6 +220,9 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
 .usual { color: var(--ui-muted); }
 /* It takes a second line before a column has to go, and is never cut: beside an open order one line cut more than half of the names. */
 .long { display: block; min-width: 14ch; white-space: normal; overflow-wrap: anywhere; }
+/* The place somebody knows by sight. */
+.place { flex: none; margin-inline-end: var(--ui-space-3); vertical-align: middle; }
+.long:has(> .place) { display: flex; align-items: center; }
 .late, .held { margin-inline-start: var(--ui-space-2); }
 .held { font-family: var(--ui-font-sans); color: var(--ui-warning-ink); white-space: nowrap; }
 .late, .overdue { font-family: var(--ui-font-sans); color: var(--ui-danger); white-space: nowrap; }
@@ -231,6 +237,7 @@ useShortcuts(() => t('starter.orders.title'), () => [{ keys: '/', label: t('star
   .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .late { margin: 0; }
   .name { font-family: var(--ui-font-sans); white-space: normal; }
+  .name:has(> .place) { display: flex; align-items: center; }
   .number { font-family: var(--ui-font-figures); }
 }
 </style>

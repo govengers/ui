@@ -40,7 +40,8 @@ describe('the orders list', () => {
     const waiting = orders.filter((order) => order.status === 'open')
     const late = waiting.filter((order) => new Date(order.dueAt!).getTime() < engine.context.clock.now())
     expect(late.length).toBeGreaterThan(0)
-    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(waiting.length))
+    // What waits for one of us: the number says it, and so does its name.
+    expect(text(root, '.ui-app-shell__nav a[href="/orders"]')).toBe(`Orders${late.length}${late.length} late`)
     // What is still to come in is said over every step; beside the orders that wait the foot has the amounts, and the head counts.
     const head = (): string | undefined => text(root, '.ui-page-header__subtitle')
     expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
@@ -276,13 +277,15 @@ describe('the orders list', () => {
     const { root, engine } = await open('/orders?tab=open')
     const waiting = (): number => engine.store.tables.orders.filter((order) => order.status === 'open').length
     const before = waiting()
+    const late = engine.context.rows('orders').filter((order) => order.late).length
     // The one that is late the longest stands first.
     const oldest = engine.store.tables.orders.filter((order) => order.status === 'open').sort((left, right) => left.dueAt!.localeCompare(right.dueAt!))[0]!
     expect(text(root, 'tbody tr')).toContain(oldest.number)
     for (const box of [...root.querySelectorAll<HTMLInputElement>('tbody input[type="checkbox"]')].slice(0, 3)) await press(box)
     await press(root.querySelector<HTMLButtonElement>('[data-action="payOrders"]'))
     expect(waiting()).toBe(before - 3)
-    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(before - 3))
+    expect(document.body.textContent).toContain('3 orders marked as paid')
+    expect(text(root, '.ui-app-shell__nav a[href="/orders"] .ui-nav-entry__count')).toBe(String(late - 3))
     await press(button(document, 'Undo'))
     expect(waiting()).toBe(before)
     expect(text(root, 'tbody tr')).toContain(oldest.number)

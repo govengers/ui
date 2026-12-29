@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // One order: where it stands, what was ordered and what it comes to, who it goes to, and the one step
-// that comes next. Built like the DetailPage recipe: cancelling is rare, so it is in the menu.
+// that comes next. Built like the DetailPage recipe: cancelling is rare, so it is in the menu. What the start
+// page of the look goes by goes on here: the picture of the place, or letters one reads from a step away.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
 import { ApiError } from '@/api/runtime'
 import { useLive } from '@/api/vue'
 import { live } from '@/fake/api'
+import Avatar from '../../../../ui/Avatar/Avatar.vue'
 import Banner from '../../../../ui/Banner/Banner.vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Card from '../../../../ui/Card/Card.vue'
@@ -17,9 +19,10 @@ import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeade
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
 import RecordNav from '../../../../ui/blocks/RecordNav/RecordNav.vue'
 import { useSteady } from '../../../../ui/steady'
-import { formatCurrency } from '../../../../ui/format'
+import { formatCountry, formatCurrency } from '../../../../ui/format'
 import { errorText } from '../../../../ui/submit'
 import { backTo } from '../../../../ui/way'
+import { useSample } from '../sample'
 import { useOwn } from '../../../../pages/DetailPage/own'
 import CancelOrder from './CancelOrder.vue'
 import OrderCustomer from './OrderCustomer.vue'
@@ -30,6 +33,9 @@ import { useOrderActions } from './orders'
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n()
 const router = useRouter()
+const { look } = useSample()
+/** For somebody who packs it: who gets it and how many of what. */
+const bench = computed(() => look.value.arrange === 'next')
 const { next, remind, cancel } = useOrderActions()
 
 // On the way to the next order the one before stays until the other is there: nothing flashes.
@@ -55,10 +61,10 @@ const steady = useSteady(() => step.value?.label)
 </script>
 
 <template>
-  <Page data-page="orders.detail">
-    <PageHeader :title="order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
+  <Page data-page="orders.detail" :data-bench="bench || undefined">
+    <PageHeader :title="!missing && order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="orders" :id="id" :target="live.orders" :to="other => ({ name: 'orders.detail', params: { id: other } })" /></template>
-      <template v-if="order && !missing" #subtitle><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></template>
+      <template v-if="order && !missing" #subtitle><span class="who"><Avatar v-if="look.pictures" kind="company" photo size="lg" :name="order.customerName" :src="order.customerPicture ?? undefined" aria-hidden="true" /><span class="whom"><span><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></span><span v-if="bench || look.pictures" class="town">{{ order.city }}, {{ formatCountry(order.country, locale) }}</span></span></span></template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('starter.order.notFound') : undefined" :description="missing === 'not-found' ? t('starter.order.notFoundHint') : errorText(error, t)">
@@ -72,7 +78,7 @@ const steady = useSteady(() => step.value?.label)
       </Card>
       <div class="columns" data-panes>
         <Card :title="t('starter.order.lines')" as="section" :flush="order !== undefined">
-          <OrderLines v-if="order" class="lines" :order="order" />
+          <OrderLines v-if="order" class="lines" :order="order" :bench="bench" />
           <Skeleton v-else shape="row" lead="none" :lines="1" :count="4" />
         </Card>
         <Card :title="t('starter.order.customer')" as="section">
@@ -87,6 +93,11 @@ const steady = useSteady(() => step.value?.label)
 </template>
 
 <style scoped>
+.who { display: inline-flex; align-items: center; gap: var(--ui-space-3); }
+.whom { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--ui-space-3); }
+[data-bench] { --ui-subtitle-text: var(--ui-text-xl); --ui-subtitle-weight: var(--ui-weight-semibold); --ui-subtitle-leading: var(--ui-leading-tight); }
+[data-bench] .customer { color: var(--ui-ink); }
+[data-bench] .town { font-size: var(--ui-text-md); font-weight: var(--ui-weight-normal); }
 /* The bars of the steps are a line already: in a look where a Card is a section under a rule, that one would stand right above them. */
 .progress { --ui-card-rule: transparent; --ui-card-lead: 0px; }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
