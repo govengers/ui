@@ -143,7 +143,8 @@ export function useRowActs<Row>({ lines, focus, selection, all, current, open }:
     const goal = mod ? undefined : focus.goal(event.key, element)
     if (goal) goTo(event, line, goal)
     else if (mod && event.key.toLowerCase() === 'a' && selection()) all()
-    else if (!mod && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) { if (!sideways(event, element, line)) return }
+    // With Shift it is the page's: another month, for one.
+    else if (!mod && !event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) { if (!sideways(event, element, line)) return }
     else if (ticking) return
     // Held it ticks once, and does not flicker until the finger comes up.
     else if (event.key === ' ' && ticks(line)) { if (!event.repeat) selection()![event.shiftKey ? 'extend' : 'toggle'](line.key) }

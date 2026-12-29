@@ -447,6 +447,16 @@ test('the arrows sideways open and close, go in and out again', async () => {
   expect(document.activeElement).toBe(fold)
 })
 
+// A page went to the month before with Shift and the arrow, and the group under the focus closed on the way.
+test('with Shift the arrows sideways are the page\'s', async () => {
+  const { state, all } = show({ groupBy: 'city', onRowClick: () => undefined })
+  const fold = all<HTMLButtonElement>('.ui-table__fold')[1]!
+  fold.focus()
+  const goesOn = fold.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', shiftKey: true, bubbles: true, cancelable: true }))
+  await nextTick()
+  expect([goesOn, state['folded'] ?? [], document.activeElement === fold]).toEqual([true, [], true])
+})
+
 test('a row opens in place, only where there is something, and its button says so', async () => {
   const { state, all, row } = show({ hasDetail: (each: Customer) => each.owed > 50 }, { detail: (({ row: each }: { row: Customer }) => h('p', `Since ${each.city}`)) as never })
   expect(all('.ui-table__open').map((button) => button.getAttribute('aria-label'))).toEqual(['Details of Alder Media', 'Details of Bo Li'])

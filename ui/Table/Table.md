@@ -152,7 +152,7 @@ inside. A press on a control in the row, or one that marks text, is not one on t
 | Key | What it does |
 |-----|--------------|
 | ArrowUp, ArrowDown, PageUp, PageDown, Home, End | from row to row, also from box to box |
-| ArrowRight, ArrowLeft | opens a row or group, then goes to the first row in it; closes it, or goes out to what holds this one. With nothing to do the key is for the pane around it |
+| ArrowRight, ArrowLeft | opens a row or group, then goes to the first row in it; closes it, or goes out to what holds this one. With nothing to do the key is for the pane around it, and with Shift for the page: another month, for one |
 | the arrows among tiles | where they point |
 | Enter | `row-click`, or the link; without either it opens and closes the row. With Ctrl or Cmd the link opens in another tab; on a row that is no link the keys are left to the page, for a `bulk` Button with `keys="mod+enter"` |
 | Enter, Shift with Enter in a field of an `edit` column that is typed in | the same field of the next row, of the one before; `change` is said, no form is sent off |
