@@ -118,7 +118,7 @@ async function wide(room: number, props: Record<string, unknown> = {}): Promise<
   await settle()
   return view.root
 }
-const row = (root: HTMLElement) => [...root.querySelectorAll('.ui-page-header .ui-page-actions > :not([data-away])')].map(place => place.querySelector('.ui-button')!.textContent?.trim() || '...')
+const row = (root: HTMLElement, where = '.ui-page-header') => [...root.querySelectorAll(`${where} .ui-page-actions > :not([data-away])`)].map(place => place.querySelector('.ui-button')!.textContent?.trim() || '...')
 async function menu(root: HTMLElement): Promise<string[]> {
   root.querySelector<HTMLButtonElement>('.ui-page-header [data-fit="more"] .ui-button')!.click()
   await settle()
@@ -252,6 +252,22 @@ test('in the bar the title keeps 12rem: the primary action gives way into the me
       await settle()
       expect([...bar.querySelectorAll('[role="menuitem"]')].map(item => item.textContent?.trim())).toEqual([...tight ? ['Approve'] : [], 'Edit', 'Copy', 'Print', 'Delete'])
       expect(bar.querySelectorAll('[data-action="approve"]')).toHaveLength(1)
+      view.unmount()
+    }
+  } finally { Object.defineProperty(Element.prototype, 'scrollWidth', scrollWidth) }
+})
+
+test('in the bar a menu never holds one entry alone: the only other action is a Button while the title keeps its 12rem', async () => {
+  const scrollWidth = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollWidth')!
+  Object.defineProperty(Element.prototype, 'scrollWidth', { configurable: true, get(this: Element) { return this.matches('.ui-page-bar__title') ? 300 : 0 } })
+  const answers = [action('Approve', { primary: true }), action('Send back')]
+  try {
+    for (const [given, room, stands] of [[answers, 600, ['Send back', 'Approve']], [answers, 420, ['...']], [answers.slice(1), 600, ['Send back']], [answers.slice(1), 300, ['...']]] as const) {
+      Element.prototype.getBoundingClientRect = function () { return { width: 100, height: 40 } as DOMRect }
+      Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get() { return room } })
+      view = mount(defineComponent({ render: () => h(Page, null, { default: () => h(PageHeader as Component, { title: 'Order 2612-0148', back: '/orders', actions: given }) }) }))
+      await settle()
+      expect([room, row(view.root, '.ui-page-bar')]).toEqual([room, [...stands]])
       view.unmount()
     }
   } finally { Object.defineProperty(Element.prototype, 'scrollWidth', scrollWidth) }

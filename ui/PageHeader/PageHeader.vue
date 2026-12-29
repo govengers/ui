@@ -127,15 +127,22 @@ watch([past, actsPast], ([gone, away]) => {
   (same ?? controlsIn(head.value)[0])?.focus({ preventScroll: true })
 }, { flush: 'pre' })
 
-/** The bar has one line: of a title at least 12rem stay, and when the primary action takes them it goes into the menu. */
+/** The only one beside the primary: a menu for it would be a press too many. */
+const lone = computed(() => {
+  const others = props.actions.filter(action => action !== primary.value)
+  return others.length === 1 && !staysFolded(others[0]!)
+})
+/** The bar has one line: of a title at least 12rem stay. What takes them goes into the menu, the primary action last. */
 const inLine = useFit(line, box => {
-  const action = box.querySelector('[data-fit="primary"]')
   const name = box.querySelector('.ui-page-bar__title')
-  if (!action || !name || !box.clientWidth) return undefined
+  const width = (part: string): number => { const found = box.querySelector(part); return found ? widthOf(found) : 0 }
+  const more = width('[data-fit="more"]')
+  const wanted = [...hasPrimary.value ? [width('[data-fit="primary"]')] : [], ...lone.value ? [width('[data-fit="action"]')] : []]
+  if (!name || wanted.length === 0 || !box.clientWidth) return undefined
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0
-  const beside = [box.querySelector('.ui-page-bar__up'), box.querySelector('.ui-page-header__status'), props.actions.length > 1 ? box.querySelector('[data-fit="more"]') : null]
-  const taken = beside.map(each => each ? widthOf(each) : 0).filter(Boolean).reduce((sum, width) => sum + width + gap, 0)
-  return { widths: [Math.min(name.scrollWidth, 12 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)), widthOf(action)], gap, room: box.clientWidth - taken }
+  const beside = [width('.ui-page-bar__up'), width('.ui-page-header__status'), !lone.value && props.actions.length > 1 ? more : 0]
+  const taken = beside.filter(Boolean).reduce((sum, each) => sum + each + gap, 0)
+  return { widths: [Math.min(name.scrollWidth, 12 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)), ...wanted], gap, more: lone.value ? more : 0, room: box.clientWidth - taken }
 })
 
 // ---- in the margin: how high all of it is, for one that is higher than the screen ----
@@ -154,7 +161,7 @@ onBeforeUnmount(() => parts?.disconnect())
       <Button v-if="up?.to" :to="up.to" variant="ghost" size="sm" :label="up.label" class="ui-page-bar__up"><template #icon><Icon name="chevron-left" /></template></Button>
       <span class="ui-page-bar__name" aria-hidden="true"><span ref="named" class="ui-page-bar__title" dir="auto">{{ title }}</span><Tooltip v-if="cut" :text="title" kind="label" press="show" /></span>
       <span v-if="$slots.status && !untitled" class="ui-page-header__status"><slot name="status" /></span>
-      <PageActions v-if="actions.length > 0" :actions="actions" :count="0" :tight="inLine < 2" size="sm" class="ui-page-bar__actions" :data-off="!actsPast || undefined" />
+      <PageActions v-if="actions.length > 0" :actions="actions" :count="lone && inLine >= (hasPrimary ? 3 : 2) ? 1 : 0" :tight="hasPrimary && inLine < 2" size="sm" class="ui-page-bar__actions" :data-off="!actsPast || undefined" />
     </div>
   </div>
   <header ref="head" class="ui-page-header" :aria-busy="!!loading || undefined" :style="{ '--_tall': `${tall}px` }" v-bind="$attrs">

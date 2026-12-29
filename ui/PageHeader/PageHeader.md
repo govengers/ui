@@ -65,8 +65,8 @@ order is the priority: the last one folds first. One with `danger` is always in 
 the primary one; so is one with `items` or `checked`, as a Button shows neither. When not even the primary one has room beside the title, the actions take a row under it.
 
 The bar that stays has the primary action and the menu, as soon as those of the header are no longer all in sight: the
-main action is on the screen once. It keeps 12rem for the title: where the primary action would
-take them, it is the first one in the menu there.
+main action is on the screen once. An action that would be alone in the menu stands there as a Button: approve and send
+back. It keeps 12rem for the title: what would take them is in the menu there, the primary action as the first one.
 
 ## Slots
 
