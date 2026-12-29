@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Another bank account: what is odd about the letter, old and new under each other, digit under digit, and
-// the one check that counts, a call to the number that was known before the letter came.
+// the one check that counts, a call to the number that was known before the letter came. The last four of the
+// new one stand nowhere until then: read off the screen they would prove nothing.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Field from '../../../../../../ui/Field/Field.vue'
@@ -11,9 +12,11 @@ import LookFirst from '../LookFirst.vue'
 const props = defineProps<{ body: Extract<Body, { kind: 'account' }>; closed: boolean; error?: { text: string; at?: string | undefined } | null }>()
 const digits = defineModel<string>('text', { required: true })
 const { t } = useI18n()
+const hidden = (account: string): string => account.replace(/\d(?=(?:\s?\d){0,3}$)/g, '•')
+const shown = computed(() => ({ before: props.body.before, after: props.closed ? props.body.after : hidden(props.body.after) }))
 /** In groups of four as on the letter, the last four digits marked: those are the ones the supplier reads out. */
 const marked = (account: string): { digit: string; last: boolean; gap: boolean }[] => [...account.replace(/\s/g, '')].map((digit, at, all) => ({ digit, last: at >= all.length - 4, gap: at % 4 === 0 && at > 0 }))
-const accounts = computed(() => (['before', 'after'] as const).map((which) => ({ which, number: props.body[which], digits: marked(props.body[which]) })))
+const accounts = computed(() => (['before', 'after'] as const).map((which) => ({ which, digits: marked(shown.value[which]), number: which === 'before' || props.closed ? props.body[which] : t('agents.desk.account.hidden', { number: shown.value.after.replace(/[\s•]+$/, '') }) })))
 </script>
 
 <template>
@@ -31,7 +34,7 @@ const accounts = computed(() => (['before', 'after'] as const).map((which) => ({
     </Field>
     <figure>
       <figcaption>{{ t('agents.desk.account.letter') }}</figcaption>
-      <blockquote><strong>{{ body.supplier }}</strong><p>{{ body.letter }}</p></blockquote>
+      <blockquote><strong>{{ body.supplier }}</strong><p>{{ body.letter.replace(body.after, shown.after) }}</p></blockquote>
     </figure>
   </div>
 </template>

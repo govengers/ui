@@ -12,8 +12,8 @@ export interface Offer {
   /** For the plural of the label. */
   n?: number
   danger?: boolean
-  /** Opens something first: the letter, a comment, a file. */
-  asks?: 'mail' | 'comment' | 'file'
+  /** Opens something first: the letter, a comment, a file; or leads to the booking that is still open. */
+  asks?: 'mail' | 'comment' | 'file' | 'line'
 }
 
 export function offersOf(request: Request, euro: (cents: number) => string): Offer[] {
@@ -21,7 +21,7 @@ export function offersOf(request: Request, euro: (cents: number) => string): Off
   const sum = euro(amountOf(request) ?? 0)
   // As long as one is undecided nothing can be paid: the button leads there, and says so.
   const [undecided] = openLines(request)
-  if (undecided !== undefined) return [{ answer: 'approve', label: 'decideFirst', params: { booking: undecided } }]
+  if (undecided !== undefined) return [{ answer: undecided, label: 'decideFirst', params: { booking: undecided }, asks: 'line' }]
   if (body.kind === 'payments') return [{ answer: 'approve', label: 'payments', params: { n: kept(body.lines).length, sum }, n: kept(body.lines).length }]
   if (body.kind === 'difference') return [{ answer: 'approve', label: 'difference', params: { sum } }, { answer: 'ask', label: 'askSupplier' }]
   if (body.kind === 'account') return [{ answer: 'approve', label: 'account', danger: true }]

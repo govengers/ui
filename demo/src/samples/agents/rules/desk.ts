@@ -65,6 +65,23 @@ export function workedFrom({ startedAt, before }: Run, { askedAt }: Request): Mo
 }
 export const yourTurn = (state: State): number => state.requests.filter(isPending).length
 
+const bare = (text: string): string => text.toLowerCase().replace(/[^\p{L}\p{N}:]+/gu, ' ').trim()
+/** The answer somebody has typed instead of pressing it. */
+export const optionOf = ({ options }: Extract<Request['body'], { kind: 'question' }>, words: string): (typeof options)[number] | undefined => options.find(({ label }) => bare(label) === bare(words))
+
+/** What somebody has in hand when they look for a request: the number of a booking, of an invoice, of a trailer, or a name. */
+export function namesIn({ id, body }: Request): string[] {
+  switch (body.kind) {
+    case 'payments': return [id, body.sailing, ...body.lines.flatMap((line) => [line.id, line.guest])]
+    case 'difference': return [id, body.supplier, body.invoice, body.order]
+    case 'account': return [id, body.supplier, body.before]
+    case 'scan': return [id, body.trailer, body.haulier]
+    case 'review': return [id, ...body.files.map(({ name }) => name)]
+    case 'restart': return [id, body.what]
+    default: return [id]
+  }
+}
+
 /** Pending payment lines nobody has decided about yet. */
 export const openLines = (request: Request): string[] => (request.body.kind === 'payments' ? request.body.lines.filter((line) => line.choice === 'open').map((line) => line.id) : [])
 

@@ -47,6 +47,14 @@ describe('the Desk', () => {
     expect(groups(root)[0]).toBe('Your turn 6')
   })
 
+  test('the way to the open line needs no server: it works without a connection too', async () => {
+    const { root } = await open('/', 'offline')
+    expect(yes(root).dataset['action']).toBeUndefined()
+    await press(yes(root))
+    expect(document.activeElement?.id).toBe('line-58213')
+    expect(text(root.querySelector('[data-pane="main"]'))).not.toContain('No connection')
+  })
+
   test('leaving one out changes count and sum; paying moves the row on and brings the next request', async () => {
     const { root, router } = await open()
     await press(named(root, 'Leave out'))
@@ -76,6 +84,28 @@ describe('the Desk', () => {
     expect(groups(root)[0]).toBe('Your turn 5')
     // The other request of this run is still open, so the run stays with the person.
     expect(rows(root)).toContain('A-317')
+  })
+
+  test('the last four digits stand nowhere until somebody has heard them', async () => {
+    const { root } = await open('/?item=A-318')
+    const page = (): string => text(root.querySelector('article')) + all(root, 'article [aria-label]').map((each) => each.getAttribute('aria-label')).join(' ')
+    expect(page()).toContain('DK76 0040 0440 1144 17')
+    expect(page().replace(/\s/g, '')).not.toContain('0926')
+    expect(page()).toContain('DK93 7230 0008 22•• ••.')
+  })
+
+  test('a new scan is the file that was chosen; an empty one is refused', async () => {
+    const { root } = await open('/?item=A-321')
+    const give = async (file: File): Promise<void> => {
+      const input = root.querySelector<HTMLInputElement>('input[type="file"]')!
+      Object.defineProperty(input, 'files', { configurable: true, value: [file] })
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      await settle(8)
+    }
+    await give(new File([], 'nothing.pdf'))
+    expect(text(root.querySelector('.ui-pane-foot [role="alert"]'))).toBe('This file is empty. Choose another one.')
+    await give(new File(['%PDF'], 'tn4471.pdf'))
+    expect(text(document.querySelector('.ui-toast'))).toContain('New scan of TN 4471 handed over: tn4471.pdf')
   })
 
   test('what was begun on a request stands there again after a look at another one', async () => {
@@ -176,8 +206,19 @@ describe('the Desk', () => {
     await settle(8)
     expect(router.currentRoute.value.query['find']).toBe('zeppelin')
     expect(text(root.querySelector('main'))).toContain('zeppelin')
+    // And no request it has not found is offered for a yes beside it.
+    expect(root.querySelector('article')).toBeNull()
+    expect(text(root.querySelector('[data-pane="main"]'))).toBe('Nothing is open')
     await press(named(root, 'Clear the search'))
     expect(rows(root).length).toBeGreaterThan(10)
+  })
+
+  test('the search knows what somebody has in hand: a booking, an invoice, a trailer, a guest', async () => {
+    for (const [words, id] of [['58225', 'A-322'], ['Hugo Berg', 'A-322'], ['88417', 'A-317'], ['TN 4471', 'A-321'], ['A-320', 'A-320']]) {
+      const { root } = await open(`/?find=${encodeURIComponent(words!)}`)
+      expect(rows(root)).toContain(id!)
+      expect(rows(root).length).toBeLessThan(4)
+    }
   })
 
   test('says what is wrong when it cannot be read, is empty, or has no connection', async () => {

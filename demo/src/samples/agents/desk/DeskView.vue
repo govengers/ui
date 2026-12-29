@@ -76,6 +76,8 @@ useShortcuts(() => t('agents.nav.desk'), () => [
         </EmptyState>
         <RequestPane v-else-if="chosen?.request" :key="chosen.id" :row="(chosen as never)" :single="single" @decided="goOn" />
         <RunPane v-else-if="chosen" :key="`run-${chosen.id}`" :row="chosen" :single="single" />
+        <!-- The search has found nothing, and the list says so. -->
+        <EmptyState v-else class="clear" :title="t('agents.desk.empty.unopened')" />
       </template>
     </Panes>
   </Page>

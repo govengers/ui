@@ -2,7 +2,7 @@
 import { computed, type ComputedRef, type Ref } from 'vue'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import type { Id } from '../model'
-import { deskOf, type Desk, type DeskRow } from '../rules/desk'
+import { deskOf, namesIn, type Desk, type DeskRow } from '../rules/desk'
 import { find, get } from '../rules/tables'
 import { useStore } from '../store'
 import { useWords } from '../parts/words'
@@ -35,7 +35,8 @@ export function useDesk(first: Readonly<Ref<boolean>>): DeskChoice {
     const words = plain(search.value).split(/\s+/).filter(Boolean)
     if (words.length === 0) return all
     const holds = (row: DeskRow): boolean => {
-      const text = plain([row.title, row.agent.name, row.run.title, row.run.line, row.id, row.run.id].join(' '))
+      const names = state.value.requests.filter((request) => (row.request === null ? request.run === row.run.id : request === row.request)).flatMap(namesIn)
+      const text = plain([row.title, row.agent.name, row.run.title, row.run.line, row.run.id, ...names].join(' '))
       return words.every((word) => text.includes(word))
     }
     return { yours: all.yours.filter(holds), working: all.working.filter(holds), finished: all.finished.filter(holds) }
@@ -52,8 +53,8 @@ export function useDesk(first: Readonly<Ref<boolean>>): DeskChoice {
   }
   const chosen = computed(() => {
     const id = route.query['item']
-    // While the search finds nothing, what stood open stays.
-    return (typeof id === 'string' ? rowOf(id) : undefined) ?? (first.value ? rows.value[0] ?? deskOf(state.value, now.value.getTime()).yours[0] : undefined)
+    // What somebody has opened stays while they search. What came up by itself goes with the list: a yes is never offered to what the search has not found.
+    return (typeof id === 'string' ? rowOf(id) : undefined) ?? (first.value ? rows.value[0] : undefined)
   })
   // Beside the list a choice is no step worth going back to; on a phone the request is a screen of its own.
   const to = (id: Id | null): RouteLocationRaw => ({ query: { ...route.query, item: id ?? undefined }, replace: first.value })

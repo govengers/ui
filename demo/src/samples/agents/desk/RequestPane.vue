@@ -13,6 +13,7 @@ import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
 import { amountOf, isPending, wordsOf, type DeskRow, workedFrom } from '../rules/desk'
 import type { Request } from '../model'
+import { kept } from '../rules/fares'
 import { find } from '../rules/tables'
 import { useStore } from '../store'
 import AccountBody from './bodies/AccountBody.vue'
@@ -57,14 +58,22 @@ async function decide(answer: string, given: { reason?: string; text?: string } 
   // The first press is still on its way: it counts once.
   if (busy.value) return
   const { onDecided, row: { request: decided } } = props
-  error.value = await act('decideRequest', { request: decided.id, answer, text: text.value, ...given })
+  const { body } = decided
+  error.value = await act('decideRequest', { request: decided.id, answer, text: text.value, ...(body.kind === 'payments' ? { lines: kept(body.lines).map(({ id }) => id) } : {}), ...given })
   if (error.value === null) {
     mailing.value = false
     draft.value.open = null
     return onDecided(decided)
   }
-  // To what settles it: a line of the table, or a field by its name.
-  const { at } = error.value
+  await lead(error.value)
+}
+/** Nothing to ask a server for: the booking that is still open is there. */
+function look(booking: string): Promise<void> {
+  error.value = { text: t('agents.refused.line', { booking }), at: booking }
+  return lead(error.value)
+}
+/** To what settles it: a line of the table, or a field by its name. */
+async function lead({ at }: Refused): Promise<void> {
   await nextTick()
   if (at !== undefined) pane.value?.closest('[data-pane]')?.querySelector<HTMLElement>(`#line-${CSS.escape(at)}, [name="${CSS.escape(at)}"]`)?.focus()
 }
@@ -113,7 +122,7 @@ async function choose(line: string, pay: boolean): Promise<void> {
     <AskBox v-if="asking" :run="row.run" :agent="row.agent" @close="asking = false" />
   </article>
   <!-- A question is answered where it stands: then there is no foot. -->
-  <PaneFoot v-if="!closed && (noOf(request) || offersOf(request, euro).length > 0)"><DecisionBar :request="request" :busy="busy" :error="error" @decide="decide" @mail="mailing = true" /></PaneFoot>
+  <PaneFoot v-if="!closed && (noOf(request) || offersOf(request, euro).length > 0)"><DecisionBar :request="request" :busy="busy" :error="error" @decide="decide" @look="look" @mail="mailing = true" /></PaneFoot>
   <MailSheet v-if="request.body.kind === 'scan'" v-model="mailing" :mail="request.body.mail" :haulier="request.body.haulier" :busy="busy" :error="error" @send="(mail) => decide('mail', { text: mail })" />
 </template>
 

@@ -122,6 +122,12 @@ describe('refunds the bank sends back', () => {
     const over = after(run(stuck, 'decideRequest', { request: asks(stuck, 'R-2418').id, answer: 'leave' }, 60), 120)
     expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '1 paid, €76.10, all guests written to', results: 1 })
   })
+  test('go on only with one of the answers: words nobody can read for certain are no yes', () => {
+    const stuck = paying('58201', '58213', '58214')
+    const { id } = asks(stuck, 'R-2418')
+    expect(refused(stuck, 'decideRequest', { request: id, answer: '', text: 'Stop, do not pay anyone else' }, 60)).toBe('choose')
+    expect(get(run(stuck, 'decideRequest', { request: id, answer: '', text: 'Leave it out' }, 60), 'requests', id).answer).toBe('Leave it out')
+  })
   test('the only one left out: nothing was paid and nobody is written to', () => {
     const stuck = paying('58213')
     const over = after(run(stuck, 'decideRequest', { request: asks(stuck, 'R-2418').id, answer: 'leave' }, 60), 120)
@@ -189,6 +195,9 @@ describe('a limit', () => {
     expect(runOf(stopped)).toMatchObject({ state: 'stopped', line: 'Stopped at its limit' })
     expect(canContinue(stopped, runOf(stopped))).toBe(true)
     expect(runOf(after(run(stopped, 'continueRun', { run: 'R-2419' }, 200), 400))).toMatchObject({ line: 'Tested, waits for a review' })
+  })
+  test('goes over it with a yes only, not with words', () => {
+    expect(refused(over, 'decideRequest', { request: question.id, answer: '', text: 'Better not' }, 100)).toBe('choose')
   })
   test('counts the same step', () => {
     const twice = after(run(start, 'setLimit', { agent: 'site', sameStep: 1 }), 60)

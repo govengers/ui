@@ -2,12 +2,12 @@
 // goes on; what follows is put in line as cues (play/cues.ts).
 import type { Id, Moment, Request, RequestState, State } from '../model'
 import { delay, plan } from '../play/plan'
-import { invoiced, isPending, openLines, still, waitingOf } from '../rules/desk'
+import { invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
 import { fareOf, kept, sumOf } from '../rules/fares'
 import { lastStep, planTo, turn, you } from '../rules/runs'
 import { find, get, set } from '../rules/tables'
 import { second } from '../rules/time'
-import { count, euros, refunds } from '../rules/words'
+import { count, euros, refunds, titleOf } from '../rules/words'
 import { done, log, refuse, type Command, type Outcome, type Refused } from './command'
 
 /** So long everything can be taken back. */
@@ -29,7 +29,8 @@ export const setRefundLine: Command<{ request: Id; line: Id; pay: boolean }> = (
   if (body.kind !== 'payments') return refuse('gone')
   const lines = body.lines.map((each) => (each.id === line ? { ...each, choice: pay ? 'pay' as const : 'leave' as const } : each))
   if (kept(lines).length === 0) return refuse('noLine')
-  return done(set(state, 'requests', id, { body: { ...body, lines } }))
+  // Whoever sees the run in the fleet reads the same number.
+  return done(set(set(state, 'requests', id, { body: { ...body, lines } }), 'runs', request.run, { line: `Waits for your yes to ${count(kept(lines).length, refunds)}` }))
 }
 
 export interface Decision {
@@ -38,8 +39,10 @@ export interface Decision {
   answer: string
   /** Why not, for a decline: one of the reasons the Desk offers for this kind (desk/answers.ts), or words of one's own. */
   reason?: string
-  /** What was typed: the digits, a comment, an own answer, the letter. */
+  /** What was typed: the digits, a comment, an own answer, the letter; or the name of the file that was chosen. */
   text?: string
+  /** The bookings that were ticked in the moment of the yes. Done again after an undo it is a yes to these, and to no others. */
+  lines?: readonly Id[]
 }
 
 export const decideRequest: Command<Decision> = (state, decision, at) => {
@@ -96,12 +99,13 @@ function wait(state: State, request: Request, at: Moment, line: string, seconds:
 }
 
 const accept: Record<Request['body']['kind'], Answering> = {
-  payments(state, request, _, at) {
+  payments(state, request, { lines: seen }, at) {
     const { body } = request
     if (body.kind !== 'payments') return refuse('gone')
     const [unsettled] = openLines(request)
     if (unsettled !== undefined) return refuse('line', { booking: unsettled }, unsettled)
     const lines = kept(body.lines)
+    if (seen !== undefined && (seen.length !== lines.length || lines.some(({ id }) => !seen.includes(id)))) return refuse('otherLines')
     const sum = euros(sumOf(lines))
     const approved = settle(state, request, 'approved', 'approve', at)
     const waiting = turn(planTo(approved, request.run, 'Pay'), request.run, 'working', 'Waits 10 seconds before the first payment', at)
@@ -132,13 +136,16 @@ const accept: Record<Request['body']['kind'], Answering> = {
   question(state, request, { answer, text = '' }, at) {
     const { body } = request
     if (body.kind !== 'question') return refuse('gone')
-    const option = body.options.find(({ id }) => id === answer)
+    const option = body.options.find(({ id }) => id === answer) ?? optionOf(body, text)
+    if (body.limit !== undefined || body.stopped !== undefined) {
+      // Money and limits hang on it: words that nobody can read for certain are no yes.
+      if (option === undefined) return refuse('choose')
+      return body.stopped === undefined ? overLimit(state, request, option.id, option.label, at) : payOn(state, request, body.stopped, option.id, option.label, at)
+    }
     const words = option?.label ?? text.trim()
     if (words === '') return refuse('answer', undefined, 'answer')
-    if (body.limit !== undefined) return overLimit(state, request, option?.id ?? '', words, at)
-    if (body.stopped !== undefined) return payOn(state, request, body.stopped, option?.id ?? '', words, at)
     const answered = log(settle(state, request, 'answered', words, at), at, `Answered: ${words}`, { run: request.run })
-    return done(countAsked(goOn(answered, request, at, `"${words}", finishes the draft`, { doing: 'Finishing the draft', done: 'Finished the draft', step: 'Hand the draft over for printing', seconds: 6, line: option?.id === 'cancel' ? 'Draft with 41 sailings is ready for printing' : 'Draft with 42 sailings is ready for printing', results: 1 }), request, 'approved'), 'answered', { answer: words })
+    return done(countAsked(goOn(answered, request, at, `"${words}", finishes the draft`, { doing: 'Finishing the draft', done: 'Finished the draft', step: 'Hand the draft over for printing', seconds: 6, line: option === undefined ? `Draft is ready for printing, the 22:40 as you wrote: "${titleOf(words, 60)}"` : `Draft with ${option.id === 'cancel' ? 41 : 42} sailings is ready for printing`, results: 1 }), request, 'approved'), 'answered', { answer: words })
   },
   review(state, request, { answer, text = '' }, at) {
     if (answer === 'changes') {
@@ -159,8 +166,10 @@ const accept: Record<Request['body']['kind'], Answering> = {
       return done(countAsked(wait(sent, request, at, `Waits for ${body.haulier}`, 75, { doing: 'Reading the new scan', done: 'Read the new scan', ...all }), request, 'approved'), 'mailed', { name: body.haulier })
     }
     if (answer === 'upload') {
-      const given = log(settle(state, request, 'answered', 'upload', at), at, `Gave it a new scan of ${body.trailer}`, { run: request.run })
-      return done(goOn(given, request, at, 'Has a new scan, reads it in 10 seconds', { doing: 'Reading the new scan', done: 'Read the new scan', seconds: 4, ...all }), 'uploaded', { trailer: body.trailer })
+      const file = text.trim()
+      if (file === '') return refuse('emptyFile')
+      const given = log(settle(state, request, 'answered', 'upload', at), at, `Gave it a new scan of ${body.trailer}: ${file}`, { run: request.run })
+      return done(goOn(given, request, at, `Has ${file}, reads it in 10 seconds`, { doing: `Reading ${file}`, done: `Read ${file}`, seconds: 4, ...all }), 'uploaded', { trailer: body.trailer, file })
     }
     const taken = log(settle(state, request, 'answered', 'byHand', at), at, `Checks ${body.trailer} by hand`, { run: request.run })
     return done(goOn(taken, request, at, `${body.fine} complete, tells the quay in 10 seconds`, { doing: 'Reporting to the quay', done: `Told the quay that ${body.trailer} is checked by hand`, step: 'Report to the quay', seconds: 3, line: `${body.fine} complete, ${body.trailer} is checked by hand` }), 'byHand', { trailer: body.trailer })
@@ -197,9 +206,7 @@ function overLimit(state: State, request: Request, option: string, words: string
   const answered = log(settle(state, request, 'answered', words, at), at, `Answered: ${words}`, { run: request.run })
   if (option === 'stop') return done(stopHere(answered, request, at), 'answered', { answer: words })
   const run = get(state, 'runs', request.run)
-  // Words of one's own are a word to the run: it reads them after its present step.
-  const told = option === 'on' ? null : { text: words, by: you(state), at }
-  const on = turn(answered, run.id, 'working', lastStep(state, run.id)?.doing ?? run.title, at, { progress: run.progress, limit: 'lifted', told })
+  const on = turn(answered, run.id, 'working', lastStep(state, run.id)?.doing ?? run.title, at, { progress: run.progress, limit: 'lifted' })
   return done(rested(on, request, at), 'answered', { answer: words })
 }
 /** It stays where it is; whoever lets it go on later has lifted the limit too. */

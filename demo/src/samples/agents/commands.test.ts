@@ -5,10 +5,11 @@ import { effectOfPause } from './commands/fleet'
 import { payAlone } from './data/people'
 import { startState } from './data/start'
 import { requests } from './data/requests'
-import type { Moment, State } from './model'
+import type { Moment, RefundLine, State } from './model'
 import { advance } from './play/advance'
 import { costsOf } from './rules/costs'
 import { amountOf, deskOf } from './rules/desk'
+import { kept } from './rules/fares'
 import { glanceOf } from './rules/fleet'
 import { nextRun } from './rules/schedule'
 import { get } from './rules/tables'
@@ -31,6 +32,10 @@ function refused<Name extends CommandName>(state: State, name: Name, input: Inpu
 const wait = (state: State, seconds: number): State => advance(state, opening + seconds * second)
 
 describe('paying refunds', () => {
+  const paymentsOf = (state: State): RefundLine[] => {
+    const { body } = get(state, 'requests', 'A-322')
+    return body.kind === 'payments' ? body.lines : []
+  }
   const left = run(start, 'setRefundLine', { request: 'A-322', line: '58213', pay: false }).state
 
   test('is refused until somebody has decided about the unsure booking, and names it', () => {
@@ -62,6 +67,18 @@ describe('paying refunds', () => {
     expect(get(back, 'runs', 'R-2418').state).toBe('yours')
     expect(get(back, 'runs', 'R-2423').state).toBe('done')
     expect(undo(wait(state, 11))).toBeUndefined()
+  })
+
+  test('is a yes to the bookings that were ticked then, also when it is done again after an undo', () => {
+    const lines = kept(paymentsOf(left)).map(({ id }) => id)
+    const input = { request: 'A-322', answer: 'approve', lines }
+    const { state, undo } = run(left, 'decideRequest', input)
+    const other = run(run(undo(state)!, 'setRefundLine', { request: 'A-322', line: '58214', pay: false }).state, 'setRefundLine', { request: 'A-322', line: '58213', pay: true }).state
+    expect(kept(paymentsOf(other))).toHaveLength(lines.length)
+    expect(refused(other, 'decideRequest', input)).toEqual({ key: 'agents.refused.otherLines' })
+  })
+  test('the fleet reads the number of the Desk', () => {
+    expect(get(left, 'runs', 'R-2418').line).toBe('Waits for your yes to 13 refunds')
   })
 
   test('stops in the middle, keeps what is paid, and goes on', () => {
@@ -103,12 +120,22 @@ describe('the other requests', () => {
     expect(get(state, 'runs', 'R-2413').state).toBe('working')
     expect(deskOf(wait(state, 25), opening).yours.map((row) => row.run.id)).toContain('R-2413')
   })
+  test('an answer that is typed is the one it names; one of its own is quoted, not guessed', () => {
+    const line = (text: string): string => get(wait(run(start, 'decideRequest', { request: 'A-319', answer: '', text }).state, 30), 'runs', 'R-2411').line
+    expect(line('leave it out.')).toBe('Draft with 41 sailings is ready for printing')
+    expect(line('Run it at 21:30')).toBe('Draft is ready for printing, the 22:40 as you wrote: "Run it at 21:30"')
+  })
+  test('a new scan has a name and something in it', () => {
+    expect(refused(start, 'decideRequest', { request: 'A-321', answer: 'upload', text: '' })).toEqual({ key: 'agents.refused.emptyFile' })
+    const { state } = run(start, 'decideRequest', { request: 'A-321', answer: 'upload', text: 'tn4471.pdf' })
+    expect(state.entries.at(-1)!.text).toBe('Gave it a new scan of TN 4471: tn4471.pdf')
+  })
   test('what is decided cannot be decided again', () => {
     const { state } = run(start, 'decideRequest', { request: 'A-319', answer: 'earlier' })
     expect(refused(state, 'decideRequest', { request: 'A-319', answer: 'keep' })).toEqual({ key: 'agents.refused.decided', params: { name: 'Maren Toft' } })
   })
   test('every kind of request can be accepted and declined', () => {
-    const answers: Record<string, InputOf<'decideRequest'>> = { 'A-317': { request: 'A-317', answer: 'ask', text: 'Why?' }, 'A-318': { request: 'A-318', answer: 'approve', text: '0926' }, 'A-319': { request: 'A-319', answer: 'other', text: 'Run it at 21:30' }, 'A-320': { request: 'A-320', answer: 'approve' }, 'A-321': { request: 'A-321', answer: 'upload' } }
+    const answers: Record<string, InputOf<'decideRequest'>> = { 'A-317': { request: 'A-317', answer: 'ask', text: 'Why?' }, 'A-318': { request: 'A-318', answer: 'approve', text: '0926' }, 'A-319': { request: 'A-319', answer: 'other', text: 'Run it at 21:30' }, 'A-320': { request: 'A-320', answer: 'approve' }, 'A-321': { request: 'A-321', answer: 'upload', text: 'tn4471.pdf' } }
     for (const { id } of requests) {
       if (answers[id]) expect(get(run(start, 'decideRequest', answers[id]).state, 'requests', id).state).not.toBe('pending')
       expect(get(run(start, 'decideRequest', { request: id, answer: 'decline', reason: 'other' }).state, 'requests', id).state).toBe('declined')

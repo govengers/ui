@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// A question with its answers. An answer is a button, with what follows from it beside it.
+// A question with its answers. An answer is a button, with what follows from it beside it. Where money or a
+// limit hangs on it these are all there are; otherwise one can be written.
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Field from '../../../../../../ui/Field/Field.vue'
@@ -24,7 +25,7 @@ const { t } = useI18n()
     <p v-if="body.note">{{ body.note }}</p>
     <!-- Where payments have stopped there is a foot, and it is said there. -->
     <p v-if="error && error.at !== 'answer' && !body.stopped" class="refused" role="alert">{{ error.text }}</p>
-    <form v-if="!closed" novalidate @submit.prevent="emit('decide', '')">
+    <form v-if="!closed && !body.stopped && !body.limit" novalidate @submit.prevent="emit('decide', '')">
       <Field :label="t('agents.desk.question.own')" :error="error?.at === 'answer' ? error.text : undefined"><Input v-model="text" name="answer" autocomplete="off" /></Field>
       <Button type="submit" data-action="decideRequest">{{ t('agents.desk.question.answer') }}</Button>
     </form>

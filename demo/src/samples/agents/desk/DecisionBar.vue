@@ -15,7 +15,7 @@ import { noOf, offersOf, type Offer } from './answers'
 import { useDraft, type Draft } from './drafts'
 
 const props = defineProps<{ request: Request; busy: boolean; error: { text: string; at?: string | undefined } | null }>()
-const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: [] }>()
+const emit = defineEmits<{ decide: [answer: string, given: { reason?: string; text?: string }]; mail: []; /** To the booking that has to be decided about first. */ look: [line: string] }>()
 const { t } = useI18n()
 const { euro } = useWords()
 
@@ -34,7 +34,15 @@ function take(offer: Offer): void {
   if (offer.asks === 'mail') emit('mail')
   else if (offer.asks === 'comment') void show('comment')
   else if (offer.asks === 'file') file.value?.click()
+  else if (offer.asks === 'line') emit('look', offer.answer)
   else emit('decide', offer.answer, {})
+}
+/** By its name; one without anything in it is as good as none. */
+function give(input: HTMLInputElement): void {
+  const chosen = input.files?.[0]
+  if (chosen !== undefined) emit('decide', 'upload', { text: chosen.size === 0 ? '' : chosen.name })
+  // So that the same one can be chosen again.
+  input.value = ''
 }
 function decline(): void {
   const { reason, own } = draft.value
@@ -71,12 +79,12 @@ const said = computed(() => {
     <template v-else>
       <div class="buttons">
         <Button
-          v-for="(offer, place) in offers" :key="offer.answer" data-action="decideRequest" :loading="busy && place === 0"
+          v-for="(offer, place) in offers" :key="offer.answer" :data-action="offer.asks === 'line' ? undefined : 'decideRequest'" :loading="busy && place === 0"
           :variant="place > 0 ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
         >{{ t(`agents.desk.act.${offer.label}`, offer.params ?? {}, offer.n ?? 1) }}</Button>
         <Button v-if="no" data-no @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
       </div>
-      <input ref="file" type="file" accept="image/*,application/pdf" hidden @change="emit('decide', 'upload', {})">
+      <input ref="file" type="file" accept="image/*,application/pdf" hidden @change="give($event.target as HTMLInputElement)">
     </template>
   </div>
 </template>
