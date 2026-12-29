@@ -63,7 +63,7 @@
 .ui-app-shell[data-size="phone"] .ui-app-shell__brand { clip-path: inset(calc(-1 * var(--ui-space-2)) calc(-1 * var(--ui-space-1))); }
 .ui-app-shell__actions { flex: none; display: flex; align-items: center; gap: var(--ui-space-1); margin-inline-start: auto; }
 /* With letters of twice the size five of them are wider than a phone: the air around the icons goes, down to a finger's width. */
-.ui-app-shell[data-size="phone"] .ui-app-shell__actions { gap: min(var(--ui-space-1), 4px); }
+.ui-app-shell[data-size="phone"] .ui-app-shell__actions { gap: min(var(--ui-space-1), 1vw); }
 .ui-app-shell[data-size="phone"] .ui-app-shell__actions :deep(.ui-button[data-icon-only]) { min-width: min(var(--_h), max(var(--ui-touch-min), 14vw)); }
 /* The icon of the last one, not its box, stands on the page's edge. */
 .ui-app-shell__line > .ui-app-shell__actions:last-child { margin-inline-end: var(--_pull); }
