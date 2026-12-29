@@ -36,7 +36,8 @@ const items = computed(() => tabs.map((value) => {
   return { value, label, count: view.counts?.[value] }
 }))
 
-const body = useTemplateRef<HTMLElement>('body')
+const drawer = useTemplateRef<{ $el: HTMLElement }>('drawer')
+const body = computed(() => drawer.value?.$el ?? null)
 /** With less there is no room for a pane, and none for a board of its own height. */
 const wide = useRoom(body, 40)
 watch(wide, (room) => { view.asPage = !room }, { immediate: true })
@@ -67,28 +68,26 @@ useShortcuts(() => t('projects.nav.issues'), () => [
 
 <template>
   <Page :width="wide ? 'fill' : 'full'" data-page="issues">
+    <!-- It lies over the page wherever it is asked. Before the rest, so that the record beside the list is a pane of the page. -->
+    <QuickPick ref="quick" />
     <PageHeader :title="t('projects.nav.issues')" :loading="!lead.data.value && !lead.error.value && 'title'">
       <template #title><IssuesLead v-if="lead.data.value" :lead="lead.data.value" :next="view.cycles.next" /><template v-else>{{ t('projects.nav.issues') }}</template></template>
       <template #tabs><Tabs v-model="view.tab" :items="items" :label="t('projects.board.tabs')" /></template>
     </PageHeader>
-    <div ref="body" class="body">
-      <DetailDrawer v-model="view.open" :ids="view.ids" :target="live.issue" sync-query :title="(record: IssueRecord) => titled(record.issue.title)" :gone="t('projects.issue.gone', { id: view.open })" :to="(id) => to('issue', { params: { id } })!">
-        <template #list>
-          <KeepAlive>
-            <IssuesBoard v-if="view.layout === 'board'" :key="view.tab" />
-            <IssuesList v-else :key="`${view.tab} list`" />
-          </KeepAlive>
-        </template>
-        <template #status="{ item }"><span class="id">{{ item.issue.id }}</span></template>
-        <template #default="{ item }"><IssueBrief :record="item" /></template>
-        <template #actions="{ item }"><IssueFoot :record="item" @deleted="view.open = null" @answered="answered = item.issue.id" /></template>
-      </DetailDrawer>
-      <QuickPick ref="quick" />
-    </div>
+    <DetailDrawer ref="drawer" v-model="view.open" :ids="view.ids" :target="live.issue" sync-query :title="(record: IssueRecord) => titled(record.issue.title)" :gone="t('projects.issue.gone', { id: view.open })" :to="(id) => to('issue', { params: { id } })!">
+      <template #list>
+        <KeepAlive>
+          <IssuesBoard v-if="view.layout === 'board'" :key="view.tab" />
+          <IssuesList v-else :key="`${view.tab} list`" />
+        </KeepAlive>
+      </template>
+      <template #status="{ item }"><span class="id">{{ item.issue.id }}</span></template>
+      <template #default="{ item }"><IssueBrief :record="item" /></template>
+      <template #actions="{ item }"><IssueFoot :record="item" @deleted="view.open = null" @answered="answered = item.issue.id" /></template>
+    </DetailDrawer>
   </Page>
 </template>
 
 <style scoped>
-.body { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-width: 0; }
 .id { color: var(--ui-muted); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); }
 </style>
