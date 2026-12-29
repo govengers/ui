@@ -135,7 +135,7 @@ const pulls = ({ line, act }: Row): ItemPulls | undefined => (act === undefined 
         >
           <template #lead="{ item }"><span class="day">{{ shortDate(item.line.date) }}</span></template>
           <template #end="{ item }"><span class="figure">{{ item.end }}</span></template>
-          <template #text="{ item }"><span :class="{ look: item.look, full: item.look && room === 'narrow' }">{{ item.text }}</span></template>
+          <template #text="{ item }"><span :class="{ look: item.look, full: item.look && narrow }">{{ item.text }}</span></template>
           <template #action="{ item }"><Button v-if="item.act" size="sm" variant="ghost" :data-action="item.act === 'confirm' ? 'placeLine' : item.act === 'choose' ? 'findMatch' : undefined" :data-opens="item.act === 'check' ? 'placeLine' : undefined" :aria-label="`${t(`accounting.bank.${item.act}`)}, ${item.title}`" @click="item.act === 'confirm' ? confirm(item.line) : openWith(item.line, item.act === 'check' ? 'match' : 'find')">{{ t(`accounting.bank.${item.act}`) }}</Button></template>
           <template #groupEnd="{ group }"><Icon v-if="isFiled(group.id)" name="lock" size="sm" :label="t('accounting.filed', { month: monthYear(group.id) })" /><span v-else-if="group.id === monthDue && tab === 'toPlace'" class="due">{{ t('accounting.monthDue.short', { day: due(vatDueOf(group.id)) }) }}</span></template>
         </ItemList>

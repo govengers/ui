@@ -165,7 +165,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
             </PaneFoot>
           </div>
           <DocumentPages class="paper" :document="current" :link="link">
-            <template #tools><Button class="taller" size="sm" variant="ghost" :label="t(`accounting.bills.paper.${tall ? 'shorter' : 'taller'}`)" @click="tall = !tall"><template #icon><Icon :name="tall ? 'chevron-up' : 'chevron-down'" /></template></Button></template>
+            <template v-if="reading !== 'failed'" #tools><Button class="taller" size="sm" variant="ghost" :label="t(`accounting.bills.paper.${tall ? 'shorter' : 'taller'}`)" @click="tall = !tall"><template #icon><Icon :name="tall ? 'chevron-up' : 'chevron-down'" /></template></Button></template>
           </DocumentPages>
         </div>
         <div v-else class="alone"><AllChecked ref="cleared" /></div>
