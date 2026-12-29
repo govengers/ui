@@ -56,14 +56,6 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
   let running: Promise<boolean> | undefined
   /** What was prepared and has no answer yet, by its content. */
   const unanswered = new Map<string, unknown>()
-  /** What this call asked for: an answer is about that, and says nothing of another one that got none. */
-  const asked = new Set<string>()
-  const once: Once = <Content, Made>(content: Content, make: (content: Content) => Made): Made => {
-    const key = JSON.stringify(content)
-    asked.add(key)
-    if (!unanswered.has(key)) unanswered.set(key, make(content))
-    return unanswered.get(key) as Made
-  }
   /** Somebody has gone on in the form while the call runs. A field that only writes its value anew does not count. */
   let edited = false
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -111,10 +103,25 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
     let waiting = false
     const sent = new Map(controls.map((control) => [control.name, held(control)]))
     edited = false
-    asked.clear()
+    /** What this call asked for: an answer is about that, and says nothing of another one that got none. */
+    const asked = new Set<string>()
+    const once: Once = <Content, Made>(content: Content, make: (content: Content) => Made): Made => {
+      // Let go of: what it still prepares is not what the next one sends.
+      if (signal.aborted) return make(content)
+      const key = JSON.stringify(content)
+      asked.add(key)
+      if (!unanswered.has(key)) unanswered.set(key, make(content))
+      return unanswered.get(key) as Made
+    }
     // A button in it may write a field without a word: "the rest of 89.00" beside an amount.
     const press = ({ target }: Event): void => { if ((target as Element).closest?.('button:not([type="submit"])')) edited = true }
     form?.addEventListener('click', press)
+    /** Nothing listens any more, also when `send` never comes back. */
+    const deaf = (): void => {
+      waits()
+      form?.removeEventListener('click', press)
+    }
+    signal.addEventListener('abort', deaf, { once: true })
     busy.value = true
     try {
       await own(() => send(signal, once))
@@ -145,33 +152,42 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
       if (shown.length === 0 || shown.length < Object.keys(fields).length || !seen) error.value = errorText(failure, t)
       return false
     } finally {
-      waits()
-      form?.removeEventListener('click', press)
+      deaf()
       if (!signal.aborted) {
         current = undefined
         busy.value = false
         await nextTick()
         // Only what was lost: a control that went, or was disabled, while the call ran.
-        if (!(waiting && await toFirst(form))) back()
+        if (!(waiting && await toFirst(form))) {
+          nameUnseen(form)
+          back()
+        }
       }
     }
   }
 
-  /** The focus goes to the first refused field, in the order of the page. */
+  /** The refused fields, in the order of the page. */
+  const wrongIn = (form: HTMLFormElement | null): Control[] => (form ? controlsOf(form) : []).filter((control) => control.name in errors)
+  /** In a part that is not shown nobody would see what is wrong: each of them is named beside the button. */
+  function nameUnseen(form: HTMLFormElement | null): Control[] {
+    const unseen = wrongIn(form).filter((control) => control.checkVisibility?.() === false)
+    const named = new Map(unseen.map((control) => [control.name, `${labelOf(control)}: ${errors[control.name]}`]))
+    if (named.size > 0) error.value = [...named.values()].join(' ')
+    return unseen
+  }
+
+  /** The focus goes to the first refused field. */
   async function toFirst(form: HTMLFormElement | null): Promise<boolean> {
     await nextTick()
-    const wrong = (form ? controlsOf(form) : []).filter((control) => control.name in errors)
+    const wrong = wrongIn(form)
     const [first, ...rest] = wrong
     if (!first) return false
     // Folded away it could not take the focus, and nobody would see why nothing happened.
     unfold(first)
-    const unseen = wrong.filter((control) => control.checkVisibility?.() === false)
+    const unseen = nameUnseen(form)
     const target = unseen.includes(first) ? wrong.find((control) => !unseen.includes(control)) ?? first : first
     // Of radios the one that is on: that is the answer that was refused.
     ;(rest.find((control) => control.name === target.name && control.type === 'radio' && (control as HTMLInputElement).checked) ?? target).focus()
-    // In a part that is not shown nobody would see what is wrong: each of them is named beside the button.
-    const named = new Map(unseen.map((control) => [control.name, `${labelOf(control)}: ${errors[control.name]}`]))
-    if (named.size > 0) error.value = [...named.values()].join(' ')
     return true
   }
 
@@ -238,7 +254,7 @@ export function useSubmit(send: (signal: AbortSignal, once: Once) => Promise<unk
 }
 
 /** What the page calls it, without the star of a required one. */
-const labelOf = ({ labels, name }: Control): string => (labels?.[0]?.firstElementChild ?? labels?.[0])?.textContent?.trim() || name
+const labelOf = (control: Control): string => (control.labels?.[0]?.firstElementChild ?? control.labels?.[0])?.textContent?.trim() || control.getAttribute('aria-label') || control.name
 
 /** The named controls of a form that take part in it, in the order of the page; of those in `also` the disabled ones, too. */
 function controlsOf(form: HTMLFormElement, also?: ReadonlyMap<string, unknown>): Control[] {

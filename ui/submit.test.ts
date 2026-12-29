@@ -6,7 +6,7 @@ import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { ApiError, NetworkError } from '../demo/src/api/runtime'
 import { messages } from './messages'
 import CheckboxGroup from './Checkbox/CheckboxGroup.vue'
-import { errorText, fieldText, isTemporary, useSubmit, type Submission } from './submit'
+import { errorText, fieldText, isTemporary, useSubmit, type Once, type Submission } from './submit'
 
 let view: Mounted | undefined
 afterEach(() => {
@@ -124,6 +124,24 @@ describe('the call', () => {
     jest.advanceTimersByTime(1)
     expect(job.done.value).toBe(false)
     jest.useRealTimers()
+  })
+  test('one that was let go of has no hand in the next: what it still prepares is its own, and nothing listens for it', async () => {
+    const kept: { once: Once; signal: AbortSignal; fail: (failure: unknown) => void }[] = []
+    const { job } = show((signal, once) => new Promise((_, fail) => void kept.push({ once, signal, fail })))
+    let heard = 0
+    const { addEventListener, removeEventListener } = document
+    document.addEventListener = ((...of: Parameters<typeof addEventListener>) => { heard++; addEventListener.apply(document, of) }) as typeof addEventListener
+    document.removeEventListener = ((...of: Parameters<typeof removeEventListener>) => { heard--; removeEventListener.apply(document, of) }) as typeof removeEventListener
+    void job.submit()
+    expect(heard).toBeGreaterThan(0)
+    job.clear()
+    Object.assign(document, { addEventListener, removeEventListener })
+    expect(heard).toBeLessThanOrEqual(0)
+    const next = job.submit()
+    expect(kept[0]!.once({ name: 'Kontor' }, () => 'of the first')).toBe('of the first')
+    expect(kept[1]!.once({ name: 'Kontor' }, () => 'of the second')).toBe('of the second')
+    kept[1]!.fail(new NetworkError('gone'))
+    expect(await next).toBe(false)
   })
   test('what it makes is made once: tried again after no answer it is the same, after a refusal, a change or a success another', async () => {
     // The first one still runs: that is no refusal, and the next try has to be the same call, too.
@@ -380,6 +398,17 @@ describe('what the server refuses', () => {
     await settle(1)
     expect(document.activeElement).toBe(form.field('name'))
     expect(form.job.error.value).toBe('vat: Not a number we know. terms: Please agree.')
+  })
+  test('one that is not shown is named there also when somebody has typed on meanwhile', async () => {
+    const { calls, send } = call()
+    const form = show(send, () => ['vat', 'email'].map((name) => h('input', { name, 'aria-label': name === 'vat' ? 'VAT number' : 'Email' })))
+    form.field('vat').checkVisibility = () => false
+    await form.send()
+    form.field('email').focus()
+    form.field('email').dispatchEvent(new Event('input', { bubbles: true }))
+    calls[0]!.fail(refusal({ vat: 'Not a number we know.', email: 'already exists' }))
+    await settle(1)
+    expect([document.activeElement, form.job.errors['email'], form.job.error.value]).toEqual([form.field('email'), 'This is taken already. Use another one.', 'VAT number: Not a number we know.'])
   })
   test('of a list with several chosen all of them count', async () => {
     const { calls, send } = call()
