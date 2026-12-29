@@ -27,7 +27,7 @@ export function rackGroups(all: readonly Held[], known: boolean, text: { t: Tran
     const down = Array.from({ length: levels }, (_, index) => levels - index)
     const across = Array.from({ length: bays }, (_, index) => index + 1)
     return {
-      key: aisle, label: text.t(warehouse === 'dockside' ? 'erp.stock.dockside' : 'erp.stock.aisle', { aisle }), columns: bays, across: across.map(String), down: down.map(String),
+      key: aisle, part: text.t(`erp.stock.building.${warehouse}`), label: text.t('erp.stock.aisle', { aisle }), columns: bays, across: across.map(String), down: down.map(String),
       cells: down.flatMap((level) => across.map((bay) => {
         const place = all.find((each) => each.aisle === aisle && each.level === level && each.bay === bay)!
         return known ? cellOf(place, text) : { key: place.id, label: place.id, note: '' }

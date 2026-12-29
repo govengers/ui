@@ -24,10 +24,14 @@ describe('items', () => {
     expect(root.querySelector<HTMLAnchorElement>('.ui-page-header__subtitle a')!.href).toContain('/stock?view=places&item=C-03-1')
     expect(root.querySelectorAll('tbody tr')).toHaveLength(19)
     const column = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('AC-650'))!
-    expect(read(column)).toContain('28 pcs92 pcs0 pcs80 pcs')
+    expect(read(column)).toContain('28 pcs92080')
     expect(read(column)).toContain('14 Jan')
     // More than enough for the orders, less than there should be.
-    expect(read([...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('HS-4')))).toMatch(/Low from \d+ Jan/)
+    expect(read([...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('HS-4')))).toMatch(/Low from \d+ Jan|Low now/)
+    // What is only made to order never lies here: four weeks of "enough" would say the opposite.
+    const bench = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('Made to order'))!
+    expect([bench.querySelector('.ui-cell-strip'), column.querySelector('.ui-cell-strip') !== null]).toEqual([null, true])
+    expect(read(bench)).not.toContain('enough')
   })
   test('an open one says how long it lasts, where it lies, and what comes and goes', async () => {
     const { router } = await open('/stock?item=AC-650')
@@ -43,6 +47,7 @@ describe('places', () => {
   test('every place of both buildings, and the rack says what lies in it', async () => {
     const { root, engine } = await open('/stock?view=places')
     expect(root.querySelectorAll('[role="gridcell"]')).toHaveLength(40)
+    expect([...root.querySelectorAll('.ui-cell-grid__part')].map(read)).toEqual(['Hall 2', 'Dockside, a day away by truck'])
     for (const bin of engine.store.tables.bins) expect(read(cell(root, bin.id))).toBe(`${bin.quantity}${bin.item}`)
     expect(cell(root, 'A-03-2').getAttribute('aria-label')).toBe('A-03-2, Lifting column, 650 mm, 12 of 20 pcs, 60% full, Can be taken')
   })
@@ -76,6 +81,10 @@ describe('places', () => {
     expect(engine.store.tables.bins.find((bin) => bin.id === 'A-04-2')!.quantity).toBe(4)
     expect(read(document.querySelector('.ui-toast'))).toContain('A-04-2 corrected.')
     expect(read(document.querySelector('.ui-toast'))).toContain('late now')
+  })
+  test('who gets it is told in the order of the days', async () => {
+    const { engine } = await open('/stock?view=places&item=A-03-2')
+    for (const { id, claims } of engine.context.rows('bins')) expect([id, claims.map(({ day }) => day)]).toEqual([id, claims.map(({ day }) => day).toSorted()])
   })
   test('a lot within its limits is released, and a free place is asked what goes in', async () => {
     const { engine } = await open('/stock?view=places&item=C-03-1')

@@ -193,7 +193,7 @@ export function showItem({ tables }: Context): (item: Item) => ItemRow {
 
 export interface BinRow extends Omit<Bin, 'since'> {
   name: string; unit: Item['unit']; since: string; aisle: string; bay: number; level: number; value: number
-  /** Who gets it: a production or a sales order. */
+  /** Who gets it, the next one first: a production or a sales order. */
   claims: { order: string; quantity: number; day: string }[]
   /** What was measured, while it waits for its release. */
   measured: { value: number; lower: number; upper: number; at: string } | null
@@ -206,7 +206,7 @@ export function showBin({ tables }: Context): (bin: Bin) => BinRow {
     const lot = bin.state === 'inspection' ? tables.inspections.find((each) => each.bin === bin.id) : undefined
     return {
       ...bin, since: dateOf(bin.since), name: item.name, unit: item.unit, aisle: place.aisle, bay: place.bay, level: place.level, value: round(bin.quantity * item.cost),
-      claims: claimsOn(tables, bin).map((claim) => ({ ...claim, day: dateOf(claim.day) })), measured: lot === undefined ? null : { value: lot.measured, lower: lot.lower, upper: lot.upper, at: lot.measuredAt },
+      claims: claimsOn(tables, bin).sort((left, right) => left.day - right.day).map((claim) => ({ ...claim, day: dateOf(claim.day) })), measured: lot === undefined ? null : { value: lot.measured, lower: lot.lower, upper: lot.upper, at: lot.measuredAt },
     }
   }
 }

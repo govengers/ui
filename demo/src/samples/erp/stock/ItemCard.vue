@@ -29,7 +29,8 @@ const lead = computed(() => {
   if (outlook[0] === 'short') return { text: t('erp.stock.sayNone'), short: true }
   if (lastsUntil !== null) return { text: words.value.say('erp.stock.sayShort', { day: lastsUntil }), short: true }
   if (isMadeToOrder(props.item)) return { text: t('erp.stock.sayMade'), short: false }
-  return { text: lowFrom === null ? t('erp.stock.sayEnough') : words.value.say('erp.stock.sayLow', { day: lowFrom }), short: false }
+  if (lowFrom === null) return { text: t('erp.stock.sayEnough'), short: false }
+  return { text: outlook[0] === 'low' ? t('erp.stock.sayLowNow') : words.value.say('erp.stock.sayLow', { day: lowFrom }), short: false }
 })
 const amount = (value: number): string => words.value.quantity(value, props.item.unit)
 const columns = computed((): TableColumn[] => [
