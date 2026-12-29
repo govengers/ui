@@ -1,6 +1,7 @@
 // Between a page and the commands: a change is offered back in a toast and answers to Ctrl or Cmd Z,
 // a refusal becomes a sentence in the visitor's language, and the states of the bar (offline,
 // refused) hold for every command alike.
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorText } from '../../../../../ui/submit'
 import { useUndo } from '../../../../../ui/undo'
@@ -8,6 +9,9 @@ import { useWords } from '../parts/words'
 import { useSample } from '../../sample'
 import { Refused, type Back } from '../state/books'
 import { outside } from '../state/start'
+
+/** So long a letter waits before it leaves, in ms: as long as its Undo is offered (ui/undo.ts). */
+const held = 10_000
 
 export function useActs() {
   const { t } = useI18n()
@@ -39,6 +43,23 @@ export function useActs() {
     /** What can be taken back. True when it went through; `throw` hands a failure to `useSubmit`. */
     change: (text: string, command: () => Back, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> =>
       history.change({ text, do: () => run(command), undo: (back) => worded(back), onFailure }),
+    /** What goes to somebody outside. It is held back for a moment and can be stopped until then; once it has left, no Undo pretends to fetch it. */
+    letter: (text: string, undone: string, command: () => Back, onFailure: 'toast' | 'throw' = 'toast'): Promise<boolean> => {
+      const left = ref(false)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      return history.change({
+        text, undone, onFailure, over: () => left.value,
+        do: () => {
+          const back = run(command)
+          timer = setTimeout(() => { left.value = true }, held)
+          return back
+        },
+        undo: (back) => {
+          worded(back)
+          clearTimeout(timer)
+        },
+      })
+    },
     /** What nobody can take back and was asked before: filing, issuing, ordering. What came before is final with it. */
     final: (command: () => unknown): void => {
       run(command)

@@ -99,13 +99,13 @@ describe('money that has come and is not confirmed', () => {
   test('is said on its invoices, leads to its bank line, and is no longer said once that is confirmed', async () => {
     const { root, router } = await open('/invoices?tab=open&age=arrived')
     expect(rows(root).map((row) => /RE-2026-\d{4}/.exec(row)?.[0]).sort()).toEqual(['RE-2026-0183', 'RE-2026-0187', 'RE-2026-0189', 'RE-2026-0192'])
-    const link = all(root, 'main tbody a').find((each) => words(each) === 'Paid 04.12., to confirm')!
+    const link = all(root, 'main tbody a').find((each) => words(each) === 'Money came 04.12., to check')!
     await press(link)
     expect(router.currentRoute.value.query).toEqual({ line: 't32' })
     await press(root.querySelector<HTMLElement>('[data-pane="main"] [data-action="placeLine"]'))
     await router.push('/invoices?tab=open')
     await settle(8)
-    expect(words(root.querySelector('main'))).not.toContain('Paid 04.12., to confirm')
+    expect(words(root.querySelector('main'))).not.toContain('04.12., to')
     expect(rows(root)).toHaveLength(13)
   })
 
@@ -198,6 +198,34 @@ describe('letters and money that crosses with them', () => {
     expect(all(letters, 'option').map(words).some((each) => each.startsWith('Tischlerei Grothe'))).toBe(false)
   })
 
+  test('the letter somebody wrote in loses the invoice that is paid, and never asks for an amount that is not owed', async () => {
+    const { root } = await open('/invoices')
+    const letters = await everybody(root)
+    const field = (): HTMLTextAreaElement => letters.querySelector('textarea')!
+    await type(field(), `${field().value.replace('Dear Café Zwieback,', 'Dear Marten,')}\n\nIt is 1,508.92 EUR in all by now.`)
+    await comes()
+    expect(field().value).toBe('Dear Marten,\n\nwe have written to you 2 times, and this is still open.\n\nInvoice RE-2026-0169, due 02.10.2026: 318.92 EUR\n\nPlease transfer 318.92 EUR by 22.12.2026. After that day we have to charge interest and the cost of collection.\n\nKind regards\nNele Ohlendiek\n\nIt is 1,508.92 EUR in all by now.')
+    // The sentence of their own is theirs to put right.
+    await press(letters.querySelector('[name="goes"]'))
+    await press(button(letters, 'Send 4 reminders'))
+    expect(words(letters)).toContain('The letter to Café Zwieback still says 1,508.92. That has changed.')
+    expect(books.invoices['RE-2026-0169']!.reminders?.at(-1)).toBe('2026-11-10')
+    await type(field(), field().value.replace('1,508.92', '318.92'))
+    await press(button(letters, 'Send 4 reminders'))
+    expect(books.invoices['RE-2026-0169']!.reminders?.at(-1)).toBe('2026-12-08')
+  })
+
+  test('money that turns out not to be for it brings the invoice back into the letter', async () => {
+    const { root } = await open('/invoices')
+    const letters = await everybody(root)
+    await comes()
+    await type(letters.querySelector('textarea')!, `${letters.querySelector('textarea')!.value}\n\nMy best wishes.`)
+    write((to) => to.patch('lines', 't29', { how: 'hand', match: undefined }))
+    await settle(8)
+    expect(letters.querySelector('textarea')!.value).toContain('This has fallen due since:\n\nInvoice RE-2026-0185, due 27.11.2026: 1,190.00 EUR\n\nPlease transfer 1,508.92 EUR')
+    expect(letters.querySelector('textarea')!.value).toEndWith('My best wishes.')
+  })
+
   test('a letter is to a person: whoever got one yesterday gets none for another invoice', async () => {
     const { root } = await open('/invoices')
     sendReminder(['RE-2026-0169'])
@@ -261,13 +289,44 @@ describe('reminders', () => {
 
   test('nobody is reminded twice on one day', async () => {
     const { root } = await open('/invoices?id=RE-2026-0181')
-    for (const _ of [1, 2]) {
-      await press(button(drawer(), 'Send reminder'))
-      await press(button(dialog('Send a reminder'), 'Send reminder'))
-    }
-    expect(words(dialog('Send a reminder').querySelector('[role="alert"]'))).toBe('A reminder for RE-2026-0181 went out today.')
-    expect(books.invoices['RE-2026-0181']?.reminders).toEqual(['2026-12-08'])
+    await press(button(drawer(), 'Send reminder'))
+    await press(button(dialog('Send a reminder'), 'Send reminder'))
+    expect(button(drawer(), 'Send reminder')).toBeUndefined()
     expect(words(root.querySelector('main tbody'))).toContain('1st reminder 08.12.')
+    // Ticked along with others it is left out, and nobody else waits for that.
+    await press(root.querySelector<HTMLElement>('main thead input'))
+    await press(button(root, 'Send 3 reminders'))
+    expect(words(dialog('Send 3 reminders'))).toContain('A letter about RE-2026-0181 went out today. Nobody gets two in a day.')
+    await press(button(dialog('Send 3 reminders'), 'Send 3 reminders'))
+    expect([books.invoices['RE-2026-0181']?.reminders, books.invoices['RE-2026-0190']?.reminders]).toEqual([['2026-12-08'], ['2026-12-08']])
+    await expect(findAction('sendReminder')!.run({ invoices: 'RE-2026-0181' })).rejects.toThrow('A reminder for RE-2026-0181 went out today.')
+  })
+
+  test('a letter can be stopped for ten seconds, and nothing pretends to fetch it back after that', async () => {
+    const real = globalThis.setTimeout
+    const leave: (() => void)[] = []
+    globalThis.setTimeout = ((run: () => void, ms?: number, ...more: unknown[]) => (ms === 10_000 ? (leave.push(run), 0) : real(run, ms, ...more))) as unknown as typeof setTimeout
+    try {
+      await open('/invoices?id=RE-2026-0181')
+      const sent = (): unknown => books.invoices['RE-2026-0181']?.reminders
+      const send = async (): Promise<void> => {
+        await press(button(drawer(), 'Send reminder'))
+        await press(button(dialog('Send a reminder'), 'Send reminder'))
+      }
+      await send()
+      expect(words(document.querySelector('.ui-toast'))).toContain('Reminder to Tischlerei Grothe goes out in 10 seconds')
+      await press(button(document.querySelector('.ui-toast')!, 'Undo'))
+      expect([sent(), words(document.querySelector('.ui-toast'))]).toEqual([undefined, expect.stringContaining('Not sent: reminder to Tischlerei Grothe')])
+      leave.length = 0
+      await send()
+      for (const run of leave.splice(0)) run()
+      await settle(8)
+      expect(toasts.map(({ message }) => message)).toEqual([])
+      await key('z', { code: 'KeyZ', ctrlKey: true })
+      expect(sent()).toEqual(['2026-12-08'])
+    } finally {
+      globalThis.setTimeout = real
+    }
   })
 })
 
@@ -294,9 +353,11 @@ describe('what a letter said', () => {
 describe('letters that are due', () => {
   test('more than a week late and none in two weeks: one press asks for exactly those', async () => {
     const { root } = await open('/invoices')
-    expect(words(root.querySelector('main .due'))).toContain('3 customers owe 2,684.00 EUR on 4 invoices for more than a week, and had no letter in the last 14 days. The other one fell due less than a week ago.')
+    expect(words(root.querySelector('main .due'))).toContain('Café Zwieback, Kammerorchester Holtenau e.V. and Tischlerei Grothe owe 2,684.00 EUR for more than a week and had no letter in the last 14 days. The other one fell due less than a week ago.')
     await press(button(root.querySelector('main .due')!, 'Send 3 reminders'))
     const letters = dialog('Send 3 reminders')
+    // One letter is open, three go out: whom they go to stands over it.
+    expect(words(letters)).toContain('Café Zwieback 1,508.92 EUR, Kammerorchester Holtenau e.V. 684.80 EUR, Tischlerei Grothe 490.28 EUR')
     expect(all(letters, 'option').map(words)).toEqual(['Café Zwieback, reminder 3', 'Kammerorchester Holtenau e.V., reminder 2', 'Tischlerei Grothe, reminder 1'])
     await press(button(letters, 'Send 3 reminders'))
     expect(root.querySelector('main .due')).toBeNull()
@@ -325,6 +386,18 @@ describe('one invoice', () => {
       expect(entry !== undefined).toBe(invoice.no !== '' && invoice.date >= '2026-11')
       if (entry) expect(entry.postings.find(({ no }) => no === '1400')?.amount).toBe(gross)
     }
+  })
+
+  test('one payment for two invoices: each says its own part', async () => {
+    await open('/invoices?tab=open&id=RE-2026-0189')
+    expect(words(drawer())).toContain('535.50 of the 1,862.30 that came in on 27.11.2026 pay this one.')
+  })
+
+  test('one that could not be duplicated says so, and stays open', async () => {
+    const { router } = await open('/invoices?tab=open&id=RE-2026-0189', { show: 'refuse' })
+    await findAction('duplicateInvoice')!.run({ invoice: 'RE-2026-0189' })
+    await settle(8)
+    expect([words(document.querySelector('.ui-toast')), router.currentRoute.value.name]).toEqual([expect.stringContaining('RE-2026-0189 was not duplicated'), 'invoices'])
   })
 
   test('paid at the counter: it leaves the overdue ones, and comes back with Undo', async () => {

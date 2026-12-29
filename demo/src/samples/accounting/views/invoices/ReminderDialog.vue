@@ -17,9 +17,9 @@ import { placeOf } from '../../parts/places'
 import { useWords } from '../../parts/words'
 import { sum } from '../../rules/money'
 import type { Invoice } from '../../rules/types'
-import { books } from '../../state/books'
-import { arrivedFor, invoiceState, openOf, unknownPayers } from '../../state/derived'
-import { carried, useLetters, type Letter } from './letter'
+import { books, today } from '../../state/books'
+import { arrivedFor, canRemind, openOf, unknownPayers } from '../../state/derived'
+import { carried, outdated, staleIn, useLetters, written, type Letter } from './letter'
 
 const emit = defineEmits<{ sent: [] }>()
 const { t } = useI18n()
@@ -44,8 +44,12 @@ const shown = ref<string | number | null>(null)
 const letter = computed(() => letters.value.find(({ customer }) => customer === shown.value))
 const going = computed(() => letters.value.filter(({ goes }) => goes))
 const options = computed(() => letters.value.map(({ customer, name, level, goes }) => ({ value: customer, label: t(`accounting.invoices.letter.${goes ? 'option' : 'optionOut'}`, { customer: name, level }) })))
+/** Of several letters one is open: whom the press goes to stands over it, with what is asked for. */
+const whom = computed(() => (letters.value.length === 1 ? options.value[0]?.label : going.value.length > 0 ? going.value.map(({ name, owed }) => t('accounting.invoices.letter.whom', { customer: name, amount: money(owed) })).join(', ') : undefined))
 /** Of these the money is there, and waits in Bank for somebody to say so. */
 const came = computed(() => asked.value.filter((id) => arrivedFor({ id })))
+/** Nobody gets two letters about one invoice in a day. */
+const had = ref<string[]>([])
 /** The letters are others than when it was opened; `again`: whose words somebody has to read once more. */
 const moved = ref(false)
 const again = ref<string>()
@@ -59,12 +63,12 @@ const changedText = computed(() => {
 /** The letters for what is still owed. One that somebody wrote in keeps their words and waits for them to say that it goes. */
 function write(): void {
   const before = letters.value
-  letters.value = lettersFor(asked.value.filter((id) => !came.value.includes(id)).flatMap((id) => books.invoices[id] ?? []).filter((invoice) => invoiceState(invoice) === 'overdue')).map((now) => {
+  letters.value = lettersFor(asked.value.filter((id) => !came.value.includes(id)).flatMap((id) => books.invoices[id] ?? []).filter(canRemind)).map((now) => {
     const was = before.find(({ customer }) => customer === now.customer)
     if (was === undefined || !byHand.value.includes(now.customer)) return { ...now, goes: was?.goes ?? true }
-    const same = was.own === now.own
+    const same = written(was.own) === written(now.own)
     if (!same) again.value = now.customer
-    return { ...now, text: carried(was.text, was.own, now.own), goes: was.goes && same }
+    return { ...now, text: carried(was.text, was.own, now.own), gone: outdated(was, now.own), goes: was.goes && same }
   })
   if (letter.value === undefined) shown.value = letters.value[0]?.customer ?? null
 }
@@ -83,6 +87,13 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
     await nextTick()
     throw Object.assign(new Error('empty'), { status: 422, fields: { text: t('accounting.refused.noLetter', { customer: empty.name }) } })
   }
+  // Somebody wrote the old amount into a sentence of their own: no letter asks for what is not owed.
+  const stale = going.value.find((each) => staleIn(each).length > 0)
+  if (stale) {
+    shown.value = stale.customer
+    await nextTick()
+    throw Object.assign(new Error('stale'), { status: 422, fields: { text: t('accounting.refused.letterOld', { customer: stale.name, what: staleIn(stale).join(', ') }) } })
+  }
   await sendReminder(going.value.flatMap(({ invoices }) => invoices.map(({ id }) => id)), Object.fromEntries(going.value.map(({ customer, text }) => [customer, text])))
   open.value = false
   emit('sent')
@@ -90,7 +101,8 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
 defineExpose({
   show(invoices: readonly Invoice[]): void {
     clear()
-    asked.value = invoices.map(({ id }) => id)
+    had.value = invoices.filter(({ reminders }) => reminders?.includes(today())).map(({ no }) => no)
+    asked.value = invoices.map(({ id }) => id).filter((id) => !had.value.includes(id))
     letters.value = []
     byHand.value = []
     moved.value = false
@@ -107,9 +119,10 @@ function touched(customer: string): void {
 </script>
 
 <template>
-  <Dialog v-model="open" :title="t('accounting.invoices.letter.title', { n: going.length }, going.length)" :description="letters.length === 1 ? options[0]?.label : undefined" :form="form" :busy="busy" :error="error" :dirty="byHand.length > 0">
+  <Dialog v-model="open" :title="t('accounting.invoices.letter.title', { n: going.length }, going.length)" :description="whom" :form="form" :busy="busy" :error="error" :dirty="byHand.length > 0">
     <div class="letter">
       <Banner v-if="changedText" variant="warning">{{ changedText.text }}<template v-if="changedText.to" #action><Button size="sm" :to="changedText.to">{{ t('accounting.invoices.letter.look') }}</Button></template></Banner>
+      <p v-if="had.length > 0" class="had">{{ t('accounting.invoices.letter.had', { numbers: had.join(', ') }) }}</p>
       <Banner v-if="unknown" variant="warning">{{ unknown.text }}<template #action><Button size="sm" :to="unknown.to">{{ t('accounting.invoices.letter.look') }}</Button></template></Banner>
       <Field v-if="letters.length > 1" :label="t('accounting.invoices.letter.to')">
         <Select v-model="shown" name="customer" :options="options" />
@@ -128,5 +141,5 @@ function touched(customer: string): void {
 <style scoped>
 /* Room for the focus ring of the last field, which the dialog's body would cut. */
 .letter { display: grid; gap: var(--ui-space-4); padding-block-end: var(--ui-space-1); }
-.none { margin: 0; }
+.none, .had { margin: 0; }
 </style>

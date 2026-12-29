@@ -3,7 +3,6 @@
 // right: then a draft with the same lines follows. A refusal stays in here.
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import Button from '../../../../../../ui/Button/Button.vue'
 import Checkbox from '../../../../../../ui/Checkbox/Checkbox.vue'
 import Dialog from '../../../../../../ui/Dialog/Dialog.vue'
@@ -13,11 +12,9 @@ import { nextNumber } from '../../commands/invoices'
 import { useWords } from '../../parts/words'
 import { invoiceTotals } from '../../rules/posting'
 import type { Invoice } from '../../rules/types'
-import { invoiceLink } from '../../routes'
 
 const { t } = useI18n()
 const { money } = useWords()
-const router = useRouter()
 const { cancelInvoice, duplicateInvoice } = useInvoiceActs()
 
 const open = ref(false)
@@ -27,7 +24,7 @@ const { form, busy, error, clear } = useSubmit(async () => {
   const { number } = asked.value
   cancelInvoice(number)
   open.value = false
-  if (again.value) await router.push(invoiceLink(duplicateInvoice(number)))
+  if (again.value) await duplicateInvoice(number)
 })
 defineExpose({
   show(invoice: Invoice): void {

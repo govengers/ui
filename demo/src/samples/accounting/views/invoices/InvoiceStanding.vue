@@ -38,8 +38,10 @@ const arrived = computed(() => {
   // What was invoiced and does not come needs its name here, or the money looks short.
   const waived = match?.kind === 'items' && match.items.length === 1 && match.rest ? { why: match.rest.why, less: sum(match.rest.postings.map((posting) => posting.amount)) } : undefined
   const left = open.value - paid.amount
+  // One payment for several invoices: here stands what of it is for this one.
+  const shared = match?.kind === 'items' && match.items.length > 1
   return {
-    text: say('arrived', { amount: money(amount), date: date(day) }), to: placeOf.lines(id),
+    text: shared ? say('arrivedShare', { part: money(paid.amount), amount: money(amount), date: date(day) }) : say('arrived', { amount: money(amount), date: date(day) }), to: placeOf.lines(id),
     sum: waived ? say(waived.why === 'fee' ? 'withFee' : 'withDiscount', { less: money(waived.less) }) : left > 0 ? say('thenOpen', { amount: money(left) }) : undefined,
   }
 })

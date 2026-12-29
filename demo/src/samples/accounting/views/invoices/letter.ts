@@ -9,14 +9,41 @@ import type { Invoice } from '../../rules/types'
 import { today } from '../../state/books'
 import { customerOf, openOf } from '../../state/derived'
 
-export interface Letter { customer: string; name: string; invoices: Invoice[]; level: number; /** What they come to. */ owed: number; /** The words of the house, and what stands in the field. */ own: string; text: string; /** It goes out with the others. */ goes: boolean }
+/** A line of the house: what it is about, which keeps it through every change, and the paragraph it stands in. */
+export interface HouseLine { of: string; in: number; text: string }
+export interface Letter { customer: string; name: string; invoices: Invoice[]; level: number; /** What they come to. */ owed: number; /** The words of the house, and what stands in the field. */ own: readonly HouseLine[]; text: string; /** Numbers and amounts it once had and that are no longer true. */ gone: readonly string[]; /** It goes out with the others. */ goes: boolean }
 
-/** Somebody's own words with the lines of the house brought up to date: a letter of as many lines, in which only days and amounts are others. */
-export function carried(text: string, before: string, now: string): string {
-  const [was, is] = [before.split('\n'), now.split('\n')]
-  if (was.length !== is.length) return text
-  return text.split('\n').map((line) => is[was.indexOf(line)] ?? line).join('\n')
+/** As it stands in the field. */
+export const written = (lines: readonly HouseLine[]): string => lines.map((line, index) => `${index === 0 ? '' : line.in === lines[index - 1]!.in ? '\n' : '\n\n'}${line.text}`).join('')
+
+/** Somebody's own words with the lines of the house brought up to date: one that is about something else now says that, one whose invoice has left goes, and one that comes stands after the line it follows. */
+export function carried(text: string, was: readonly HouseLine[], now: readonly HouseLine[]): string {
+  const lines: string[] = []
+  let went = false
+  for (const line of text.split('\n')) {
+    const before = was.find((each) => each.text === line)
+    const after = before && now.find((each) => each.of === before.of)
+    if (before && !after) went = true
+    // Around a line that went there stood two empty ones: one stays.
+    else if (!went || line !== '' || lines.at(-1) !== '') {
+      lines.push(after?.text ?? line)
+      went = false
+    }
+  }
+  now.forEach((line, index) => {
+    const follows = now[index - 1]
+    const at = follows ? lines.indexOf(follows.text) : -1
+    if (at >= 0 && !was.some((each) => each.of === line.of)) lines.splice(at + 1, 0, ...(follows!.in === line.in ? [] : ['']), line.text)
+  })
+  return lines.join('\n')
 }
+
+/** The invoices and amounts a text names; a date is neither. */
+const facts = (text: string): string[] => text.match(/\p{Lu}+-\d{4}-\d+|\d[\d.,]*[.,]\d\d(?!\d|\.\d)/gu) ?? []
+/** What the letter said before and must not say any more. */
+export const outdated = (letter: Pick<Letter, 'own' | 'gone'>, now: readonly HouseLine[]): string[] => [...new Set([...letter.gone, ...facts(written(letter.own))])].filter((each) => !facts(written(now)).includes(each))
+/** What of that still stands in it. */
+export const staleIn = ({ text, gone }: Pick<Letter, 'text' | 'gone'>): string[] => gone.filter((each) => facts(text).includes(each))
 
 export function useLetters(): { lettersFor: (invoices: readonly Invoice[]) => Letter[]; letterOf: (invoice: Invoice, on: string) => string } {
   const { t } = useI18n()
@@ -31,19 +58,20 @@ export function useLetters(): { lettersFor: (invoices: readonly Invoice[]) => Le
     const alike = (n: number): Invoice[] => invoices.filter((invoice) => before(invoice).length === n)
     const level = (times[0] ?? 0) + 1
     const threatened = invoices.filter((invoice) => before(invoice).length >= 2)
-    const text = [
-      say('greeting', { customer: name }),
-      ...times.flatMap((n, index) => {
+    const paragraphs: [of: string, text: string][][] = [
+      [['greeting', say('greeting', { customer: name })]],
+      ...times.flatMap((n, index): [string, string][][] => {
         const last = date(alike(n).flatMap(before).sort().at(-1) ?? on)
         return [
-          index === 0 ? (n === 0 ? say('first') : n === 1 ? say('again', { date: last }) : say('last', { n })) : n === 0 ? say('alsoFirst') : say('alsoAgain', { date: last }),
-          alike(n).map((invoice) => say('item', { number: invoice.no, due: date(invoice.due), amount: money(owed(invoice)) })).join('\n'),
+          [[`reminded ${n}`, index === 0 ? (n === 0 ? say('first') : n === 1 ? say('again', { date: last }) : say('last', { n })) : n === 0 ? say('alsoFirst') : say('alsoAgain', { date: last })]],
+          alike(n).map((invoice) => [invoice.no, say('item', { number: invoice.no, due: date(invoice.due), amount: money(owed(invoice)) })]),
         ]
       }),
-      `${say('please', { amount: money(sum(invoices.map(owed))), until: date(addDays(on, 14)) })} ${threatened.length === 0 ? say('end') : threatened.length === invoices.length ? say('endLast') : say('endLastFor', { numbers: threatened.map(({ no }) => no).join(', ') })}`,
-      `${say('sign')}\n${person('nele')}`,
-    ].join('\n\n')
-    return { customer, name, invoices, level, owed: sum(invoices.map(owed)), own: text, text, goes: true }
+      [['please', `${say('please', { amount: money(sum(invoices.map(owed))), until: date(addDays(on, 14)) })} ${threatened.length === 0 ? say('end') : threatened.length === invoices.length ? say('endLast') : say('endLastFor', { numbers: threatened.map(({ no }) => no).join(', ') })}`]],
+      [['sign', say('sign')], ['name', person('nele')]],
+    ]
+    const own = paragraphs.flatMap((lines, index) => lines.map(([of, text]) => ({ of, in: index, text })))
+    return { customer, name, invoices, level, owed: sum(invoices.map(owed)), own, text: written(own), gone: [], goes: true }
   }
   return {
     /** The letters for these invoices, the customer who has been written to most often first. */

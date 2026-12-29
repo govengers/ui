@@ -2,21 +2,18 @@
 // on its own page. What asks first stands in InvoiceDialogs, which the view draws as `ref="dialogs"`.
 import { computed, useTemplateRef, type ComputedRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import type { PageAction } from '../../../../../../ui/PageHeader/PageActions.vue'
 import { useInvoiceActs } from '../../acts/invoices'
 import { invoiceTotals } from '../../rules/posting'
 import type { Invoice } from '../../rules/types'
-import { invoiceLink } from '../../routes'
 import { books } from '../../state/books'
-import { arrivedFor, invoiceState, openOf } from '../../state/derived'
+import { arrivedFor, canRemind, invoiceState, openOf } from '../../state/derived'
 import { areaIcons } from '../../marks'
 import { placeOf } from '../../parts/places'
 import type InvoiceDialogs from './InvoiceDialogs.vue'
 
 export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined) {
   const { t } = useI18n()
-  const router = useRouter()
   const { duplicateInvoice, sendInvoice } = useInvoiceActs()
   const dialogs = useTemplateRef<InstanceType<typeof InvoiceDialogs>>('dialogs')
   const say = (key: string): string => t(`accounting.invoices.${key}`)
@@ -33,9 +30,9 @@ export function useInvoiceDoings(of: () => Invoice | undefined = () => undefined
     return [
       ...(sent === undefined ? [{ label: say('send'), icon: 'send' as const, action: 'sendInvoice', primary: true, run: () => void sendInvoice(id) }] : []),
       ...(came ? [{ label: say('confirmInBank'), icon: areaIcons.bank, primary: sent !== undefined, to: placeOf.lines(came.line.id) }] : []),
-      ...(state === 'overdue' && !came ? [{ label: say('remindOne'), icon: 'send' as const, action: 'sendReminder', primary: sent !== undefined, run: () => remind([id]) }] : []),
+      ...(canRemind(invoice) ? [{ label: say('remindOne'), icon: 'send' as const, action: 'sendReminder', primary: sent !== undefined, run: () => remind([id]) }] : []),
       ...(owes && !came ? [{ label: say('paidCash'), icon: 'wallet' as const, action: 'recordPayment', run: () => dialogs.value?.pay(invoice) }] : []),
-      ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void router.push(invoiceLink(duplicateInvoice(id))) }]),
+      ...(cancels ? [] : [{ label: say('duplicate'), icon: 'copy' as const, action: 'duplicateInvoice', run: () => void duplicateInvoice(id) }]),
       ...(owes && !came && openOf(invoice) === invoiceTotals(invoice).gross ? [{ label: say('cancel'), icon: 'ban' as const, danger: true, action: 'cancelInvoice', run: () => dialogs.value?.cancel(invoice) }] : []),
     ]
   }

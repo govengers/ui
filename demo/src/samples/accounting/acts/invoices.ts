@@ -1,5 +1,6 @@
 // What can be done with invoices, each with the words of its toast.
 import { useRouter } from 'vue-router'
+import { isTemporary } from '../../../../../ui/submit'
 import { toast } from '../../../../../ui/Toast/toast'
 import * as command from '../commands/invoices'
 import { useWords } from '../parts/words'
@@ -10,18 +11,31 @@ import { customerOf, openOf } from '../state/derived'
 import { useActs } from './acts'
 
 export function useInvoiceActs() {
-  const { t, change, final, run } = useActs()
+  const { t, change, final, letter, run, sentence } = useActs()
   const { money } = useWords()
   const router = useRouter()
   const say = (key: string, named: Record<string, string> = {}): string => t(`accounting.invoices.done.${key}`, named)
   const customer = (id: string): string => customerOf(books.invoices[id]?.customer ?? '')?.name ?? ''
 
+  /** A draft with today's date and the lines of this one, and there to it; answers its id. */
+  async function duplicateInvoice(id: string): Promise<string | undefined> {
+    const made = freshId('draft')
+    try {
+      run(() => command.createDraft(made, need('invoices', id)))
+    } catch (failure) {
+      toast({ message: say('notDuplicated', { number: id }), detail: sentence(failure), variant: 'danger', ...(isTemporary(failure) ? { action: { label: t('ui.retry'), run: () => void duplicateInvoice(id) } } : {}) })
+      return undefined
+    }
+    await router.push(invoiceLink(made))
+    return made
+  }
+
   return {
     /** One letter per customer, `texts` by customer; the toast names the one, or counts them. */
     sendReminder(ids: readonly string[], texts: Readonly<Record<string, string>> = {}) {
       const customers = [...new Set(ids.map(customer))]
-      const text = customers.length === 1 ? say('reminded', { customer: customers[0]! }) : t('accounting.invoices.done.remindedMany', { n: customers.length })
-      return change(text, () => command.sendReminder(ids, texts), 'throw')
+      const text = (key: string): string => (customers.length === 1 ? say(key, { customer: customers[0]! }) : t(`accounting.invoices.done.${key}Many`, { n: customers.length }))
+      return letter(text('reminded'), text('notReminded'), () => command.sendReminder(ids, texts), 'throw')
     },
     /** Paid at the counter: all that is open, or `amount` of it, and what the rest is. */
     payCash(id: string, amount = openOf({ id }), rest: 'open' | 'discount' = 'open') {
@@ -39,7 +53,7 @@ export function useInvoiceActs() {
       toast({ message: say(way === 'keep' ? 'issued' : 'issuedSent', { number, customer: name }), ...(way === 'another' ? { action: { label: t('accounting.show'), run: () => void router.push(invoiceLink(number)) } } : {}) })
       return number
     },
-    sendInvoice: (id: string) => change(say('sent', { number: id, customer: customer(id) }), () => command.sendInvoice(id)),
+    sendInvoice: (id: string) => letter(say('sent', { number: id, customer: customer(id) }), say('notSent', { number: id, customer: customer(id) }), () => command.sendInvoice(id)),
     /** Undo leads back to the page it was written on. */
     discardDraft(id: string) {
       const name = customer(id)
@@ -48,12 +62,7 @@ export function useInvoiceActs() {
         return () => { back(); void router.push(invoiceLink(id)) }
       })
     },
-    /** A draft with today's date and the lines of this one; answers its id. */
-    duplicateInvoice(id: string): string {
-      const made = freshId('draft')
-      run(() => command.createDraft(made, need('invoices', id)))
-      return made
-    },
+    duplicateInvoice,
     /** What these come to, open. */
     owed: (ids: readonly string[]): number => sum(ids.map((id) => openOf({ id }))),
   }

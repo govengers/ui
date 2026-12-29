@@ -33,7 +33,8 @@ import { useWords } from '../parts/words'
 import { sum } from '../rules/money'
 import { invoiceLink } from '../routes'
 import { books, today } from '../state/books'
-import { aging, arrivedFor, customerOf, openInvoices, openOf, overdue, patience, toRemind } from '../state/derived'
+import { aging, arrivedFor, canRemind, customerOf, openInvoices, openOf, overdue, patience, toRemind } from '../state/derived'
+import { doubtOf } from '../state/reason'
 import { reading } from '../state/start'
 import { useInvoiceDoings } from './invoices/doings'
 import InvoiceActions from './invoices/InvoiceActions.vue'
@@ -41,7 +42,7 @@ import InvoiceDetail from './invoices/InvoiceDetail.vue'
 import InvoiceDialogs from './invoices/InvoiceDialogs.vue'
 import { tabs, useInvoiceList, type Row } from './invoices/list'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const { money, date, shortDate, due } = useWords()
 const route = useRoute()
 const router = useRouter()
@@ -75,15 +76,19 @@ watch(tab, () => { chosen.value = [] })
 watch(overdue, (now) => { chosen.value = chosen.value.filter((id) => now.some(({ row }) => row.id === id)) })
 /** One letter per customer. */
 const lettersFor = (ids: readonly TableKey[]): number => new Set(ids.map((id) => books.invoices[id]?.customer)).size
+/** Of those somebody ticked, the ones a letter can go to: not twice in a day, and not for money that has come. */
+const lettersTo = (ids: readonly TableKey[]): number => lettersFor(ids.filter((id) => books.invoices[id] && canRemind(books.invoices[id]!)))
 const dueNow = computed(() => toRemind.value.map(({ row }) => row.id))
 /** While letters are due they are the work of this tab, and a new invoice waits beside it. */
 const lettersLead = computed(() => tab.value === 'overdue' && !loading.value && dueNow.value.length > 0)
 /** Who gets one and for what, and why the others do not. */
 const remindWhy = computed(() => {
-  const n = lettersFor(dueNow.value)
+  const names = [...new Set(toRemind.value.map(({ row }) => customerOf(row.customer)?.name ?? ''))]
+  const n = names.length
+  const who = n > 3 ? t('accounting.invoices.customers', { n }) : new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names)
   const others = overdue.value.filter(({ row }) => !dueNow.value.includes(row.id))
   return [
-    t('accounting.invoices.remindWhy', { n, amount: money(owedOf(dueNow.value)), invoices: t('accounting.invoices.count', { n: dueNow.value.length }, dueNow.value.length) }, n),
+    t('accounting.invoices.remindWhy', { who, amount: money(owedOf(dueNow.value)) }, n),
     ...(others.length > 0 && others.every(({ late }) => late <= patience.week) ? [t('accounting.invoices.remindRest', { n: others.length }, others.length)] : []),
   ].join(' ')
 })
@@ -112,15 +117,16 @@ const actions = computed((): PageAction[] => firstDay.value ? [] : [
 /** What happened last: the money has come, or a letter went out. */
 const latest = (row: Row): string => {
   const paid = arrivedFor(row)
-  if (paid) return t(`accounting.invoices.${paid.amount < openOf(row) ? 'arrivedPart' : 'arrived'}`, { date: shortDate(paid.line.date) })
+  // It came, and whether it is for this one somebody has to look at first.
+  if (paid) return t(`accounting.invoices.${paid.line.how !== 'answer' && doubtOf(paid.line) ? 'arrivedDoubt' : paid.amount < openOf(row) ? 'arrivedPart' : 'arrived'}`, { date: shortDate(paid.line.date) })
   const last = books.invoices[row.id]?.reminders?.at(-1)
   if (last === undefined) return ''
   return t(`accounting.invoices.level.${row.level <= 3 ? row.level : 'more'}`, { n: row.level, date: shortDate(last) })
 }
 /** In its own column, or behind the day where there is no room for one. */
 const Latest = ({ row }: { row: Row }) => (row.arrived ? h(RouterLink, { class: 'came', to: placeOf.lines(arrivedFor(row)!.line.id) }, () => latest(row)) : latest(row))
-/** Two invoices of one customer sound alike without it. */
-const nameOf = (row: Row): string => [row.customer || t('accounting.invoices.noCustomer'), row.number, money(row.gross)].filter(Boolean).join(', ')
+/** Two invoices of one customer sound alike without it. The amount is the one in the row. */
+const nameOf = (row: Row): string => [row.customer || t('accounting.invoices.noCustomer'), row.number, money(tab.value === 'overdue' || tab.value === 'open' ? row.open : row.gross)].filter(Boolean).join(', ')
 function exportRows(): void {
   const shown = columns.value.map(({ key }) => key as keyof Row)
   const file = `strazze-${tab.value}-${today()}.csv`
@@ -181,7 +187,7 @@ const nextDue = computed(() => {
             <template #actions="{ row }"><Menu v-if="menuOf(row).length > 0" :items="menuOf(row)" :label="t('ui.actionsFor', { row: row.number || row.customer || t('accounting.state.invoice.draft') })" /></template>
             <template #selection="{ words, selected }">{{ words }}, {{ money(owedOf(selected.map(String))) }} EUR</template>
             <template #bulk="{ selected }">
-              <Button size="sm" variant="primary" data-action="sendReminder" @click="remind(selected)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remind', { n: lettersFor(selected) }, lettersFor(selected)) }}</Button>
+              <Button size="sm" variant="primary" data-action="sendReminder" :disabled="lettersTo(selected) === 0" @click="remind(selected)"><template #icon><Icon name="send" /></template>{{ t('accounting.invoices.remind', { n: lettersTo(selected) }, Math.max(1, lettersTo(selected))) }}</Button>
             </template>
             <template #empty>
               <EmptyState v-if="at.q !== ''" :query="at.q"><template #action><Button @click="at.q = ''">{{ t('ui.clearSearch') }}</Button></template></EmptyState>
