@@ -79,3 +79,5 @@ export function trialBalance(entries: readonly Entry[], period: string): TrialRo
     return { no, opening, debit, credit, closing }
   })
 }
+/** Those of them that carried something in the period: what a list of accounts shows. */
+export const accountsIn = (entries: readonly Entry[], period: string): TrialRow[] => trialBalance(entries, period).filter(({ opening, debit, credit }) => opening !== 0 || debit !== 0 || credit !== 0)

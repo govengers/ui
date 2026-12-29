@@ -27,12 +27,12 @@ async function november(): Promise<void> {
 describe('profit and loss', () => {
   test('says what a month left, what moved it, and what is still missing in it', async () => {
     const { root } = await open('/reports')
-    expect(words(root.querySelector('.top'))).toContain('3,458.93')
-    expect(words(root.querySelector('.top'))).toContain('699.84 less than in October')
-    expect(words(root.querySelector('.driver'))).toBe('What moved it most: 3,180.00 more for 3425 Paper from the EU')
+    expect(words(root.querySelector('.months'))).toContain('3,458.93')
+    expect(words(root.querySelector('.months'))).toContain('699.84 less than in October')
+    expect(words(root.querySelector('.driver'))).toBe('3425 Paper from the EU cost 3,180.00 more')
     expect(words(root.querySelector('.ui-banner'))).toContain('5 bank lines and 1 bill of November are missing here')
     await november()
-    expect(words(root.querySelector('.top'))).toContain('1,491.42')
+    expect(words(root.querySelector('.months'))).toContain('1,491.42')
     expect(foot(root)).toContain('\u22122,667.35')
     expect(foot(root)).toContain('12,277.47')
     expect(root.querySelector('.ui-banner')).toBeNull()
@@ -40,9 +40,9 @@ describe('profit and loss', () => {
 
   test('a bar chooses the month, and the address holds it on both tabs', async () => {
     const { root, router } = await open('/reports')
-    await press(all(root, '.months button').find((each) => words(each).includes('July')))
+    await press(all(root, '.bars button').find((each) => words(each).includes('July')))
     expect(router.currentRoute.value.query['period']).toBe('2026-07')
-    expect(words(root.querySelector('.top'))).toContain('\u22122,805.29')
+    expect(words(root.querySelector('.months'))).toContain('\u22122,805.29')
     expect(foot(root).some((each) => each.startsWith('\u22122,805.29'))).toBe(true)
     await press(all(root, '.ui-tabs a').find((each) => words(each) === 'Accounts'))
     expect(router.currentRoute.value.fullPath).toBe('/reports/accounts?period=2026-07')
@@ -50,19 +50,33 @@ describe('profit and loss', () => {
 
   test('a group opens to its accounts, a figure leads to the sheet of its own month', async () => {
     const { root, router } = await open('/reports')
-    expect(row(root, '3425')).toBeUndefined()
-    await press(row(root, 'Materials'))
-    expect(router.currentRoute.value.query['open']).toBe('Revenue.Materials')
+    expect(row(root, '8400')).toBeUndefined()
+    await press(row(root, 'Revenue'))
+    expect(router.currentRoute.value.query['open']).toBe('Materials.Revenue')
     const links = all(row(root, '3400'), 'a').map((each) => each.getAttribute('href'))
     expect(links).toEqual(['/reports/accounts/3400?period=2026-09', '/reports/accounts/3400?period=2026-10', '/reports/accounts/3400?period=2026-11'])
     await press(row(root, '3400'))
     expect(words(root.querySelector('h1'))).toBe('3400 Paper and ink')
   })
 
+  test('the group that explains the month stands open and its account is marked, until somebody closes it', async () => {
+    const { root, router, go } = await open('/reports')
+    expect(row(root, '3425').dataset['driver']).toBe('')
+    expect(all(root, '[data-driver]')).toHaveLength(1)
+    await press(all(root, '.bars button').find((each) => words(each).includes('September')))
+    expect(words(root.querySelector('.driver'))).toBe('8400 Revenue 19 % brought in 4,220.00 more')
+    expect(all(root, '[data-driver]').map((each) => each.dataset['key'])).toEqual(['8400'])
+    expect(router.currentRoute.value.query['open']).toBeUndefined()
+    await go('/reports')
+    await press(row(root, 'Materials'))
+    expect(router.currentRoute.value.query['open']).toBe('')
+    expect(row(root, '3425')).toBeUndefined()
+  })
+
   test('half a month is held against nothing', async () => {
     const { root } = await open('/reports?period=2026-12')
-    expect(words(root.querySelector('.top'))).toContain('Result in December so far')
-    expect(words(root.querySelector('.top'))).not.toContain('than in')
+    expect(words(root.querySelector('.months'))).toContain('Result in December so far')
+    expect(words(root.querySelector('.months'))).not.toContain('than in')
     expect(words(root.querySelector('thead'))).not.toContain('Change')
   })
 
@@ -101,7 +115,7 @@ describe('the sheet of an account', () => {
   test('begins with the balance, ends with the sums, and goes from account to account', async () => {
     const { root, router } = await open('/reports/accounts/3400')
     await november()
-    expect(all(root, 'tbody tr').map((each) => cells(each).at(-1))).toEqual(['22,550.00Dr', '1,264.50Dr23,814.50Dr', '386.00Dr24,200.50Dr', '1,842.00Dr26,042.50Dr'])
+    expect(all(root, '.account tbody tr').map((each) => cells(each).at(-1))).toEqual(['22,550.00Dr', '1,264.50Dr23,814.50Dr', '386.00Dr24,200.50Dr', '1,842.00Dr26,042.50Dr'])
     expect(foot(root).slice(-3)).toEqual(['3,492.50', '0.00', '26,042.50Dr'])
     await key('j')
     expect(router.currentRoute.value.params['no']).toBe('3425')
@@ -139,6 +153,35 @@ describe('the sheet of an account', () => {
     await go('/reports/accounts/4930?period=2026-12')
     expect(all(root, '.account tbody tr').slice(1).map((each) => cells(each)[2])).toEqual(['Reversal of 17.11.', 'Correction of 17.11.'])
     expect(foot(root).slice(-3)).toEqual(['37.18', '75.00', '426.05Dr'])
+  })
+
+  test('says what the account came to beside the other months, and what still waits elsewhere for it', async () => {
+    const { root, router } = await open('/reports/accounts/3400')
+    expect(words(root.querySelector('.months'))).toContain('Costs, November 20261,650.501,364.50 less than in October')
+    expect(words(root.querySelector('.ui-banner'))).toContain('Bill 261254 of Papierkontor Eider GmbH is missing here, 1,842.00 net: it is not checked yet.')
+    expect(button(root, 'Check it').getAttribute('href')).toBe('/bills?id=b11')
+    await november()
+    expect(root.querySelector('.ui-banner')).toBeNull()
+    expect(words(root.querySelector('.months'))).toContain('3,492.50')
+    await press(all(root, '.bars button').find((each) => words(each).includes('October')))
+    expect(router.currentRoute.value.query['period']).toBe('2026-10')
+    expect(words(root.querySelector('.months'))).toContain('3,015.00')
+  })
+
+  test('the bank says which of its lines have no place, and its balance stands in the last column only', async () => {
+    const { root } = await open('/reports/accounts/1200')
+    expect(words(root.querySelector('.ui-banner'))).toContain('5 bank lines are missing here, +4,595.40 in all: they have no place yet.')
+    expect(root.querySelector('.months')).toBeNull()
+  })
+
+  test('from a link it goes through the accounts of the same list as from the list', async () => {
+    const { root, go } = await open('/reports/accounts/1200')
+    const from = words(root.querySelector('.ui-record-nav'))
+    sessionStorage.clear()
+    await go('/reports/accounts')
+    await press(row(root, '1200'))
+    expect(words(root.querySelector('.ui-record-nav'))).toBe(from)
+    expect(from).toContain('7 of 49')
   })
 
   test('an account without entries, one that does not exist, and an entry that does not', async () => {

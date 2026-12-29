@@ -14,10 +14,10 @@ says how it is used. States of every view: `?show=loading`, `empty`, `error`, `o
 | `/invoices` | A list that begins with the question of the day: figure and shares filter it, one letter to all who are late, a look at the record beside it | `Figure`, `ShareBar`, `Table`, `DetailDrawer` | `views/Invoices.vue`, `views/invoices/ReminderDialog.vue` |
 | `/invoices/draft-1` | A form beside the paper it becomes: saved while one types, a press on the paper leads to the field | `LineItems`, `PageViewer`, `SplitButton` | `views/Invoice.vue`, `views/invoice/DraftForm.vue`, `views/invoice/useDraft.ts` |
 | `/bills` | Check what a machine has read, with the original beside it: doubts at their field, the entry before the press, a second copy | `Panes`, `PageViewer`, `FileUpload`, `JobProgress` | `views/Bills.vue`, `views/bills/DocumentForm.vue`, `views/bills/CopyDesk.vue` |
-| `/bills/pay` | Tick, and see what it does before it is ordered: what is left on the account until wages are due | `Table`, `DateField`, `Chart`, `Dialog` | `views/BillsPay.vue`, `views/pay/CashAhead.vue` |
+| `/bills/pay` | Tick, and see what it does before it is ordered: the figure says on which condition it holds, what is certain stands under it | `Table`, `DateField`, `Figure`, `Chart`, `Dialog` | `views/BillsPay.vue`, `views/pay/CashLowest.vue` |
 | `/vat` | Something final: a form whose figures open to what is behind them, checks, a question, progress, a receipt, the corrected one | `Checklist`, `JobProgress`, `DescriptionList`, `PeriodPicker` | `views/Vat.vue`, `views/vat/FilingPanel.vue`, `views/vat/FormTable.vue` |
-| `/reports` | A statement with the sentence first: the result, what moved it, months to press, groups that open | `Figure`, `Chart`, `ColumnsPicker`, `Banner` | `views/reports/ResultView.vue`, `views/reports/ResultTable.vue` |
-| `/reports/accounts/1200` | The last page down: every entry with its source, from account to account with J and K | `RecordNav`, `Table`, `PeriodPicker` | `views/Account.vue`, `parts/EntryDrawer.vue` |
+| `/reports` | A statement that explains itself: the result, what moved it, and the group with that account open; months to press | `Figure`, `Chart`, `ColumnsPicker`, `Banner` | `views/reports/ResultView.vue`, `views/reports/ResultTable.vue` |
+| `/reports/accounts/1200` | The last page down: what it came to per month, what is still missing on it, every entry with its source; J and K from account to account | `RecordNav`, `Chart`, `Table`, `PeriodPicker` | `views/Account.vue`, `views/reports/AccountLead.vue`, `parts/EntryDrawer.vue` |
 
 `patterns/showing-figures.md`, `building-a-form.md`, `building-a-list-page.md` and `showing-a-change.md` of the
 collection say the same in general; here they are at work.

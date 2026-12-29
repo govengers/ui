@@ -15,7 +15,7 @@ import { csvOf, downloadText } from '../../parts/csv'
 import { lastDayIn, takenOver, useBookPeriod } from '../../parts/period'
 import Side from '../../parts/Side.vue'
 import { useWords } from '../../parts/words'
-import { trialBalance, type TrialRow } from '../../rules/ledger'
+import { accountsIn, type TrialRow } from '../../rules/ledger'
 import { addDays, sum } from '../../rules/money'
 import { linkTo } from '../../routes'
 import { entries } from '../../state/derived'
@@ -28,7 +28,7 @@ const { days, detailed } = useBookPeriod(() => ['month', 'quarter', 'year'])
 const at = useAddress('reports.accounts', { q: '' })
 const loading = computed(() => reading.value === 'loading')
 
-const all = computed(() => (loading.value ? [] : trialBalance(entries.value, props.period).filter((row) => row.opening !== 0 || row.debit !== 0 || row.credit !== 0)))
+const all = computed(() => (loading.value ? [] : accountsIn(entries.value, props.period)))
 const wanted = computed(() => at.q.trim().toLowerCase())
 const rows = computed(() => all.value.filter(({ no }) => no.startsWith(wanted.value) || account(no).toLowerCase().includes(wanted.value)))
 /** The first digit of the number is the class. */

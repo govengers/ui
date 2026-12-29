@@ -145,6 +145,14 @@ export function missingIn(month: string): { lines: number; bills: number } {
     bills: toCheck.value.filter((bill) => bill.duplicateOf === undefined && monthOf(bill.date) === month).length,
   }
 }
+/** What waits elsewhere and belongs on this account: bills nobody has checked, and on the bank its lines without a place. */
+export function missingOn(no: string, { from, to }: { from: string; to: string }): { bills: Bill[]; lines: Line[] } {
+  const inside = ({ date }: { date: string }): boolean => date >= from && date <= to
+  return {
+    bills: toCheck.value.filter((bill) => bill.duplicateOf === undefined && bill.account === no && inside(bill)),
+    lines: no === '1200' ? lines.value.filter((line) => !line.placed && inside(line)) : [],
+  }
+}
 /** Questions to the visitor nobody has answered. */
 export const openQuestions = computed(() => {
   const last = new Map<string, Note>()

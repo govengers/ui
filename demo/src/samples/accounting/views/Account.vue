@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// One account in one period: what it began with, every entry with the balance after it, and the sums. An
+// One account in one period: what it came to, what it began with, every entry with the balance after it. An
 // entry opens beside the sheet, where it is put right or taken back; what was taken back stays, struck
 // through. A long sheet can be searched; what was found keeps the balance it had.
 import { computed, useTemplateRef, watch } from 'vue'
@@ -29,12 +29,13 @@ import ReadFailed from '../parts/ReadFailed.vue'
 import Side from '../parts/Side.vue'
 import WholeNumbers from '../parts/WholeNumbers.vue'
 import { useWords } from '../parts/words'
-import { accountSheet, trialBalance, type SheetRow } from '../rules/ledger'
+import { accountsIn, accountSheet, trialBalance, type SheetRow } from '../rules/ledger'
 import { addDays, sum } from '../rules/money'
 import { linkTo } from '../routes'
 import { accounts } from '../seed'
 import { accountOf, entries } from '../state/derived'
 import { reading } from '../state/start'
+import AccountLead from './reports/AccountLead.vue'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -53,11 +54,11 @@ const periodName = computed(() => labelOf(period.value, t, locale.value))
 const subtitle = computed(() => [t(`accounting.reports.group.${known.value?.group}`), known.value?.tax && known.value.tax !== 'none' ? t(`accounting.tax.${known.value.tax}`) : ''].filter(Boolean).join(', '))
 const sheetOf = (other: string) => linkTo('reports.account', { no: other }, period.value === workingMonth() ? {} : { period: period.value })
 
-// Opened by a link or the search there is no list to go on in: then it goes through all accounts of the year.
-watch(no, (id) => {
-  if (wayOf('strazze.accounts')?.ids.includes(id)) return
-  const ids = trialBalance(entries.value, runningMonth().slice(0, 4)).map((row) => row.no)
-  if (ids.includes(id)) keepWay('strazze.accounts', { address: '/reports/accounts', ids, before: 0, total: ids.length, size: 0, query: {} })
+// Opened by a link or the search there is no list to go on in: then it goes through the one that would have led here.
+watch([no, loading], ([id, waits]) => {
+  if (waits || wayOf('strazze.accounts')?.ids.includes(id)) return
+  const ids = [accountsIn, trialBalance].map((list) => list(entries.value, period.value).map((row) => row.no)).find((list) => list.includes(id))
+  if (ids) keepWay('strazze.accounts', { address: '/reports/accounts', ids, before: 0, total: ids.length, size: 0, query: {} })
 }, { immediate: true })
 
 // ---- The rows ----
@@ -77,10 +78,10 @@ const sums = computed(() => ({ debit: sum(found.value.map(({ debit }) => debit))
 const columns = computed((): TableColumn[] => [
   { key: 'date', label: t('accounting.reports.column.date'), width: '4.75rem', hideOnPhone: true, figures: true },
   { key: 'text', label: t('accounting.reports.column.text'), phone: 'title', wrap: true },
-  { key: 'document', label: t('accounting.reports.column.document'), width: '10rem', hideOnPhone: true, from: 60 },
+  { key: 'document', label: t('accounting.reports.column.document'), width: '8.5rem', hideOnPhone: true, from: 60 },
   { key: 'against', label: t('accounting.reports.column.against'), width: '5rem', hideOnPhone: true, from: 48, figures: true },
-  { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '6.75rem', hideOnPhone: true },
-  { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '6.75rem', hideOnPhone: true },
+  { key: 'debit', label: t('accounting.reports.column.debit'), align: 'end', width: '6.25rem', hideOnPhone: true },
+  { key: 'credit', label: t('accounting.reports.column.credit'), align: 'end', width: '6.25rem', hideOnPhone: true },
   { key: 'balance', label: t('accounting.reports.column.sheetBalance'), align: 'end', width: '8.25rem', phone: 'figure' },
 ])
 const current = computed({ get: () => at.entry || undefined, set: (id: TableKey | null | undefined) => { if (id !== 'opening-balance') at.entry = String(id ?? '') } })
@@ -121,9 +122,11 @@ useShortcuts(() => t('accounting.reports.sheet.keys.group'), () => [
     <EmptyState v-else-if="!inBooks" :title="t('accounting.reports.outside.title', { year: period.slice(0, 4) })" :description="period.slice(0, 7) < firstMonth() ? t('accounting.reports.outside.before', { date: date(`${firstMonth()}-01`) }) : t('accounting.reports.outside.after')">
       <template #action><Button @click="go(workingMonth())">{{ t('accounting.reports.outside.to', { month: monthYear(workingMonth()) }) }}</Button></template>
     </EmptyState>
-    <EmptyState v-else-if="!loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: money(Math.abs(sheet.opening)) })" />
+    <AccountLead v-else :no="no" :period="period" :moved="sheet.debit - sheet.credit" :loading="loading" @month="go($event)" />
 
-    <EntryDrawer v-else v-model="at.entry" :ids="ids">
+    <EmptyState v-if="known && inBooks && !loading && sheet.rows.length === 0" :title="t('accounting.reports.sheet.none', { period: periodName })" :description="sheet.opening === 0 ? t('accounting.reports.sheet.empty') : t('accounting.reports.sheet.unchanged', { amount: money(Math.abs(sheet.opening)) })" />
+
+    <EntryDrawer v-else-if="known && inBooks" v-model="at.entry" :ids="ids">
       <template #list>
         <Table
           v-model:current="current" class="account" :columns="columns" :rows="rows" row-key="id" one-stop :loading="loading" :loading-rows="6" :caption="t('accounting.reports.sheet.caption', { account: account(no), from: date(days.from), to: date(lastDayIn(period)) })"

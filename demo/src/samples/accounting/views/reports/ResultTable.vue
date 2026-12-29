@@ -10,7 +10,7 @@ import { useWords } from '../../parts/words'
 import { linkTo } from '../../routes'
 import { monthOfColumn, type FigureKey, type Row } from './result'
 
-const props = defineProps<{ month: string; columns: TableColumn[]; rows: Row[]; sums: Row; loading: boolean }>()
+const props = defineProps<{ month: string; columns: TableColumn[]; rows: Row[]; sums: Row; /** The account that moved the month most. */ driver?: string | undefined; loading: boolean }>()
 /** The keys of the open groups. */
 const opened = defineModel<TableKey[]>('opened', { required: true })
 const { t } = useI18n()
@@ -36,10 +36,10 @@ function press({ key, no }: Row): void {
 <template>
   <Table
     v-model:opened="opened" class="result" :columns="columns" :rows="rows" row-key="key" one-stop :children="(row) => row.children" :loading="loading" :loading-rows="9" :caption="t('accounting.reports.caption', { month: monthYear(month) })"
-    :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '' })" @row-click="press"
+    :row-attrs="({ no }) => ({ 'data-group': no ? undefined : '', 'data-driver': no && no === driver ? '' : undefined })" @row-click="press"
   >
     <template v-for="key in figures" :key="key" #[`cell-${key}`]="{ row }">
-      <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-now="key === 'month' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>
+      <component :is="sheet(row, key) ? RouterLink : 'span'" :to="sheet(row, key)" class="amount" :data-now="key === 'month' || undefined" :data-change="key === 'change' || undefined" :data-none="row.figures[key] === 0 || undefined">{{ written(key, row.figures[key]) }}</component>
       <span v-if="key === 'month' && row.figures.change !== undefined" class="against">{{ written('change', row.figures.change) }}<span class="ui-visually-hidden"> {{ t('accounting.reports.against', { month: before }) }}</span></span>
     </template>
     <template #total-name>{{ sums.name }}</template>
@@ -53,8 +53,9 @@ a.amount:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px
 @media (hover: hover) { a.amount:hover { text-decoration: underline; } }
 .amount[data-now] { font-weight: var(--ui-weight-semibold); }
 .amount[data-none] { color: var(--ui-muted); font-weight: var(--ui-weight-normal); }
-/* The group leads, its accounts step back. */
-.result :deep(tbody tr:not([data-group]) th) { font-weight: var(--ui-weight-normal); }
+/* The group leads, its accounts step back, but for the one that moved the month: its name and its change. */
+.result :deep(tbody tr:not([data-group], [data-driver]) th) { font-weight: var(--ui-weight-normal); }
+.result :deep([data-driver]) :is(.amount[data-change], .against) { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
 /* A phone has one column of figures: the month, and under it what is new about it. */
 .against { display: none; }
 @container (max-width: 34rem) { .against { display: block; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); } }
