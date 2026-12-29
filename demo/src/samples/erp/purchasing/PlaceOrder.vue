@@ -52,8 +52,8 @@ async function place(): Promise<void> {
 
 <template>
   <span class="place">
-    <span v-if="refused" class="refused" role="alert">{{ refused }}</span>
-    <span v-if="asks" :id="id" class="limit">{{ t('erp.buy.aboveLimit', { limit: words.money(approvalLimit) }) }}</span>
+    <span v-if="refused" class="refused" role="alert"><span>{{ refused }}</span></span>
+    <span v-if="asks" :id="id" :class="refused ? 'ui-visually-hidden' : 'limit'"><span>{{ t('erp.buy.aboveLimit', { limit: words.money(approvalLimit) }) }}</span></span>
     <span class="freight">{{ freight }}</span>
     <Button size="sm" :variant="first ? 'primary' : 'secondary'" data-action="placePurchase" :loading="busy" :disabled="order.lines.length === 0 && order.empty === undefined" :aria-describedby="asks ? id : undefined" @click="place">{{ label }}</Button>
   </span>
@@ -61,7 +61,13 @@ async function place(): Promise<void> {
 
 <style scoped>
 .place { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-1) var(--ui-space-4); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
-.refused, .limit { flex-basis: 100%; white-space: normal; }
+/* Read at the button, and no column gets wider by it: with room beside the button it stands in the empty cells there, over the lines between them, and no row moves. */
+.refused, .limit { flex-basis: 100%; contain: inline-size; white-space: normal; text-wrap: balance; }
+@container (min-width: 54rem) {
+  .place { position: relative; }
+  .refused, .limit { position: absolute; inset-block-start: 50%; inset-inline-end: calc(100% + var(--ui-space-4)); translate: 0 -50%; width: 20rem; line-height: var(--ui-leading-tight); }
+  :is(.refused, .limit) > span { background: var(--ui-table-group); }
+}
 .refused { color: var(--ui-danger); }
 .limit { color: var(--ui-ink-2); }
 /* Without a column of its own it stands under the button, and on a phone beside it, under the name of the supplier. */
@@ -69,7 +75,7 @@ async function place(): Promise<void> {
 @container (min-width: 54rem) { .freight { display: none; } }
 @container (max-width: 53.99rem) { .place { padding-block: var(--ui-space-1); } }
 @container (max-width: 34rem) {
-  .place { width: calc(100cqi - 2 * var(--ui-table-inset)); justify-content: space-between; padding-block-end: var(--ui-space-2); white-space: normal; text-align: start; }
+  .place { width: calc(100cqi + 2 * (var(--ui-table-out) - var(--ui-table-frame) - var(--ui-table-inset))); justify-content: space-between; padding-block-end: var(--ui-space-2); white-space: normal; text-align: start; }
   .freight { order: 0; flex: 0 1 auto; max-width: none; }
   /* On the same side, whether the freight leaves room beside it or not. */
   .place > :last-child { margin-inline-start: auto; }
