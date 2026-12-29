@@ -61,8 +61,8 @@ import FileUpload from '@/ui/blocks/FileUpload/FileUpload.vue'
 ```
 
 A project made with `start` has these three in `src/mock/data.ts`; there an upload takes 10 MB unless it names a `maximum`. The files of one record take what
-its data has to know as well, a field and a filter: `:key="jobId" :params="{ jobId }" :filter="ofJob(jobId)"`, where `ofJob` builds the filter document.
-With a call that brings a file back, `:restore="calls.restoreFile"`, removing asks nothing and offers Undo.
+its data has to know as well, a parameter of the upload, a field of the row and a filter, none of which a new project has: `:key="jobId" :params="{ jobId }" :filter="ofJob(jobId)"`, where `ofJob` builds the filter document.
+With a call of yours that brings a file back, `:restore="calls.restoreFile"`, removing asks nothing and offers Undo.
 
 ## Props
 
@@ -71,7 +71,7 @@ With a call that brings a file back, `:restore="calls.restoreFile"`, removing as
 | `name` | `string` | required | the file input's `name` |
 | `upload` | `UploadTarget \| SendFile` | required | the descriptor `uploads.uploadFile`, or a function that sends one file, see "Without livewire" |
 | `params` | `Params` | `{}` | the upload's parameters, `{ customerId }`. A file goes up with those of the moment it was picked |
-| `files` | `LiveTarget \| readonly Row[]` | none | the files that are there: a live read, or rows the page holds. A live read is read once |
+| `files` | `LiveTarget \| readonly Row[]` | none | the files that are there: a live read, or rows the page holds. A live read is read once, its first page alone: it has to hold every file of the record |
 | `filter` | `unknown` | none | the filter document of the live read; read once |
 | `accept` | `readonly string[]` | those of the descriptor | as in an input: `application/pdf`, `image/*`, `.dwg`. An empty list takes everything |
 | `maxSize` | `number` | none | bytes per file |
@@ -179,7 +179,7 @@ moves the focus to the line that counts them.
 - A file that was refused stays in the list, and in the count, until X takes it away or one of the same name comes with
   another ending: the photograph as a JPG. So does one of a dropped folder that the browser could not open.
 - Files there was no room for are named above the list and count as missing until somebody closes that line or picks them again.
-- With `maxFiles` 1 the last choice counts: an earlier one that failed or waits for the connection goes from the list.
+- With `maxFiles` 1 the last choice counts: an earlier one that is there, failed or waits for the connection gives way. One on its way does not: cancel it first.
 - More than 13 files show the first twelve and "Show 188 more". A live read answers at most the resource's MaximumLimit; how
   many lie behind that is said under the list. For more give the page a [SearchTable](../SearchTable/SearchTable.md).
 - With `maxFiles` 1 the old file goes only once the new one is there, through `remove` when given, else only from the list.
