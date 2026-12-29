@@ -526,12 +526,14 @@ describe('the start pages', () => {
     }
   })
 
-  test('the largest customers lead to them in that order, also in the look whose customers are a directory', async () => {
-    const { root, router, go } = await open('/', { look: 'orchard' })
-    const link = [...root.querySelectorAll<HTMLAnchorElement>('.says__so')].find((each) => /largest customers/.test(each.textContent!))!
-    await go(link.getAttribute('href')!)
-    expect(router.currentRoute.value.query).toMatchObject({ sort: '-revenue', recipe: 'ListPage' })
+  test('from the largest customers one gets to all of them in that order, but not in the look whose customers are a directory', async () => {
+    const { root, router, go } = await open('/', { look: 'soft' })
+    const way = (): HTMLAnchorElement | undefined => [...root.querySelectorAll<HTMLAnchorElement>('.mosaic a')].find((each) => each.textContent === 'All customers by revenue')
+    await go(way()!.getAttribute('href')!)
+    expect(router.currentRoute.value.query).toEqual({ sort: '-revenue' })
     expect(root.querySelector('th[aria-sort="descending"]')!.textContent).toContain('Revenue')
+    const orchard = await open('/', { look: 'orchard' })
+    expect(orchard.root.querySelector('.mosaic a[href*="sort="]')).toBeNull()
   })
 
   test('the late orders of the start page open as these alone', async () => {
