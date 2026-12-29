@@ -144,5 +144,13 @@ async function putBack({ name, was }: Place): Promise<void> {
   .ui-field[data-row] > .ui-live-before-place > .ui-live-before { grid-area: 1 / 1; align-self: start; margin-block: calc((var(--ui-control-h) - 1lh) / 2) 0; }
   .ui-field[data-row] > .ui-live-before-place > .ui-live-before:not([data-opened]) > .ui-live-before__was { display: none; }
 }
+/* A wide screen, but a narrow column in it: the label stands above its field again (Field.vue), and this at the end of its line. */
+@container (max-width: 25rem) {
+  .ui-field[data-row]:has(> .ui-live-before-place > button) { grid-template-columns: fit-content(calc(100% - var(--ui-icon-sm) - var(--ui-space-3))) minmax(0, 1fr); }
+  .ui-field[data-row]:has(> .ui-live-before-place > button) > .ui-field__label { grid-column: 1; }
+  .ui-field[data-row] > .ui-live-before-place > .ui-live-before { grid-area: 1 / 2; align-self: end; margin-block: 0 var(--ui-space-1); }
+  .ui-field[data-row] > .ui-live-before-place > .ui-live-before[data-opened] { grid-column: 1 / -1; }
+  .ui-field[data-row] > .ui-live-before-place > .ui-live-before:not([data-opened]) > .ui-live-before__was { display: inline; }
+}
 @keyframes ui-live-before-in { from { opacity: 0; } }
 </style>
