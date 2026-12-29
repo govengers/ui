@@ -7,7 +7,8 @@ The shape, the reads and calls.
 1. `copy ListPage --as invoice,invoices` puts the recipe with all it needs into `src/pages/Invoices/`, names and texts changed from customer to invoice.
    "When copying" on the recipe's page lists every place that still has a customer's fields. Work through it from top to bottom:
    - `invoices.list.ts`: columns, what is shown first, facets, tabs, the menu of a row, what the preview says;
-   - `messages.ts`: every language, every key; the words the people use, a verb and an object on every button;
+   - `messages.ts`: every language, every key; the words the people use, a verb and an object on every button. A product in one language has only
+     that one here and fixes it in `src/main.ts`, `locale: 'en-GB'`: by the language of the browser a German one reads English pages with German pieces;
    - `ListPage.vue`: the currency and its digits (`names`), the cells, the sums, what is done with several rows at once;
    - `NewInvoice.vue`: the fields and the status a new one begins with; `FirstInvoice.vue`: the examples of an empty list;
    - `actions.ts`: what an agent may call, with the parameters of the call and a sentence that is true of these records.

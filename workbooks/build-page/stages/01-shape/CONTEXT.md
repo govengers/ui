@@ -16,7 +16,7 @@ The page in the human's words.
    | the start of a product: one leading figure, unlike tiles, one figure and what waits, what is late or stuck | `FigureDashboard`, `MosaicDashboard`, `Dashboard`, `WatchDashboard` | `projects`: today; `documents`: the desk |
    | preferences | `SettingsPage` | |
    | sign-in | `LoginPage` | |
-   | a record with positions that is written, not only read: an invoice, an order | | `accounting`: the invoice |
+   | a record with positions that is written, not only read: an invoice, an order, a repair | `DetailPage`, the smaller part of it: "When copying" | `accounting`: the invoice |
    | something beside what it is judged by: a receipt and its fields, a run and its steps | | `accounting`: bills; `agents`: the run |
    | a queue worked through one by one, keyboard in hand | | `erp`: shortages; `documents`: approvals |
    | figures over time, with the rows behind them | | `accounting`: reports; `agents`: costs |

@@ -61,7 +61,14 @@ Do not load:
 ## When copying
 
 `node copy.mjs DetailPage --as invoice,invoices` writes it to `src/pages/Invoices/` with `customer` renamed everywhere. Beside a list page its
-texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts`. What is left is a customer's:
+texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts`.
+
+**A record with positions that is written**, a repair or an invoice, needs the smaller part of it: `DetailPage.vue`, `own.ts`, `CustomerDetails.vue` with its
+form, and `CustomerHistory.vue` where the server has one. `CustomerFigures.vue`, `CustomerOrders.vue`, `NewOrder.vue` and `StatusDialog.vue` go. Its positions with prices
+are [LineItems](../../ui/blocks/LineItems/LineItems.md) in a [DetailForm](../../ui/blocks/DetailForm/DetailForm.md), its way a
+[WorkflowStatus](../../ui/blocks/WorkflowStatus/WorkflowStatus.md) in place of the next step in the head.
+
+What is left is a customer's:
 
 1. The two figures: what somebody wants to know before they do anything. More than two are a dashboard, and so are an axis and a table
    of the months: the bars only say whether they still order. No read for them on your

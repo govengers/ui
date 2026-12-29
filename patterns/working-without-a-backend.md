@@ -22,7 +22,7 @@ files, and [Adding pieces to an app that exists](adding-to-an-app-that-exists.md
 | File | What | Yours? |
 |------|------|--------|
 | `src/mock/data.ts` | rows, fields, reads, calls, uploads | yes, this is the one you write |
-| `src/api/api.ts`, `types.ts`, `filters.ts` | `live`, `calls`, `uploads`, `downloads`; the records; the filters: all three pass on what `data.ts` exports | no |
+| `src/api/api.ts`, `types.ts`, `filters.ts` | `live`, `calls`, `uploads`, `downloads`; the records; the filters. Of `data.ts` they pass on these four and its types, no other constant (TS1362): the list of the states stands beside the page, `const states: readonly ClientStatus[] = [...]` | no |
 | `src/api/pair.ts` | the connection `main.ts` gives to the pages | no |
 | `src/mock/engine.ts` and beside it, `src/api/runtime.ts`, `vue.ts` | the server and livewire's client | no, do not read them either |
 

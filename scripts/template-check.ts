@@ -91,6 +91,9 @@ await Promise.all([
     const shown = /```vue\n([\s\S]*?)```/.exec(readFileSync(join(root, 'patterns/building-a-list-page.md'), 'utf8'))![1]!.replace(/invoice/g, 'client').replace(/Invoice/g, 'Client')
     const page = readFileSync(join(target, 'src/pages/Clients/ListPage.vue'), 'utf8')
     writeFileSync(join(target, 'src/examples/GuideToLists.vue'), `${page.slice(0, page.indexOf('</script>')).replaceAll("from './", "from '../pages/Clients/").replaceAll("from '../../ui/", "from '../ui/")}</script>\n\n<template>\n${shown}</template>\n`)
+    // The form of a page of its own stands in the guide whole.
+    const form = /```vue\n([\s\S]*?)```/.exec(readFileSync(join(root, 'patterns/building-a-form.md'), 'utf8'))![1]!
+    writeFileSync(join(target, 'src/examples/GuideToForms.vue'), form.replace(/customer/g, 'client').replace(/Customer/g, 'Client'))
     // As livewire's generator writes it: the records and the filters stand in files of their own (scripts/client.ts).
     writeFileSync(join(target, 'src/api/api.ts'), "export { calls, downloads, live, uploads } from '../mock/data'\n")
   }),

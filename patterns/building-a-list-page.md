@@ -119,6 +119,9 @@ and `facts` of the preview. The page, its form, its texts and its agent actions 
 record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`. "When copying" on the
 [recipe's card](../pages/ListPage/ListPage.md) lists what is left to change in it.
 
+The texts come in English and German, and `src/main.ts` takes the language of the browser. A product in one language fixes it there, `locale: 'en-GB'`, and
+takes the other out of its `messages.ts`; else a German browser shows English pages with German pieces.
+
 ## Data flow
 
 - The page owns one `filter`: `toFilterDocument(clauses, { base, facets })` from `FacetFilter`'s `facets.ts`, `base` holding

@@ -77,6 +77,7 @@ An app that was not begun with `start` first gets what a recipe expects of the f
    | many records: find, compare, filter, act | `ListPage` |
    | records known by a face or a name | `Directory` |
    | one record: its fields, state, related lists | `DetailPage` |
+   | a record with positions that is written, not only read: an invoice, an order, a repair | `DetailPage`, the smaller part of it: "When copying"; the invoice in `apps/accounting.md` |
    | the start: one leading figure / unlike tiles / one figure and what waits / what is late or stuck | `FigureDashboard` / `MosaicDashboard` / `Dashboard` / `WatchDashboard` |
    | preferences | `SettingsPage` |
    | sign-in | `LoginPage` |
@@ -91,7 +92,7 @@ An app that was not begun with `start` first gets what a recipe expects of the f
    decide which of its parts the product has and take the others out, then the reads and calls of those that stay. `LoginPage` has no
    data, it gets its calls as props.
 4. Copy it, then work through "When copying". For `ListPage --as invoice,invoices`, in `src/pages/Invoices/`: columns, filters, views and the
-   menu of a row in `invoices.list.ts` (`hasDetail = false` while an invoice has no page of its own); `messages.ts`, every language; the
+   menu of a row in `invoices.list.ts` (`hasDetail = false` while an invoice has no page of its own); `messages.ts`, every language of the product; the
    cells and sums in `ListPage.vue`; the form in `NewInvoice.vue`; the examples in `FirstInvoice.vue`; the parameters in `actions.ts`.
    Take out what your records do not have; leave how it works.
 5. The route in `src/router.ts` with `meta: { page: 'invoices.list', title: 'Invoices', intent: 'Find an invoice' }`. An area people go to by itself also stands in `nav` of

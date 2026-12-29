@@ -59,6 +59,8 @@ Do not load:
 | `placeholder` | `string` | `mm/dd/yyyy` | the order of the parts in the language of the page |
 | `disabled`, `readonly`, `size` | as `Input` | | `size` is `sm`, `md` or `lg` |
 
+`plus` is that of [dates](../dates.md): `import { plus } from '@/ui/dates'`.
+
 ```vue
 <Field label="Due" :error="errors.dueDate" required>
   <DateField v-model="invoice.dueDate" name="dueDate" :min="invoice.date" :choices="[{ label: 'In 30 days', day: plus(invoice.date, { days: 30 }) }]" />

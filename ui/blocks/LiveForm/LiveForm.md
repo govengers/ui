@@ -124,7 +124,8 @@ The `name` of each control is the name of its field in the patch: errors, confli
 | `leave` | ref | who asks before leaving; `LeaveDialog` puts itself there, else the browser asks |
 | `asks` | ref | where conflicts are asked about; `LiveChanges` puts its `<form>` there, so that `save()` from any button stops for them |
 
-`useLeaveGuard(dirty, question?)` in `leaveGuard.ts` is the guard alone, for a state that is not a LiveForm.
+`useLeaveGuard(dirty, question?)` in `leaveGuard.ts` is the guard alone, for a state that is not a LiveForm. Without a `question` the
+browser's own box asks: hand it one that asks with `useConfirm`, as in [Building a form](../../../patterns/building-a-form.md), "On a page of its own".
 
 ## When two change the same field
 
