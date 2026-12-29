@@ -57,9 +57,12 @@ test('both columns add up to their last line: the one longest late first, the la
   const [sums, by] = [await getOrdersWaiting(client), await getRevenueByCustomer(client, { limit: 6 })]
   const due = (await getOrders(client, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 6 })).items
   const [waiting, largest] = columns(view)
-  expect(hrefs(waiting)).toEqual([...due.map(order => `/orders/${order.id}`), '/orders?tab=open'])
-  expect(text(waiting)).toContain(`${sums.late} orders are late, ${euro(sums.lateTotal)}`)
-  expect(text(waiting)).toContain(`${sums.orders - 6} more orders`)
+  expect(hrefs(waiting)).toEqual([...due.map(order => `/orders/${order.id}`), '/orders?tab=open', '/orders?tab=open'])
+  expect(text(waiting)).toContain(`${sums.late} orders are late, ${euro(sums.lateTotal)} net`)
+  // Whoever calls the late ones reads that there are more of them than stand here, and what they owe.
+  expect(sums.late).toBeGreaterThan(6)
+  expect(text(waiting)).toContain(`${sums.late - 6} more are late`)
+  expect(text(waiting)).toContain(`${sums.orders - sums.late} more orders`)
   const owed = [...waiting.querySelectorAll('.entry__amount')].map(amount)
   expect(owed.at(-1)).toBe(Math.round(sums.total * 100))
   expect(owed.slice(0, -1).reduce((sum, cents) => sum + cents, 0)).toBe(owed.at(-1)!)
@@ -97,12 +100,20 @@ test('one order waiting and one customer need no sum under them; without an orde
   expect(text(view.root.querySelector('.ui-page-header a'))).toBe('1 paid order')
   // Nothing to be held against, and no contest among one month.
   expect(text(view.root.querySelector('.ui-chart__lead'))).not.toMatch(/twelve months|strongest/)
-  for (const order of [...store.tables.orders]) store.remove('orders', order.id)
+  // Nothing was ever paid, but somebody has to pay: that stays in sight.
+  store.remove('orders', kept[0]!.id)
+  await settle(8)
+  const hidden = () => view.root.querySelector('.columns')!.getAttribute('style')?.includes('display: none') ?? false
+  expect(text(view.root)).toContain('No revenue yet')
+  expect(columns(view)).toHaveLength(1)
+  expect(columns(view)[0].querySelectorAll('.entry')).toHaveLength(1)
+  expect(hidden()).toBe(false)
+  store.remove('orders', kept[1]!.id)
   await settle(8)
   expect(view.root.querySelector('.ui-chart')).toBeNull()
   expect(text(view.root)).toContain('No revenue yet')
   // It is said once.
-  expect(columns(view)).toHaveLength(0)
+  expect(hidden()).toBe(true)
   expect(text(view.root)).not.toMatch(/€0|0 paid/)
 })
 
@@ -161,6 +172,38 @@ test('a read that fails alone says so in the place of its block, and its own Ret
   expect(root.querySelector('.ui-chart')!.contains(document.activeElement)).toBe(true)
 })
 
+test('without its sums the orders that wait stay, and one Retry brings the sums', async () => {
+  let refuse = true
+  const { reads } = starter.handlers
+  const read = reads['ordersWaiting']!
+  const ordersWaiting: typeof read = (...given) => {
+    if (refuse) throw new Refusal('internal')
+    return read(...given)
+  }
+  const { root } = mount(FigureDashboard as Component, () => ({}), {}, createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, ordersWaiting } } }, { latency: 0 }))
+  await settle(8)
+  const waiting = root.querySelector<HTMLElement>('.columns > :first-child')!
+  expect(waiting.querySelectorAll('.entry')).toHaveLength(7)
+  expect(text(waiting)).toContain('The sum could not be loaded')
+  refuse = false
+  waiting.querySelector<HTMLButtonElement>('button')!.click()
+  await settle(8)
+  expect(text(waiting)).not.toContain('could not')
+  expect(waiting.querySelector('[data-all]')).not.toBeNull()
+})
+
+test('a first payment in the month that runs is not "no revenue"', async () => {
+  const view = mount(FigureDashboard as Component)
+  const { store } = view.engine
+  const now = new Date()
+  const own = store.tables.orders.find(order => order.status === 'paid' && new Date(order.createdAt).getMonth() === now.getMonth() && new Date(order.createdAt).getFullYear() === now.getFullYear())!
+  for (const order of [...store.tables.orders]) if (order !== own) store.remove('orders', order.id)
+  await settle(8)
+  expect(text(view.root)).toContain('No whole month with revenue yet')
+  expect(text(view.root)).not.toContain('No revenue yet')
+  expect(view.root.querySelector('.now__figure')).not.toBeNull()
+})
+
 const Account = defineComponent({ setup: () => () => h(FigureDashboard as Component, { arrange: 'account' }) })
 const cells = (row: Element) => [...row.querySelectorAll('td, th')].map(cell => text(cell))
 
@@ -181,15 +224,18 @@ test('as an account: a line for each month, held against the year before, and th
   const change = (now: number, then: number) => formatCurrency((Math.round(now * 100) - Math.round(then * 100)) / 100, 'en', 'EUR', { signDisplay: 'exceptZero' })
   expect(view.root.querySelector('.ui-chart')).toBeNull()
   const rows = [...view.root.querySelectorAll('.account tbody tr')]
-  expect(rows.map(row => cells(row).slice(1))).toEqual(year.months.map(month => [String(month.orders), euro(month.before!), change(month.revenue, month.before!), euro(month.revenue)]))
+  // A phone has no column for the change: it stands behind the amount there, and nowhere else.
+  expect(rows.map(row => cells(row).slice(1))).toEqual(year.months.map(month => [String(month.orders), euro(month.before!), change(month.revenue, month.before!), `${euro(month.revenue)}Change ${change(month.revenue, month.before!)}`]))
   // Whoever adds the column up comes to the figure under it.
   expect(year.months.reduce((sum, month) => sum + Math.round(month.revenue * 100), 0)).toBe(Math.round(year.total * 100))
   const foot = view.root.querySelector('.account tfoot tr, .account .ui-table__foot tr')!
   expect(cells(foot).slice(1)).toEqual([String(year.orders), euro(year.before!), change(year.total, year.before!), euro(year.total)])
+  // On a phone the figure leads, for the sum stands under twelve lines.
+  expect(text(view.root.querySelector('.account__lead'))).toBe(`${euro(year.total)}${change(year.total, year.before!)} on the year before`)
   expect(decodeURIComponent(hrefs(rows[0]!)[0]!)).toBe(`/orders?status=paid,shipped&t=${year.months[0]!.from}..${year.months[0]!.to}`)
   const less = [...year.months.map(month => change(month.revenue, month.before!)), change(year.total, year.before!)].filter(said => said.startsWith('-'))
   expect(less.length).toBeGreaterThan(0)
-  expect([...view.root.querySelectorAll('.account [data-less]')].map(cell => text(cell))).toEqual(less)
+  expect([...view.root.querySelectorAll('.account [data-less]:not(small)')].map(cell => text(cell))).toEqual(less)
   // The month that runs is no line of it.
   expect(text(view.root.querySelector('.now'))).toContain(euro(year.running.revenue))
   expect(text(view.root.querySelector('.says'))).toContain('in the twelve months before.')

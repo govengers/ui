@@ -22,6 +22,8 @@ const now = useNow()
 const orders = useLiveList(live.orders, { filter: { where: { field: 'status', op: 'eq', value: 'open' } }, sort: ['dueAt'], limit: 6, mode: 'cursor' })
 const sums = useLive(live.ordersWaiting)
 
+/** All that waits; the ones that are due first stand first there, too. */
+const behind = { path: '/orders', query: { tab: 'open' } }
 const euro = (value: number): string => formatCurrency(value, locale.value, 'EUR')
 const counted = (key: string, n: number, more: Record<string, string> = {}): string => t(`home.figure.${key}`, { n: formatNumber(n, locale.value), ...more }, n)
 const daysLate = (order: Order): number => (order.late && order.dueAt ? Math.max(1, daysBetween(dayOf(new Date(order.dueAt)), dayOf(now.value))) : 0)
@@ -33,17 +35,20 @@ const note = computed(() => {
   if (waiting.orders === 0) return undefined
   return waiting.late === 0 ? t('home.figure.onTime') : counted('late', waiting.late, { value: euro(waiting.lateTotal) })
 })
+/** What is not listed, what is late of it for itself: whoever calls the late ones reads here that there are more. */
 const rest = computed(() => {
   const [waiting, listed] = [sums.data.value, orders.items.value]
-  if (!waiting || waiting.orders <= listed.length) return undefined
-  const cents = listed.reduce((left, order) => left - Math.round(order.total * 100), Math.round(waiting.total * 100))
-  return cents > 0 ? { orders: waiting.orders - listed.length, total: cents / 100 } : undefined
+  if (!waiting) return []
+  const left = (of: Order[], n: number, total: number): { orders: number; total: number } => ({ orders: n - of.length, total: of.reduce((cents, order) => cents - Math.round(order.total * 100), Math.round(total * 100)) / 100 })
+  const [all, late] = [left(listed, waiting.orders, waiting.total), left(listed.filter((order) => order.late), waiting.late, waiting.lateTotal)]
+  const others = { orders: all.orders - late.orders, total: Math.round((all.total - late.total) * 100) / 100 }
+  return [{ key: ' late', late: true, ...late }, { key: ' rest', late: false, ...others }].filter(({ orders: n, total }) => n > 0 && total > 0)
 })
 function retry(): void {
   orders.retry()
   if (sums.error.value) sums.retry()
 }
-defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value && orders.error.value === undefined), failed: computed(() => orders.error.value !== undefined && orders.items.value.length === 0), retry })
+defineExpose({ some: computed(() => orders.items.value.length > 0), stale: computed(() => orders.stale.value && !orders.loading.value && orders.error.value === undefined), failed: computed(() => orders.error.value !== undefined && orders.items.value.length === 0), retry })
 </script>
 
 <template>
@@ -61,9 +66,15 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
           <span class="entry__facts"><span>{{ order.number }}</span><span :data-late="order.late || undefined">{{ when(order) }}</span></span>
           <span class="entry__amount">{{ euro(order.total) }}</span>
         </li>
-        <li v-if="rest" key=" rest" class="entry" data-rest><span class="entry__name">{{ counted('moreOrders', rest.orders) }}</span><span class="entry__amount">{{ euro(rest.total) }}</span></li>
+        <li v-for="part in rest" :key="part.key" class="entry" data-rest>
+          <span class="entry__name"><RouterLink v-if="part.late" :to="behind">{{ counted('moreLate', part.orders) }}</RouterLink><template v-else>{{ counted('moreOrders', part.orders) }}</template></span>
+          <span class="entry__amount">{{ euro(part.total) }}</span>
+        </li>
+        <li v-if="sums.error.value && !sums.data.value" key=" unread" class="entry" data-rest>
+          <span class="entry__name">{{ t('home.figure.noSum') }}</span><Button class="entry__amount" size="sm" @click="sums.retry()">{{ t('ui.retry') }}</Button>
+        </li>
         <li v-if="sums.data.value && sums.data.value.orders > 1" key=" all" class="entry" data-all>
-          <span class="entry__name"><RouterLink :to="{ path: '/orders', query: { tab: 'open' } }">{{ counted('allOrders', sums.data.value.orders) }}</RouterLink></span>
+          <span class="entry__name"><RouterLink :to="behind">{{ counted('allOrders', sums.data.value.orders) }}</RouterLink></span>
           <span class="entry__amount">{{ euro(sums.data.value.total) }}</span>
         </li>
       </TransitionGroup>
@@ -79,7 +90,7 @@ defineExpose({ stale: computed(() => orders.stale.value && !orders.loading.value
 .entry__facts { grid-row: 2; display: flex; flex-wrap: wrap; column-gap: var(--ui-space-3); color: var(--ui-muted); font-size: var(--ui-text-xs); }
 .entry__facts [data-late] { color: var(--ui-danger); }
 .entry__amount { grid-area: 1 / 2; text-align: end; font-family: var(--ui-font-figures); font-size: var(--ui-table-figure-size); font-weight: var(--ui-weight-medium); white-space: nowrap; }
-.entry[data-rest], .entry:has(+ [data-all]) { border-block-end: 0; }
+.entry:has(+ [data-all]) { border-block-end: 0; }
 .entry[data-rest] { color: var(--ui-muted); }
 .entry[data-rest] .entry__amount { font-weight: var(--ui-weight-normal); }
 /* Ruled off the way the look rules off its tables. */

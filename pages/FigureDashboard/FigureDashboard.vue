@@ -61,7 +61,7 @@ const says = computed(() => {
   return [held, best && t('home.figure.best', { month: monthName(best), value: whole(best.revenue) })].filter(Boolean).join(' ')
 })
 const running = computed(() => (year.data.value?.running.orders ? year.data.value.running : undefined))
-/** Not one order was ever paid: then one sentence says what comes, and no column repeats it. */
+/** Not one order was ever paid: then one sentence says what comes, and no column repeats it. What waits for its payment is shown all the same. */
 const blank = computed(() => year.data.value?.orders === 0 && !running.value)
 /** Nothing came at all: one notice and one Retry, not three. */
 const failed = computed(() => [year, by].every(read => read.error.value && !read.data.value) && waiting.value?.failed === true)
@@ -81,11 +81,11 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
-    <EmptyState v-if="failed" kind="failed"><template #action><Button data-action="retry" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="failed" kind="failed" :title="t('home.figure.unread')"><template #action><Button data-action="retry" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <div class="book">
       <section v-if="!failed" class="lead" :aria-label="t('home.figure.months')">
-        <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t('home.figure.nothing')" :description="t('home.figure.empty')">
-          <template #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
+        <EmptyState v-if="year.data.value?.orders === 0" kind="first-use" class="nothing" :title="t(running ? 'home.figure.noMonth' : 'home.figure.nothing')" :description="t('home.figure.empty')">
+          <template v-if="!running" #action><Button to="/orders">{{ t('home.figure.first') }}</Button></template>
         </EmptyState>
         <YearAccount
           v-else-if="arrange === 'account'" :year="year.data.value" :loading="year.loading.value" :behind="behind" :error="year.error.value && t('ui.emptyFailed')" @retry="year.retry()"
@@ -104,9 +104,9 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
       </section>
 
       <!-- Hidden, not gone: who waits reads on, or nobody would know when it is back. -->
-      <div v-if="!blank" v-show="!failed" class="columns">
+      <div v-show="!failed && (!blank || waiting?.some)" class="columns">
         <Waiting ref="waiting" />
-        <Card as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
+        <Card v-if="!blank" as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
           <BarList
             :label="t('home.figure.largest')" :items="by.data.value?.largest.map(({ id, name, revenue }) => ({ key: id, label: name, value: revenue, to: behind(by.data.value!, id) })) ?? []" :format="money" :total="by.data.value?.total"
             :others="by.data.value && counted('others', by.data.value.customers - by.data.value.largest.length)" :whole="by.data.value && by.data.value.customers > 1 ? { label: counted('allCustomers', by.data.value.customers), to: behind(by.data.value) } : undefined" :rows="8" :loading="by.loading.value" :error="by.error.value && t('ui.emptyFailed')" @retry="by.retry()"

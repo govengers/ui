@@ -70,13 +70,13 @@ Do not load:
 | State | Shown |
 |-------|-------|
 | loading | bars as high as the headline, the line and the rows that come: nothing moves when they do |
-| failure | in the place of the block, each with its own Retry; the others stay. When nothing came at all, one notice for the page |
+| failure | in the place of the block, each with its own Retry; the others stay. Without the sums the orders that wait stay, and their last line has the Retry. When nothing came at all, one notice for the page |
 | stale | a Badge in the header, the figures stay |
-| nothing yet | "No revenue yet" with the way to the orders instead of a nought; no columns that say the same |
+| nothing yet | "No revenue yet" with the way to the orders instead of a nought; no column that says the same, but the orders that wait for their payment as soon as there is one. With a payment in the month that runs it says "No whole month with revenue yet" over that month |
 | all paid | "Every order is paid" |
 | one | no sum under a single row |
 | nothing to compare | in the account no column for the year before, and none for the change |
-| many | six rows, "10 more orders" with their amount, the sum of all |
+| many | six rows, "2 more are late" and "8 more orders" with their amounts, the sum of all |
 
 ## Agent
 
@@ -97,11 +97,13 @@ that follows one stands before the same rows as a person.
 ## Layout
 
 The columns stand side by side from 24rem each. With `arrange="account"` the account takes the wider half where both have
-room and the whole width where not. On a phone it keeps month and revenue; the sum stands above the navigation until its
-place is reached.
+room and the whole width where not. On a phone the figure leads over the months, each with its revenue and small in front of it the change against the year before; the
+sum stands under the last of them, not above the navigation, where it seemed to be the sum of the months one sees.
 
 ## Gotchas
 
+- A paid order counts in the month it was placed, not in the one the money came: the subtitle says "placed". For the other way
+  change the read and the filter in `behind()` together.
 - The server adds up (D117). The one thing worked out here is what the listed orders leave of the sum, from two reads that
   may be a moment apart: that line is only shown when something is left.
 - The year ends with the last whole month. A month that has just begun would look like a fall in the line, so it is told
