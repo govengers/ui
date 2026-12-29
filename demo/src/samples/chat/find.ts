@@ -1,6 +1,6 @@
 // The groups of the search over everything (Ctrl K), read from the state: no server is asked.
 import type { PaletteGroup, PaletteResult } from '../../../../ui/blocks/CommandPalette/palette'
-import { postedIn } from './derive/files'
+import { byVersion, postedIn } from './derive/files'
 import { labelOf, passageOf, searchFiles, searchMessages, searchPeople } from './derive/search'
 import { roomsOf } from './derive/channels'
 import { directWith, isMine, mine, personIn } from './derive/places'
@@ -25,12 +25,16 @@ const queryOf = (q: string, place?: Id): string => new URLSearchParams({ q, ...(
 
 /** The groups in the order they stand. `t` is vue-i18n's, `here` the conversation on the screen. */
 export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words, here?: Id): PaletteGroup[] {
-  const group = (key: Found, find: (text: string) => PaletteResult[]): PaletteGroup => ({ key, label: t(`chat.search.${key}`), search: async (_, text) => find(text).slice(0, key === 'messages' ? 6 : 4) })
+  const group = (key: Found, find: (text: string) => PaletteResult[], all?: PaletteGroup['all']): PaletteGroup => ({
+    key, label: t(`chat.search.${key}`), all,
+    async search(_, text) { const found = find(text); return { results: found.slice(0, key === 'messages' ? 6 : 4), total: found.length } },
+  })
   return [
     group('conversations', (text) => begunBy(text, [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id), personIn(state, id)?.role)).map((each) => ({ id: each.id, label: words.named(each.id), hint: each.kind !== 'channel' ? personIn(state, each.id)?.role : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) })))),
     // Whom you write with already stands above, as the conversation it leads to.
     group('people', (text) => begunBy(text, searchPeople(state, text).filter(({ id }) => id !== state.me && directWith(state, [id]) === undefined).map((person) => ({ id: person.id, label: person.name, hint: person.role })))),
-    group('files', (text) => searchFiles(state, text).map((file) => ({ id: file.id, label: file.name, hint: [words.standing(file), words.short(file.from), words.after(file.at)].filter(Boolean).join(', ') }))),
+    // As many as the view of the files shows: a replaced plan stands inside the one that counts.
+    group('files', (text) => byVersion(state, searchFiles(state, text)).map(({ file }) => ({ id: file.id, label: file.name, hint: [words.standing(file), words.short(file.from), words.after(file.at)].filter(Boolean).join(', ') })), (text) => ({ name: 'files', query: { q: text } })),
     group('messages', (text) => searchMessages(state, text).map((message) => ({ id: message.id, label: passageOf(state, message, text), hint: `${words.short(message.from)}, ${words.where(message.in)}, ${words.after(message.at)}` }))),
     // Always the last entries: the same words in the view that has filters and what was said around, first in the conversation one reads.
     {

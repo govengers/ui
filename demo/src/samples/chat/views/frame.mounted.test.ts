@@ -1,9 +1,10 @@
 // The frame around every view: the bar stands still from view to view, and the menus in it say what a choice does.
 import { describe, expect, test } from 'bun:test'
 import { toasts } from '../../../../../ui/Toast/toast'
+import { huddle } from '../commands/huddle'
 import { rulesOf } from '../commands/settings'
 import { state } from '../state'
-import { answered, labelled, open, press, said, withoutWaiting } from './hands'
+import { answered, key, labelled, open, press, said, type, withoutWaiting } from './hands'
 
 withoutWaiting()
 /** The entries of the menu a button opens, without those of the menus behind them. */
@@ -40,6 +41,46 @@ describe('the frame', () => {
     await answered()
     expect(router.currentRoute.value.query['open']).toBe('p1')
     expect(state.workspace).toBe('norrholt')
+  })
+
+  test('Back leads into the workspace one was in, also where the address does not say whose it is', async () => {
+    const { root, router } = await open('/files')
+    const trigger = root.querySelector<HTMLElement>('.workspace')!
+    await press(trigger)
+    await press(entries(root, trigger)[1])
+    expect([router.currentRoute.value.path, state.workspace]).toEqual(['/catch-up', 'partners'])
+    expect(history.state.workspace).toBe('partners')
+    // The browser brings the state of the entry back with it.
+    history.replaceState({ ...history.state, workspace: 'norrholt' }, '')
+    router.back()
+    await answered()
+    expect([router.currentRoute.value.path, state.workspace]).toEqual(['/files', 'norrholt'])
+  })
+
+  test('the shortcut calls whom the Button on the screen calls: in Catch up, too, and nobody where there is none', async () => {
+    const { router } = await open('/catch-up?open=seun')
+    const call = async (): Promise<void> => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', code: 'KeyH', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })); await answered() }
+    await router.push('/files')
+    await call()
+    expect(huddle()).toBeUndefined()
+    await router.push('/catch-up?open=seun')
+    await answered()
+    await call()
+    expect(huddle()?.id).toBe('seun')
+  })
+
+  test('in the search over everything what changes something is not begun by a stray Enter, and the files say how many there are', async () => {
+    const { root, router } = await open('/files')
+    await press(root.querySelector<HTMLElement>('[data-action=openSearch]'))
+    const input = root.ownerDocument.querySelector<HTMLInputElement>('.ui-command-palette input')!
+    await type(input, 'busy')
+    await key('Enter', input)
+    expect(state.people[state.me]!.presence).toBe('online')
+    await type(input, 'pdf')
+    const all = [...document.querySelectorAll<HTMLElement>('.ui-command-palette [role=option]')].find((option) => said(option).startsWith('Show all'))
+    await press(all)
+    expect(router.currentRoute.value.fullPath).toBe('/files?q=pdf')
+    expect(said(all)).toBe(`Show all ${root.querySelectorAll('main tr.ui-table__row').length}`)
   })
 
   test('the list says presence, what is private and what the number counts to who does not see it', async () => {

@@ -18,10 +18,11 @@ const items = computed<MenuEntry[]>(() => [{
   single: true,
   items: Object.values(state.workspaces).map(({ id, name: label }) => ({
     label, detail: t('chat.workspace.waits', waiting.count(id)), checked: id === state.workspace, action: 'openWorkspace',
-    run: () => {
+    run: async () => {
       if (id === state.workspace) return
+      // First there, then the change: the place one was at stays with the workspace it belongs to, for the way back.
+      await router.push({ name: 'catchUp' })
       openWorkspace({ id })
-      void router.push({ name: 'catchUp' })
     },
   })),
 }])

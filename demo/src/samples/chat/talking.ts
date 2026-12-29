@@ -26,6 +26,9 @@ function goes(talk: Huddle | undefined): void {
 /** The bar has its place at the foot of the column, and over the page where there is none. While the pane of the talk is open it is there. */
 export const inColumn = ref(true)
 
+/** The conversation whose Button to call stands on the screen: the shortcut does the same as it, and nothing where there is none. */
+export const callable = shallowRef<{ readonly id: Id }>()
+
 export function useTalking() {
   const { t } = useI18n()
   const router = useRouter()

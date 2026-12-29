@@ -2,7 +2,7 @@
 // The frame of Loftbell: the workspace, the areas, your conversations and yourself around every view;
 // the search over everything; the banner when the line is cut. It starts the day (begin.ts) and says what
 // comes in while one is elsewhere (notices.ts).
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onScopeDispose, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AppShell, { type NavEntry } from '../../../../ui/AppShell/AppShell.vue'
@@ -26,10 +26,10 @@ import { useRegions } from './regions'
 import { useWidth } from './room'
 import FoundSign from './parts/FoundSign.vue'
 import HuddleBar from './parts/HuddleBar.vue'
-import { isMine, mayWrite } from './derive/places'
+import { isMine } from './derive/places'
 import { Refused } from './server'
 import { state } from './state'
-import { inColumn, useTalking } from './talking'
+import { callable, inColumn, useTalking } from './talking'
 import { useWaiting } from './store'
 import { useAccount } from './account'
 import { useAct } from './act'
@@ -67,12 +67,19 @@ const areas = computed<NavEntry[]>(() => {
 
 /** The conversation on the screen: the search offers to look in it. */
 const here = computed(() => { const id = route.params['id']; return typeof id === 'string' && isMine(state, id) ? id : undefined })
-/** Where a huddle may begin: where one may write. */
-const callable = computed(() => (here.value !== undefined && mayWrite(state, here.value) ? here.value : undefined))
 
 /** Back, a link or the bar of a huddle can lead into a conversation of the other workspace: then that is where one is. */
 const placed = computed(() => state.items[String(route.query['open'] ?? '')]?.conversation ?? String(route.params['id'] ?? ''))
 watch(() => state.conversations[placed.value]?.workspace ?? state.files[String(route.query['file'] ?? '')]?.workspace, (id) => { if (id !== undefined && id !== state.workspace) openWorkspace({ id }) }, { immediate: true })
+
+// An address like /files does not say whose files: each entry of the history keeps the workspace it was left in, and Back leads into it.
+const stamp = (): void => history.replaceState({ ...history.state, workspace: state.workspace }, '')
+watch(() => state.workspace, stamp, { flush: 'sync', immediate: true })
+onScopeDispose(router.afterEach(() => {
+  const kept: unknown = history.state?.workspace
+  if (typeof kept === 'string' && kept !== state.workspace && state.workspaces[kept] !== undefined) openWorkspace({ id: kept })
+  else stamp()
+}))
 
 const write = useDirect()
 const { quietly } = useAct()
@@ -102,7 +109,7 @@ const over = computed(() => rings.value && !inColumn.value && !talking.opened.va
 /** The same as the Button of the conversation on the screen, which asks before it leaves a talk elsewhere; where that talk runs, or none can begin, it ends it. */
 function startOrLeave(): void {
   const running = talking.talk.value?.state === 'unanswered' ? undefined : talking.talk.value
-  if (callable.value !== undefined && callable.value !== running?.id) void talking.start(callable.value)
+  if (callable.value !== undefined && callable.value.id !== running?.id) void talking.start(callable.value.id)
   else if (running !== undefined) void talking.leave()
 }
 useShortcuts(() => t('chat.keys.everywhere'), () => [
