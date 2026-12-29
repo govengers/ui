@@ -84,19 +84,30 @@ function reveal(smooth: boolean, tab = activeTab()): void {
 
 // Measured against the whole row, so that the menu, which takes some of it, does not decide about itself.
 const overflows = ref(false)
-/** More than half as many tabs again as there is room for: a finger has the menu, too. A swipe would find them, but nothing
-    says how many there are. */
+/** More than half as many tabs again as there is room for, or a strip that ends between two of them: a finger has the menu, too.
+    A swipe would find them, but nothing says how many there are, or that it goes on at all. */
 const far = ref(false)
 /** Under each other instead of side by side (`--ui-tabs-flow`): then nothing scrolls, and the keys go up and down. */
 const column = ref(false)
 const isColumn = (element: HTMLElement): boolean => getComputedStyle(element).flexDirection === 'column'
+/** Does the edge of a strip that nobody has scrolled run through a word? Its first letters do not count, they stand under the fade. */
+function cutsAWord(box: HTMLElement, edge: number): boolean {
+  const right = getComputedStyle(box).direction === 'rtl'
+  const startOf = (tab: HTMLElement): number => (right ? -tab.offsetLeft - tab.offsetWidth : tab.offsetLeft)
+  const tabs = [...box.querySelectorAll<HTMLElement>('.ui-tabs__tab')]
+  return tabs.some((tab) => {
+    const from = startOf(tab) - startOf(tabs[0]!)
+    const around = parseFloat(getComputedStyle(tab).paddingInlineStart) || 0
+    return from + around + 24 < edge && from + tab.offsetWidth - around > edge
+  })
+}
 function measure(): void {
   column.value = !!strip.value && isColumn(strip.value)
   if (!strip.value || !row.value || column.value) return void (overflows.value = false)
   // The strip hangs out of the row at its start.
   const out = -parseFloat(getComputedStyle(strip.value).marginInlineStart) || 0
   overflows.value = strip.value.scrollWidth > row.value.clientWidth + out + 1
-  far.value = strip.value.scrollWidth > 1.5 * row.value.clientWidth
+  far.value = strip.value.scrollWidth > 1.5 * row.value.clientWidth || !cutsAWord(strip.value, row.value.clientWidth + out)
 }
 
 // The mark under the words of the active tab is one line, placed by measure so it can slide from tab to tab (D119).

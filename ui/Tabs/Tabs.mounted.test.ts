@@ -289,6 +289,24 @@ test('a strip that goes on has a menu of all tabs, with the active one ticked', 
   view.unmount()
 })
 
+test('a finger has the menu where the strip ends between two tabs, and none where a cut word says that it goes on', async () => {
+  const state = reactive({ items: letters.slice(0, 2) })
+  const view = mount(Tabs as Component, () => ({ items: state.items, modelValue: 'a' }))
+  Object.defineProperty(view.root.querySelector('.ui-tabs-row')!, 'clientWidth', { value: 150 })
+  const far = async (width: number, count: number): Promise<boolean> => {
+    tabWidth = width
+    state.items = letters.slice(0, count)
+    await nextTick()
+    await nextTick()
+    return view.root.querySelector('.ui-tabs__all')!.hasAttribute('data-far')
+  }
+  try {
+    // The edge at 150: through the second tab, 2 px behind it, and through the first letter of the third.
+    expect([await far(100, 2), await far(74, 3), await far(66, 3)]).toEqual([false, true, true])
+  } finally { tabWidth = 100 }
+  view.unmount()
+})
+
 test('the menu of all tabs says what is not settled, too', async () => {
   const view = mount(Tabs as Component, () => ({ items: letters.map((item, nth) => (nth === 2 ? { ...item, mark: 'unsaved changes' } : item)), modelValue: 'a' }))
   await nextTick()
