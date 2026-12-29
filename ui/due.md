@@ -71,4 +71,5 @@ Zellmer, 14:20". With `true` as its last argument another day stands without the
 
 - A date is a day of the reader, not midnight in UTC: hand it over as `2027-01-15`, not as `2027-01-15T00:00:00Z`.
 - Late is red and `soon` is not: today is the normal case for somebody who works by the day.
+- A German text of this year ends in a full stop, "20. Jan.": where your message has one behind `{when}`, take one of the two away.
 - Do not say it twice: "Overdue" beside "2 days ago" is the same fact.

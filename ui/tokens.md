@@ -219,7 +219,7 @@ Figures always have one width and stand on the line. A rule that sets `font-vari
 
 | Token | For |
 |-------|-----|
-| `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar, above the phone bar |
+| `--ui-sticky-top`, `--ui-sticky-bottom` | where something sticky stops, under the top bar, above the phone bar; a box that scrolls in itself sets both to `0px` |
 | `--ui-toast-lift` | what toasts clear at the bottom beside ActionBar and dock: a composer sets it on `<html>` |
 | `--ui-toast-dock`, `--ui-toast-w` | what they leave free on the right, and the most they take: with both a page puts them over its list. Set on `<html>` |
 | `--ui-topbar-h`, `--ui-tabbar-h`, `--ui-sidebar-w`, `--ui-sidebar-rail-w`, `--ui-tiles-w`, `--ui-dock-w` | the measures of its bars |
@@ -275,6 +275,8 @@ Colours are `light-dark(<light>, <dark>)`, the light one on paper. A control hei
 - `--ui-motion` belongs on `<html>`: the other motion tokens are computed there.
 - `.ui-fade-y`, `.ui-fade-end`, `.ui-fade-x` (`base.css`): a box that scrolls fades where it goes on: at head and foot,
   at its foot (something sticks to its head), at both ends of a row. Ground and border belong to the box around it.
-- `.ui-visually-hidden` hides for eyes only.
+- `.ui-visually-hidden` hides for eyes only. It is placed absolutely: a box that scrolls and holds one needs `position: relative`,
+  or the box around it can be scrolled, too.
+- What floats sets `--ui-divider` anew for what stands in it, `--ui-raised-line` for one: the look's is made for the page and can vanish there.
 - `data-density="compact"` on `<html>` tightens controls, rows, cards and gaps. Touch screens keep their targets.
 - CSS ignores an unknown name; `ui-lint` reports it (UL-008).

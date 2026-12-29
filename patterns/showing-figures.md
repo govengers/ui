@@ -56,6 +56,10 @@ and a period without data as `null`.
 The same holds for a share: the six largest are not the whole. `BarList` shows shares only when the
 page passes the `total` the server counted.
 
+A month that still runs is held against as many days of the one before, "December had 20 by this day"
+(`MosaicDashboard`), or it is always worse. Where its last days are not counted yet, as with paid revenue, it stands
+in words beside the whole month and not in the line, where it would look like a fall (`FigureDashboard`).
+
 ## Review questions
 
 - Is a value that is not known said as such, and never a 0, an empty chart or a dash?

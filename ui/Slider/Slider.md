@@ -93,7 +93,8 @@ unless it has been set from elsewhere meanwhile. Held it fills in the first fram
 ## Agent
 
 A native `slider`: name from the Field, value as `aria-valuetext`. Set it with
-`{ selector: '[name="discount"]' }`; of two thumbs with `[name="price"][data-thumb="from"]` and `"to"`. Attributes land on the
+`{ selector: '[name="discount"]' }`; of two thumbs with `[name="price"][data-thumb="from"]` and `"to"`. Neither names the other as its limit:
+`aria-valuemax` does not belong on a native range, and another `max` would change its scale. Attributes land on the
 input, `class` and `style` on the row.
 
 ## Gotchas
