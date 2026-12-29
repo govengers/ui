@@ -141,7 +141,7 @@ function showNew(): void {
       <template #action><Button size="sm" :loading="loading" @click="retry">{{ t('ui.retry') }}</Button></template>
     </Banner>
     <template v-if="entries.length === 0">
-      <div v-if="loading" class="ui-activity__loading"><div v-for="n in 4" :key="n"><Skeleton shape="circle" width="1.75rem" /><Skeleton :width="['70%', '45%', '60%', '50%'][n - 1]" /></div></div>
+      <div v-if="loading" class="ui-activity__loading"><div v-for="n in 4" :key="n"><Skeleton shape="circle" width="0.4375rem" /><Skeleton :width="['70%', '45%', '60%', '50%'][n - 1]" /></div></div>
       <div v-else-if="!error" class="ui-activity__empty"><slot name="empty">{{ t('ui.activityEmpty') }}</slot></div>
     </template>
     <template v-else>
@@ -215,5 +215,7 @@ function showNew(): void {
 .ui-activity__error { margin-block-end: var(--ui-space-4); border-radius: var(--ui-radius-control); }
 .ui-activity__empty { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .ui-activity__loading { display: grid; gap: var(--ui-space-4); }
-.ui-activity__loading > div { display: flex; align-items: center; gap: var(--ui-space-3); }
+/* What happened is a line behind a dot; only what somebody said has a face, and nobody knows of that yet. */
+.ui-activity__loading > div { display: grid; grid-template-columns: var(--ui-activity-gutter) minmax(0, 1fr); align-items: center; column-gap: var(--ui-space-3); min-height: 1lh; font-size: var(--ui-text-sm); }
+.ui-activity__loading > div > :first-child { justify-self: center; }
 </style>
