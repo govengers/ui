@@ -210,4 +210,10 @@ defineExpose({ words, clear: clearAll, focus })
 .ui-filter-bar__show { margin-inline-start: auto; }
 .ui-filter-bar__count { transition: opacity var(--ui-duration-fast) var(--ui-ease); }
 .ui-filter-bar__count[data-old] { opacity: 0.6; transition-delay: var(--ui-loading-delay); }
+
+/* On paper stands what the list was narrowed to, or a part of it reads like the whole. */
+@media print {
+  .ui-filter-bar > :is(.ui-filter-bar__more, .ui-filter-bar__filters, .ui-filter-bar__end), .ui-filter-bar__search:has(:placeholder-shown), .ui-filter-bar__search > :deep(.ui-input__button), .ui-filter-bar .ui-filter-bar__line > .ui-button { display: none; }
+  .ui-filter-bar[data-narrow] > .ui-filter-bar__line > .ui-filter-bar__chips > :deep(.ui-filter-chip.ui-filter-chip) { display: inline-flex; }
+}
 </style>

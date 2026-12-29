@@ -436,4 +436,6 @@ const nameOf = (row: Item) => String((row as Record<string, unknown>)[props.colu
 <style scoped>
 .ui-search-table { position: relative; display: flex; flex-direction: column; gap: var(--ui-space-3); min-width: 0; }
 .ui-search-table__head { position: absolute; inset-block-start: 0; }
+/* Table prints no toolbar; this one says what the rows were searched and filtered for (FilterBar.vue). */
+@media print { .ui-search-table > :deep(.ui-table > .ui-table__toolbar:has(.ui-filter-chip, .ui-filter-bar__search :not(:placeholder-shown):read-write)) { display: block; } }
 </style>

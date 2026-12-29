@@ -132,4 +132,5 @@ The button of the filters is `data-action="filter"` on every width, the search `
 - "Clear all" stands beside two chips or more; one chip has its cross.
 - It goes by its own width, not by the screen: beside an open panel a list on a laptop has the narrow bar. Its button gives up its words
   where those of the search would be cut beside them.
+- On paper it says what was searched for and the filters that are on, without anything to press.
 - The bar holds no filter: `search` and `order` are the page's, the rest belongs to what stands in it.

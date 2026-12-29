@@ -71,4 +71,5 @@ function remove(event: MouseEvent): void {
   .ui-filter-chip__open, .ui-filter-chip__remove { margin-block: calc(var(--ui-border-width) * -1); }
 }
 .ui-filter-chip__open:focus-visible, .ui-filter-chip__remove:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
+@media print { .ui-filter-chip { padding-inline-end: var(--ui-space-1); } .ui-filter-chip__remove { display: none; } }
 </style>
