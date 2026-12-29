@@ -192,7 +192,7 @@ function glide(bar: HTMLElement | null, by: number, delay: number): void {
 }
 
 /** Px of what is written behind a bar: its menu comes after it. */
-const behindOf = (bar: Drawn): number => (bar.size * measure.calm.value < 88 && (bar.beside || bar.extra || (bar.icon && bar.iconBeside)) ? [bar.beside, bar.extra].filter((text) => text !== '').reduce((sum, text) => sum + measure.textWidth(text) + 8, bar.icon && bar.iconBeside ? 20 : 0) + (bar.shown.mark ? 8 : 4) : 0)
+const behindOf = (bar: Drawn): number => (!bar.ahead && bar.size * measure.calm.value < 88 && (bar.beside || bar.extra || (bar.icon && bar.iconBeside)) ? [bar.beside, bar.extra].filter((text) => text !== '').reduce((sum, text) => sum + measure.textWidth(text) + 8, bar.icon && bar.iconBeside ? 20 : 0) + (bar.shown.mark ? 8 : 4) : 0)
 const place = (bar: { at: number; size: number; track: number }) => ({ '--at': bar.at, '--size': bar.size, '--track': bar.track })
 const onMenu = (id: string): void => {
   if (props.menu === id) actions.value[0]?.toggle()
@@ -255,7 +255,7 @@ defineExpose({ onMenu })
             </template>
             <span v-if="!comes(bar.id) && ties.can()" class="ui-lanes__tie" v-bind="ties.bind(bar.id)" />
             <!-- Part of the button: a small bar is taken by its name, too. -->
-            <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside" :data-away="isAway(bar.at + bar.size) || undefined">
+            <span v-if="bar.beside || bar.extra || (bar.icon && bar.iconBeside)" class="ui-lanes__beside" :data-ahead="bar.ahead || undefined" :data-away="isAway(bar.ahead ? bar.at - 16 / measure.calm.value : bar.at + bar.size) || undefined">
               <Icon v-if="bar.icon && bar.iconBeside" :name="bar.icon" size="sm" />
               <span v-if="bar.beside">{{ bar.beside }}</span><span v-if="bar.extra" :data-problem="bar.shown.item.problem !== undefined || conflictsOf(bar.id).length > 0 || undefined" :data-margin="margins?.some(({ id }) => id === bar.id) || undefined">{{ bar.extra }}</span>
             </span>

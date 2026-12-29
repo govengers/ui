@@ -19,8 +19,10 @@ export interface Drawn {
   inside: string
   /** Under the name on the bar, never beside it. */
   detail: string
-  /** Behind the bar. */
+  /** Behind the bar, or `ahead` of it. */
   beside: string
+  /** Its name stands before it: there is no room behind it, as at the end of the time. */
+  ahead: boolean
   /** After the name behind the bar, or alone there: what is wrong, or where it was. */
   extra: string
   /** Too narrow for a border on both sides, or near it beside such a one of the same state: they look the same. */
@@ -104,16 +106,20 @@ export function drawnOf({ items, trackOf, axis, px, rowLabel, rowFixed = false, 
     // Not both: what is wrong comes before the name, and the name before the date it had.
     const extraOnly = !long && extra !== '' && (wrong === true || fits || name === '') && reaches(extra)
     const nameOnly = !long && !extraOnly && !fits && name !== '' && reaches(name)
+    // Only before the first of its line: between two of them it would be read as the name of the other.
+    const first = shown.after.length === 0 && !places.some((other) => other.shown !== shown && other.track === track && other.at <= at) && !away.some((stretch) => (stretch.track ?? track) === track && stretch.at < at)
+    const ahead = first && speaks(place) && !long && !extraOnly && !nameOnly && !fits && name !== '' && (shown.mark || width < least) && textWidth(name) + taken <= at * px - behind - (shown.mark ? 8 : 0)
     // What is wrong and has no room to be said shows its sign: in the place of the lock, or on an empty bar.
     const sign = wrong === true && !long && !extraOnly && (icon !== undefined || (!fits && !shown.mark && width >= short && width < least)) ? 'triangle-exclamation-point' : icon
     const inside = fits || (!long && !nameOnly && !shown.mark && width >= least) ? name : ''
     return {
       id: shown.id, shown, at, size, track,
-      icon: iconBeside && taken > room ? undefined : sign,
+      icon: iconBeside && taken > room && !ahead ? undefined : sign,
       iconBeside,
       inside,
       detail: inside === '' ? '' : item.detail ?? '',
-      beside: (long && !fits) || nameOnly ? name : '',
+      beside: (long && !fits) || nameOnly || ahead ? name : '',
+      ahead,
       extra: long || extraOnly ? extra : '',
       thin: !shown.mark && width < (solid.has(item.state) ? 2 * bare : bare),
       cutStart: shown.start < axis.from,

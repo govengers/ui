@@ -30,3 +30,14 @@ test('a bar of two lines has less room around its name: the name that fits stays
   expect(bar()).toMatchObject({ inside: '', beside: 'MO-2211' })
   expect(bar('10 MT-900')).toMatchObject({ inside: 'MO-2211', beside: '', detail: '10 MT-900' })
 })
+
+test('a name without room behind its bar stands before it, where that is the first of its line and nothing comes into it', () => {
+  const at = (items: readonly { id: string; start: number; after?: string[] }[]): string[] => drawnOf({
+    items: items.map((item) => placed({ ...item, label: 'Watch the site', state: 'running', start: item.start * second, end: (item.start + 2) * second }, 'night', 0)),
+    trackOf: new Map(), axis, px: 1000, rowLabel: 'Night watch', textWidth: (text) => text.length * 7, extraOf: () => ({ text: '' }),
+  }).map((bar) => (bar.beside === '' ? '' : bar.ahead ? 'before' : 'behind'))
+  expect(at([{ id: 'a', start: 40 }])).toEqual(['behind'])
+  expect(at([{ id: 'a', start: 95 }])).toEqual(['before'])
+  expect(at([{ id: 'a', start: 5 }, { id: 'b', start: 95 }])).toEqual(['behind', ''])
+  expect(at([{ id: 'a', start: 95, after: ['x'] }])).toEqual([''])
+})

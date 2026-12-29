@@ -217,7 +217,8 @@ in an assertive live region.
 - From 40 rows on, a row more than 600 px out of sight keeps its name and its height and leaves out its bars. Find in
   the page and printing miss them there; the table has them all.
 - A name behind a small bar is part of the bar: pressed, dragged and pointed at like it. With room for only one of
-  the two, what is wrong comes before the name and the name before "was Jan 18".
+  the two, what is wrong comes before the name and the name before "was Jan 18". Where nothing fits behind it, the
+  name stands before the first bar of a line, unless that waits for another.
 - Names go over two lines, with a second line on the bars over one.
 - A finger lifts a bar after resting on it; moving before that scrolls. The ends and the foot have no handle for a
   finger: the menu and the dialog do that. Every line of bars and every sum is 44 px high for it, and the free room beside
