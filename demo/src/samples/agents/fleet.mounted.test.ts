@@ -202,6 +202,11 @@ describe('the Fleet', () => {
     expect(text(root.querySelector('[data-row="R-2417"]'))).toContain('Stuck')
     await press(root.querySelector('[data-row="S-2@2026-11-19T20:00"] button'))
     expect(router.currentRoute.value.query['item']).toBe('S-2@2026-11-19T20:00')
+    // Back closes what is open, and does not leave the Fleet.
+    router.back()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await settle(8)
+    expect([router.currentRoute.value.path, router.currentRoute.value.query['item']]).toEqual(['/fleet', undefined])
     // The week begins with what comes, day by day; tomorrow has the end of tonight in it.
     await router.push('/fleet?view=week')
     await settle(8)

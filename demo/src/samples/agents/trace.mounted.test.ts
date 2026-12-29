@@ -79,6 +79,19 @@ describe('the trace of a run', () => {
     globalThis.matchMedia = before
   })
 
+  test('Back on a phone leads from a step to the steps, not out of the run', async () => {
+    const before = globalThis.matchMedia
+    globalThis.matchMedia = narrow
+    const { root, router } = await open('/runs/R-2334/trace')
+    await press(all(root, '.steps button').find((each) => text(each) === 'Looked at the failing test'))
+    expect(router.currentRoute.value.query['step']).toBe('R-2334.1')
+    router.back()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    await settle(8)
+    expect([router.currentRoute.value.path, router.currentRoute.value.query['step']]).toEqual(['/runs/R-2334/trace', undefined])
+    globalThis.matchMedia = before
+  })
+
   test('the limit says what it would have changed, counts at once and can be taken back', async () => {
     const { root } = await open('/runs/R-2334/trace')
     await press(named(root, 'Limit repeated steps'))
