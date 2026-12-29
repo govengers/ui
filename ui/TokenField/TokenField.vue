@@ -358,5 +358,8 @@ defineExpose({ focus: () => input.value?.focus() })
 .ui-token-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), scale var(--ui-duration) var(--ui-ease-out); }
 .ui-token-enter-from { opacity: 0; scale: calc(1 - var(--ui-motion) * 0.1); }
 .ui-token-leave-active { display: none; }
-.ui-token-move { transition: transform var(--ui-duration-move) var(--ui-ease); }
+/* One that comes up from the next line covers the one it passes: two names on each other cannot be read. */
+.ui-token-move { --_under: var(--ui-field-ground); transition: transform var(--ui-duration-move) var(--ui-ease); }
+/* Without a list the panel is about the word that is typed. That is a token now, so it has nothing left to say while it goes. */
+.ui-token-field:not([data-listing]) > .ui-option-panel:not(:popover-open) { transition: none; }
 </style>

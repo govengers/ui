@@ -46,7 +46,7 @@ const { t } = useI18n()
   --_in: calc(var(--_token) - 2 * var(--ui-border-width));
   min-height: var(--_token);
   padding-inline-start: var(--ui-space-2);
-  background: color-mix(in srgb, var(--ui-ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ui-ink) var(--_tint, 8%), var(--_under, transparent));
   border: var(--ui-border-width) solid transparent;
   border-radius: max(var(--ui-radius-sm), calc(var(--ui-radius-control) - var(--ui-space-1)));
   color: var(--ui-ink);
@@ -56,7 +56,7 @@ const { t } = useI18n()
   --ui-option-face: min(1.5rem, var(--_token) - var(--ui-space-1));
 }
 .ui-field-token:has(> .ui-option-face) { padding-inline-start: var(--ui-space-1); }
-.ui-field-token[data-partly] { background: none; border: var(--ui-border-width) dashed var(--ui-border-strong); color: var(--ui-muted); }
+.ui-field-token[data-partly] { --_tint: 0%; border: var(--ui-border-width) dashed var(--ui-border-strong); color: var(--ui-muted); }
 .ui-field-token[data-coming] { color: var(--ui-muted); }
 /* A long one goes on in a second line: the end of a name may be what tells it from another. */
 .ui-field-token__all { padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; }
