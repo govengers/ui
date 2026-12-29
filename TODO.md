@@ -22,6 +22,8 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 With reduced motion what a `TransitionGroup` moves still stands at its old place for one frame, because `--ui-duration-move` is 0.01 ms and not nothing: folding the column of AppShell shows the rows of a table beside their heads for that frame.
 - 29.12.2026 AgentDock on a phone: the conversation comes in with nothing in it, its messages stand there only when the panel is almost at its place, about 130 ms later.
 - 29.12.2026 Lathwork, Issues: when the issue beside the board is closed, its place is empty for about 70 ms before the columns take it. The list is laid out only when the record has left; laid out under the fading record, the words of both stand over each other for three frames.
+- 29.12.2026 ApprovalRoute: what a page has under the list goes up in one frame when a line of it goes, while the people in it slide there. `v-within` (`ui/rows.ts`) could take it along.
+- 29.12.2026 Board: a card one has just written takes the place of the one that waited for the server, and what is under it, then still a few px from its place, begins its way anew: about 350 ms in all.
 - 29.12.2026 Lanes, LoadGrid and RecurrenceField go by the width of the screen and not of their own box, so in a narrow pane on a wide screen they keep their wide form. D156 names the others.
 - 29.12.2026 AppShell makes `navList` and `navFooter` anew when a window passes from phone to tablet width: text typed into a field there is lost.
 - 29.12.2026 `useSubmit` and Field: what is found on sending reaches a Field only where the page hands it `errors`. A page that forgets one says nothing at that field. A Field could take it by itself, with a way for `clear()` to take it back.
