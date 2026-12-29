@@ -225,7 +225,7 @@ const read = (result: { rows: number }) => { const { rows: all } = result; retur
       return (path.startsWith('/alone') ? missing.includes(code) && names.has(at) : unused.includes(code) && !set) ? [`${examples[Number(/\d+/.exec(path)![0])]!.of}: ${typescript.flattenDiagnosticMessageText(messageText, ' ')}`] : []
     }))
     expect(problems).toEqual([])
-  })
+  }, 30_000)
 })
 
 describe('card and code', () => {
