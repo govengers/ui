@@ -141,7 +141,7 @@ useAgentAction(deleteCustomer, () => remove())
         <div class="details">
           <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />
           <img v-else-if="pictures && customer?.picture && customer.picture !== broken" :key="customer.picture" class="details__picture" :src="customer.picture" alt="" @error="broken = customer.picture">
-          <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" />
+          <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" :pictures="pictures" />
         </div>
         <CustomerOrders :id="id" :seen="seen" />
         <CustomerHistory :id="id" :seen="seen" :users="users.items.value" />

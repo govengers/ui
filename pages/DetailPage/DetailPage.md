@@ -51,7 +51,7 @@ Do not load:
 | `DetailPage.vue` | the head, the next step, the menu, the parts in their order | `customers.item`, `users`, `ordersSum`, `updateCustomer`, `deleteCustomer`, `undo` |
 | `CustomerFigures.vue` | the two figures; what is owed leads to the order it is about, or to all that wait; the revenue has its course beside it | `customerFigures` |
 | `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them; drafts and what was cancelled are counted beside it and not in it | `orders`, `ordersSum` |
-| `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place, once the record is read | `updateCustomer` |
+| `CustomerDetails.vue`, `CustomerForm.vue`, `CustomerPicture.vue` | who they are, to read and to copy; the form in the same place, once the record is read; with `pictures` the photograph of the place is one of its fields | `updateCustomer`, `uploadFile` |
 | `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note, which keeps what was begun | `customerHistory`, `addCustomerNote`, `undo` |
 | `NewOrder.vue` | the price list with a number at each article, what the last order had (cancelled ones apart) first and filled in; without its `customer`, from a list of orders, it asks for one | `customers`, `articles`, `orders`, `orders.item`, `createOrder` |
 | `StatusDialog.vue` | why somebody goes on hold or is given up | |
@@ -119,7 +119,7 @@ is on the first screen. A picture belongs to the details: under them on a phone,
 | one part failed | that part says so, with its own Retry; the others stay. Where only the sum of the orders is missing, the link to all of them is there |
 | `NewOrder`: the price list failed | why, with Retry; no sum and nothing to send |
 | `NewOrder`: the last order failed, or reading it again did | says so, with Retry; the list can be used |
-| `pictures`, and there is none or it does not come | the details alone, no hole |
+| `pictures`, and there is none or it does not come | the details alone, no hole; the form has the Button to add one |
 
 ## Keys
 

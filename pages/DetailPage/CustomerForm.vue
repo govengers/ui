@@ -21,8 +21,9 @@ import { useLiveForm } from '../../ui/blocks/LiveForm/liveForm'
 import { countryOptions } from '../../ui/format'
 import { ariaKeys, useShortcuts } from '../../ui/shortcuts'
 import { errorText } from '../../ui/submit'
+import CustomerPicture from './CustomerPicture.vue'
 
-const props = defineProps<{ id: string; users: readonly User[] }>()
+const props = defineProps<{ id: string; users: readonly User[]; /** The place has a picture on their page: here it is chosen. */ pictures?: boolean | undefined }>()
 const emit = defineEmits<{ /** The form can go; `saved` when something was. */ done: [saved: boolean] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 // REPLACE: the countries the product deals with, and its tags.
@@ -33,7 +34,7 @@ const state = useLiveForm({
   target: live['customers.item'],
   params: () => ({ id: props.id }),
   call: calls.updateCustomer,
-  pick: ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note, reason }: Customer): UpdateCustomer => ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note, reason }),
+  pick: ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note, reason, picture }: Customer): UpdateCustomer => ({ name, contact, phone, email, street, postalCode, city, country, owner, tags, note, reason, picture }),
   by: ({ changedBy }) => changedBy,
 })
 const { fields, errors, item, error, retry } = state
@@ -71,6 +72,7 @@ watch(element, (form) => {
   <div v-else-if="!item" class="form" aria-busy="true"><div v-for="nth in 8" :key="nth" class="shape"><Skeleton width="6rem" /><Skeleton shape="rect" height="var(--ui-control-h)" /></div></div>
   <form v-else ref="element" class="form" @submit.prevent="save" @focusout="state.form.onFocusout">
     <Field :label="t('customers.detail.details.name')" :error="errors['name']" required><Input v-model="fields.name" name="name" autocomplete="off" /></Field>
+    <CustomerPicture v-if="pictures" :model-value="fields.picture ?? null" :error="errors['picture']" @update:model-value="address => { fields.picture = address }" />
     <Field :label="t('customers.detail.details.contact')" :error="errors['contact']"><Input v-model="fields.contact" name="contact" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.phone')" :error="errors['phone']"><Input v-model="fields.phone" type="tel" name="phone" autocomplete="off" /></Field>
     <Field :label="t('customers.detail.details.email')" :error="errors['email']" required><Input v-model="fields.email" type="email" name="email" autocomplete="off" /></Field>

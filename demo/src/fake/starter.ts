@@ -80,7 +80,7 @@ function tally(orders: readonly OrderRow[], keys: readonly string[], keyOf: (mom
   return [...spans].map(([key, span]) => ({ key, orders: span.orders, revenue: span.cents / 100 }))
 }
 
-const customerRules = { name: nonEmpty, email, contact: text, phone: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, reason: text, owner: nonEmpty }
+const customerRules = { name: nonEmpty, email, contact: text, phone: text, street: text, postalCode: text, city: text, country: nonEmpty, status: oneOf(customerStatuses), tags: stringList, note: text, reason: text, owner: nonEmpty, picture: nullable(text) }
 const settingsRules = { companyName: nonEmpty, supportEmail: email, timezone: nonEmpty, language: oneOf(['en', 'de']) }
 const personRules = { name: nonEmpty, avatar: nullable(text), mailOrders: flag, mailPaid: flag, mailLate: flag, mailWeekly: flag }
 const knownArticles = Object.fromEntries((Object.keys(articles) as Article[]).map((key) => [articles[key][0], key]))

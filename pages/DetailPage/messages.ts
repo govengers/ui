@@ -38,7 +38,7 @@ export const messages = {
           total: 'Net total | One article, {pieces} in all, net | {n} articles, {pieces} in all, net', create: 'Create draft', created: 'Draft {number} is there', open: 'Open', nothing: 'Say how many of at least one article.',
         },
         details: {
-          title: 'Details', edit: 'Edit', name: 'Company', contact: 'Contact', phone: 'Phone', noPhone: 'No number yet', email: 'Email', address: 'Address', street: 'Street', postalCode: 'Postal code', city: 'City', country: 'Country',
+          title: 'Details', edit: 'Edit', name: 'Company', picture: 'Picture of the place', pictureAdd: 'Add a picture', pictureChange: 'Change picture', pictureWrong: 'This has to be a JPG or PNG of 5 MB at most.', contact: 'Contact', phone: 'Phone', noPhone: 'No number yet', email: 'Email', address: 'Address', street: 'Street', postalCode: 'Postal code', city: 'City', country: 'Country',
           owner: 'Owner', tags: 'Tags', note: 'Note', noteHint: 'What everybody has to know before they call.', reason: 'Reason', reasonHint: 'Why they are on hold or have left. It stands at the top of their page.', saved: 'Saved',
         },
         history: {
@@ -87,7 +87,7 @@ export const messages = {
           total: 'Netto | Ein Artikel, {pieces} Stück, netto | {n} Artikel, {pieces} Stück, netto', create: 'Entwurf anlegen', created: 'Entwurf {number} ist angelegt', open: 'Öffnen', nothing: 'Gib von mindestens einem Artikel an, wie viele.',
         },
         details: {
-          title: 'Stammdaten', edit: 'Bearbeiten', name: 'Firma', contact: 'Kontakt', phone: 'Telefon', noPhone: 'Noch keine Nummer', email: 'E-Mail', address: 'Adresse', street: 'Straße', postalCode: 'Postleitzahl', city: 'Ort', country: 'Land',
+          title: 'Stammdaten', edit: 'Bearbeiten', name: 'Firma', picture: 'Bild vom Laden', pictureAdd: 'Bild wählen', pictureChange: 'Anderes Bild', pictureWrong: 'Es muss ein JPG oder PNG mit höchstens 5 MB sein.', contact: 'Kontakt', phone: 'Telefon', noPhone: 'Noch keine Nummer', email: 'E-Mail', address: 'Adresse', street: 'Straße', postalCode: 'Postleitzahl', city: 'Ort', country: 'Land',
           owner: 'Betreuer', tags: 'Tags', note: 'Notiz', noteHint: 'Was jeder wissen muss, bevor er anruft.', reason: 'Grund', reasonHint: 'Warum pausiert oder abgewandert. Er steht oben auf der Seite.', saved: 'Gespeichert',
         },
         history: {

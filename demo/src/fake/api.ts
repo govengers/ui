@@ -241,6 +241,8 @@ export interface CreateCustomer {
   /** With a status that is not active: why. */
   reason?: string
   owner?: string
+  /** The address of a picture of their place; null for none. */
+  picture?: string | null
 }
 export type UpdateCustomer = Partial<Omit<CreateCustomer, 'id'>>
 

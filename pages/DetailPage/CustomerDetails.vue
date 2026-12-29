@@ -13,7 +13,7 @@ import Icon from '../../ui/Icon/Icon.vue'
 import { formatCountry, phoneHref } from '../../ui/format'
 import CustomerForm from './CustomerForm.vue'
 
-const props = defineProps<{ customer: Customer | undefined; users: readonly User[] }>()
+const props = defineProps<{ customer: Customer | undefined; users: readonly User[]; pictures?: boolean | undefined }>()
 /** The form in place of the facts. */
 const editing = defineModel<boolean>('editing', { default: false })
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -49,7 +49,7 @@ watch(() => props.customer?.id, (_, before) => { if (before !== undefined) editi
   <Card :title="t('customers.detail.details.title')" as="section">
     <template v-if="customer && !editing" #actions><Button ref="button" size="sm" variant="ghost" @click="editing = true"><template #icon><Icon name="pencil" /></template>{{ t('customers.detail.details.edit') }}</Button></template>
     <p class="ui-visually-hidden" role="status">{{ saved && !editing ? t('customers.detail.details.saved') : '' }}</p>
-    <CustomerForm v-if="customer && editing" :id="customer.id" :users="users" @done="done" />
+    <CustomerForm v-if="customer && editing" :id="customer.id" :users="users" :pictures="pictures" @done="done" />
     <DescriptionList v-else :items="facts" :columns="1" :loading="!customer">
       <template #value-contact><span class="contact"><Avatar :name="customer!.contact" :src="customer!.contactPicture ?? undefined" size="sm" aria-hidden="true" />{{ customer!.contact }}</span></template>
       <template #value-tags><span class="tags"><RouterLink v-for="tag in customer!.tags" :key="tag" :to="{ name: 'customers.list', query: { tags: tag } }">{{ tag }}</RouterLink></span></template>

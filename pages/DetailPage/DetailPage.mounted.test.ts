@@ -442,6 +442,34 @@ test('nobody with this address: it says so and leads back', async () => {
   expect(view.root.querySelector('.ui-page-header [data-variant="primary"]')).toBeNull()
 })
 
+test('with `pictures` the photograph of a place is a field of the form: chosen, sent with Save, taken away again', async () => {
+  const view = await open('/customers/cus-002?edit=1', { pictures: true })
+  await until(() => view.field('name'))
+  const picture = () => view.root.querySelector<HTMLImageElement>('.details > img')?.getAttribute('src') ?? null
+  const save = () => view.root.querySelector('.details form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  const field = view.root.querySelector<HTMLInputElement>('input[name="picture"]')!
+  const choose = async (type: string): Promise<void> => {
+    Object.defineProperty(field, 'files', { configurable: true, value: [new File(['x'], 'shop', { type })] })
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+    await settle(6)
+  }
+  const before = picture()
+  await choose('application/pdf')
+  expect(view.root.querySelector('.details form')!.textContent).toContain('This has to be a JPG or PNG')
+  await choose('image/jpeg')
+  // Nothing is changed before Save, like in the other fields.
+  expect(view.customer('cus-002')!.picture).toBe(before)
+  save()
+  await until(() => picture() !== before)
+  expect([picture(), view.root.querySelector('.details form')]).toEqual([view.customer('cus-002')!.picture, null])
+  await press(view.button('Edit'))
+  await until(() => view.field('name'))
+  await press(view.button('Remove'))
+  save()
+  await until(() => picture() === null)
+  expect(view.customer('cus-002')!.picture).toBeNull()
+})
+
 test('with `pictures` the place stands over the details; none is asked for, and one that does not come leaves no hole', async () => {
   const view = await open('/customers/cus-002', { pictures: true })
   const picture = () => view.root.querySelector<HTMLImageElement>('.details > img')
