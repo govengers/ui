@@ -18,6 +18,9 @@ const { t } = useI18n()
 
 /** A Button that goes while it has the focus hands it to its line. */
 const row = ref<HTMLElement | null>(null)
+/** A check that had a second line keeps its room when a state comes without one: nothing below goes up under the pointer. */
+const two = ref(false)
+watch(() => props.check.text, (text) => { if (text) two.value = true }, { immediate: true })
 const acts = computed(() => props.check.action !== undefined && props.check.state !== 'done' && props.check.state !== 'skipped')
 watch(acts, async (now) => {
   if (now || !row.value?.contains(document.activeElement)) return
@@ -34,7 +37,7 @@ watch(acts, async (now) => {
       <span class="ui-check__sign ui-swap"><Transition name="ui-swap"><Icon :key="check.state" :name="signs[check.state]" :label="t(words[check.state])" :busy="check.state === 'running'" /></Transition></span>
       <div class="ui-check__words">
         <p class="ui-check__label">{{ check.label }}</p>
-        <p v-if="check.text" class="ui-check__text">{{ check.text }}</p>
+        <p v-if="two" class="ui-check__text">{{ check.text }}</p>
         <slot name="detail" />
       </div>
       <Button v-if="acts" class="ui-check__action" size="sm" :to="check.to" @click="check.to === undefined && emit('settle')">{{ check.action }}</Button>
@@ -55,7 +58,7 @@ watch(acts, async (now) => {
 .ui-check__sign { height: 1lh; color: var(--ui-border-strong); }
 .ui-check__words { min-width: 0; }
 .ui-check__label { color: var(--ui-ink); transition: color var(--ui-duration) var(--ui-ease); }
-.ui-check__text { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+.ui-check__text { min-height: 1lh; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
 /* As high as a Button of its size, on the first line of the words, which is higher than its own. */
 .ui-check__action { margin-block: calc((var(--ui-text-sm) * var(--ui-leading) - var(--ui-control-h-sm)) / 2); }
 /* Nor does it hit the next Button: a row is as high as a finger, and the words stand on the line of its own. */

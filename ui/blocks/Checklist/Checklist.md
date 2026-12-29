@@ -108,7 +108,8 @@ lets everybody through. `standing(checks)` of `checklist.ts` answers `{ done, to
 
 ## Motion
 
-A sign turns into the next one in its place (`ui-swap`), a fold opens in `--ui-duration`. No line moves by itself.
+A sign turns into the next one in its place (`ui-swap`), a fold opens in `--ui-duration`. No line moves by itself: a
+check that had a `text` keeps the room of that line when its next state comes without one. Better give every state one.
 
 ## Texts
 

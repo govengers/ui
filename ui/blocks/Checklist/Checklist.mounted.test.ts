@@ -29,6 +29,15 @@ async function setup(props: Record<string, unknown> = {}) {
   return { root: view.root, set, settled, rows, toFirst: () => list!.toFirst() }
 }
 
+test('a check keeps the room of its second line when the next state comes without one', async () => {
+  const { root, set } = await setup()
+  const second = (key: string): string | undefined => root.querySelector(`[data-check="${key}"] .ui-check__text`)?.textContent
+  expect([second('pallets'), second('ramp')]).toEqual(['Last seen in hall 2', undefined])
+  set('pallets', { state: 'running', label: 'Looking for them', text: undefined })
+  await settle()
+  expect(second('pallets')).toBe('')
+})
+
 test('what needs a person stands open, what was fine is one line; a settled one keeps its place', async () => {
   const { root, set, settled, rows } = await setup()
   expect(rows()).toEqual(['pallets failed', 'ramp warning', 'straps open'])

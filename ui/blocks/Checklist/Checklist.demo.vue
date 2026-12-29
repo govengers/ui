@@ -21,9 +21,9 @@ onMounted(() => later(6000, () => set('customs', { state: 'done', label: 'The cu
 onBeforeUnmount(() => timers.forEach((timer) => clearTimeout(timer)))
 function settle(key: string): void {
   if (key === 'pallets') {
-    set(key, { state: 'running', label: 'Looking for pallets 9 and 12', text: undefined, action: undefined })
-    later(900, () => set(key, { state: 'done', label: 'All 14 pallets are scanned' }))
-  } else set(key, { state: 'done', label: 'The driver will wait at the gate until 1:30 PM', text: undefined })
+    set(key, { state: 'running', label: 'Looking for pallets 9 and 12', text: 'Hall 2, rows 14 to 18', action: undefined })
+    later(900, () => set(key, { state: 'done', label: 'All 14 pallets are scanned', text: 'The last two in hall 2, row 16' }))
+  } else set(key, { state: 'done', label: 'The driver will wait at the gate until 1:30 PM', text: 'Arrives 1:10 PM' })
 }
 const list = ref<InstanceType<typeof Checklist> | null>(null)
 const left = ref(false)
