@@ -446,6 +446,7 @@ export function useOptions(source: OptionSource, hooks: OptionHooks): OptionList
     }
     if (event.key === 'Enter') {
       event.preventDefault()
+      if (event.repeat) return true
       if (state.value === 'failed') look(false)
       else if (state.value === 'loading') {
         if (text.value?.trim()) early()

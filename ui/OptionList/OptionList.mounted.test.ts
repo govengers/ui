@@ -268,6 +268,9 @@ describe('without a field the rows have the keys', () => {
     expect(active()).toBe('mic')
     key(box(), ' ')
     expect(taken).toEqual(['mic'])
+    // Held they take once: of several to choose they would take and give back in turns.
+    for (const name of [' ', 'Enter']) expect(key(box(), name, { repeat: true }).defaultPrevented).toBe(true)
+    expect(taken).toEqual(['mic'])
     key(box(), 'Home')
     expect(active()).toBe('drape')
     key(box(), 'End')

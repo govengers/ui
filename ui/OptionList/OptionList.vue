@@ -144,7 +144,8 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === ' ' && (typed === '' || jump(`${typed} `) < 0)) {
     event.preventDefault()
     typed = ''
-    if (list.active.value >= 0) list.take(list.active.value)
+    // Held it takes once: where several are chosen it would take and give back in turns.
+    if (list.active.value >= 0 && !event.repeat) list.take(list.active.value)
     return
   }
   if (event.key.length === 1) {

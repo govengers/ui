@@ -91,6 +91,17 @@ test('Enter on a row opens it once, is consumed and does not repeat; Enter on it
   window.getSelection()!.removeAllRanges()
 })
 
+test('Space on a row ticks it, and held it ticks once', async () => {
+  const { state, row } = show({ selectable: true, selected: [], onRowClick: () => undefined })
+  const line = row('Alder Media')
+  line.focus()
+  key(line, ' ')
+  await nextTick()
+  expect([key(line, ' ', { repeat: true }).defaultPrevented, key(line, ' ', { repeat: true }).defaultPrevented]).toEqual([true, true])
+  await nextTick()
+  expect(state['selected']).toEqual(['a'])
+})
+
 test('rows that nobody listens to are no stops', () => {
   const { all } = show()
   expect(all('.ui-table__row[tabindex]')).toEqual([])
