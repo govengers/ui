@@ -115,6 +115,21 @@ describe('the Fleet', () => {
     expect(text(side())).toContain('Night watch runs then, too')
   })
 
+  test('a rule says before it is saved whom it meets on the booking system, and says so no more at another time', async () => {
+    await open('/fleet?view=rules&rule=S-3')
+    const sheet = () => document.querySelector<HTMLElement>('dialog[open]')!
+    const said = 'Night watch runs then, too, until 06:00. Both read the booking system, which slows the counter down.'
+    expect(text(sheet())).toContain(said)
+    const field = sheet().querySelector<HTMLInputElement>('input[name="time-1"]')!
+    field.value = '07:00'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    field.dispatchEvent(new Event('change', { bubbles: true }))
+    field.dispatchEvent(new Event('blur'))
+    await settle(8)
+    expect(text(sheet())).toContain('Every Tuesday and Thursday at 07:00')
+    expect(text(sheet())).not.toContain('Night watch runs then')
+  })
+
   test('on a slow connection the button that was pressed turns, and no other; a second press waits for its turn', async () => {
     const { root } = await open('/fleet?item=S-4@2026-11-19T15:10', 'slow')
     await new Promise((resolve) => setTimeout(resolve, 2600))
