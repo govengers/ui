@@ -4,7 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { heirOf, type ItemGroup, type ListItem } from '../../../../../../ui/ItemList/items'
 import type { Room } from '../../../../../../ui/Panes/panes'
-import type { BillChange } from '../../commands/bills'
+import { filledIn, type BillChange } from '../../commands/bills'
 import { paneOf, useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { monthOf } from '../../rules/money'
@@ -32,7 +32,10 @@ export function useDesk(room: () => Room | undefined) {
   /** "Thursday", and further away "17.12.". */
   const when = (day: string): string => (daysLate(day) > -7 ? due(day) : shortDate(day))
   /** With what somebody has put right and not approved yet: the list says what the form says. A field that is just empty says nothing yet. */
-  const asTyped = (document: Document): Document => ({ ...document, row: { ...document.row, ...Object.fromEntries(Object.entries(typed[document.id] ?? {}).filter(([, value]) => value !== '')) } }) as Document
+  const asTyped = (document: Document): Document => {
+    const change = typed[document.id] ?? {}
+    return { ...document, row: { ...document.row, ...Object.fromEntries(Object.entries(document.kind === 'bill' ? filledIn(document.row, change) : change).filter(([, value]) => value !== '')) } } as Document
+  }
   function rowOf(read: Document): Row {
     const document = asTyped(read)
     const { id, row } = document
@@ -61,7 +64,11 @@ export function useDesk(room: () => Room | undefined) {
 
   /** The one that is being dealt with stays until the next one is up, so that nothing flashes between them. */
   const leaving = ref<string>()
+  /** An address with a document nobody knows any more: that is said, and no other one is put in its place to be approved. */
+  const lost = ref(false)
+  watch(() => at.id, (id) => { lost.value = id !== '' && documentOf(id) === undefined }, { immediate: true, flush: 'sync' })
   const current = computed((): Document | undefined => {
+    if (lost.value) return undefined
     if (at.id !== '' && (here.value.has(at.id) || leaving.value === at.id)) return documentOf(at.id)
     return waitingDocuments.value[0]
   })
@@ -89,5 +96,5 @@ export function useDesk(room: () => Room | undefined) {
     if (back !== undefined && !isAnswered(back)) at.id = back
   })
 
-  return { at, groups, current, pane: paneOf(at, opens, () => current.value?.id), dealWith, rowOf }
+  return { at, groups, current, lost, pane: paneOf(at, opens, () => current.value?.id), dealWith, rowOf }
 }

@@ -11,10 +11,10 @@ import type { Bill } from '../../rules/types'
 import { taxMonthOf } from '../../rules/vat'
 import { linkTo } from '../../routes'
 import { books } from '../../state/books'
-import { customerOf, entries, figuresOf, missingIn, notesOn, supplierOf, toCheck } from '../../state/derived'
+import { customerOf, entries, figuresOf, missingIn, notesOn, outstandingIn, supplierOf } from '../../state/derived'
 
-/** The bills of a month nobody has checked; a second copy of one is none. */
-export const uncheckedIn = (month: string): Bill[] => toCheck.value.filter((bill) => bill.duplicateOf === undefined && monthOf(bill.date) === month)
+/** The bills of a month that are not approved: nobody has checked them, or somebody was asked about them. */
+export const uncheckedIn = (month: string): Bill[] => outstandingIn(month).sort((a, b) => a.date.localeCompare(b.date))
 /** The entries of a month somebody has a question about, with the question that waits, if one does. */
 export const askedIn = (month: string) => entries.value.filter((entry) => taxMonthOf(entry) === month && !entry.total).flatMap((entry) => {
   const notes = notesOn('entries', entry.id)

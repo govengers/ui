@@ -15,7 +15,6 @@ const { money, date, came } = useWords()
 const other = computed(() => ({ kind: 'bill' as const, id: props.original.id, row: props.original }))
 const both = computed(() => [props.bill, props.original])
 const facts = computed(() => [
-  { name: t('accounting.bills.copy.came'), values: both.value.map((bill) => came(bill, true)) },
   { name: t('accounting.bills.field.no'), values: both.value.map(({ no }) => no) },
   { name: t('accounting.bills.field.date'), values: both.value.map((bill) => date(bill.date)) },
   { name: t('accounting.bills.field.total'), values: both.value.map((bill) => money(billGross(bill))) },
@@ -27,7 +26,7 @@ const facts = computed(() => [
     <h3>{{ t('accounting.bills.copy.title') }}</h3>
     <p>{{ t(`accounting.bills.copy.otherState.${billState(original)}`) }}</p>
     <table>
-      <thead><tr><td /><th scope="col">{{ t('accounting.bills.copy.this') }}</th><th scope="col">{{ t('accounting.bills.copy.other') }}</th></tr></thead>
+      <thead><tr><td /><th v-for="(bill, index) in both" :key="bill.id" scope="col">{{ t(`accounting.bills.copy.${index === 0 ? 'this' : 'other'}`) }}<span class="came">{{ came(bill, true) }}</span></th></tr></thead>
       <tbody><tr v-for="fact in facts" :key="fact.name"><th scope="row">{{ fact.name }}</th><td v-for="(value, index) in fact.values" :key="index">{{ value }}</td></tr></tbody>
     </table>
     <DocumentPages class="other" :document="other" />
@@ -42,5 +41,7 @@ table { inline-size: 100%; border-collapse: collapse; font-size: var(--ui-text-s
 th, td { padding: var(--ui-space-1) var(--ui-space-3) var(--ui-space-1) 0; text-align: start; border-block-end: var(--ui-border-width) solid var(--ui-table-rule); }
 th { font-weight: var(--ui-weight-normal); color: var(--ui-muted); }
 thead th { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+/* How it came in is what tells two alike papers apart. */
+.came { display: block; color: var(--ui-ink-2); font-weight: var(--ui-weight-normal); }
 .other { flex: 1; min-block-size: 24rem; border: var(--ui-border-width) solid var(--ui-divider); }
 </style>

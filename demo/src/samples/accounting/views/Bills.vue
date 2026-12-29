@@ -8,6 +8,7 @@ import Button from '../../../../../ui/Button/Button.vue'
 import JobProgress from '../../../../../ui/blocks/JobProgress/JobProgress.vue'
 import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import { useMarkLink } from '../../../../../ui/blocks/PageViewer/pages'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
@@ -48,7 +49,7 @@ const acts = useBillActs()
 offerBillActs(typed)
 const { again, leaveOut } = useUpload()
 const panes = useTemplateRef('panes')
-const { at, groups, current, pane, dealWith: onDesk } = useDesk(() => panes.value?.room)
+const { at, groups, current, lost, pane, dealWith: onDesk } = useDesk(() => panes.value?.room)
 
 const loading = computed(() => reading.value === 'loading')
 const nothing = computed(() => Object.keys(books.bills).length === 0 && Object.keys(books.receipts).length === 0)
@@ -168,6 +169,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
             <template v-if="reading !== 'failed'" #tools><Button class="taller" size="sm" variant="ghost" :label="t(`accounting.bills.paper.${tall ? 'shorter' : 'taller'}`)" @click="tall = !tall"><template #icon><Icon :name="tall ? 'chevron-up' : 'chevron-down'" /></template></Button></template>
           </DocumentPages>
         </div>
+        <div v-else-if="lost" class="alone"><EmptyState kind="not-found" :title="t('accounting.bills.lost.title')" :description="t('accounting.bills.lost.text')"><template #action><Button @click="at.id = ''">{{ t('accounting.bills.lost.toList') }}</Button></template></EmptyState></div>
         <div v-else class="alone"><AllChecked ref="cleared" /></div>
       </template>
     </Panes>
@@ -176,6 +178,8 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
 
 <style scoped>
 .alone { padding-block: var(--ui-space-6); }
+/* The pane has no edge of its own, the paper fills it. */
+.desk .alone { padding-inline: var(--ui-page-p); }
 .reading { display: grid; justify-items: start; gap: var(--ui-space-2); padding: var(--ui-space-3) var(--ui-page-p) var(--ui-space-4); font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
 .reading p { margin: 0; }
 .reading > :first-child { justify-self: stretch; }

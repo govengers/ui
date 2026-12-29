@@ -51,7 +51,7 @@ const saves = computed(() => {
 /** What was approved otherwise than the paper has it. */
 const write = (field: BillField, value: string | number): string => (typeof value === 'number' ? money(value) : field === 'date' || field === 'due' ? date(value) : field === 'account' ? account(value) : field === 'supplier' ? (supplierOf(value)?.name ?? value) : value)
 const corrected = computed(() => (Object.entries(props.bill.read ?? {}) as [BillField, string | number][]).map(([field, was]) => ({
-  field, label: t(`accounting.bills.field.${field === 'vat' ? 'vatShort' : field}`), now: write(field, props.bill[field]), was: write(field, was),
+  field, label: t(`accounting.bills.field.${field === 'vat' ? 'vatShort' : field}`), now: write(field, props.bill[field]), was: field === 'due' && props.bill.reading?.noDue ? t('accounting.bills.detail.readNone') : t('accounting.bills.detail.read', { was: write(field, was) }),
 })))
 const entry = computed(() => books.entries[`e-${props.bill.id}`])
 </script>
@@ -80,7 +80,7 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
     </section>
     <section v-if="corrected.length > 0">
       <h3>{{ t('accounting.bills.detail.facts') }}</h3>
-      <dl class="history"><div v-for="each in corrected" :key="each.field"><dt class="day">{{ each.label }}</dt><dd>{{ each.now }}. {{ t('accounting.bills.detail.read', { was: each.was }) }}.</dd></div></dl>
+      <dl class="history"><div v-for="each in corrected" :key="each.field"><dt class="day">{{ each.label }}</dt><dd>{{ each.now }}. {{ each.was }}.</dd></div></dl>
     </section>
     <EntryTable v-if="entry" :postings="entry.postings" :title="t('accounting.bills.detail.entry')" />
     <PagePaper :page="pageOf(document)"><DocumentPaper :document="document" /></PagePaper>

@@ -22,7 +22,7 @@ const en = {
   },
   field: {
     supplier: 'Supplier', no: 'Bill number', date: 'Date', due: 'Due', net: 'Net', vat: 'VAT {rate}\u00a0%', vatShort: 'VAT', total: 'Total', account: 'Account', rate: '{rate}\u00a0%',
-    was: 'Paper: {was}', wasNone: 'Paper: no day', dueFrom: 'Not on the paper. {person} asked them.', price: 'Price', known: 'Bill {number} of this supplier is there already, of {date} over {amount}.', discount: 'With {percent}\u00a0% discount', until: 'until {date}',
+    was: 'Paper: {was}', totalMore: 'The paper says {was}. This is {apart} more.', totalLess: 'The paper says {was}. This is {apart} less.', wasNone: 'Paper: no day', dueFrom: 'Not on the paper. {person} asked them.', price: 'Price', known: 'Bill {number} of this supplier is there already, of {date} over {amount}.', discount: 'With {percent}\u00a0% discount', until: 'until {date}',
     accountLast: 'As on the last bill of {date}', accountOther: 'The last bill of {date} went to {account}', accountFirst: 'The usual account of this supplier',
   },
   entry: 'Entry', entryLate: '{month} is filed. The entry carries today\'s date, {date}.',
@@ -34,7 +34,7 @@ const en = {
     place: 'Place it with the bank line', placeNext: 'Place with the bank line',
   },
   copy: {
-    title: 'The same bill twice?', this: 'This one', other: 'The other', came: 'Came in',
+    title: 'The same bill twice?', this: 'This one', other: 'The other',
     otherState: { check: 'The other one still has to be checked.', returned: 'Jonas has the other one.', approved: 'The other one is approved.', ordered: 'The other one is ordered to be paid.', paid: 'The other one is paid.' }, discard: 'Discard this copy', another: 'It is another bill',
   },
   returning: {
@@ -50,13 +50,14 @@ const en = {
     title: 'Everything is checked.', pay: '{n} bill is ready to pay, {amount}. | {n} bills are ready to pay, {amount}.', nothing: 'No bill waits to be paid.', returned: 'Jonas still has {n}. | Jonas still has {n}.',
     toPay: 'Go to payments', toVat: 'Check the VAT return',
   },
+  lost: { title: 'This document is not here any more', text: 'It was discarded, or the link is an old one.', toList: 'Documents to check' },
   none: { title: 'No bills yet', text: 'Drop a PDF, a photo or an e-invoice anywhere on this page. It is read, and you check what was read.' },
   all: {
     search: 'Search supplier, number, amount', caption: 'All bills', debit: 'Direct debit', column: { supplier: 'Supplier', about: 'For', number: 'Bill', date: 'Date', state: 'State', gross: 'EUR' },
   },
   detail: {
     check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}',
-    toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', history: 'So far', entry: 'Entry', facts: 'As it was approved', read: 'The paper says {was}',
+    toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', history: 'So far', entry: 'Entry', facts: 'As it was approved', read: 'The paper says {was}', readNone: 'The paper names no day',
     happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fee: '{amount} kept by a bank', fromBank: 'bank line' },
   },
   keys: { group: 'Bills', approve: 'Approve and go on' },
@@ -84,7 +85,7 @@ const de: typeof en = {
   },
   field: {
     supplier: 'Lieferant', no: 'Belegnummer', date: 'Datum', due: 'Fällig', net: 'Netto', vat: 'USt {rate}\u00a0%', vatShort: 'USt', total: 'Summe', account: 'Konto', rate: '{rate}\u00a0%',
-    was: 'Papier: {was}', wasNone: 'Papier: kein Tag', dueFrom: 'Nicht auf dem Papier. {person} hat nachgefragt.', price: 'Preis', known: 'Beleg {number} dieses Lieferanten gibt es schon, vom {date} über {amount}.', discount: 'Mit {percent}\u00a0% Skonto', until: 'bis {date}',
+    was: 'Papier: {was}', totalMore: 'Auf dem Papier stehen {was}. Das sind {apart} mehr.', totalLess: 'Auf dem Papier stehen {was}. Das sind {apart} weniger.', wasNone: 'Papier: kein Tag', dueFrom: 'Nicht auf dem Papier. {person} hat nachgefragt.', price: 'Preis', known: 'Beleg {number} dieses Lieferanten gibt es schon, vom {date} über {amount}.', discount: 'Mit {percent}\u00a0% Skonto', until: 'bis {date}',
     accountLast: 'Wie auf dem letzten Beleg vom {date}', accountOther: 'Der letzte Beleg vom {date} ging auf {account}', accountFirst: 'Das übliche Konto dieses Lieferanten',
   },
   entry: 'Buchung', entryLate: '{month} ist übermittelt. Die Buchung trägt das Datum von heute, {date}.',
@@ -96,8 +97,8 @@ const de: typeof en = {
     place: 'Dem Bankumsatz zuordnen', placeNext: 'Dem Bankumsatz zuordnen',
   },
   copy: {
-    title: 'Zweimal derselbe Beleg?', this: 'Dieser', other: 'Der andere', came: 'Eingang',
-    otherState: { check: 'Der andere ist noch zu prüfen.', returned: 'Den anderen hat Jonas.', approved: 'Der andere ist freigegeben.', ordered: 'Für den anderen ist die Zahlung beauftragt.', paid: 'Der andere ist bezahlt.' }, discard: 'Diese Kopie verwerfen', another: 'Es ist ein eigener Beleg',
+    title: 'Zweimal derselbe Beleg?', this: 'Dieser', other: 'Der andere',
+    otherState: { check: 'Der andere ist noch zu prüfen.', returned: 'Den anderen hat Jonas.', approved: 'Der andere ist freigegeben.', ordered: 'Für den anderen ist die Zahlung beauftragt.', paid: 'Der andere ist bezahlt.' }, discard: 'Kopie verwerfen', another: 'Es ist ein eigener Beleg',
   },
   returning: {
     title: 'Jonas fragen', what: 'Was soll er herausfinden?', send: 'Jonas fragen',
@@ -112,13 +113,14 @@ const de: typeof en = {
     title: 'Alles ist geprüft.', pay: '{n} Beleg kann bezahlt werden, {amount}. | {n} Belege können bezahlt werden, {amount}.', nothing: 'Kein Beleg wartet auf eine Zahlung.', returned: 'Bei Jonas liegt noch {n}. | Bei Jonas liegen noch {n}.',
     toPay: 'Zu den Zahlungen', toVat: 'Voranmeldung prüfen',
   },
+  lost: { title: 'Diesen Beleg gibt es hier nicht mehr', text: 'Er wurde verworfen, oder der Link ist alt.', toList: 'Zu den Belegen' },
   none: { title: 'Noch keine Belege', text: 'Zieh ein PDF, ein Foto oder eine E-Rechnung irgendwo auf diese Seite. Sie wird gelesen, und du prüfst, was gelesen wurde.' },
   all: {
     search: 'Lieferant, Nummer, Betrag suchen', caption: 'Alle Belege', debit: 'Einzug', column: { supplier: 'Lieferant', about: 'Wofür', number: 'Beleg', date: 'Datum', state: 'Status', gross: 'EUR' },
   },
   detail: {
     check: 'Wartet auf die Prüfung', toPay: 'Zu bezahlen am {date}', debit: 'Der Lieferant bucht am {date} ab', ordered: 'Geht am {date} vom Konto ab', paid: 'Bezahlt am {date}',
-    toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', history: 'Bisher', entry: 'Buchung', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}',
+    toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', history: 'Bisher', entry: 'Buchung', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}', readNone: 'Auf dem Papier steht kein Tag',
     happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fee: '{amount} Gebühr einer Bank', fromBank: 'Bankumsatz' },
   },
   keys: { group: 'Belege', approve: 'Freigeben und weiter' },

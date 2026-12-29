@@ -133,7 +133,8 @@ export const bankingDay = (date: string): string => (isBankingDay(date) ? date :
 /** When a bill goes out and with how much: with the discount as long as it holds, else when it is due. */
 export function paymentOf(bill: Bill): { on: string; amount: number; saved: number } {
   const now = today()
-  const due = bill.discount && bill.discount.until >= now ? bill.discount.until : bill.due
+  // A discount that would end after the due date does not move it.
+  const due = bill.discount && bill.discount.until >= now && bill.discount.until < bill.due ? bill.discount.until : bill.due
   const on = bill.payOn ?? (bankingDay(due) > now ? bankingDay(due) : now)
   const open = owedOn(bill)
   const saved = bill.discount && on <= bill.discount.until ? percentOf(open, bill.discount.percent) : 0
@@ -180,11 +181,13 @@ export const monthDue = computed(() => addMonths(monthOf(today()), -1))
 export const result = computed(() => results(entries.value))
 /** The fields of the VAT return as the books stand now. What was sent stands in the period. */
 export const figuresOf = (month: string): Figures => vatFigures(entries.value, month)
+/** The bills of a month that are not in the books yet, those a colleague was asked about included; a second copy of one is none. */
+export const outstandingIn = (month: string): Bill[] => Object.values(books.bills).filter(({ stage, duplicateOf, date }) => stage !== 'approved' && duplicateOf === undefined && monthOf(date) === month)
 /** What November (or any month) still misses before its figures are final. */
 export function missingIn(month: string): { lines: number; bills: number } {
   return {
     lines: lines.value.filter((line) => !line.placed && monthOf(line.date) === month).length,
-    bills: toCheck.value.filter((bill) => bill.duplicateOf === undefined && monthOf(bill.date) === month).length,
+    bills: outstandingIn(month).length,
   }
 }
 /** What waits elsewhere and belongs on this account: bills nobody has checked, and on the bank its lines without a place. */

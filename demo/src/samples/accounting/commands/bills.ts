@@ -1,13 +1,16 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
 import { billState, isBankingDay, notesOn, paymentOf, supplierOf } from '../state/derived'
 import { books, freshId, isFiled, mustBeCents, need, Refused, stamp, today, together, write, type Back } from '../state/books'
-import { addDays, monthOf, percentOf } from '../rules/money'
+import { addDays, daysBetween, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
 import type { Bill, BillField, Receipt } from '../rules/types'
 import { sameNumber } from '../state/documents'
 import { mustBeFree, placeLine } from './bank'
 
 export type BillChange = Partial<Pick<Bill, 'supplier' | 'no' | 'date' | 'due' | 'net' | 'vat' | 'account'>>
+
+/** With the day it is due where the paper names none: so many days after its date were taken, and they move with a date that is put right, until somebody says the day. */
+export const filledIn = (bill: Bill, change: BillChange): BillChange => (bill.reading?.noDue && change.date && change.due === undefined ? { ...change, due: addDays(change.date, daysBetween(bill.date, bill.due)) } : change)
 
 /** The total the net amount and the rate give. */
 export const totalOf = (bill: Pick<Bill, 'net' | 'tax'>): number => bill.net + percentOf(bill.net, rateOf(bill.tax))
@@ -25,8 +28,9 @@ function mustAddUp(row: Pick<Bill, 'net' | 'vat' | 'tax'>): void {
 }
 
 /** Posts the bill as it stands in the form. A field that differs from the document keeps what was read. */
-export function approveBill(id: string, change: BillChange = {}): Back {
+export function approveBill(id: string, typed: BillChange = {}): Back {
   const before = need('bills', id)
+  const change = filledIn(before, typed)
   if (before.stage === 'approved') throw new Refused('approvedAlready', { number: before.no })
   const original = originalOf(before)
   if (original) throw new Refused('copy', { number: original.no })

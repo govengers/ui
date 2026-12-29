@@ -373,6 +373,8 @@ test('payments: the discount as long as it holds, ordered, back from the bank as
   const start = snapshot()
   const done = [bills.discardBill('b15'), bills.approveBill('b14')]
   expect(is.paymentOf(books.bills['b14']!)).toEqual({ on: '2026-12-11', amount: 59756, saved: 1220 })
+  // One that would end after the due date does not hold the payment back.
+  expect(is.paymentOf({ ...books.bills['b14']!, due: '2026-12-10' })).toEqual({ on: '2026-12-10', amount: 59756, saved: 1220 })
   done.push(bills.setPayDate('b14', '2026-12-08'), bills.orderPayments(['b08', 'b14', 'b12']))
   expect(is.toPay.value.map(({ row }) => row.id)).toEqual(['b03', 'b10'])
   expect(is.bank.value.statement).toBe(1771430)

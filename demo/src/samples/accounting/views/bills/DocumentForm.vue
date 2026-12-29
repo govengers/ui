@@ -12,7 +12,7 @@ import Icon from '../../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../../ui/Input/Input.vue'
 import MoneyInput from '../../../../../../ui/MoneyInput/MoneyInput.vue'
 import { useSubmit } from '../../../../../../ui/submit'
-import { lineOfReceipt, postingDay, type BillChange } from '../../commands/bills'
+import { filledIn, lineOfReceipt, postingDay, type BillChange } from '../../commands/bills'
 import { useAccountOptions } from '../../parts/accounts'
 import EntryTable from '../../parts/EntryTable.vue'
 import { placeOf } from '../../parts/places'
@@ -32,7 +32,7 @@ const { money, date, month, account, person, say } = useWords()
 const bill = computed(() => (props.document.kind === 'bill' ? props.document.row : undefined))
 const change = computed((): BillChange => typed[props.document.id] ?? {})
 /** The row as it would be posted now. */
-const row = computed(() => ({ ...props.document.row, ...change.value }) as Bill)
+const row = computed(() => ({ ...props.document.row, ...(bill.value ? filledIn(bill.value, change.value) : change.value) }) as Bill)
 function field<Name extends BillField>(name: Name) {
   return computed({
     get: () => row.value[name] as Bill[Name] | null,
@@ -67,6 +67,11 @@ const was = (name: BillField): string | undefined => {
 const rate = computed(() => rateOf(row.value.tax))
 const total = computed(() => row.value.net + row.value.vat)
 const should = computed(() => row.value.net + percentOf(row.value.net, rate.value))
+/** Another total than the one on the paper: what was read wrong is put right here, and a slip of the hand is seen before it is posted. */
+const apart = computed(() => {
+  const more = total.value - billGross(props.document.row)
+  return more === 0 ? undefined : t(`accounting.bills.field.${more > 0 ? 'totalMore' : 'totalLess'}`, { was: money(billGross(props.document.row)), apart: money(Math.abs(more)) })
+})
 const wrong = computed(() => Math.abs(total.value - should.value) > 1)
 const look = computed(() => bill.value && lookAt(row.value))
 const discount = computed(() => {
@@ -123,6 +128,7 @@ defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSu
       <output class="sum" name="total">{{ money(total) }}</output>
     </div>
     <p v-if="wrong" class="note wrong" role="status"><Icon name="circle-exclamation-point" size="sm" /><span>{{ t('accounting.refused.totalWrong', { should: money(should) }) }}</span></p>
+    <p v-else-if="apart" class="note look" role="status"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ apart }}</span></p>
     <p v-if="look?.key === 'price'" v-bind="link.of('price')" class="note look"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ say('accounting.bills.look', look.named?.['qty'] === 0 ? { ...look, key: 'prices' } : look) }}</span></p>
     <template v-if="bill">
       <Field v-bind="link.of('due')" :class="['due', discount ? 'half' : 'whole alone']" :label="t('accounting.bills.field.due')" :hint="was('due') ?? dueFrom" :warning="look?.key === 'noDue' && !('due' in change) ? say('accounting.bills.look', look) : undefined" :error="errors['due']"><DateField region="de" required v-model="due" name="due" :min="row.date" /></Field>

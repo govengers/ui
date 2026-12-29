@@ -5,7 +5,7 @@ import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
 import { hear } from './commands/questions'
 import { books } from './state/books'
-import { billState, notesOn } from './state/derived'
+import { billState, missingIn, notesOn } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
 const title = (root: ParentNode): string => words(root.querySelector('[data-pane="main"] h2'))
@@ -53,9 +53,12 @@ describe('to check', () => {
     expect(all(root, '.ui-page-sheet [data-mark="price"]').map(words)).toEqual(['42,70', '42,70'])
     await fill(field(root, 'net'), '463.20')
     expect(words(root.querySelector('main form'))).toContain('Paper: 512.40')
+    expect(words(root.querySelector('main form'))).not.toContain('This is')
     await send()
     expect([books.bills['b14']!.stage, all(root, 'main form p').filter((each) => words(each).includes('do not add up')).length, document.activeElement]).toEqual(['check', 1, field(root, 'vat')])
     await press(root.querySelector<HTMLElement>('main .ui-money-input__rest'))
+    // It adds up again, and is still not what the paper says.
+    expect(words(root.querySelector('main form'))).toContain('The paper says 609.76. This is 58.55 less.')
     // Going to another document and back loses nothing of it.
     await press(all(root, '[data-pane="list"] [role="option"], [data-pane="list"] li button, [data-pane="list"] [data-key]').find((each) => words(each).includes('Kurierdienst')))
     expect(title(root)).toBe('Kurierdienst Möwe')
@@ -107,7 +110,7 @@ describe('to check', () => {
 
   test('a second copy shows the other paper instead of the fields, and is discarded or kept', async () => {
     const { root } = await open('/bills?id=b15')
-    expect([field(root, 'net'), words(root.querySelector('main .copy table'))]).toEqual([null as never, 'This oneThe otherCame inscanned, 07.12.by mail, 03.12.Bill numberL-20417L-20417Date03.12.202603.12.2026Total609.76609.76'])
+    expect([field(root, 'net'), words(root.querySelector('main .copy table'))]).toEqual([null as never, 'This onescanned, 07.12.The otherby mail, 03.12.Bill numberL-20417L-20417Date03.12.202603.12.2026Total609.76609.76'])
     await press(button(root, 'It is another bill'))
     expect([field(root, 'net').value, button(root, 'Ask Jonas')]).toEqual(['512.40', expect.anything()])
     // What somebody has decided stands in the bill, and the other one stays in sight of whoever approves it.
@@ -162,6 +165,38 @@ describe('to check', () => {
     expect(words(root.querySelector('main form'))).toContain('Not on the paper. Jonas asked them.')
     expect(words(root.querySelector('main form'))).not.toContain('The paper names no day')
     expect(printed()).toBe(before)
+  })
+
+  test('a day that was assumed goes along with the date of the bill, until somebody says one', async () => {
+    const { root } = await open('/bills?id=b16')
+    expect([field(root, 'date').value, field(root, 'due').value]).toEqual(['07.12.2026', '21.12.2026'])
+    await fill(field(root, 'date'), '08.12.2026')
+    expect(field(root, 'due').value).toBe('22.12.2026')
+    expect(words(root.querySelector('[data-row="b16"]'))).toContain('due 22.12.')
+    await fill(field(root, 'due'), '30.12.2026')
+    await fill(field(root, 'date'), '04.12.2026')
+    expect(field(root, 'due').value).toBe('30.12.2026')
+  })
+
+  test('a bill of November that Jonas has is still missing in November', async () => {
+    const { root, go } = await open('/bills?id=b11')
+    const head = (): string => words(root.querySelector('[data-pane="list"] .ui-pane-head'))
+    await press(button(root, 'Ask Jonas'))
+    await type(root.querySelector('main textarea')!, 'Did we get all twelve?')
+    await send()
+    expect(missingIn('2026-11').bills).toBe(1)
+    await press(root.querySelector<HTMLElement>('[data-action="placeReceipt"]'))
+    expect(head()).toContain('1 document of November waits for an answer')
+    await go('/vat/2026-11')
+    expect(words(root.querySelector('[data-check="bills"]'))).toContain('1 bill is not checked')
+  })
+
+  test('an address with a document nobody knows says so, and offers no other one to approve', async () => {
+    const { root } = await open('/bills?id=b99')
+    expect(words(root.querySelector('[data-pane="main"]'))).toContain('This document is not here any more')
+    expect(root.querySelector('main [data-action="approveBill"]')).toBeNull()
+    await press(button(root, 'Documents to check'))
+    expect(title(root)).toBe('Papierkontor Eider GmbH')
   })
 
   test('the list says what the form says while it is corrected', async () => {
