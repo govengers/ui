@@ -23,6 +23,7 @@ describe('the dock', () => {
     expect(text(root, '[aria-current="true"]')).toContain('Tillmark Castors')
     expect(text(root, '.hurry')).toBe('MO-2211 waits for it. SO-4124 for Hartlage Tools ships a day late without it.')
     expect(field(root, 'count-CS-125').value).toBe('60')
+    expect([field(root, 'count-CS-125').closest<HTMLElement>('[data-size]')?.dataset['size'], field(root, 'place-CS-125').closest<HTMLElement>('[data-size]')?.dataset['size']]).toEqual(['xl', 'xl'])
   })
 
   test('one tap books it in, says what it was for and goes on to the next truck; Undo puts it back', async () => {
@@ -30,7 +31,9 @@ describe('the dock', () => {
     const before = structuredClone(engine.store.tables)
     expect(read(go(root))).toStartWith('Book in 60 pcs')
     await press(go(root))
-    expect(text(root, '.goes')).toStartWith('Assembly of MO-2211 can start on 19 Jan. SO-4124 for Hartlage Tools ships on 21 Jan, as promised.')
+    expect(text(root, '.goes')).toBe('Assembly of MO-2211 can start on 19 Jan.SO-4124 for Hartlage Tools ships on 21 Jan, as promised.')
+    // When it was booked in is said once, in the head. MO-2217 needs castors, too, but never had to wait for these.
+    expect(text(root, '.ui-pane-head')).toContain('booked in at 08:10')
     expect(texts(root, '.booked li')).toEqual(['60 pcs Castor 125 mm, with brake CS-125A-05-1'])
     expect(document.activeElement?.className).toBe('done')
     await press(button('Undo'))
@@ -57,9 +60,10 @@ describe('the count', () => {
     await press(go(root))
     await enter(field(root, 'count-FK-8'), '80')
     expect(text(root, '.rest legend, .rest .ui-field__label')).toBe('20 pcs are missing')
-    expect(read(go(root))).toStartWith('Book in 280 pcs')
+    expect(read(go(root))).toStartWith('Book in 2 items')
     await press(go(root))
     expect(engine.store.tables.purchases.find((each) => each.id === 'PO-3312')).toMatchObject({ status: 'ordered', lines: [{ received: 200 }, { received: 80 }] })
+    expect(text(root, '.done')).toBe('What came is in the racks.')
     expect(text(root, '.rest')).toStartWith('20 pcs Fixing kit M8 still to come')
   })
 
@@ -129,7 +133,7 @@ describe('what is not as it should be', () => {
     for (let round = 0; round < 40 && engine.context.shown('purchases', 'PO-3318').status === 'arrived'; round += 1) await new Promise((resolve) => setTimeout(resolve, 100))
     await settle(8)
     expect(engine.context.shown('purchases', 'PO-3318').status).toBe('received')
-    expect(text(root, '.done')).toStartWith('Booked in at')
+    expect(text(root, '.done')).toBe('Assembly of MO-2211 can start on 19 Jan.')
   })
   test('a refused booking stays as it was counted, with the reason at the button', async () => {
     const { root } = await open('/receiving/PO-3318', { show: 'refuse' })

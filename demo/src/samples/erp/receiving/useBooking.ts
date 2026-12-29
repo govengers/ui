@@ -5,7 +5,7 @@ import { useConfirm } from '../../../../../ui/Dialog/confirm'
 import { useSubmit } from '../../../../../ui/submit'
 import { useOutbox, type Counts } from '../outbox'
 import { layOut, type Laid } from '../rules/incoming'
-import { round, sum } from '../rules/plan'
+import { round } from '../rules/plan'
 import type { Held } from '../rules/stock'
 import { useWords } from '../words'
 import type { Delivery, DeliveryLine } from '../world/incoming'
@@ -37,11 +37,6 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
     const at = all.findIndex((line) => line.item === current.value?.item)
     return [...all.slice(at + 1), ...all.slice(0, Math.max(0, at))].find((line) => !line.count.checked)
   })
-  /** Of all lines together, in words: "300 pcs"; nothing where they are measured in different ways. */
-  const inAll = (of: (line: OpenLine) => number): string | undefined => {
-    const units = new Set(lines.value.map((line) => line.unit))
-    return units.size === 1 ? words.value.quantity(sum(lines.value, of), [...units][0]!) : undefined
-  }
   const missing = computed(() => lines.value.filter((line) => (line.count.quantity ?? 0) < line.open))
   const extra = computed(() => lines.value.filter((line) => (line.count.quantity ?? 0) > line.open))
 
@@ -88,6 +83,6 @@ export function useBooking(delivery: () => Delivery, bins: () => readonly Held[]
   const waiting = computed(() => outbox.of('bookReceipt', delivery().id)[0])
   /** Not sent yet, or refused: the count is there again, to be put right. */
   const takeBack = (): void => { if (waiting.value !== undefined) outbox.drop(waiting.value.key) }
-  return { count, lines, current, next, inAll, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, waiting, takeBack }
+  return { count, lines, current, next, missing, busy, error: computed(() => stopped.value ?? error.value), go, goTo, waiting, takeBack }
 }
 export type BookingOf = ReturnType<typeof useBooking>

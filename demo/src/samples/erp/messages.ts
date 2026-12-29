@@ -118,7 +118,7 @@ export const messages = {
         moreTitle: '{quantity} came?', moreText: 'That is {more} of {name} more than {order} asks for. They go into stock and onto the bill.', keepAll: 'Keep all {quantity}', recount: 'Count again',
         notSent: 'Not sent yet', notSentText: 'There is no connection. It is booked in as soon as there is one again.', refused: 'Not booked in',
         due: 'Expected', contact: 'Contact', contents: 'In it', overdue: 'It should have come on {day}, a working day ago. | It should have come on {day}, {n} working days ago.', dock: 'Dock', dockNo: 'Dock {n}', arrived: 'It is here', docksFull: 'Every dock has a truck.',
-        doneAt: 'Booked in at {time}', canStart: '{op} of {order} can start on {day}.', shipsOnTime: '{order} for {customer} ships on {day}, as promised.', damagedIn: 'Damaged, apart in {bin}', restComes: '{quantity} still to come, expected {day}.', restHere: 'The rest is here', restOn: 'Rest on {day}', nextTruck: 'Next: {supplier}, dock {dock}',
+        inRacks: 'What came is in the racks.', canStart: '{op} of {order} can start on {day}.', shipsOnTime: '{order} for {customer} ships on {day}, as promised.', damagedIn: 'Damaged, apart in {bin}', restComes: '{quantity} still to come, expected {day}.', restHere: 'The rest is here', restOn: 'Rest on {day}', nextTruck: 'Next: {supplier}, dock {dock}',
       },
       /** Purchasing: what runs low, what needs a yes, what is on its way, who keeps their dates. */
       buy: {
@@ -316,7 +316,7 @@ export const messages = {
         moreTitle: '{quantity} sind gekommen?', moreText: 'Das sind {more} {name} mehr, als {order} bestellt. Sie kommen ins Lager und auf die Rechnung.', keepAll: 'Alle {quantity} behalten', recount: 'Noch einmal zählen',
         notSent: 'Noch nicht gesendet', notSentText: 'Es gibt keine Verbindung. Eingebucht wird, sobald sie wieder da ist.', refused: 'Nicht eingebucht',
         due: 'Erwartet', contact: 'Kontakt', contents: 'Darin', overdue: 'Sie sollte am {day} da sein, vor einem Arbeitstag. | Sie sollte am {day} da sein, vor {n} Arbeitstagen.', dock: 'Tor', dockNo: 'Tor {n}', arrived: 'Sie ist da', docksFull: 'An jedem Tor steht ein Lkw.',
-        doneAt: 'Eingebucht um {time}', canStart: '{op} von {order} kann am {day} beginnen.', shipsOnTime: '{order} für {customer} geht am {day} raus, wie zugesagt.', damagedIn: 'Beschädigt, beiseite auf {bin}', restComes: '{quantity} fehlen noch, erwartet am {day}.', restHere: 'Der Rest ist da', restOn: 'Rest am {day}', nextTruck: 'Weiter: {supplier}, Tor {dock}',
+        inRacks: 'Was kam, liegt im Lager.', canStart: '{op} von {order} kann am {day} beginnen.', shipsOnTime: '{order} für {customer} geht am {day} raus, wie zugesagt.', damagedIn: 'Beschädigt, beiseite auf {bin}', restComes: '{quantity} fehlen noch, erwartet am {day}.', restHere: 'Der Rest ist da', restOn: 'Rest am {day}', nextTruck: 'Weiter: {supplier}, Tor {dock}',
       },
       buy: {
         tab: { order: 'Zu bestellen', approve: 'Zu genehmigen', open: 'Offene Bestellungen', suppliers: 'Lieferanten' },

@@ -13,6 +13,7 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import { itemOf } from '../data/catalogue'
 import { places } from '../data/places'
 import { placesFor } from '../rules/incoming'
+import { round } from '../rules/plan'
 import type { Held } from '../rules/stock'
 import { useWords } from '../words'
 import type { Delivery } from '../world/incoming'
@@ -28,16 +29,20 @@ const props = defineProps<{
 }>()
 const { t } = useI18n()
 const words = useWords()
-const { count, lines, current, next, inAll, missing, busy, error, go, goTo, waiting, takeBack } = useBooking(() => props.delivery, () => props.bins)
+const { count, lines, current, next, missing, busy, error, go, goTo, waiting, takeBack } = useBooking(() => props.delivery, () => props.bins)
 
 const taken = computed(() => lines.value.flatMap(({ laid }) => [...laid.good, ...laid.bad].map((put) => put.bin)))
-const counted = computed(() => inAll((line) => line.count.quantity ?? 0))
+/** Feet and fixing kits add up to nothing: of several items it says how many there are. */
 const label = computed(() => {
   if (next.value !== undefined) return t('erp.receive.next', { name: next.value.name })
-  return counted.value === undefined ? t('erp.receive.bookItems', { n: lines.value.length }, lines.value.length) : t('erp.act.bookIn', { quantity: counted.value })
+  const [line, ...more] = lines.value
+  return line === undefined || more.length > 0 ? t('erp.receive.bookItems', { n: lines.value.length }, lines.value.length) : t('erp.act.bookIn', { quantity: words.value.quantity(line.count.quantity ?? 0, line.unit) })
 })
 const short = computed(() => missing.value.length > 0 && next.value === undefined)
-const lost = computed(() => inAll((line) => Math.max(0, line.open - (line.count.quantity ?? 0))) ?? t('erp.receive.some'))
+const lost = computed(() => {
+  const [line, ...more] = missing.value
+  return line === undefined || more.length > 0 ? t('erp.receive.some') : words.value.quantity(round(line.open - (line.count.quantity ?? 0)), line.unit)
+})
 
 /** What a scanner or a hand put in: a line, a place for it, how many, or another delivery. */
 function take(text: string): string | undefined {

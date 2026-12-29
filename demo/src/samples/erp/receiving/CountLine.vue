@@ -64,7 +64,7 @@ const bad = computed({
 
       <div class="places">
         <Field v-for="(put, index) in puts" :key="index" :label="puts.length === 1 ? t('erp.receive.putInto') : t('erp.receive.putSome', { quantity: amount(put.quantity) })">
-          <Combobox :model-value="put.bin" size="lg" :name="`place-${line.item}${index > 0 ? `-${index + 1}` : ''}`" :options="choices(put)" required @update:model-value="choose(index, $event)" />
+          <Combobox :model-value="put.bin" size="xl" :name="`place-${line.item}${index > 0 ? `-${index + 1}` : ''}`" :options="choices(put)" required @update:model-value="choose(index, $event)" />
         </Field>
       </div>
 
