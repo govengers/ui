@@ -58,8 +58,8 @@ const marks = computed(() => {
   const { half, most } = flow.value ?? {}
   return half == null || most == null ? [] : [{ value: half, label: t('projects.flow.half', { days: words.ofDays(half) }) }, { value: most, label: t('projects.flow.most', { ...share.value, days: words.ofDays(most) }) }]
 })
-const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id, age }) => ({ key: id, label: id, value: age ?? days, to: toIssue(id) }))))
-shows({ ids: () => (two.value ? running.value.map(({ key }) => key) : []), beside: true })
+const running = computed(() => (flow.value?.spread ?? []).flatMap(({ days, running }) => running.map(({ id, age }) => ({ key: id, label: id, value: age ?? days, to: toIssue(id, 'running') }))))
+shows({ ids: () => (two.value ? running.value.map(({ key }) => key) : []), beside: 'running', focus: (id) => [...body.value?.querySelectorAll<HTMLElement>('.spread a') ?? []].find((link) => link.textContent?.split(',')[0] === id)?.focus() })
 /** The chosen bar, as long as this team has it. */
 const chosen = computed({
   get: () => bins.value.find(({ key }) => key === textIn(query.value, 'days'))?.key ?? null,
@@ -68,10 +68,13 @@ const chosen = computed({
 
 /** Neither finished nor begun, in no team: there is nothing to say yet. What is under way is said also before the first one is finished. */
 const nothing = computed(() => all.data.value !== undefined && all.data.value.spread.length === 0)
+/** The team in the tab has none, the others do. */
+const noneOfTeam = computed(() => team.value !== 'all' && flow.value !== undefined && flow.value.spread.length === 0)
 const issues = (n: number): string => t('projects.issues', { n }, n)
 const title = computed(() => {
   if (flow.value === undefined) return t('projects.nav.flow')
   const { finished, half, most } = flow.value
+  if (noneOfTeam.value) return t('projects.flow.noneOfTeam', { team: t(`projects.teams.${team.value}`) })
   if (finished === 0) return t('projects.flow.none')
   if (half === null || most === null) return t('projects.flow.few', { issues: issues(finished) }, finished)
   return t('projects.flow.title', { ...share.value, half: words.ofDays(half), most: formatNumber(most, locale.value) })
@@ -93,10 +96,13 @@ const tabs = computed(() => (['all', ...teams] as const).map((value) => ({ value
       </PageHeader>
       <Banner v-if="error && !flow" variant="danger">{{ explain(error) }}<template #action><Button size="sm" data-action="retry" @click="retry()">{{ t('ui.retry') }}</Button></template></Banner>
       <div v-else ref="body" class="flow" data-panes :data-two="two || undefined">
-        <Card class="spread">
+        <EmptyState v-if="noneOfTeam" kind="filtered" :title="title" :description="t('projects.flow.others', { issues: issues(finished?.length ?? 0) })">
+          <template #action><Button @click="team = 'all'">{{ t('projects.cycle.showAll') }}</Button></template>
+        </EmptyState>
+        <Card v-if="!noneOfTeam" class="spread">
           <Distribution v-model="chosen" :label="t('projects.flow.label')" :axis="t('projects.flow.axis')" :counted="t('projects.flow.counted')" :open-label="t('projects.flow.open')" :open-as="two ? 'names' : 'count'" :bins="bins" :marks="marks" :open="running" :note="note" height="clamp(8rem, 21dvh, 16rem)" :loading="loading" :error="error ? explain(error) : undefined" @retry="retry()" />
         </Card>
-        <FlowIssues v-model:days="chosen" :flow="flow" :team="team" />
+        <FlowIssues v-if="!noneOfTeam" v-model:days="chosen" :flow="flow" :team="team" />
         <PerCycle class="cycles" :flow="all.data.value" :error="all.error.value ? explain(all.error.value) : undefined" @retry="all.retry()" />
       </div>
       <IssuePane />

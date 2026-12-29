@@ -44,7 +44,7 @@ const view = computed((): { title: string; text?: string | undefined; rows: Row[
     rows: report.changes.map(({ issue, title, at, days }) => ({ key: `${issue} ${at}`, id: issue, title: `${issue} ${title}`, person: '', at: words.day(at), days: signed(days) })),
   }
 })
-shows({ ids: () => [...new Set(view.value.rows.map(({ id }) => id))], beside: true })
+shows({ ids: () => [...new Set(view.value.rows.map(({ id }) => id))], beside: 'changes' })
 const columns = computed((): TableColumn[] => [
   { key: 'title', label: t('projects.fields.issue'), wrap: true },
   ...(day.value === null ? [{ key: 'at', label: t('projects.cycle.when'), width: '7rem' }] : [{ key: 'person', label: t('projects.fields.person'), width: '7rem' }]),
@@ -55,7 +55,7 @@ const columns = computed((): TableColumn[] => [
 <template>
   <Card class="day" flush :title="view.title" :description="view.text">
     <template v-if="day !== null" #actions><Button size="sm" variant="ghost" @click="day = null">{{ t('projects.cycle.back') }}</Button></template>
-    <Table v-if="view.rows.length > 0" :columns="columns" :rows="view.rows" row-key="key" :caption="view.title" :row-to="({ id }) => to(id)" />
+    <Table v-if="view.rows.length > 0" :columns="columns" :rows="view.rows" row-key="key" :caption="view.title" :row-to="({ id }) => to(id, 'changes')" />
     <p v-else-if="view.none" class="none">{{ view.none }}</p>
   </Card>
 </template>

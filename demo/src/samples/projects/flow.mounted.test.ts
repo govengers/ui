@@ -34,7 +34,9 @@ describe('how long an issue takes', () => {
     expect(said(app.root.querySelector('main'))).toContain('56 issues finished since 18 Jan')
     expect(bars(app)).toEqual(['5', '17', '12', '12', '5', '2', '1', '0', '2', '0'])
     expect([title(app), rows(app)]).toEqual(['Under way for more than 5 days', ['FW-214', 'HW-88', 'APP-131']])
-    expect(said(app.root.querySelector('.issues'))).toContain('waits for HW-88')
+    expect(said(app.root.querySelector('.issues'))).toContain('waits for HW-88, due tomorrow')
+    // The one to see to first: two others wait for it, and today is its day.
+    expect(said(app.root.querySelector('.issues [data-row="HW-88"]'))).toContain('FW-214 and HW-91 wait for it, due today')
     expect(said(app.root.querySelector('.issues'))).toContain('with Priya for review')
   })
 
@@ -106,6 +108,18 @@ describe('how long an issue takes', () => {
     const steps: unknown[] = []
     for (let step = 0; step < 4; step++) { key(document.activeElement!, 'k'); await settle(10); steps.push(shown()) }
     expect(new Set(steps).size).toBe(4)
+    // One that stands in both is stepped from where it was pressed.
+    await press(document.querySelector<HTMLElement>('dialog[open] button[aria-label="Close"]'))
+    const all = [...app.root.querySelectorAll<HTMLElement>('.ui-distribution__item a')].map((link) => said(link).split(',')[0]!)
+    await press([...app.root.querySelectorAll<HTMLElement>('.ui-distribution__item a')].find((link) => said(link).startsWith('HW-88')))
+    key(document.activeElement!, 'k')
+    await settle(10)
+    expect(shown()).toBe(all[all.indexOf('HW-88') - 1])
+    await press(document.querySelector<HTMLElement>('dialog[open] button[aria-label="Close"]'))
+    await press(rowLink('HW-88'))
+    key(document.activeElement!, 'k')
+    await settle(10)
+    expect(shown()).toBe('FW-214')
   })
 
   test('one that took very long shares the last bar and says its own days', async () => {
@@ -128,6 +142,31 @@ describe('how long an issue takes', () => {
     app.root.querySelector<HTMLElement>('.issues h2')!.getBoundingClientRect = () => ({ bottom: 1200 }) as DOMRect
     await press(bar(app, 2))
     expect([shown, said(app.root.querySelector('.flow > [aria-live]'))]).toEqual([['Issues of 2 days'], 'Issues of 2 days: 20 issues'])
+  })
+
+  test('with a key the focus goes along to the list, and stays there when that is closed again', async () => {
+    asWideAs(390)
+    const app = await open()
+    const own = HTMLElement.prototype.scrollIntoView
+    HTMLElement.prototype.scrollIntoView = () => undefined
+    onUnmountAll(() => { HTMLElement.prototype.scrollIntoView = own })
+    app.root.querySelector<HTMLElement>('.issues h2')!.getBoundingClientRect = () => ({ bottom: 1200 }) as DOMRect
+    bar(app, 2).focus()
+    await press(bar(app, 2))
+    expect(said(document.activeElement)).toBe('Issues of 2 days')
+    const back = app.root.querySelector<HTMLElement>('.issues button')!
+    back.focus()
+    await press(back)
+    expect(said(document.activeElement)).toBe('Under way for more than 5 days')
+  })
+
+  test('a team that has none leads to all of them', async () => {
+    const app = await open('/reports/flow?team=HW')
+    for (const { id } of app.engine.store.tables.issues.filter(({ team }) => team === 'HW')) app.engine.context.remove('issues', id)
+    await settle(10)
+    expect([headline(app), app.root.querySelector('.spread'), app.root.querySelector('.issues')]).toEqual(['Nothing of Hardware is finished or under way', null, null])
+    await press([...app.root.querySelectorAll<HTMLElement>('main button')].find((each) => said(each) === 'Show all teams'))
+    expect(headline(app)).toContain('Half of the issues')
   })
 
   test('what is under way is shown also before the first one is finished', async () => {

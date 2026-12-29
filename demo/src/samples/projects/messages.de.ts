@@ -171,11 +171,11 @@ export const de: Same<typeof en> = {
     closeCancel: 'Weiterlaufen lassen', closeTable: 'Offene Aufgaben von Zyklus {number}', spare: 'Passt, {days} bleiben frei. | Passt, {days} bleibt frei. | Passt, {days} bleiben frei.', exact: 'Passt genau.', usual: 'Die letzten drei Zyklen schafften im Schnitt {days}.', tooMuch: 'Zu viel für {names}.', of: '{name} ({days}\u00a0von\u00a0{free})',
   },
   flow: {
-    title: 'Die Hälfte der Aufgaben ist in {half} fertig, {done} von {of} in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',
+    title: 'Die Hälfte der Aufgaben ist in {half} fertig, {done} von {of} in {most}', few: 'Bisher sind {issues} fertig', none: 'Es ist noch nichts fertig', noneOfTeam: 'Von {team} ist nichts fertig oder in Arbeit', others: 'Alle Teams zusammen haben {issues} erledigt.', noneText: 'Nach {n} fertigen Aufgaben steht hier, wie lange eine dauert und welche offene länger braucht.',
     since: '{issues} fertig seit {day}', teams: 'Teams', allTeams: 'Alle Teams',
     label: 'Arbeitstage, bis eine Aufgabe fertig ist', axis: 'Arbeitstage', counted: 'Fertig', open: 'Angefangen', more: '{days} und mehr', half: 'Die Hälfte in {days}', most: '{done} von {of} in {days}', tooFew: 'Zu wenige fertige Aufgaben für eine Aussage ({n} von {enough}).',
     late: 'Seit mehr als {days} in Arbeit', lateText: '{done} von {of} Aufgaben waren bis dahin fertig.', tookNone: 'Keine Aufgabe hat {days} gebraucht, und keine ist seit {days} in Arbeit.', lateNone: 'Im Moment dauert nichts so lange.', took: 'Aufgaben von {days}', back: 'Was zu lange dauert', planned: '{days} geplant', doing: 'in Arbeit', review: 'im Review bei {name}',
-    cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Aufgaben ansehen', toCycleLong: 'Aufgaben ansehen, Zyklus {number}',
+    cycles: 'Alle Teams schaffen {days} im Zyklus', cyclesText: 'Nach Schätzung, im Durchschnitt der letzten drei', chart: 'Fertige und nicht fertige Tage je Zyklus', done: 'Fertig', left: 'Nicht fertig', average: 'Durchschnitt', toCycle: 'Aufgaben ansehen', toCycleLong: 'Aufgaben ansehen, Zyklus {number}',
   },
   timeline: {
     title: 'Zeitplan', phase: 'Phase und ihr letzter Tag', plan: 'Plan der Projekte',

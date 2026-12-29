@@ -176,11 +176,11 @@ export const en = {
     closeCancel: 'Keep it running', closeTable: 'Open issues of cycle {number}', spare: 'Fits with {days} to spare.', exact: 'Fits exactly.', usual: 'The last three cycles got {days} done on average.', tooMuch: 'Too much for {names}.', of: '{name} ({days}\u00a0of\u00a0{free})',
   },
   flow: {
-    title: 'Half of the issues are done within {half}, {done} of {of} within {most}', few: '{issues} are finished so far', none: 'Nothing is finished yet', noneText: 'After {n} finished issues this page says how long one takes, and which open one takes longer.',
+    title: 'Half of the issues are done within {half}, {done} of {of} within {most}', few: '{issues} are finished so far', none: 'Nothing is finished yet', noneOfTeam: 'Nothing of {team} is finished or under way', others: 'All teams have finished {issues}.', noneText: 'After {n} finished issues this page says how long one takes, and which open one takes longer.',
     since: '{issues} finished since {day}', teams: 'Teams', allTeams: 'All teams',
     label: 'Working days until an issue is done', axis: 'Working days', counted: 'Finished', open: 'Under way', more: '{days} and more', half: 'Half within {days}', most: '{done} of {of} within {days}', tooFew: 'Too few finished issues for a statement ({n} of {enough}).',
     late: 'Under way for more than {days}', lateText: '{done} of {of} issues were done by then.', tookNone: 'No issue took {days}, and none has been under way for {days}.', lateNone: 'Nothing takes that long at the moment.', took: 'Issues of {days}', back: 'What takes too long', planned: '{days} planned', doing: 'in progress', review: 'with {name} for review',
-    cycles: 'All teams finish {days} a cycle', cyclesText: 'On average of the last three', chart: 'Days done and not done per cycle', done: 'Done', left: 'Not done', average: 'Average', toCycle: 'Show its issues', toCycleLong: 'Show its issues, cycle {number}',
+    cycles: 'All teams finish {days} a cycle', cyclesText: 'By estimate, on average of the last three', chart: 'Days done and not done per cycle', done: 'Done', left: 'Not done', average: 'Average', toCycle: 'Show its issues', toCycleLong: 'Show its issues, cycle {number}',
   },
   timeline: {
     title: 'Timeline', phase: 'Phase, and its last day', plan: 'Plan of the projects',
