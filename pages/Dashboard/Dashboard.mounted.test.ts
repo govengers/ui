@@ -18,7 +18,6 @@ afterEach(() => {
 const text = (node: Element | null | undefined): string => (node?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const all = (selector: string): HTMLElement[] => [...view!.root.querySelectorAll<HTMLElement>(selector)]
 const card = (title: string): HTMLElement | undefined => all('section.ui-card').find(each => text(each.querySelector('h2')) === title)
-const euro = (value: number): string => new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value)
 const links = (scope: ParentNode): [string, string][] => [...scope.querySelectorAll('a')].map(link => [text(link), decodeURIComponent(link.getAttribute('href')!)])
 
 /** The page on tables that hold exactly these orders, each worth 10 euros and `ago` days old. */
