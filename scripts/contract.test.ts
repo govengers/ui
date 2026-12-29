@@ -84,8 +84,7 @@ describe('three real cards', () => {
 
 describe('examples', () => {
   test('a demo calls nothing for its page that no example carries: whoever takes one would miss it without a word', () => {
-    // Not `useI18n({ messages })`: the words of an invented world.
-    const calls = (script: string): string[] => [...script.matchAll(/^use(?!I18n\()[A-Z]\w*\([^\n]*/gm)].map(([line]) => line)
+    const calls = (script: string): string[] => [...script.matchAll(/^(?:use[A-Z]\w*|provide)\([^\n]*/gm)].map(([line]) => line)
     const lost = contracts.flatMap(({ name, examples }) => {
       const demo = ['ui', 'ui/blocks', 'pages'].map(place => join(root, place, name, `${name}.demo.vue`)).find(existsSync) ?? join(root, 'ui', `${name}.demo.vue`)
       if (!existsSync(demo)) return []
@@ -216,6 +215,19 @@ onMounted(() => menu.value?.toggle())`)
     for (const name of ['ShortcutSheet', 'shortcuts', 'Kbd', 'ActionBar']) expect(contract(name).examples[0]!.script, name).toMatch(/^useShortcuts\(/m)
     // Words for the example that has none of its own are not for the first.
     expect(contract('Directory').examples[0]!.script).not.toContain('useI18n')
+  })
+  test('what an example waits for comes along, whatever kind of statement does it: a list that is drawn once the address is set is drawn', () => {
+    for (const { title, script } of contract('ListPage').examples) expect(script, title).toContain('\nif (!ready.value) void router.replace(')
+    const [list, other] = readExamples(`<script setup lang="ts">\nimport { ref } from 'vue'\nconst ready = ref(false)\nconst rows = ref([1])\nif (!ready.value) load().then(() => (ready.value = true))\n</script>\n<template><section><h2>A</h2><ul v-if="ready" /></section><section><h2>B</h2>{{ rows }}</section></template>`, 'ui/A/A.demo.vue')
+    expect([list!.script, other!.script].map(script => script.includes('load()'))).toEqual([true, false])
+  })
+  test('texts of its own come with the example that names them, or one reads their keys', () => {
+    expect(contract('Directory').examples.map(({ script }) => script.includes('useI18n({'))).toEqual([false, true, false, false, false])
+  })
+  test('what is done to an element of an example brings what it takes, an answer of the server the call that asks for it', () => {
+    // Uploads to try again, one that is refused.
+    expect(contract('FileUpload').examples.find(({ title }) => title === 'Retry failed uploads')!.script).toContain('\nonMounted(() => broken.value?.add([blank(')
+    expect(contract('WorkflowStatus').examples.map(({ script }) => script.includes('\nprovide(livePairKey, '))).toEqual([true, false, true, false])
   })
   test('one that drives the fake server says so', () => {
     const [example] = readExamples(`<script setup lang="ts">\nimport { engine } from '@/fake/live'\n</script>\n<template><section><h2>A</h2><button @click="engine.store.tick()">Change</button></section></template>`, 'ui/A/A.demo.vue')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { releases as published } from '@/fake/changelog'
@@ -53,15 +53,11 @@ const place = ref('Wien')
 const name = ref('In Vienna')
 const places = [...new Set(customers.map(({ city }) => city))].sort().map((city) => ({ value: city, label: city }))
 const box = ref<HTMLFormElement | null>(null)
-async function begin(): Promise<void> {
-  naming.value = true
-  await nextTick()
-  box.value?.querySelector<HTMLElement>('input, button')?.focus()
-}
+watch(naming, (now) => { if (now) box.value?.querySelector<HTMLElement>('input, button')?.focus() }, { flush: 'post' })
 const [route, router] = [useRoute(), useRouter()]
 watch(() => route.hash, (hash) => {
   if (hash !== '#save') return
-  void begin()
+  naming.value = true
   void router.replace({ hash: '' })
 })
 const { form, errors } = useSubmit(async () => {
@@ -77,7 +73,7 @@ const { form, errors } = useSubmit(async () => {
   <section>
     <h2>The first visit after an update</h2>
     <div id="customers" class="page">
-      <div class="head"><h3>Customers</h3><Button v-if="!naming" size="sm" @click="begin">Save a filter</Button></div>
+      <div class="head"><h3>Customers</h3><Button v-if="!naming" size="sm" @click="naming = true">Save a filter</Button></div>
       <form v-if="naming" ref="box" class="naming" v-bind="form">
         <Field label="Customers in"><Select v-model="place" :options="places" name="city" /></Field>
         <Field label="Name" :error="errors['name']"><Input v-model="name" name="name" required /></Field>

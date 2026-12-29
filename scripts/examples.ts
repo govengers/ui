@@ -155,12 +155,16 @@ interface Statement {
   uses: string[]
   /** What a statement that declares nothing changes by itself: a timer that counts on. */
   changes?: string[]
+  /** `useI18n({ messages })`: how the keys of the texts it brings begin, `theatre` for `theatre.people.title`. */
+  texts?: string[]
   /** `const { form, busy } = …`: the names of the pattern one by one, so an example takes only those it uses. */
   pattern?: { from: number; to: number; object: boolean; parts: { names: string[]; text: string }[] }
   /** `provideUndo()`: what an application does once, in its root. */
   once?: boolean
   /** `useShortcuts('Messages', …)`: it sets something up and gives nothing back. */
   arranges?: boolean
+  /** `provide(key, …)`: everything on the page gets it. */
+  provides?: boolean
   /** An import: its specifiers by local name, and where they come from. */
   imported?: { from: string; type: boolean; parts: { local: string; text: string; kind: 'default' | 'named' | 'all' }[] }
 }
@@ -182,20 +186,38 @@ function readStatements(script: string, file: string): Statement[] {
     }
     const declares = 'id' in node && node.id && 'name' in node.id ? [String(node.id.name)] : declared(node)
     const once = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.arguments.length === 0
-    const changes = node.type === 'ExpressionStatement' ? written(node) : []
+    const changes = declares.length === 0 ? written(node) : []
     const uses = taken(node).filter(name => !declares.includes(name))
-    const arranges = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.callee.type === 'Identifier' && /^use[A-Z]/.test(node.expression.callee.name)
+    const calls = node.type === 'ExpressionStatement' && node.expression.type === 'CallExpression' && node.expression.callee.type === 'Identifier' ? node.expression.callee.name : ''
+    const arranges = /^use[A-Z]/.test(calls)
+    const texts = calls === 'useI18n' && node.type === 'ExpressionStatement' ? textsIn(node.expression) : []
     const id = node.type === 'VariableDeclaration' && node.declarations.length === 1 ? node.declarations[0]!.id : undefined
     const parts = id?.type === 'ObjectPattern' ? id.properties : id?.type === 'ArrayPattern' ? id.elements : []
-    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, changes, once, arranges }
+    if (!id || parts.length === 0 || (id.type === 'ObjectPattern' && parts.some(part => part?.type === 'RestElement')) || ('typeAnnotation' in id && id.typeAnnotation)) return { text, declares, uses, changes, once, arranges, provides: calls === 'provide', texts }
     const begins = script.indexOf(text, from)
     return { text, declares, uses, pattern: { from: id.start! - begins, to: id.end! - begins, object: id.type === 'ObjectPattern', parts: parts.map(part => ({ names: declared(part), text: part ? script.slice(part.start!, part.end!) : '' })) } }
   })
 }
 
+/** How the keys of the texts in `useI18n({ messages: { en: { theatre: … } } })` begin: `theatre`. */
+interface Field { key?: { name?: string; value?: string }; value?: { properties?: Field[] } }
+function textsIn(call: unknown): string[] {
+  const [options] = (call as { arguments: Field['value'][] }).arguments
+  const messages = options?.properties?.find(({ key }) => key?.name === 'messages')?.value
+  return (messages?.properties ?? []).flatMap(({ value }) => value?.properties ?? []).map(({ key }) => key?.name ?? key?.value ?? '')
+}
+
 const declaredHere = (statements: readonly Statement[]): Set<string> => new Set(statements.flatMap(({ declares, imported }) => (imported ? [] : declares)))
 
 interface Needs { kept: ReadonlySet<Statement>; wanted: ReadonlySet<string> }
+
+/** The names, and all that what declares them is made of. */
+function madeOf(statements: readonly Statement[], names: readonly string[]): ReadonlySet<string> {
+  const all = new Set(names)
+  // A name that is added while it runs has its turn as well.
+  for (const name of all) for (const { declares, uses } of statements) if (declares.includes(name)) for (const each of uses) all.add(each)
+  return all
+}
 
 /** The statements that declare the names, and what those need in turn; `also` comes along in any case. */
 function needed(statements: readonly Statement[], names: ReadonlySet<string>, refs: ReadonlySet<string>, also: readonly Statement[] = []): Needs {
@@ -211,7 +233,16 @@ function needed(statements: readonly Statement[], names: ReadonlySet<string>, re
       const worksOn = statement.uses.filter(name => own.has(name))
       // One that works on nothing of the demo is for all of it: without `provideUndo()` no example of a page starts. One on an element is for where that is.
       const elements = [...statement.text.matchAll(/useTemplateRef(?:<[^(]*>)?\('([^']+)'\)/g)].map(([, name]) => name!)
-      const effect = statement.declares.length === 0 && (((worksOn.length > 0 || elements.length > 0 || statement.once) && [...worksOn, ...elements].every(name => wanted.has(name) || refs.has(name))) || statement.changes?.some(name => wanted.has(name)))
+      const all = [...worksOn, ...elements]
+      const effect = statement.declares.length === 0 && (
+        (all.length > 0 || statement.once) && all.every(name => wanted.has(name) || refs.has(name))
+        // One on an element that stands here brings what else it works with.
+        || worksOn.some(name => refs.has(name))
+        || statement.changes?.some(name => wanted.has(name))
+        // Texts belong to what names them by their key.
+        || statement.texts?.some(text => [...kept].some(({ text: code }) => code.includes(`'${text}.`)))
+        // What is provided reaches all of the page: it belongs to what has a part of it in hand, the call it answers.
+        || statement.provides && [...madeOf(statements, worksOn)].some(name => own.has(name) && wanted.has(name)))
       if (!effect && !statement.declares.some(name => wanted.has(name))) continue
       kept.add(statement)
       for (const name of statement.uses) wanted.add(name)
