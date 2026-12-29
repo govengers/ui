@@ -35,19 +35,20 @@ import WithoutText from './WithoutText.vue'
 const props = defineProps<{ id: Id }>()
 const { t, locale } = useI18n()
 const router = useRouter()
-const { read, data, from, to, before, after, choose } = useComparison(() => props.id)
+const { read, data, from, to, before, after, choose, change } = useComparison(() => props.id)
 useHome(() => data.value?.document)
 const seen = useSeen(() => `${props.id}/${from.value?.number}/${to.value?.number}`)
 const diff = useTemplateRef('diff')
-/** It opens at the first change; who has read some of them already stands where they were. */
+/** It opens at the first change, or at the one the address names; who has read some of them already is not taken back to the first. */
 watch(() => data.value !== undefined && before.value !== null && after.value !== null && `${from.value?.number}/${to.value?.number}`, async (ready) => {
-  if (!ready || seen.value.length > 0) return
+  if (!ready || (seen.value.length > 0 && change.value === undefined)) return
   await nextTick()
-  diff.value?.show(0)
+  diff.value?.show()
+  const opened = diff.value?.current()?.id
   // The typeface of the paper comes later and moves the lines: who has not gone on meanwhile still sees the change.
   await new Promise(requestAnimationFrame)
   await document.fonts?.ready
-  if (diff.value?.current() !== undefined && seen.value.length === 1) diff.value.show(0)
+  if (opened !== undefined && diff.value?.current()?.id === opened) diff.value.show()
 }, { immediate: true, flush: 'post' })
 
 /** What it is printed in. */
@@ -71,11 +72,18 @@ const quote = ref<string>()
 function said({ kind, title, places = [] }: DiffChange): string {
   const words = (which: 'removed' | 'added'): string => places.flat().filter((segment) => segment.kind === which).map(({ text }) => text.trim()).join(', ')
   const [was, now] = [words('removed'), words('added')]
-  return t(`documents.compare.quote.${kind !== 'changed' ? kind : was && now ? 'changed' : 'reworded'}`, { title, was, now })
+  // Of a long passage the list has only the beginning: half a sentence is no quote.
+  const whole = was && now && !`${was}${now}`.includes('…')
+  return t(`documents.compare.quote.${kind !== 'changed' ? kind : whole ? 'changed' : 'reworded'}`, { title, was, now })
+}
+/** Whoever has read on past the change that is marked does not send back that one. */
+function inSight(): boolean {
+  const { top = 0, bottom = 0 } = document.querySelector('[data-page="compare"] [data-change][data-current]')?.getBoundingClientRect() ?? {}
+  return bottom >= 0 && top <= window.innerHeight
 }
 function sendBack(): void {
-  const change = diff.value?.current()
-  quote.value = change && `${said(change)} `
+  const open = diff.value?.current()
+  quote.value = open && inSight() ? `${said(open)} ` : undefined
   sendingBack.value = true
 }
 /** One text on a phone: the way through it and the answer are where the thumb is, in place of the areas. */
@@ -107,17 +115,18 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
       <!-- On paper there is no way back that would name it. -->
       <p v-if="data" class="of" aria-hidden="true">{{ data.document.title }}</p>
       <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
+      <Banner v-if="data && read.error.value" variant="danger">{{ t('documents.document.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
       <EmptyState v-if="data && data.versions.length === 1" kind="all-clear" :title="t('documents.compare.one')" :description="t('documents.compare.oneText')"><template #action><Button :to="documentAt(id)">{{ t('documents.compare.toDocument') }}</Button></template></EmptyState>
       <WithoutText v-else-if="data && from && to && (before === null || after === null)" :title="data.document.title" :versions="[from, to]">
-        <template #default="{ side }"><VersionChoice :side="side" :versions="data.versions" :model-value="side === 'from' ? from : to" :other="side === 'from' ? to : from" @update:model-value="({ number }) => choose(side, number)" /></template>
+        <template #default="{ side }"><VersionChoice :side="side" :versions="data.versions" :in-force="data.document.inForce" :model-value="side === 'from' ? from : to" :other="side === 'from' ? to : from" @update:model-value="({ number }) => choose(side, number)" /></template>
       </WithoutText>
       <!-- They are read as they are printed: on paper, in the typeface of whoever wrote them. -->
       <Diff
-        v-else ref="diff" v-model:seen="seen" page-keys paper :style="{ '--ui-font-diff': face }" :before="before ?? ''" :after="after ?? ''"
-        :loading="!data && !read.error.value" :error="read.error.value ? errorText(read.error.value, t) : undefined" @retry="read.retry()"
+        v-else ref="diff" v-model:seen="seen" v-model:part="change" page-keys paper :style="{ '--ui-font-diff': face }" :before="before ?? ''" :after="after ?? ''"
+        :loading="!data && !read.error.value" :error="read.error.value && !data ? errorText(read.error.value, t) : undefined" @retry="read.retry()"
       >
         <template v-for="(slot, side) in ({ from: 'beforeLabel', to: 'afterLabel' } as const)" :key="side" #[slot]="{ narrow }">
-          <VersionChoice v-if="data && from && to" :side="side" :short="narrow" :versions="data.versions" :model-value="side === 'from' ? from : to" :other="side === 'from' ? to : from" @update:model-value="({ number }) => choose(side, number)" />
+          <VersionChoice v-if="data && from && to" :side="side" :short="narrow" :versions="data.versions" :in-force="data.document.inForce" :model-value="side === 'from' ? from : to" :other="side === 'from' ? to : from" @update:model-value="({ number }) => choose(side, number)" />
           <Skeleton v-else shape="rect" :width="narrow ? '6rem' : '16rem'" height="var(--ui-control-h)" />
         </template>
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>

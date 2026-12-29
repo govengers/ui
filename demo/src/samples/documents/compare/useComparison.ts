@@ -1,6 +1,6 @@
 // Two versions of a document held against each other: which two is in the address, their texts come as
 // parts that keep their name through every version, and what a change comes to is said with it.
-import { computed, type ComputedRef } from 'vue'
+import { computed, type ComputedRef, type WritableComputedRef } from 'vue'
 import { useLive, type LiveRead } from '@/api/vue'
 import { textIn, useAddress } from '../../../../../ui/address'
 import type { DiffBlock } from '../../../../../ui/blocks/Diff/diff'
@@ -17,16 +17,15 @@ export interface Comparison {
   from: ComputedRef<ShownVersion | undefined>
   to: ComputedRef<ShownVersion | undefined>
   choose(side: 'from' | 'to', version: number): void
+  /** The part of the text whose change is looked at: the way back, or a link from the document, leads to it. */
+  change: WritableComputedRef<string | undefined>
   /** null: the version has no text. */
   before: ComputedRef<DiffBlock[] | null>
   after: ComputedRef<DiffBlock[] | null>
 }
 
-/** The first sentence, or as much of it as two lines hold. */
-function begin(text: string): string {
-  const sentence = /^.*?[.;:](?=\s|$)/.exec(text)?.[0] ?? text
-  return sentence.length > 72 ? `${sentence.slice(0, 70).trimEnd()}…` : sentence
-}
+/** All that a clause of a few lines says, for a condition stands in its last sentence as often as in the first; of a longer one the beginning. */
+const begin = (text: string): string => (text.length <= 200 ? text : `${text.slice(0, 190).replace(/\s+\S*$/, '')}…`)
 
 export function useComparison(id: () => Id): Comparison {
   const { query, write } = useAddress()
@@ -34,15 +33,23 @@ export function useComparison(id: () => Id): Comparison {
   const read = useLive(live.document, () => ({ id: id() }))
   const data = computed(() => (read.data.value?.document.id === id() ? read.data.value : undefined))
   const asked = (side: 'from' | 'to'): ShownVersion | undefined => data.value?.versions.find(({ number }) => number === Number(textIn(query.value, side)))
-  /** Without a word in the address: the current one, and the one before it. */
-  const to = computed(() => asked('to') ?? data.value?.versions[0])
-  const from = computed(() => asked('from') ?? data.value?.versions.find(({ number }) => number < (to.value?.number ?? 0)) ?? to.value)
+  /** The older one of the two first, whichever side it was chosen on. Without a word in the address, or with the same one twice: the one after against the one before it. */
+  const pair = computed((): [from: ShownVersion | undefined, to: ShownVersion | undefined] => {
+    const versions = data.value?.versions ?? []
+    const [one, other = versions[0]] = [asked('from'), asked('to')]
+    if (one !== undefined && other !== undefined && one !== other) return one.number < other.number ? [one, other] : [other, one]
+    const before = versions.find(({ number }) => number < (other?.number ?? 0))
+    // The first of all has none before it: then the one that came next.
+    return before === undefined ? [other, versions.filter(({ number }) => number > (other?.number ?? 0)).at(-1) ?? other] : [before, other]
+  })
+  const from = computed(() => pair.value[0])
+  const to = computed(() => pair.value[1])
 
   const changes = computed(() => (from.value?.paper && to.value?.paper ? changesBetween(from.value.paper, to.value.paper) : []))
   /** What each change comes to, by the block it stands at; of a clause that came or went what it says. */
-  const notes = computed(() => new Map(changes.value.flatMap(({ block, effect, kind, places: [place] }): [string, string][] => {
+  const notes = computed(() => new Map(changes.value.flatMap(({ block, effect, kind, places }): [string, string][] => {
     if (effect !== null) return [[block, words.value.effect(effect)]]
-    return kind === 'changed' || place === undefined ? [] : [[block, begin(place.before || place.after)]]
+    return kind === 'changed' ? [] : [[block, begin(places.map((place) => place.before || place.after).join(' '))]]
   })))
   /** Clauses that went. The page keeps their number with "Left out" beside it: that is no other wording of them. */
   const gone = computed(() => new Set(changes.value.filter(({ kind }) => kind === 'removed').map(({ id: clause }) => clause)))
@@ -51,6 +58,11 @@ export function useComparison(id: () => Id): Comparison {
     : null)
   return {
     read, data, from, to, before: computed(() => blocksOf(from.value)), after: computed(() => blocksOf(to.value)),
-    choose: (side, version) => write({ from: String(from.value!.number), to: String(to.value!.number), [side]: String(version) }),
+    choose(side, version) {
+      const [older, newer] = [side === 'from' ? to.value! : from.value!, { number: version }].map(({ number }) => number).sort((one, other) => one - other)
+      write({ from: String(older), to: String(newer), change: undefined })
+    },
+    // The first one is where the page opens by itself.
+    change: computed({ get: () => textIn(query.value, 'change'), set: (part) => write({ change: part === changes.value[0]?.block ? undefined : part }) }),
   }
 }

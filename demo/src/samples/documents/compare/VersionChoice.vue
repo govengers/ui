@@ -8,13 +8,13 @@ import { dayOf } from '../model/time'
 import { useWords } from '../words'
 import type { ShownVersion } from '../world'
 
-const props = defineProps<{ side: 'from' | 'to'; versions: readonly ShownVersion[]; other: ShownVersion; /** No room for more than its number. */ short?: boolean }>()
+const props = defineProps<{ side: 'from' | 'to'; versions: readonly ShownVersion[]; /** The number of the one that counts while the current one waits; null in the normal case. */ inForce: number | null; other: ShownVersion; /** No room for more than its number. */ short?: boolean }>()
 const chosen = defineModel<ShownVersion>({ required: true })
 const { t } = useI18n()
 const words = useWords()
 const day = ({ at }: ShownVersion): string => words.value.soon(dayOf(at))
 const options = computed(() => props.versions.filter(({ number }) => number !== props.other.number).map((version) => ({
-  value: version.number, label: t('documents.compare.label', { n: version.number, day: day(version), person: version.byName }), hint: version.note,
+  value: version.number, label: t('documents.compare.label', { n: version.number, day: day(version), person: version.byName }), hint: [version.number === props.inForce && t('documents.document.versions.inForce'), version.note].filter(Boolean).join('. '),
 })))
 </script>
 
