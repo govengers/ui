@@ -4,7 +4,7 @@ tier: page
 group: Pages
 line: Start page of what has stopped, is late or waits, and the last day
 intent: [watch list, monitoring, on call, exceptions, incidents, overdue list, control room, triage, operations dashboard, what needs attention, to-do overview]
-uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, Menu, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, failure, format, media, now, steady, submit, Toast, undo]
+uses: [Page, PageHeader, Badge, Button, Card, EmptyState, Icon, ItemList, Menu, SegmentedControl, Skeleton, Table, Tooltip, address, agent, dates, failure, format, now, steady, submit, Toast, undo]
 livewire: true
 status: ready
 laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
@@ -52,7 +52,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so, without columns the line under the title. The owner stays at every width, on a tablet under the name. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, what has stopped or is late and what waits, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
+| `arrange` | `list \| panes` | `list` | `list`: one [Table](../../ui/Table/Table.md), columns compared from row to row, a long reason on a second line. The number of the order stands behind its name at every width, and so does the amount in its row: a payment is matched by both, so the amount is with VAT, as it is transferred, and its column says so, in panes the line under the title. The owner stays at every width, on a tablet under the name. `panes`: two [ItemLists](../../ui/ItemList/ItemList.md) side by side, what has stopped or is late and what waits, every reason written out; from 68rem each scrolls for itself. For looks whose blocks touch (`slate`) |
 
 ## What it reads
 

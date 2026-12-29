@@ -18,7 +18,6 @@ import Table, { type TableColumn, type TableKey } from '../../ui/Table/Table.vue
 import { textIn, useAddress } from '../../ui/address'
 import { useFailure } from '../../ui/failure'
 import { formatCurrency, formatDate, formatDateTime, formatTime } from '../../ui/format'
-import { useMedia } from '../../ui/media'
 import { useNow } from '../../ui/now'
 import DayStrip from './DayStrip.vue'
 import NeedOwner from './NeedOwner.vue'
@@ -78,12 +77,10 @@ const counts = computed(() => ({ late: shown.value?.late ?? 0, stopped: shown.va
 const total = computed(() => (shown.value ? counts.value.late + counts.value.stopped + counts.value.waiting : undefined))
 /** That nothing is late is only true while somebody would say so. */
 const title = computed(() => (total.value === undefined || failed.value || (total.value === 0 && stale.value) ? t('home.watch.title') : t(`home.watch.${shown.value!.whose}`, { count: total.value }, total.value)))
-/** The Table has no columns there. */
-const narrow = useMedia('(max-width: 36rem)')
-/** In the list a column says that the amounts are with VAT; where there are none the page does. */
+/** In the list the column says that the amounts are with VAT, on a phone each of them; the panes have no columns. */
 const subtitle = computed(() => {
   const when = formatDateTime(now.value, locale.value, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' })
-  return props.arrange === 'panes' || narrow.value ? t('home.watch.withVat', { when }) : when
+  return props.arrange === 'panes' ? t('home.watch.withVat', { when }) : when
 })
 const icons = { late: 'clock', stopped: 'circle-exclamation-point', waiting: 'user' } as const
 const groups = computed(() => (['stopped', 'waiting', 'late'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))

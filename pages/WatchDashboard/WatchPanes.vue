@@ -79,7 +79,7 @@ const panes = computed<Pane[]>(() => {
 .pane { min-width: 0; }
 .amount, .number { color: var(--ui-muted); }
 /* Which order it is, for whoever has the transfer before them. */
-.number { display: inline-block; margin-inline-start: var(--ui-space-1); font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); white-space: nowrap; }
+.number { display: inline-block; font-family: var(--ui-font-figures); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 /* The rows that will come have a head over them. */
 .pane :deep(.ui-item-list__wait) { padding-block-start: 2.5rem; }
 /* The longest step, unseen, under each: of its pane, and of both where there is room and they may stand one below the other. */
