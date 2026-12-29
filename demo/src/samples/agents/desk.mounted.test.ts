@@ -97,7 +97,7 @@ describe('the Desk', () => {
     expect(text(root.querySelector('article .heard'))).toContain('Jens Brandt on the phone: "We have not changed our bank. That letter is not from us."')
     expect(text(root.querySelector('article .heard'))).toContain('Called by Maren Toft, 09:42')
     expect(root.querySelector('input[name="digits"]')).toBeNull()
-    expect(all(root, '.ui-pane-foot button').map(text)).toEqual(['Keep the old account'])
+    expect(all(root, '.ui-pane-foot button').map((each) => [text(each), each.dataset['variant']])).toEqual([['Keep the old account', 'primary']])
     await press(named(root, 'Keep the old account'))
     expect(root.querySelector<HTMLInputElement>('input[name="reason"][value="notTheirs"]')!.checked).toBe(true)
     await press(root.querySelector<HTMLElement>('.ui-pane-foot button[type="submit"]'))

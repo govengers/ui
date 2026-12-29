@@ -37,13 +37,15 @@ export interface No {
   /** What it does, on the button that asks why and on the one that says it. */
   label: 'decline' | 'keepAccount' | 'leaveTrailer' | 'stopPayments'
   reasons: readonly string[]
+  /** There is nothing left but this: then it leads. */
+  leads?: boolean
 }
 /** Whoever looks after the agent reads the reason, so it has to be one that fits: nobody finds a "wrong amount" in a scan that is cut. */
 export function noOf({ body }: Request): No | undefined {
   switch (body.kind) {
     case 'payments': return { label: 'decline', reasons: ['amount', 'guest', 'later', 'other'] }
     case 'difference': return { label: 'decline', reasons: ['amount', 'notOrdered', 'later', 'other'] }
-    case 'account': return { label: 'keepAccount', reasons: ['notTheirs', 'unreached', 'other'] }
+    case 'account': return { label: 'keepAccount', reasons: ['notTheirs', 'unreached', 'other'], leads: Boolean(body.call?.said) }
     case 'scan': return { label: 'leaveTrailer', reasons: ['tooLate', 'noAnswer', 'other'] }
     case 'review': return { label: 'decline', reasons: ['notTheCause', 'otherWay', 'later', 'other'] }
     case 'restart': return { label: 'decline', reasons: ['later', 'handled', 'other'] }

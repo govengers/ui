@@ -29,6 +29,8 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 | Counts that agree everywhere: pure functions over the state, no view works anything out | `rules/` |
 | What happens by itself, as cues with a time: a jump of the clock and a test go the same way | `play/advance.ts`, `play/cues.ts` |
 | A plan that is changed while it is worked on: the next step is chosen when one ends, a word to it changes the plan, over a limit it stops and asks | `play/onward.ts`, `rules/steer.ts`, `play/guard.ts`, `steer.test.ts` |
+| A word to a run and a change of its plan until it is over, also while it waits for somebody or was stopped | `hears` in `rules/runs.ts`, `run/TellBox.vue`, `run/RunPlan.vue` |
+| On a slow connection the button that was pressed turns, and no other | `press` in `desk/RequestPane.vue` and `fleet/usePlanned.ts` |
 | Loading, failed and try again for a view | `useReading` in `store.ts` |
 | What somebody has begun and not sent yet stands there again when they come back | `parts/drafts.ts`, `desk/drafts.ts`, `run/RunPlan.vue` |
 | A stop and a pause: every clock of a run stands still, and nothing is counted twice | `delay`, `wake` and `duringRest` in `play/plan.ts` |
@@ -52,6 +54,11 @@ how it is used. States of every view: `?show=loading`, `empty`, `error`, `offlin
 - A yes counts for what was seen: a decision names the bookings that were ticked, and done again after an undo it is
   refused when they are others now.
 - Where money or a limit hangs on an answer there are buttons only: words nobody can read for certain are no yes.
+- What was approved stays what it was: a payment the bank refuses is marked, and neither the number nor the sum of the yes
+  changes. Nothing counts as done before it is.
+- Who proves something is not the one who asks: the new account is confirmed by a call to the number that was on file, and
+  what is heard there stands with the request.
+- While live updates rest one still acts on what is there now: the picture comes to this moment first (`catchUp` in `store.ts`).
 - Undo where it can be taken back, a dialog that lists the effect where many are touched, a typed check where money leaves for
   a new account.
 - Every rule can be tried on the past before it holds: "12 of 13 would have gone out alone."

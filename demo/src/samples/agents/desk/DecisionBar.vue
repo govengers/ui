@@ -85,7 +85,7 @@ const said = computed(() => {
           v-for="(offer, place) in offers" :key="offer.answer" :data-action="offer.asks === 'line' ? undefined : 'decideRequest'" :loading="pending === offer.answer"
           :variant="place > 0 || offer.asks === 'line' ? 'secondary' : offer.danger ? 'danger' : 'primary'" @click="take(offer)"
         >{{ t(`agents.desk.act.${offer.label}`, offer.params ?? {}, offer.n ?? 1) }}</Button>
-        <Button v-if="no" data-no :variant="offers.length === 0 ? 'primary' : 'secondary'" @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
+        <Button v-if="no" data-no :variant="no.leads ? 'primary' : 'secondary'" @click="show('reason')">{{ t(`agents.desk.act.${no.label}`) }}</Button>
       </div>
       <input ref="file" type="file" accept="image/*,application/pdf" hidden @change="give($event.target as HTMLInputElement)">
     </template>
