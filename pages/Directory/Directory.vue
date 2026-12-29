@@ -258,7 +258,7 @@ watch(items, showFresh, { flush: 'post' })
         <template #action><Button @click="startOver">{{ t(answered.filters.length === 0 ? 'ui.clearSearch' : answered.search === '' ? 'ui.clearFilters' : 'ui.clearBoth') }}</Button></template>
       </EmptyState>
       <EmptyState v-else-if="firstUse" kind="first-use" :title="word('firstUse')" :description="word('firstUseHint')">
-        <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true">{{ word('create') }}</Button></template>
+        <template v-if="of.create" #action><Button variant="primary" :data-action="of.create.action" @click="creating = true"><template #icon><Icon name="plus" /></template>{{ word('create') }}</Button></template>
       </EmptyState>
       <div v-else class="directory__list"><div class="directory__flow" :data-heads="heads" :aria-busy="stale || undefined">
         <section v-for="group in groups" :key="group.key" class="directory__group" :aria-labelledby="group.id">
