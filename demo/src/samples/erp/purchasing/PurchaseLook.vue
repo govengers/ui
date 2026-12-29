@@ -1,26 +1,30 @@
 <script setup lang="ts">
-// An order that is on its way, beside the list: whom to call, and all that is known of it.
+// An order that is on its way, beside the list: when it comes and who waits, whom to call, and all that is known of it.
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import DescriptionList from '../../../../../ui/DescriptionList/DescriptionList.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
-import DueDate from '../DueDate.vue'
 import RecordHistory from '../RecordHistory.vue'
+import { useWords } from '../words'
 import { live } from '../world'
 import type { PurchaseRow } from '../world/rows'
 import PurchaseFacts from './PurchaseFacts.vue'
+import { standing } from './standing'
 
 const props = defineProps<{ order: PurchaseRow }>()
 const { t } = useI18n()
+const words = useWords()
 const read = useLive(live.purchase, () => ({ id: props.order.id }))
+const purchase = computed(() => (read.data.value?.order.id === props.order.id ? read.data.value : undefined))
 </script>
 
 <template>
   <div class="look">
-    <DescriptionList :columns="1" :items="[{ key: 'due', label: t('erp.buy.due'), value: order.due ?? order.arrivedAt }, { key: 'contact', label: t('erp.receive.contact'), value: read.data.value ? `${read.data.value.contact}, ${read.data.value.city}` : '' }, { key: 'by', label: t('erp.buy.orderedBy'), value: order.by }]">
-      <template #value-due><DueDate :order="order" /></template>
-    </DescriptionList>
-    <PurchaseFacts v-if="read.data.value?.order.id === order.id" :purchase="read.data.value" />
+    <p v-if="purchase" class="lead">{{ standing(purchase, words) }}</p>
+    <Skeleton v-else :lines="2" />
+    <DescriptionList :columns="1" :loading="!purchase" :items="[{ key: 'contact', label: t('erp.receive.contact'), value: purchase && `${purchase.contact}, ${purchase.city}` }, { key: 'by', label: t('erp.buy.orderedBy'), value: order.by }]" />
+    <PurchaseFacts v-if="purchase" :purchase="purchase" />
     <Skeleton v-else :lines="6" />
     <section><h3>{{ t('erp.history.title') }}</h3><RecordHistory :id="order.id" /></section>
   </div>
@@ -28,5 +32,6 @@ const read = useLive(live.purchase, () => ({ id: props.order.id }))
 
 <style scoped>
 .look { display: grid; gap: var(--ui-space-6); }
+.lead { margin: 0; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); text-wrap: balance; }
 h3 { margin-block-end: var(--ui-space-2); font-size: var(--ui-text-md); }
 </style>

@@ -107,8 +107,8 @@ export interface PurchaseRow {
   decideBy: string | null; decideWhy: 'hall' | 'price' | 'contract' | null
   /** When it was sent, or its approval asked for; since when the supplier owes an answer about the day. */
   sentAt: string | null; askedAt: string | null
-  /** The day it was due before the supplier moved it. */
-  was: string | null
+  /** The day it was due before the supplier moved it, and how many working days that is. */
+  was: string | null; moved: number
 }
 export function showPurchase({ tables }: Context): (order: PurchaseOrder) => PurchaseRow {
   const { dateOf } = visitCalendar()
@@ -128,6 +128,7 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
       // What it cannot bring in time any more is no reason to hurry.
       return firstShort === null || firstShort < lead ? [] : [firstShort - lead]
     })
+    const shifted = open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)
     const by = needed.length === 0 ? null : Math.min(...needed)
     const date = (day: number | undefined): string | null => (day === undefined ? null : dateOf(day))
     return {
@@ -136,7 +137,7 @@ export function showPurchase({ tables }: Context): (order: PurchaseOrder) => Pur
       note: order.note?.[language.value] ?? null, returned: order.returned ?? null, dock: order.dock ?? null, arrivedAt: order.arrivedAt ?? null, announced: order.announced ?? null, charges: order.charges.map(({ kind, text, amount }) => ({ kind, text: text?.[language.value] ?? null, amount })),
       lines: order.lines.map((line) => ({ item: line.item, name: itemOf(line.item).name, quantity: line.quantity, price: line.price, sum: round(line.quantity * line.price), due: dateOf(line.due), was: line.was === undefined ? null : dateOf(line.was), received: line.received ?? 0, last: itemOf(line.item).cost })),
       approveBy: by === null ? null : dateOf(by), ...(order.status !== 'approval' ? { decideBy: null, decideWhy: null } : by !== null ? { decideBy: dateOf(by), decideWhy: 'hall' as const } : { decideBy: date(order.decide?.day), decideWhy: order.decide?.why ?? null }),
-      sentAt: last(order.id, 'asked', 'ordered'), askedAt: unanswered(order.id), was: date(open.find((line) => line.due === first && line.was !== undefined && line.was < line.due)?.was),
+      sentAt: last(order.id, 'asked', 'ordered'), askedAt: unanswered(order.id), was: date(shifted?.was), moved: shifted === undefined ? 0 : shifted.due - shifted.was!,
     }
   }
 }

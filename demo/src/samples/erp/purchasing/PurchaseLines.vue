@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Table, { type TableColumn } from '../../../../../ui/Table/Table.vue'
-import { formatNumber } from '../../../../../ui/format'
+import { formatPercent } from '../../../../../ui/format'
 import RecordLink from '../RecordLink.vue'
 import { useWords } from '../words'
 import type { Purchase } from '../world/incoming'
@@ -26,8 +26,8 @@ const columns = computed((): TableColumn[] => [
   ...(props.purchase.order.lines.length === 0 ? [] : [{ key: 'quantity', label: t('erp.buy.quantity'), align: 'end' as const }, { key: 'price', label: t('erp.buy.price'), align: 'end' as const }]),
   { key: 'sum', label: t('erp.buy.sum'), align: 'end' },
 ])
-/** "+4.2 %" against the price last paid. */
-const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−'}${formatNumber(Math.round(Math.abs(price! / last! - 1) * 1000) / 10, locale.value)} %`
+/** "+4.2%" against the price last paid. */
+const change = ({ price, last }: Line): string => `${price! > last! ? '+' : '−'}${formatPercent(Math.abs(price! / last! - 1), locale.value, 1)}`
 </script>
 
 <template>

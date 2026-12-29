@@ -9,25 +9,18 @@ import RecordText from '../RecordText.vue'
 import { useWords } from '../words'
 import type { Purchase } from '../world/incoming'
 import PurchaseFacts from './PurchaseFacts.vue'
+import { verdict } from './standing'
 
 const props = defineProps<{ purchase: Purchase; decide: (decision: Decision) => Promise<unknown> }>()
 const { t, tm, rt } = useI18n()
 const words = useWords()
 
 const order = computed(() => props.purchase.order)
-const verdict = computed((): string => {
-  const { hangs, reach, days } = props.purchase
-  const [first] = hangs
-  const say = (key: string, facts = {}, count?: number): string => words.value.say(`erp.buy.verdict.${key}`, facts, count)
-  if (first !== undefined) {
-    const customer = first.sale === null ? '' : ` ${say('customer', { order: first.sale.id, customer: first.sale.customer })}`
-    if (first.until !== null) return say('late', { order: first.order, day: first.day, until: first.until }) + customer
-    return say(order.value.decideWhy === 'hall' ? 'hall' : 'needed', { order: first.order, op: first.op, day: first.day, by: order.value.decideBy ?? undefined }) + customer
-  }
-  const [stock] = reach
-  if (stock === undefined) return say('service')
-  // The end of what the plan knows, not the lowest day: that one no order of today can change any more.
-  return [say('nobody'), say('left', { quantity: stock.before.at(-1), unit: stock.unit, day: days.at(-1) }), stock.lasts === null ? '' : say('lasts', {}, stock.lasts)].join(' ').trim()
+/** What would come. How much it costs stands on the Button and under the lines, and several are named by these. */
+const question = computed((): string => {
+  const { lines } = order.value
+  if (lines.length !== 1) return t(lines.length === 0 ? 'erp.buy.askService' : 'erp.buy.askItems', { n: lines.length })
+  return words.value.say('erp.buy.ask', { quantity: lines[0]!.quantity, unit: props.purchase.reach[0]?.unit, name: lines[0]!.name })
 })
 const reasons = computed(() => (tm('erp.buy.reasons') as unknown[]).map((each) => rt(each as string)))
 
@@ -37,11 +30,11 @@ defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.
 
 <template>
   <DecisionCard
-    ref="card" bare stays :title="t('erp.buy.ask', { amount: words.money(order.total) })"
-    :by="{ name: order.by }" :asked-at="order.sentAt ?? undefined" :due="order.decideWhy === 'price' ? undefined : order.decideBy?.slice(0, 10)"
+    ref="card" bare stays :title="question"
+    :by="{ name: order.by }" :asked-at="order.sentAt ?? undefined" :due="order.decideWhy === 'contract' ? order.decideBy?.slice(0, 10) : undefined"
     :approve-label="t('erp.buy.approve', { amount: words.money(order.total) })" :decline-label="t('erp.buy.return')"
     reason="required" :reason-label="t('erp.buy.why', { by: order.by })" :reasons="reasons" :decide="decide" action="decidePurchase"
-  ><p class="verdict"><RecordText :text="verdict" /></p><PurchaseFacts :purchase="purchase" /></DecisionCard>
+  ><p class="verdict"><RecordText :text="verdict(purchase, words)" /></p><PurchaseFacts :purchase="purchase" /></DecisionCard>
 </template>
 
 <style scoped>

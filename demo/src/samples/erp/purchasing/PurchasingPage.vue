@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { useLive } from '@/api/vue'
+import { formatPercent } from '../../../../../ui/format'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader from '../../../../../ui/PageHeader/PageHeader.vue'
 import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
@@ -16,7 +17,7 @@ import Suppliers from './Suppliers.vue'
 import ToApprove from './ToApprove.vue'
 import ToOrder from './ToOrder.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const words = useWords()
 const buying = useLive(live.buying)
@@ -41,7 +42,7 @@ const line = computed((): string | undefined => {
   if (tab.value === 'order') return now.toOrder.items === 0 ? say('nothingLow') : [say('order', { total: now.toOrder.total }, now.toOrder.items), now.toOrder.today > 0 ? say('orderToday', {}, now.toOrder.today) : say('orderBy', { day: now.toOrder.first ?? '' })].join(' ')
   if (tab.value === 'approve') return now.toApprove.orders === 0 ? say('nothingWaits') : [say('approve', { total: now.toApprove.total }, now.toApprove.orders), now.toApprove.first === null ? '' : say('approveFirst', { day: now.toApprove.first })].join(' ')
   if (tab.value === 'open') return [say('open', { total: now.open.total }, now.open.orders), now.open.overdue === 0 ? '' : say('overdue', {}, now.open.overdue)].join(' ')
-  return say('suppliers', { name: now.suppliers.worst.name, percent: now.suppliers.worst.onTime })
+  return say('suppliers', { name: now.suppliers.worst.name, percent: formatPercent(now.suppliers.worst.onTime / 100, locale.value) })
 })
 </script>
 

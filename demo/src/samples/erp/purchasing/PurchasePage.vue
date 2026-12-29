@@ -16,6 +16,7 @@ import { useWords } from '../words'
 import { live } from '../world'
 import Photos from './Photos.vue'
 import PurchaseFacts from './PurchaseFacts.vue'
+import { standing } from './standing'
 import { usePurchase } from './usePurchase'
 
 const props = defineProps<{ id: string }>()
@@ -29,19 +30,12 @@ const missing = computed(() => read.error.value !== undefined && 'code' in read.
 const tones = { approval: 'warning', ordered: undefined, arrived: 'info', received: 'success', returned: 'danger' } as const
 const back = computed(() => (purchase.value?.order.status === 'approval' ? '/purchasing?tab=approve' : '/purchasing?tab=open'))
 const actions = computed(() => (purchase.value === undefined ? [] : steps.value(purchase.value.order).map((step, index) => ({ ...step, primary: index === 0 }))))
-/** When it comes or came, in the words that fit how it stands. */
-const arrival = computed((): Fact => {
-  const order = purchase.value?.order
-  const day = (date: string): string => words.value.day(date)
-  if (order?.status === 'received' && order.arrivedAt) return { label: t('erp.buy.came'), value: `${day(order.arrivedAt)}, ${words.value.time(order.arrivedAt)}` }
-  if (order?.status === 'arrived') return { label: t('erp.buy.came'), value: t('erp.receive.dockSince', { dock: order.dock ?? '', time: words.value.time(order.arrivedAt ?? '') }) }
-  if (order === undefined || order.due === null) return { label: t('erp.buy.due'), value: undefined }
-  return { label: t('erp.buy.due'), value: order.overdue > 0 ? `${day(order.due)}, ${t('erp.receive.daysOverdue', { n: order.overdue }, order.overdue)}` : day(order.due) }
-})
+/** When it comes and who waits because of it: the answer before the figures. */
+const line = computed(() => purchase.value && standing(purchase.value, words.value))
 const facts = computed((): Fact[] => {
   const order = purchase.value?.order
   return [
-    { label: t('erp.buy.total'), value: order && words.value.money(order.total) }, arrival.value,
+    { label: t('erp.buy.total'), value: order && words.value.money(order.total) },
     { label: t('erp.buy.orderedBy'), value: order?.by }, { label: t('erp.receive.contact'), value: purchase.value && `${purchase.value.contact}, ${purchase.value.city}` },
   ]
 })
@@ -49,7 +43,7 @@ const facts = computed((): Fact[] => {
 
 <template>
   <Page data-page="purchasing.detail">
-    <PageHeader :title="missing ? id : purchase ? `${id}, ${purchase.order.supplierName}` : id" :back="back" :back-label="t('erp.nav.purchasing')" :actions="actions" :facts="missing ? [] : facts" :loading="!purchase && !missing && !read.error.value">
+    <PageHeader :title="missing ? id : purchase ? `${id}, ${purchase.order.supplierName}` : id" :back="back" :back-label="t('erp.nav.purchasing')" :actions="actions" :subtitle="line" :facts="read.error.value && !purchase ? [] : facts" :loading="!purchase && !missing && !read.error.value">
       <template v-if="purchase" #status><Badge :variant="tones[purchase.order.status]" :plain="!tones[purchase.order.status] || undefined">{{ t(`erp.purchase.${purchase.order.status}`) }}</Badge></template>
     </PageHeader>
     <EmptyState v-if="missing" kind="not-found" :title="t('erp.buy.gone', { order: id })" :description="t('erp.shortages.goneText')"><template #action><Button to="/purchasing?tab=open">{{ t('erp.buy.tab.open') }}</Button></template></EmptyState>

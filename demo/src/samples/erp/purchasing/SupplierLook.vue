@@ -4,20 +4,21 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
+import { formatPercent } from '../../../../../ui/format'
 import Sparkline from '../../../../../ui/Sparkline/Sparkline.vue'
 import RecordLink from '../RecordLink.vue'
 import { useWords } from '../words'
 import type { SupplierRow } from '../world/rows'
 
 const props = defineProps<{ supplier: SupplierRow; /** How the last twelve came, in words. */ sentence: string }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const words = useWords()
 const facts = computed((): Description[] => [
   { key: 'contact', label: t('erp.receive.contact'), value: props.supplier.contact },
   { key: 'city', label: t('erp.buy.city'), value: props.supplier.city },
   { key: 'freight', label: t('erp.buy.freightName'), value: t('erp.buy.freightRule', { freight: words.value.money(props.supplier.freight), from: words.value.money(props.supplier.freeFreight) }) },
 ])
-const kept = computed(() => t('erp.buy.kept', { n: props.supplier.deliveries - props.supplier.lateDeliveries, of: props.supplier.deliveries, percent: props.supplier.onTime }))
+const kept = computed(() => t('erp.buy.kept', { n: props.supplier.deliveries - props.supplier.lateDeliveries, of: props.supplier.deliveries, percent: formatPercent(props.supplier.onTime / 100, locale.value) }))
 </script>
 
 <template>

@@ -59,10 +59,17 @@ describe('what needs a yes', () => {
     expect(line(root)).toBe('3 orders over the limit wait for you, €17,576.00. The first one needs an answer by 19 Jan.')
     expect(texts(root, '.ui-item-list [data-row]').map((row) => row.split('€')[0])).toEqual(['Moorwald Holzwerk', 'Ebersroth Coatings', 'Radevik Stahl'])
     expect(text(root, '.verdict')).toBe('Approved by 19 Jan it is here in time for Assembly of MO-2218 on 29 Jan. After that MO-2218 waits. SO-4139 for Kettwich Drives hangs on it.')
-    expect(text(root, '[data-dearer]')).toBe('€188.60 last time, +4.2 %')
+    expect(text(root, '[data-dearer]')).toBe('€188.60 last time, +4.2%')
+    // Said once: the question names what comes, the Button what it costs, the sentence until when.
+    expect(text(root, '.ui-decision-card__title')).toBe('Order these 2 items?')
+    expect(root.querySelector('.ui-decision-card__due')).toBeNull()
+    expect(text(root, '[data-pane="main"] .ui-pane-head')).toEndWith('PO-3324')
+    // The worktop runs out on 21 Jan, a day before this order could be here: told is the worst day it can change.
+    expect(texts(root, '.charts figure').map((each) => /(\d pcs(?: short)?)\s*Lowest without it, (\d+ \w+)/.exec(each)?.slice(1))).toEqual([['5 pcs short', '29 Jan'], ['5 pcs', '22 Jan']])
   })
   test('what nobody waits for says so, with what is left without it', async () => {
     const { root } = await open('/purchasing?tab=approve&item=PO-3325')
+    expect(text(root, '.ui-decision-card__title')).toBe('Order 600 m Steel tube 60 × 60 × 3?')
     expect(text(root, '.verdict')).toBe('No order waits for it. Without it 150.2 m are left on 9 Feb. With it there is enough for 26 more working days.')
   })
   test('by key: A approves and the next one opens, R asks why, Undo brings the last one back', async () => {
@@ -116,11 +123,15 @@ describe('what is on its way', () => {
     const { root } = await open('/purchasing/PO-3318')
     expect(text(root, 'h1')).toBe('PO-3318, Tillmark Castors')
     expect(button('Open the delivery').getAttribute('href')).toEndWith('/receiving/PO-3318')
+    expect(line(root)).toBe('At dock 2 since 07:10, not booked in yet. One customer order is late because of it.')
+    expect(line((await open('/purchasing/PO-3307')).root)).toBe('Comes on 26 Jan, 8 working days later than confirmed. 4 customer orders are late because of it.')
+    expect(line((await open('/purchasing/PO-3303')).root)).toBe('Should have come on 8 Jan, 2 working days ago. No order waits for it.')
+    expect((await open('/purchasing/PO-3307', { show: 'error' })).root.querySelector('.ui-page-header__facts')).toBeNull()
     expect(text((await open('/purchasing/PO-9999')).root, 'main')).toContain('There is no order PO-9999')
   })
   test('suppliers: who keeps their dates least stands first, and leads to what is open there', async () => {
     const { root, router } = await open('/purchasing?tab=suppliers')
-    expect(text(root, 'tbody [data-key]')).toStartWith('Vestrup Motion Kolding, DK71 %')
+    expect(text(root, 'tbody [data-key]')).toStartWith('Vestrup Motion Kolding, DK71%')
     expect(root.querySelector('tbody [role="img"]')!.getAttribute('aria-label')).toBe('5 of the last twelve deliveries of Vestrup Motion were late, by up to 8 days.')
     await press(root.querySelector<HTMLElement>('[data-key="vestrup"] td'))
     await press(button('Show the 2 open orders'))

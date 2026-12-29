@@ -16,7 +16,6 @@ import type { Decision } from '../../../../../ui/blocks/DecisionCard/decision'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useCommands } from '../commands'
 import RecordLink from '../RecordLink.vue'
-import RecordText from '../RecordText.vue'
 import { useBeside } from '../useBeside'
 import { useWords } from '../words'
 import { live } from '../world'
@@ -89,7 +88,7 @@ useShortcuts(() => t('erp.buy.tab.approve'), () => [
     <template #main>
       <div v-if="loading" class="coming"><Skeleton width="60%" /><Skeleton width="35%" /><Skeleton shape="rect" height="8rem" /><Skeleton shape="rect" height="8rem" /></div>
       <template v-else-if="open">
-        <PaneHead :title="open.order.supplierName"><template #subtitle><RecordLink :id="open.order.id" /><template v-if="open.hangs[0]">, <RecordText :text="t('erp.buy.for', { order: open.hangs[0].order })" /></template></template></PaneHead>
+        <PaneHead :title="open.order.supplierName"><template #subtitle><RecordLink :id="open.order.id" /></template></PaneHead>
         <Approval ref="approval" :key="open.order.id" :class="{ comes }" :purchase="open" :decide="(decision) => decide(open!.order.id, decision)" />
       </template>
       <EmptyState v-else kind="not-found" :title="t('erp.buy.decided', { order: current })"><template #action><Button :to="to()">{{ t('erp.buy.others') }}</Button><Button variant="ghost" :to="`/purchasing/${current}`">{{ t('erp.receive.openOrder', { order: current }) }}</Button></template></EmptyState>

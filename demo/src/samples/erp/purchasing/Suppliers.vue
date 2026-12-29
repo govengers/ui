@@ -4,6 +4,7 @@
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
+import { formatPercent } from '../../../../../ui/format'
 import Sparkline from '../../../../../ui/Sparkline/Sparkline.vue'
 import type { TableColumn, TableKey } from '../../../../../ui/Table/Table.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
@@ -13,7 +14,7 @@ import { live } from '../world'
 import type { SupplierRow } from '../world/rows'
 import SupplierLook from './SupplierLook.vue'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const words = useWords()
 const list = useTemplateRef('list')
 const open = ref<TableKey | null>(null)
@@ -38,7 +39,7 @@ const sentence = ({ name, late }: SupplierRow): string => {
     <template #list>
       <SearchTable ref="list" v-model:open="open" :target="live.suppliers" :columns="columns" row-key="id" :default-sort="{ key: 'onTime', direction: 'asc' }" :caption="t('erp.buy.tab.suppliers')" :noun="(n) => t('erp.buy.suppliers', n)" sync-query>
         <template #cell-name="{ row }"><span class="name">{{ row.name }}</span> <span class="city">{{ row.city }}</span></template>
-        <template #cell-onTime="{ row }"><span :data-weak="row.onTime < 80 || undefined">{{ row.onTime }} %</span></template>
+        <template #cell-onTime="{ row }"><span :data-weak="row.onTime < 80 || undefined">{{ formatPercent(row.onTime / 100, locale) }}</span></template>
         <template #cell-late="{ row }"><Sparkline type="bar" size="sm" :values="row.late" :range="scale" :label="sentence(row)" /></template>
         <template #cell-open="{ row }"><span :class="{ none: row.open === 0 }">{{ t('erp.buy.openOf', { n: row.open, total: words.money(row.openTotal) }, row.open) }}</span></template>
         <template #cell-freeFreight="{ row }">{{ words.money(row.freeFreight) }}</template>
