@@ -122,6 +122,16 @@ describe('versions', () => {
     expect(versions.map(({ number, copyOf }) => [number, copyOf])).toEqual([[3, 1], [2, undefined], [1, undefined]])
     expect(history[0]).toMatchObject({ what: 'version', version: 3, copyOf: 1 })
   })
+  test('a new one of a contract that is signed leaves the signed one in force until it is approved; with that its end is the new one', async () => {
+    const archive = openArchive()
+    expect(archive.document('DOC-0412')).toMatchObject({ inForce: 1, endsOn: '2027-03-31' })
+    await archive.send('withdrawApproval', 'DOC-0412')
+    await archive.send('askForApproval', 'DOC-0412', { people: ['ines'], due: '2027-01-20' })
+    await archive.send('approveDocument', 'DOC-0412', {})
+    expect(archive.document('DOC-0412')).toMatchObject({ state: 'approved', inForce: null, endsOn: '2032-03-31' })
+    await archive.send('restoreVersion', 'DOC-0412', { number: 3 })
+    expect(archive.document('DOC-0412')).toMatchObject({ version: 5, state: 'draft', inForce: 4 })
+  })
   test('a corrected value stands in the history with the old one, and the archive reckons with the new one', async () => {
     const archive = openArchive()
     const contract = archive.engine.store.tables.documents.find(({ partner, folder }) => partner === 'ruhnau' && folder === 'contracts-customers')!

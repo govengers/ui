@@ -103,6 +103,8 @@ export interface Version {
   note: string
   /** It is an older one once more. */
   copyOf?: number
+  /** It was signed or approved, and counts until a newer one is (rules/force.ts). Not said of the current one: its document says so. */
+  agreed?: true | undefined
   /** What stands on it: a key of papers/, or the sheets themselves for a document the application made. */
   paper: string | null
   /** A file somebody dropped in: it is shown as it is. */

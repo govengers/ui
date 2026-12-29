@@ -3,6 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { openArchive } from '../testing'
 import { checksOf } from './checks'
 import { changesBetween, effectOf, placesOf } from './compare'
+import { stillInForce } from './force'
 import { recognise } from './recognise'
 import { keepUntil } from './retention'
 import { passagesOf, wordsOf } from './search'
@@ -56,6 +57,14 @@ describe('comparing versions', () => {
   test('two places in a clause stay two', () => {
     expect(placesOf('The rent is 17,650.00 EUR from 1 April 2022.', 'The rent is 17,900.00 EUR from 1 April 2027.')).toEqual([{ before: '17,650.00', after: '17,900.00', lead: '', tail: 'EUR' }, { before: '2022', after: '2027', lead: '1 April', tail: '' }])
   })
+})
+
+describe('which version counts', () => {
+  const versions = [1, 2, 3].map((number) => ({ document: 'DOC-1', number, agreed: number < 3 || undefined }) as const)
+  const at = (state: 'draft' | 'inApproval' | 'sentBack' | 'approved' | 'filed', version = 3) => stillInForce({ id: 'DOC-1', state, version }, versions)
+  test('while the new one is written, asked for or sent back it is the last agreed one', () => expect([at('draft'), at('inApproval'), at('sentBack')]).toEqual([2, 2, 2]))
+  test('once the new one is approved it counts, and nothing has to be said', () => expect([at('approved'), at('filed')]).toEqual([null, null]))
+  test('where none was agreed yet there is none', () => expect(stillInForce({ id: 'DOC-2', state: 'inApproval', version: 3 }, versions)).toBeNull())
 })
 
 describe('what a change comes to', () => {

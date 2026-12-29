@@ -9,6 +9,7 @@ import { dayOf } from '../model/time'
 import type { Day, DocumentRow, Id, Moment, Person, Route, Share, Step, Tables, Version } from '../model/types'
 import { sheetsOf } from '../papers'
 import { currentStep, isOpen, waitingFor } from '../rules/approval'
+import { stillInForce } from '../rules/force'
 import { classOf, isDue, keepUntil, whyKept, type WhyKept } from '../rules/retention'
 import type { ShownNotification } from './news'
 
@@ -34,6 +35,8 @@ export interface ShownDocument extends DocumentRow {
   keepUntil: Day | null
   retention: string | null
   due: boolean
+  /** An older version that counts while the current one waits to be agreed; null in the normal case. */
+  inForce: number | null
   /** Why it cannot go to the trash, or null. */
   kept: WhyKept
   waitingFor: string | null
@@ -109,6 +112,7 @@ export function showDocument({ tables, clock }: Context): (row: DocumentRow) => 
       from: partner?.short ?? (row.state === 'incoming' ? '' : owner), fromFull: partner?.name ?? (row.state === 'incoming' ? '' : owner), ownerName: owner,
       path: path.map(({ name }) => name).join('\u00a0/ '), within: path.map(({ id }) => id), number: valueOf(row.fields, 'number') ?? '', nextInspection: valueOf(row.fields, 'nextInspection') ?? null, gross: row.amount === null ? null : row.amount / 100,
       paper: version?.paper ?? null, file: version?.file ?? null, pages: version?.paper ? sheetsOf(version.paper).length : 1, size: version?.size ?? 0,
+      inForce: stillInForce(row, tables.versions),
       keepUntil: keepUntil(row, now), retention: classOf(row.type)?.id ?? null, due: isDue(row, now), kept: whyKept(row, now),
       waitingFor: route === undefined ? null : waitingFor(route).map((id) => personOf(id).name).join(', '),
     }

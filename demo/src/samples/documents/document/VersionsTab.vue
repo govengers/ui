@@ -3,6 +3,7 @@
 // changed against the one before. An older one can become the current one again: as a copy on top.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import { formatBytes } from '../../../../../ui/format'
 import ItemList, { type ListItem } from '../../../../../ui/ItemList/ItemList.vue'
@@ -40,10 +41,13 @@ const restore = (): Promise<boolean> => {
 <template>
   <div class="versions">
     <ItemList :model-value="String(version.number)" :items="items" :label="t('documents.document.versions.list', { title: data.document.title })" @update:model-value="(id) => id && emit('show', Number(id))" @open="emit('shown')">
+      <!-- Only where it is not the current one: that is the one everybody expects. -->
+      <template #title="{ item }">{{ item.title }} <Badge v-if="item.id === String(data.document.inForce)" variant="success">{{ t('documents.document.versions.inForce') }}</Badge></template>
       <template #text="{ item }"><span class="said">{{ item.text }}</span></template>
     </ItemList>
-    <section class="one" :aria-label="t('documents.document.versions.whole', { n: version.number })">
-      <p class="facts">{{ facts }}</p>
+    <section class="one">
+      <!-- Its name again: the list ends with another version. -->
+      <div><h3>{{ t('documents.document.versions.whole', { n: version.number }) }}</h3><p class="facts">{{ facts }}</p></div>
       <ChangeList v-if="version.changes" :document="data.document.id" :changes="version.changes" @shown="emit('shown')" />
       <p v-else-if="version.paper === null && data.versions.length > 1" class="facts">{{ t('documents.document.versions.noText') }}</p>
       <div v-if="older && !fixed" class="restore">
@@ -60,6 +64,7 @@ const restore = (): Promise<boolean> => {
 .versions > :first-child { margin: calc(-1 * var(--_top, 0px)) calc(-1 * var(--_edge, var(--ui-space-5))) 0; }
 .said { display: block; white-space: normal; text-wrap: pretty; }
 .one { display: grid; gap: var(--ui-space-3); }
+h3 { margin: 0; font-size: var(--ui-text-md); }
 .facts, .restore p { margin: 0; color: var(--ui-ink-2); }
 .restore { display: grid; justify-items: start; gap: var(--ui-space-2); padding-block-start: var(--ui-space-3); border-block-start: 1px solid var(--ui-divider); text-wrap: pretty; }
 </style>

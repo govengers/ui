@@ -11,7 +11,7 @@ import type { Given, GivenVersion } from './make'
 import { ok, step } from './make'
 import { grossOf, numberOf } from './series'
 
-const version = (number: number, by: string, moment: string, note: string, paper: string): GivenVersion => ({ number, by, at: at(moment), note, paper })
+const version = (number: number, by: string, moment: string, note: string, paper: string, more: Pick<GivenVersion, 'agreed'> = {}): GivenVersion => ({ number, by, at: at(moment), note, paper, ...more })
 
 const storageAgreement = (key: string, more: Partial<Given> = {}): Given => {
   const { customer, places, until, signed } = storageTerms[key]!
@@ -34,7 +34,7 @@ const lease: Given = {
   endsOn: '2027-03-31', paper: 'lease:4',
   fields: [field('landlord', 'tessmer', 'from'), field('rent', terms.rent, '2.1'), field('rentBefore', leaseTerms[3]!.rent), field('term', terms.until, '3.1'), field('notice', 'six months', '4.1')],
   versions: [
-    version(1, 'marta', '2022-03-12 11:05', 'Signed, runs until 31 March 2027', 'lease:1'), version(2, 'ines', '2026-11-18 14:32', 'First draft for the time after', 'lease:2'),
+    version(1, 'marta', '2022-03-12 11:05', 'Signed, runs until 31 March 2027', 'lease:1', { agreed: true }), version(2, 'ines', '2026-11-18 14:32', 'First draft for the time after', 'lease:2'),
     version(3, 'ines', '2026-12-10 09:48', 'Our proposal, sent to the landlord', 'lease:3'), version(4, 'marta', '2027-01-07 16:20', 'Came back from the landlord with changes', 'lease:4'),
   ],
   route: { askedBy: 'marta', at: '2027-01-08 09:12', due: '2027-01-20', message: 'Please read what they changed. The option is gone.', since: '2027-01-08 09:12', steps: [
@@ -44,7 +44,7 @@ const ammonia: Given = {
   id: 'DOC-0988', title: 'Ammonia alarm Nordhafen', type: 'instruction', state: 'inApproval', folder: 'instructions', date: '2027-01-07', owner: 'henrik', tags: ['Ammonia'], source: 'created', paper: 'ammonia:7',
   fields: [field('area', 'Machine room and pump room', 'scope.1'), field('valid', '2027-01-25', 'title')],
   versions: [
-    version(5, 'henrik', '2025-05-12 13:10', 'Taken over from the paper binder', 'ammonia:5'), version(6, 'henrik', '2025-06-02 08:25', 'Stages of the new alarm system', 'ammonia:6'),
+    version(5, 'henrik', '2025-05-12 13:10', 'Taken over from the paper binder', 'ammonia:5', { agreed: true }), version(6, 'henrik', '2025-06-02 08:25', 'Stages of the new alarm system', 'ammonia:6', { agreed: true }),
     version(7, 'henrik', '2027-01-07 14:05', 'New assembly point, new number of the technician', 'ammonia:7'),
   ],
   route: { askedBy: 'henrik', at: '2027-01-07 14:10', due: '2027-01-22', message: 'The condensers stand at gate 1 since November, so the old point lies downwind.', steps: [step('leyla', ok('leyla', '2027-01-08 07:55')), step('ines')] },

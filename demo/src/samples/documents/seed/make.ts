@@ -10,6 +10,7 @@ export interface GivenVersion {
   at: Moment
   note: string
   paper: string
+  agreed?: true
 }
 export interface Given extends Partial<Omit<DocumentRow, 'id' | 'version' | 'arrivedAt'>> {
   /** Only for the documents a story names; the others get the next free number. */

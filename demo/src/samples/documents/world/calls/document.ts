@@ -2,6 +2,7 @@
 import { anything, count, nonEmpty, nullable, oneOf, optional, stringList, text, type Rule } from '../../../../fake/rules'
 import { withValues } from '../../model/fields'
 import { documentTypes, type ChangedValue, type DocumentRow, type FieldKey, type Version } from '../../model/types'
+import { settled } from '../../rules/force'
 import { classOf } from '../../rules/retention'
 import { refuse } from '../refuse'
 import type { Context } from '../shown'
@@ -17,8 +18,11 @@ function editable(context: Context, id: string | undefined): DocumentRow {
 /** A new version on top; a running approval begins again with it. */
 function addVersion(context: Context, document: DocumentRow, version: Pick<Version, 'size' | 'note' | 'paper' | 'copyOf' | 'file'>): { number: number } {
   const number = Math.max(...context.tables.versions.filter((each) => each.document === document.id).map((each) => each.number)) + 1
+  // What counted until now is still to be found once the new one waits for an approval.
+  if (settled(document)) context.update('versions', `${document.id}/${document.version}`, { agreed: true })
   context.insert('versions', { id: `${document.id}/${number}`, document: document.id, number, by: context.user, at: context.now(), ...version })
-  context.update('documents', document.id, { version: number })
+  // Approved was the one before: this one is a draft until somebody has agreed to it.
+  context.update('documents', document.id, { version: number, ...(document.state === 'approved' ? { state: 'draft' } : {}) })
   const route = openRoute(context, document.id)
   if (route !== undefined) {
     context.update('routes', route.id, { state: 'withdrawn', finishedAt: context.now() })

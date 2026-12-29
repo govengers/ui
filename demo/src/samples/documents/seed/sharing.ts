@@ -25,7 +25,7 @@ export const lastSearches = ['"notice period"', 'evaporator', 'RE-26-1498', 'tem
 export const lastOpened: Id[] = ['DOC-1158', 'DOC-0412', 'DOC-0988', 'DOC-1116', 'DOC-1174', 'DOC-1177']
 export const notes: Note[] = [
   { id: 'note-1', document: 'DOC-0412', version: 4, page: 1, block: '4.1', x: 0.9, y: 0.8, by: 'henrik', at: at('2027-01-11 08:33'), text: 'Six months is short. Moving 2,000 pallets takes us four.', resolvedAt: null },
-  { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', x: 0.9, y: 0.365, by: 'marta', at: at('2026-12-09 17:10'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25') },
+  { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', x: 0.9, y: 0.365, by: 'marta', at: at('2026-12-10 10:02'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25') },
 ]
 export const activity: Activity[] = [
   { id: 'activity-1', document: 'DOC-0412', by: 'ines', at: at('2026-11-18 14:40'), what: 'tagged', to: 'Original on paper' },

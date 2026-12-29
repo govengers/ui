@@ -13,6 +13,12 @@ const { documents, versions, routes } = archive.engine.store.tables
 const invoice = (key: string): InvoiceSheet => sheetsOf(key)[0] as InvoiceSheet
 const folder = (id: string): number | null => archive.read('folders').find((each) => each.id === id)!.count
 
+test('nobody writes a note on a version before there is one', () => {
+  const { notes } = archive.engine.store.tables
+  const born = (note: (typeof notes)[number]): string => versions.find(({ document, number }) => document === note.document && number === note.version)!.at
+  expect(notes.filter((note) => note.at < born(note))).toEqual([])
+})
+
 describe('the amounts on the pages', () => {
   test.each([
     ['overhaul', 1_046_620, 198_858, 1_245_478], ['overhaul-offer', 1_017_820, 193_386, 1_211_206], ['forklift:2027-01', 78_600, 14_934, 93_534], ['service:2026-11', 104_900, 19_931, 124_831], ['service:2018-05', 89_200, 16_948, 106_148],

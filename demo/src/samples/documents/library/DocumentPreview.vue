@@ -11,6 +11,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
+import { documentAt } from '../document/address'
 import type { Id } from '../model/types'
 import { typeMarks } from '../marks'
 import { valueOf } from '../model/fields'
@@ -41,7 +42,8 @@ const facts = computed((): Description[] => {
     ...fact('from', shown.fromFull),
     ...fact('amount', shown.amount === null ? null : words.value.money(shown.amount)),
     ...fact('number', shown.number, { copy: true }),
-    ...fact('term', shown.endsOn && words.value.day(shown.endsOn)),
+    // The page beside it may be a proposal for the time after.
+    ...(shown.inForce === null ? fact('term', shown.endsOn && words.value.day(shown.endsOn)) : fact('inForce', t(`documents.library.${shown.endsOn === null ? 'inForce' : 'inForceUntil'}`, { n: shown.inForce, day: shown.endsOn && words.value.day(shown.endsOn) }), { to: documentAt(shown.id, { tab: 'versions', version: shown.inForce }) })),
     ...fact('next', next && words.value.day(next)),
     ...fact('folder', shown.path, shown.folder === null || shown.trashedAt !== null ? {} : { to: folderPlace(shown.folder, route.query, shown.id) }),
     ...fact('paper', shown.paperCopy),

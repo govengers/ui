@@ -2,7 +2,7 @@
 // is. Values, versions and notes are tied to their place on the page, and every change can be taken back.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, key, marked, openView, press, said, sized, submit, text, wide, write } from '../acting'
+import { all, button, key, marked, openView, press, said, sized, submit, text, wide, write } from '../acting'
 
 let narrow: () => void
 beforeEach(() => { narrow = wide() })
@@ -45,7 +45,7 @@ describe('the details', () => {
   test('stay as they are while somebody decides', async () => {
     const { root } = await openView('/documents/DOC-0412?tab=details')
     expect(text(value(root, 'Rent a month'))).toContain('€19,136.00')
-    expect(text(panel(root))).toContain('It is in approval, so nothing changes here until it was decided.')
+    expect(text(panel(root))).toContain('It is in approval, so nothing changes here until it is decided.')
     expect(panel(root).querySelectorAll('[data-part="edit"]')).toHaveLength(0)
   })
   test('are changed where they stand; the old value stays in what happened, and Undo brings it back', async () => {
@@ -99,10 +99,12 @@ describe('the versions', () => {
     await press(row(root, 'Version 3'))
     expect(router.currentRoute.value.query['version']).toBe('3')
     expect(text(root)).toContain('Version 3 of 4, not the current one. 5 things have changed since.')
+    // The list goes on below the chosen one, so what is said about it carries its name.
+    expect(text(panel(root).querySelector('h3'))).toBe('Version 3')
     await press(tab(root, 'Details'))
     expect(text(value(root, 'Rent a month'))).toContain('18,400.00 EUR')
     expect(text(value(root, 'Runs until'))).toContain('31 March 2030')
-    await press(button('Show the current one', root))
+    await press(button('Show version 4', root))
     expect(router.currentRoute.value.query['version']).toBeUndefined()
   })
   test('V opens them, C compares with the one before', async () => {
@@ -128,6 +130,28 @@ describe('the versions', () => {
     expect(text(dialog())).toContain('The approval begins again, with you, Henrik Aldag, and Marta Wieczorek.')
     await submit('dialog[open] form')
     expect(dialog().querySelectorAll('[role="alert"], .ui-field__error').length).toBeGreaterThan(0)
+  })
+})
+
+describe('the version that counts', () => {
+  test('of a lease in negotiation is the signed one: its head says so and leads to its page', async () => {
+    const { root, router } = await openView('/documents/DOC-0412')
+    const head = root.querySelector('.ui-page-header')!
+    expect(text(head)).toContain('Version 1 is in force until Mar 31, 2027. Version 4 is not agreed yet.')
+    await press(button('Version 1', head))
+    expect(router.currentRoute.value.query).toMatchObject({ tab: 'versions', version: '1' })
+    expect(text(root)).toContain('Version 1 of 4, the one in force.')
+    expect(all('.ui-item', panel(root)).filter((each) => text(each).includes('In force')).map((each) => text(each).slice(0, 9))).toEqual(['Version 1'])
+  })
+  test('of an instruction stays the approved one until the new one is approved, too', async () => {
+    const { root, engine } = await openView('/documents/DOC-0988')
+    expect(text(root.querySelector('.ui-page-header'))).toContain('Version 6 is in force until version 7 is approved.')
+    await key('a')
+    expect(engine.context.shown('documents', 'DOC-0988').inForce).toBe(engine.context.shown('documents', 'DOC-0988').state === 'approved' ? null : 6)
+  })
+  test('is not mentioned where it is the current one', async () => {
+    const { root } = await openView('/documents/DOC-0629')
+    expect(text(root.querySelector('.ui-page-header'))).not.toContain('in force')
   })
 })
 

@@ -4,6 +4,8 @@ import { nonEmpty, optional, stringList, text } from '../../../../fake/rules'
 import { dayOf } from '../../model/time'
 import type { Decision, DocumentState, Id, Route } from '../../model/types'
 import { currentStep, decide, handOver, stepsOf, waitingFor } from '../../rules/approval'
+import { settled } from '../../rules/force'
+import { classOf } from '../../rules/retention'
 import { nameOf, refuse } from '../refuse'
 import type { Context } from '../shown'
 import { aDay, call, ids, note, openRoute, routeToDecide } from './shared'
@@ -12,7 +14,11 @@ const stateOf: Partial<Record<Route['state'], DocumentState>> = { open: 'inAppro
 
 function save(context: Context, route: Route): object {
   context.update('routes', route.id, route)
-  context.update('documents', route.document, { state: stateOf[route.state] ?? 'draft' })
+  const { type, fields } = context.get('documents', route.document)
+  const ends = fields.find(({ key }) => key === 'term')?.value
+  // From now on this version counts, and with it the day it ends on.
+  const agreed = route.state === 'done' && ends !== undefined && classOf(type)?.starts === 'contractEnd'
+  context.update('documents', route.document, { state: stateOf[route.state] ?? 'draft', ...(agreed ? { endsOn: ends } : {}) })
   return { document: route.document, waiting: waitingFor(route) }
 }
 /** One answer of `by`; also what a colleague does by themselves (world/index.ts). */
@@ -58,6 +64,7 @@ export const approvalCalls = {
       const before = openRoute(context, id)
       if (before !== undefined) context.update('routes', before.id, { state: 'withdrawn', finishedAt: context.now() })
       const route = context.id()
+      if (settled(document)) context.update('versions', `${id}/${document.version}`, { agreed: true })
       return { route, ...save(context, context.insert('routes', {
         id: route, document: id, version: document.version, askedBy: context.user, at: context.now(), due, message, state: 'open', since: context.now(), finishedAt: null, remindedAt: null,
         steps: all ? [{ people, rule: 'all', decisions: [] }] : stepsOf(people),

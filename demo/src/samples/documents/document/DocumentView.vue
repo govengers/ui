@@ -38,6 +38,7 @@ import { tabs, type DocumentTab } from './address'
 import DocumentPanel from './DocumentPanel.vue'
 import DocumentStatus from './DocumentStatus.vue'
 import DocumentTabs from './DocumentTabs.vue'
+import InForce from './InForce.vue'
 import NewVersionDialog from './NewVersionDialog.vue'
 import RenameDialog from './RenameDialog.vue'
 import { useActions } from './useActions'
@@ -133,6 +134,7 @@ onBeforeUnmount(() => { covered.value = false })
     <template v-else>
       <PageHeader :title="data?.document.title ?? id" :trail="trail" :back="trail ? undefined : { name: 'desk' }" :back-label="t('documents.document.desk')" :sticky="false" :actions="actions.list.value" :loading="read.loading.value && !data ? 'title' : false">
         <template v-if="data" #status><DocumentStatus :data="data" /></template>
+        <template v-if="data && data.document.inForce !== null" #subtitle><InForce :document="data.document" :version="data.document.inForce" /></template>
       </PageHeader>
       <EmptyState v-if="read.error.value && !data" kind="failed" :title="t('documents.document.failed')" :description="errorText(read.error.value, t)"><template #action><Button @click="read.retry()">{{ t('ui.retry') }}</Button></template></EmptyState>
       <Banner v-else-if="read.error.value" variant="danger">{{ t('documents.document.stale') }} {{ errorText(read.error.value, t) }}<template #action><Button size="sm" @click="read.retry()">{{ t('ui.retry') }}</Button></template></Banner>
@@ -145,9 +147,9 @@ onBeforeUnmount(() => { covered.value = false })
               <template v-if="data && version && (data.document.trashedAt || version.number !== data.document.version)" #lead>
                 <Banner v-if="data.document.trashedAt" variant="warning">{{ t('documents.document.trashed', { when: words.since(data.document.trashedAt) }) }}<template #action><Button size="sm" data-action="restoreDocuments" @click="actions.restore()">{{ t('documents.document.restore') }}</Button></template></Banner>
                 <Banner v-else variant="info">
-                  {{ t('documents.document.older', { n: version.number, all: data.document.version }) }}
+                  {{ t(version.number === data.document.inForce ? 'documents.document.olderInForce' : 'documents.document.older', { n: version.number, all: data.document.version }) }}
                   <template v-if="since">{{ since.list.length === 0 ? t('documents.document.olderSame') : t('documents.document.olderChanged', { n: since.list.length }, since.list.length) }}</template>
-                  <template #action><Button v-if="since && since.list.length > 0" size="sm" variant="ghost" @click="compare(version.number, data.document.version)">{{ t('documents.document.compare') }}</Button><Button size="sm" @click="of.show(data.document.version)">{{ t('documents.document.toCurrent') }}</Button></template>
+                  <template #action><Button v-if="since && since.list.length > 0" size="sm" variant="ghost" @click="compare(version.number, data.document.version)">{{ t('documents.document.compare') }}</Button><Button size="sm" @click="of.show(data.document.version)">{{ t('documents.document.toCurrent', { n: data.document.version }) }}</Button></template>
                 </Banner>
               </template>
               <template #tools><Button v-if="canNote" size="sm" variant="ghost" :aria-pressed="placing" :aria-keyshortcuts="ariaKeys('n')" @click="placing = !placing"><template #icon><Icon name="message-square" /></template>{{ t('documents.document.note.tool') }}</Button></template>
