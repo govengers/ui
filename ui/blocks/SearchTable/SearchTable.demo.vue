@@ -151,7 +151,7 @@ const misspelt = ref('roestwerk')
   </section>
 
   <section>
-    <h2>The newest orders, page by page without a count</h2>
+    <h2>The newest orders, one page after the other</h2>
     <SearchTable :target="live.orders" :columns="newestColumns" row-key="id" mode="cursor" :page-size="4" :default-sort="{ key: 'createdAt', direction: 'desc' }" caption="Newest orders">
       <template #cell-createdAt="{ row }">{{ formatDate(row.createdAt, 'en') }}</template>
       <template #cell-status="{ row }">{{ orderNames[row.status] }}</template>
