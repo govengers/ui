@@ -59,7 +59,13 @@ theme.value = 'dark'
 | `theme`, `density`, `motion` | refs, the same ones for every caller |
 | `dark` | whether it is dark on the screen now, by choice or by the system, also after the system has changed: for a button that says what it changes to |
 | `set(theme)`, `cycle()` | the theme, for a button: to one value, or to the next one |
+| `atOnce(change)` | runs a `change` of the colours of the whole page without any transition. `useTheme` does it for the theme; for a page that sets `data-theme` itself |
 | `persist` | called after a change with `{ theme, density, motion }`, to keep them with the user and not only in this browser; one call after the other, and one for all that changed while one was out, so that the last choice is the last to arrive |
+
+## Motion
+
+Another theme is there in one frame, by choice or by the system: on its way from black to white a word would be black on black.
+For that moment `<html>` has `data-still`, and `ui/motion.css` stops every transition.
 
 ## Gotchas
 

@@ -128,3 +128,6 @@
    movement: nobody waits for it, and the eye has to come over from what was typed ---- */
 .ui-changed { border-radius: var(--ui-radius-sm); animation: ui-changed calc(2 * var(--ui-duration-slow)) var(--ui-ease); }
 @keyframes ui-changed { from, 40% { background-color: var(--ui-selected); box-shadow: 0 0 0 0.25em var(--ui-selected); } }
+
+/* ---- [data-still] on <html>: for as long as another theme takes to be worked out (ui/theme.ts), colours have no way ---- */
+:root[data-still], :root[data-still] *, :root[data-still] *::before, :root[data-still] *::after { transition: none !important; }

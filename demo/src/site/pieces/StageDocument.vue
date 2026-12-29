@@ -8,6 +8,7 @@ import { pages, previews } from 'virtual:previews'
 import { pieces } from 'virtual:pieces'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Toast from '../../../../ui/Toast/Toast.vue'
+import { atOnce } from '../../../../ui/theme'
 import { preset } from '../../presets'
 import LedTo from './LedTo.vue'
 import { override } from './overrides'
@@ -46,8 +47,8 @@ const attribute = (name: string, value: string | undefined): void => {
   if (value === undefined) document.documentElement.removeAttribute(name)
   else document.documentElement.setAttribute(name, value)
 }
+watch(() => state.theme, theme => atOnce(() => attribute('data-theme', theme === 'auto' ? undefined : theme)), { immediate: true })
 watchEffect(() => {
-  attribute('data-theme', state.theme === 'auto' ? undefined : state.theme)
   attribute('data-density', state.density === 'compact' ? 'compact' : undefined)
   attribute('dir', state.dir === 'rtl' ? 'rtl' : undefined)
   attribute('data-motion', state.motion === 'reduced' ? 'reduced' : state.motion === 'system' ? undefined : 'full')

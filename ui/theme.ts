@@ -36,6 +36,18 @@ function apply(name: keyof Appearance, value: string): void {
   try { localStorage.setItem(`ui.${name}`, value) } catch { /* private mode: the attribute still applies */ }
 }
 
+/**
+ * Another theme is there in one frame. On their way from one to the other the words would be black on black: `data-still` on
+ * <html> (ui/motion.css) stops every transition, as long as it takes the browser to work out the new colours.
+ */
+export function atOnce(change: () => void): void {
+  const root = document.documentElement
+  root.toggleAttribute('data-still', true)
+  change()
+  void root.offsetWidth
+  root.removeAttribute('data-still')
+}
+
 const chosen: { [Name in keyof Appearance]: Ref<Appearance[Name]> } = {
   theme: ref(read('theme')), density: ref(read('density')), motion: ref(read('motion')),
 }
@@ -76,10 +88,13 @@ export function useTheme(options: UseThemeOptions = {}): typeof chosen & { dark:
       for (const name of ['theme', 'density', 'motion'] as const) {
         apply(name, chosen[name].value)
         watch(chosen[name], (value) => {
-          apply(name, value)
+          if (name === 'theme') atOnce(() => apply(name, value))
+          else apply(name, value)
           void save()
         })
       }
+      // The system turns dark by itself: at once, before the browser draws it.
+      watch(system, () => { if (chosen.theme.value === 'auto') atOnce(() => undefined) }, { flush: 'sync' })
     })
   }
   return {

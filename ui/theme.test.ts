@@ -65,6 +65,24 @@ test('whether it is dark follows the choice, and the system as long as nobody ha
   expect(dark.value).toBe(false)
 })
 
+test('another theme is there at once: no colour has a way while it is worked out, another density has', async () => {
+  const seen: [string, boolean][] = []
+  const watcher = new MutationObserver((changes) => { for (const { attributeName, oldValue } of changes) seen.push([attributeName!, oldValue !== null]) })
+  watcher.observe(document.documentElement, { attributes: true, attributeOldValue: true })
+  const { theme, density } = useTheme()
+  theme.value = 'dark'
+  await nextTick()
+  density.value = 'compact'
+  await nextTick()
+  theme.value = 'auto'
+  density.value = 'comfortable'
+  await nextTick()
+  watcher.disconnect()
+  // On before the theme, off after it.
+  expect(seen.slice(0, 4)).toEqual([['data-still', false], ['data-theme', false], ['data-still', true], ['data-density', false]])
+  expect(document.documentElement.hasAttribute('data-still')).toBe(false)
+})
+
 test('what the project wrote on <html> stands until somebody chooses', async () => {
   localStorage.clear()
   document.documentElement.dataset['density'] = 'compact'
