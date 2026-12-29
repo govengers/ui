@@ -103,6 +103,8 @@
 /* Where tabs stand on a line, that is the line: it reaches both edges, too. Two of them, one a little under the other, belong to nothing. */
 @container not style(--ui-tab-rule: 0px) {
   :global(.ui-page[data-width="fill"] > .ui-page-header:has(> .ui-page-header__tabs) + .ui-panes) { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
+  /* The header draws what follows its tabs nearer; the panes stand at their line already, and would lie over the words. */
+  :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes):has(> .ui-page-header__tabs)) { margin-block-end: 0; }
   :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs) { margin-inline: calc(-1 * var(--ui-page-p)); }
   :global(.ui-page[data-width="fill"] > .ui-page-header:has(+ .ui-panes) > .ui-page-header__tabs > .ui-tabs-row) { padding-inline: var(--ui-page-p); }
 }
