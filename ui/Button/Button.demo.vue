@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import Button from './Button.vue'
 import Card from '../Card/Card.vue'
 import Dialog from '../Dialog/Dialog.vue'
@@ -16,7 +16,7 @@ const answer = (ms = 900) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // The bill: one main action, the others quieter, the dangerous one apart. While one decision runs, the
 // others wait; once it is made, there is nothing to press twice.
-const lines = [['3.000 sheets Munken Pure, 120 g', '1.486,80'], ['4.000 envelopes C5', '331,01'], ['Freight', '43,00'], ['VAT 19 %', '353,55']]
+const lines = [['3,000 sheets Munken Pure, 120 g', '1,486.80'], ['4,000 envelopes C5', '331.01'], ['Freight', '43.00'], ['VAT 19%', '353.55']]
 const total = useId()
 const watching = ref(false)
 const open = 'Delivered on 18.12.2026, due on 08.01.2027.'
@@ -35,7 +35,7 @@ const { submit: approve, busy: deciding } = useSubmit(async () => {
   await settle(true, 'Approved. It is paid on 07.01.2027.')
 })
 
-const invoice = ref('Invoice 2026-0199 to Bo Li Keramik, 386,75 €')
+const invoice = ref('Invoice 2026-0199 to Bo Li Keramik, €386.75')
 
 const asking = ref(false)
 const gone = ref(false)
@@ -84,7 +84,7 @@ function toggle(name: string) {
   text.value = text.value.includes(name) ? text.value.filter((each) => each !== name) : [...text.value, name]
 }
 const tools = [{ name: 'Bold', icon: 'letter-b', keys: 'mod+b' }, { name: 'Italic', icon: 'italic', keys: 'mod+i' }, { name: 'List', icon: 'list', keys: 'mod+shift+l' }] as const
-useShortcuts('Text', [...tools.map(({ name, keys }) => ({ label: name, keys, run: () => toggle(name) })), { label: 'Only mine', keys: 'm' as const, run: () => { mine.value = !mine.value } }], { scope: useTemplateRef<HTMLElement>('toolbar') })
+useShortcuts('Text', [...tools.map(({ name, keys }) => ({ label: name, keys, run: () => toggle(name) })), { label: 'Only mine', keys: 'm' as const, run: () => { mine.value = !mine.value } }], { scope: () => document.body })
 
 const stock = ['Fender, navy', 'Fender, white', 'Fender rope, 8 mm', 'Mooring line, 14 mm', 'Boat hook, 2 m']
 const words = ref('Fender')
@@ -115,7 +115,7 @@ const delivery = ref('')
       <template #actions>
         <Button variant="ghost" label="Tell me when it is paid" :aria-pressed="watching" @click="watching = !watching"><template #icon><Icon name="bell" /></template></Button>
       </template>
-      <p :id="total" class="amount">2.214,36 €</p>
+      <p :id="total" class="amount">€2,214.36</p>
       <p class="muted" role="status">{{ state }}</p>
       <dl class="lines"><div v-for="[what, amount] in lines" :key="what"><dt>{{ what }}</dt><dd>{{ amount }}</dd></div></dl>
       <template #footer>
@@ -145,7 +145,7 @@ const delivery = ref('')
   </section>
   <section>
     <h2>A call that goes through, and one that fails</h2>
-    <form class="row row--end" v-bind="address.form">
+    <form class="row row--field" v-bind="address.form">
       <Field label="Deliver to" :error="address.errors['quay']"><Input v-model="quay" name="quay" required /></Field>
       <Button type="submit" variant="primary" data-action="updateAddress" :loading="address.busy.value" :done="address.done.value && known === quay">Save address</Button>
       <span class="muted beside" role="status">{{ known && known === quay ? 'The driver has it.' : '' }}</span>
@@ -168,7 +168,7 @@ const delivery = ref('')
   <section>
     <h2>On and off, and the key that does the same</h2>
     <p class="note" :data-look="text.join(' ')">Meet the crane at gate B</p>
-    <div ref="toolbar" class="row">
+    <div class="row">
       <div class="tools" role="group" aria-label="Text">
         <Button v-for="{ name, icon, keys } in tools" :key="name" variant="ghost" size="sm" :label="name" :keys="keys" :aria-pressed="text.includes(name)" @click="toggle(name)"><template #icon><Icon :name="icon" /></template></Button>
       </div>
@@ -220,7 +220,10 @@ const delivery = ref('')
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .row, .foot { display: flex; flex-wrap: wrap; gap: var(--ui-space-3); align-items: center; }
 .row + .row { margin-block-start: var(--ui-space-3); }
-.row--end { align-items: end; }
+/* On one line with the field, under the line of its label: a message under the field moves neither. */
+.row--field { align-items: start; }
+.row--field > button { margin-block-start: calc(var(--ui-text-sm) * var(--ui-leading) + var(--ui-space-1)); }
+.row--field > .beside { align-self: end; }
 /* A line that says nothing yet is there for a screen reader, and takes no place. */
 .row > :is([role="status"], [role="alert"]):empty { position: absolute; }
 .row--one { flex-wrap: nowrap; }
