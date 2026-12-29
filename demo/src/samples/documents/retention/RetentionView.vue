@@ -52,6 +52,11 @@ const subtitle = computed(() => {
   if (periodEnded === null || running.value || counts.value.decide === 0) return undefined
   return [t('documents.retention.over', { n: due, day: words.value.day(periodEnded) }, due), held > 0 ? t('documents.retention.stay', { n: held }, held) : ''].join(' ')
 })
+/** Once nothing is left to decide none comes: then no place is held for it either. */
+const told = beginOrGoOn('retention.told', () => ref(true))
+watch([read.data, subtitle], ([now, line]) => { if (now) told.value = line !== undefined })
+/** As long as the sentence that comes: the tabs stand under it. */
+const expected = computed(() => [t('documents.retention.over', { n: 50, day: words.value.day('2026-12-31') }, 50), t('documents.retention.stay', { n: 2 }, 2)].join(' '))
 /** Nothing is left to decide: until when. */
 const clear = computed(() => {
   const { decide, next } = data.value
@@ -120,7 +125,7 @@ const menuOf = (document: ShownDocument): MenuItem[] => [
 
 <template>
   <Page data-page="retention">
-    <PageHeader :title="t('documents.retention.title')" :subtitle="subtitle" :loading="read.loading.value && 'subtitle'">
+    <PageHeader :title="t('documents.retention.title')" :subtitle="subtitle" :loading="read.loading.value && told && 'subtitle'" :expected="expected">
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.retention.title')" /></template>
     </PageHeader>
 

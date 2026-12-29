@@ -18,7 +18,8 @@ export function remember({ query, where }: Asked): void {
   last.value = [asked, ...last.value.filter((other, index) => keyOf(other) !== keyOf(asked) && !begun(other, index))].slice(0, 5)
 }
 
-export const opened = ref<Id[]>([...lastOpened])
-export function noteOpened(id: Id): void {
-  opened.value = [id, ...opened.value.filter((other) => other !== id)].slice(0, lastOpened.length)
+/** With its name and whom it is from: they stand there before the documents have come, and nothing moves when these do. */
+export const opened = ref([...lastOpened])
+export function noteOpened({ id, title, from }: { id: Id; title: string; from: string }): void {
+  opened.value = [{ id, title, from }, ...opened.value.filter((other) => other.id !== id)].slice(0, lastOpened.length)
 }

@@ -124,7 +124,17 @@ test('destroying wants the number, cannot be undone, and leaves a record that op
   expect(text(root.querySelector('h1'))).toBe('Record of destruction 2027-01')
   expect(text(root.querySelector('.ui-breadcrumb'))).toContain('Destruction records')
   expect(root.querySelectorAll('.record td:first-child').length).toBeGreaterThanOrEqual(53)
+  // Nothing is left to say under the title: no place is held for it on the next visit.
+  engine.show('slow')
+  void router.push('/retention')
+  await until(() => root.querySelector('[data-page="retention"]') !== null)
+  expect(root.querySelector('.ui-page-header__subtitle')).toBeNull()
 }, 15_000)
+test('while it is read a sentence as long as the one that comes holds its lines, and the advice stands over the list', async () => {
+  const { root } = await openView('/retention', { show: 'loading' })
+  expect(text(root.querySelector('.ui-page-header__subtitle [aria-hidden="true"]'))).toBe('50 documents had to be kept until 31 Dec 2026. 2 of them are on hold and stay.')
+  expect(text(root.querySelector('.advice'))).toContain('Tick what has to stay')
+})
 
 test('the bar says what the red Button is about, and while it runs the record is written beside it, line by line', async () => {
   const { root, engine } = await openView('/retention')

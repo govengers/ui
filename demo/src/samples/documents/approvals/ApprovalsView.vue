@@ -58,6 +58,8 @@ const subtitle = computed(() => {
   if (late.value.length > 0) return t('documents.approvals.late', { title: late.value[0]!.title, people: words.value.people(late.value[0]!.waiting), n: late.value.length }, late.value.length)
   return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : undefined
 })
+/** As long as the sentence that comes: the button and the tabs stand under it. */
+const expected = computed(() => t('documents.approvals.late', { title: 'Storage agreement 2027', people: 'Henrik Aldag', n: 1 }, 1))
 const range = ref(calendarRange('thisYear'))
 const thisYear = computed(() => rangeToQuery(range.value) === rangeToQuery(calendarRange('thisYear')))
 const filter = computed(() => ({ where: { and: kind.value === 'finished'
@@ -137,7 +139,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 
 <template>
   <Page data-page="approvals">
-    <PageHeader :title="t('documents.approvals.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :actions="actions">
+    <PageHeader :title="t('documents.approvals.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :expected="expected" :actions="actions">
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.approvals.title')" /></template>
     </PageHeader>
 

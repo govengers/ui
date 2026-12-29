@@ -14,8 +14,8 @@ import { live } from '../world'
 import { opened } from './last'
 
 const { t } = useI18n()
-const { items, loading, error, retry } = useLiveList(live.documents, { filter: { where: { and: [{ field: 'id', op: 'in', value: opened.value }, { field: 'trashedAt', op: 'isNull', value: true }] } } as never, limit: opened.value.length })
-const documents = computed(() => opened.value.flatMap((id) => items.value.find((document) => document.id === id) ?? []))
+const { items, loading, error, retry } = useLiveList(live.documents, { filter: { where: { and: [{ field: 'id', op: 'in', value: opened.value.map(({ id }) => id) }, { field: 'trashedAt', op: 'isNull', value: true }] } } as never, limit: opened.value.length })
+const documents = computed(() => opened.value.flatMap(({ id }) => items.value.find((document) => document.id === id) ?? []))
 </script>
 
 <template>
@@ -23,9 +23,9 @@ const documents = computed(() => opened.value.flatMap((id) => items.value.find((
     <h2>{{ t('documents.search.opened') }}</h2>
     <p v-if="error && documents.length === 0" class="failed" role="alert">{{ errorText(error, t) }} <Button size="sm" @click="retry()">{{ t('ui.retry') }}</Button></p>
     <ul v-else>
-      <template v-if="loading"><li v-for="n in opened.length" :key="n"><Skeleton shape="rect" height="auto" class="wait" /></li></template>
+      <template v-if="loading"><li v-for="{ id, title, from } in opened" :key="id" class="item"><Skeleton shape="rect" height="auto" class="wait" /><span class="name">{{ title }}</span><span class="from">{{ from }}</span></li></template>
       <li v-for="document in documents" v-else :key="document.id">
-        <RouterLink :to="documentAt(document.id)">
+        <RouterLink :to="documentAt(document.id)" class="item">
           <PageThumb :document="document" />
           <span class="name">{{ document.title }}</span>
           <span class="from">{{ document.from }}</span>
@@ -44,8 +44,8 @@ ul { display: grid; grid-template-columns: repeat(6, minmax(0, 10rem)); justify-
   ul { --_edge: var(--ui-page-p); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max(6.5rem, 29cqi); justify-content: start; gap: var(--ui-space-3); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding-inline: var(--_edge); margin-inline: calc(-1 * var(--_edge)); padding: 0.1875rem var(--_edge); scrollbar-width: none; }
   li { scroll-snap-align: start; }
 }
-a { display: grid; color: var(--ui-ink); font-size: var(--ui-text-sm); text-decoration: none; }
-a > :first-child { margin-block-end: var(--ui-space-2); }
+.item { display: grid; align-content: start; color: var(--ui-ink); font-size: var(--ui-text-sm); text-decoration: none; }
+.item > :first-child { margin-block-end: var(--ui-space-2); }
 .wait { aspect-ratio: 210 / 297; }
 .name { font-weight: var(--ui-weight-medium); overflow-wrap: anywhere; }
 .from { color: var(--ui-muted); }

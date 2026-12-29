@@ -68,6 +68,19 @@ test('a page with a name of its own: a bar for the line under it alone, and the 
   expect(view.root.querySelector('.ui-page-header .ui-skeleton')).toBeNull()
 })
 
+test('a subtitle of several lines on its way: a sentence as long as it holds the place, unseen and unheard', async () => {
+  const expected = 'Nothing is late. The longest has waited for 8 days.'
+  view = mount(PageHeader as Component, () => ({ title: 'Approvals', loading: 'subtitle', expected }))
+  await settle()
+  const place = view.root.querySelector('.ui-page-header__subtitle > [aria-hidden="true"]')!
+  expect([place.textContent, place.querySelectorAll('.ui-skeleton').length]).toEqual([expected, 1])
+  view.unmount()
+  view = mount(PageHeader as Component, () => ({ title: 'Approvals', loading: 'subtitle', expected, subtitle: 'Nothing waits.' }))
+  await settle()
+  expect(view.root.querySelector('.ui-page-header__subtitle')!.textContent).toBe('Nothing waits.')
+  expect(view.root.textContent).not.toContain(expected)
+})
+
 test('no subtitle and not loading: no subtitle line', async () => {
   view = mount(PageHeader as Component, () => ({ title: 'Customers' }))
   await settle(1)

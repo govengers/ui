@@ -21,8 +21,12 @@ export const searches: SavedSearch[] = [
 ]
 /** What the person looked for last, the newest first. */
 export const lastSearches = ['"notice period"', 'evaporator', 'RE-26-1498', 'temperature probe', 'pallet balance']
-/** What the person had open last: a plan, the lease, the alarm sheet, the accounts, a temperature log, a storage agreement. */
-export const lastOpened: Id[] = ['DOC-1158', 'DOC-0412', 'DOC-0988', 'DOC-1116', 'DOC-1174', 'DOC-1177']
+/** What the person had open last. */
+export const lastOpened: { id: Id; title: string; from: string }[] = [
+  { id: 'DOC-1158', title: 'Offer lighting hall 2, with plan', from: 'Lohrmann' }, { id: 'DOC-0412', title: 'Lease Ostertor cold hall', from: 'Tessmer' },
+  { id: 'DOC-0988', title: 'Ammonia alarm Nordhafen', from: 'Henrik Aldag' }, { id: 'DOC-1116', title: 'Annual accounts 2025', from: 'Dr. Hartig' },
+  { id: 'DOC-1174', title: 'Temperature log Ostertor, December 2026', from: 'Leyla Sandkamp' }, { id: 'DOC-1177', title: 'Storage agreement 2027', from: 'Delwick' },
+]
 export const notes: Note[] = [
   { id: 'note-1', document: 'DOC-0412', version: 4, page: 1, block: '4.1', x: 0.9, y: 0.8, by: 'henrik', at: at('2027-01-11 08:33'), text: 'Six months is short. Moving 2,000 pallets takes us four.', resolvedAt: null },
   { id: 'note-2', document: 'DOC-0412', version: 3, page: 2, block: '7.1', x: 0.9, y: 0.365, by: 'marta', at: at('2026-12-10 10:02'), text: 'Ask whether they plan solar modules.', resolvedAt: at('2027-01-07 16:25'), resolvedBy: 'ines' },

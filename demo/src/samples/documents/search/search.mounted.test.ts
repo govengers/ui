@@ -2,7 +2,7 @@
 // the keys, opened at its place; narrowed; saved, renamed, deleted and brought back; and what it says
 // when nothing is there.
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { settle } from '../../../../../scripts/test/mount'
+import { settle, unmountAll } from '../../../../../scripts/test/mount'
 import { all, button, key, openView, press, said as toast, text, type Open } from '../acting'
 import { lastOpened, lastSearches } from '../seed/sharing'
 import { openArchive } from '../testing'
@@ -326,11 +326,20 @@ test('what was opened last stands as pages over the searches, the newest first',
   const { router } = await open()
   expect(names()).toHaveLength(lastOpened.length)
   await press(all('.opened a')[3])
-  expect(router.currentRoute.value.path).toBe(`/documents/${lastOpened[3]}`)
+  expect(router.currentRoute.value.path).toBe(`/documents/${lastOpened[3]!.id}`)
   await router.push('/search')
   await settle(8)
   expect(names()).toHaveLength(lastOpened.length)
   expect(names()[0]).toBe('Annual accounts 2025')
+})
+test('while they are read the ones opened last have their names already, and nothing under them moves when they come', async () => {
+  const lines = (item: string): string[] => all(`.opened ${item} > :is(.name, .from)`).map(text)
+  await open('/search', { show: 'loading' })
+  const waiting = lines('li')
+  expect(waiting).toHaveLength(2 * lastOpened.length)
+  unmountAll()
+  await open()
+  expect(lines('a')).toEqual(waiting)
 })
 test('the slash leads to the field from anywhere', async () => {
   const { router } = await open('/library')

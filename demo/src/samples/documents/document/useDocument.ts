@@ -58,7 +58,7 @@ export function useDocument(id: () => Id): OpenDocument {
   const version = computed(() => numbered(asked.value) ?? numbered(known.value) ?? data.value?.versions[0])
   const newer = computed(() => (current.value > known.value ? current.value : undefined))
   watch(() => data.value?.document.id, () => { first.value = data.value?.task || data.value?.document.state === 'sentBack' ? 'approval' : 'details' }, { immediate: true, flush: 'sync' })
-  watch(() => data.value?.document.id, (open) => { if (open !== undefined) noteOpened(open) }, { immediate: true })
+  watch(() => [data.value?.document.id, data.value?.document.title], () => { if (data.value !== undefined) noteOpened(data.value.document) }, { immediate: true })
   /** The one the facts were read from: a file that came later may have no text. */
   const basis = computed(() => data.value?.versions.find(({ paper }) => paper !== null)?.number ?? current.value)
   const between = useLive(live.changes, () => ({ id: id(), from: String(version.value?.number ?? 0), to: String(basis.value) }))

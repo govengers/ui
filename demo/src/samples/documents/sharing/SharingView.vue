@@ -118,7 +118,7 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 
 <template>
   <Page data-page="sharing">
-    <PageHeader :title="t('documents.sharing.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :actions="actions">
+    <PageHeader :title="t('documents.sharing.title')" :subtitle="subtitle" :loading="head.loading.value && 'subtitle'" :expected="t('documents.sharing.seen', { n: 10, links: t('documents.sharing.links', { n: 5 }, 5) }, 10)" :actions="actions">
       <template v-if="!never" #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.sharing.title')" /></template>
     </PageHeader>
 

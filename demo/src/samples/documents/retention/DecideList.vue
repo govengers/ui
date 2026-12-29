@@ -44,8 +44,8 @@ const chosen = (keys: readonly TableKey[]): ShownDocument[] => props.data.decide
 </script>
 
 <template>
-  <!-- Everywhere else a tick means "take this one": what it means here stands before the first box. -->
-  <p v-if="data.decide.length > 0" class="advice">{{ t('documents.retention.advice') }}</p>
+  <!-- Everywhere else a tick means "take this one": what it means here stands before the first box, from the first moment, or the list would go down for it. -->
+  <p v-if="loading || data.decide.length > 0" class="advice">{{ t('documents.retention.advice') }}</p>
   <Table
     v-model:selected="selected" v-model:folded="folded" :current="open ?? undefined" :columns="columns" :rows="data.decide" row-key="id" :row-name="nameOf" :caption="t('documents.retention.tabs.decide')"
     selectable one-stop group-by="retention" :groups="groups" :loading="loading" :loading-rows="12" :error="error"

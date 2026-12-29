@@ -58,6 +58,7 @@ Do not load:
 | `facts` | `readonly Fact[]` | `[]` | `{ label, value?, to?, tone? }`, three to six, the ones somebody asks for first in front: on a phone two stand beside each other, and the last of an odd number has the line to itself. Without a value a bar while `loading`, else a dash. `tone` (`'warning' \| 'danger'`) for one somebody has to see to, whose words say why: "Jan 4, two days late" |
 | `sticky` | `boolean` | on with `back` or `trail` | the bar with title and actions that stays; needs a `Page` around it |
 | `loading` | `boolean \| 'title' \| 'subtitle' \| 'facts'` | `false` | the record behind the title is on its way: bars hold the lines of the title, of the values in `facts` and, unless `subtitle` or its slot is given, of the subtitle; the header says `aria-busy` (D107). `'title'`: the title alone, on a page that never has a subtitle. `'subtitle'`: the page has a name of its own, the line under it is on its way, and the actions stand where they will stand then. `'facts'`: the same for the values in `facts` |
+| `expected` | `string` | none | while the subtitle is on its way: a sentence about as long as it, so that the bars take as many lines and nothing under them moves when it comes. The sentence itself with likely figures is best; nobody sees or hears it |
 
 `PageAction` is a `MenuItem` (`label`, `icon`, `action`, `to`, `run`, `disabled`, `danger`) with `primary`
 (one at most: at the end of the row, the last to fold), `quiet` (the primary one keeps its place and looks like the others,
@@ -128,6 +129,7 @@ finds a page's main action by `[data-page] .ui-page-header [data-action]`.
 - A title the bar cuts is said in full by a tooltip, by a finger's press too.
 - Actions given in the slot do not fold, are not in the bar that stays, and wrap under the title.
 - A loading bar holds one line. A long title that wraps on a phone still pushes the header down
-  when it arrives; nothing can know its length before the data.
+  when it arrives; nothing can know its length before the data. A subtitle that is a sentence takes two and more lines on a phone, and beside
+  the page in a look that has the header in the margin: say with `expected` how long it will be.
 - On paper it keeps the title, the facts and a [PeriodPicker](../blocks/PeriodPicker/PeriodPicker.md); the way up, the bar
   and all other actions are not printed.

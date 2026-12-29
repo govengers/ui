@@ -48,6 +48,8 @@ const props = withDefaults(defineProps<{
   sticky?: boolean | undefined
   /** The record behind the title is on its way: bars instead of the title and of what is not known. `title`: there will be no subtitle. `subtitle`, `facts`: the title is known, that or their values are not. */
   loading?: boolean | 'title' | 'subtitle' | 'facts' | undefined
+  /** A sentence about as long as the subtitle that is on its way: the bars take as many lines as it would. */
+  expected?: string | undefined
 }>(), { actions: () => [], facts: () => [], sticky: undefined, loading: false })
 const slots = defineSlots<{ /** Beside the way up: RecordNav. */ nav?: () => unknown; title?: () => unknown; subtitle?: () => unknown; status?: () => unknown; actions?: () => unknown; tabs?: () => unknown }>()
 const { t } = useI18n()
@@ -183,7 +185,8 @@ onBeforeUnmount(() => parts?.disconnect())
         </div>
         <p v-if="subtitle || $slots.subtitle" class="ui-page-header__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
         <p v-else-if="unsaid" class="ui-page-header__subtitle">
-          <span class="ui-page-header__pending" data-width="subtitle">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span>
+          <span v-if="expected" class="ui-page-header__pending" data-width="expected" aria-hidden="true"><span>{{ expected }}</span><Skeleton :lines="6" class="ui-page-header__bars" /></span>
+          <span v-else class="ui-page-header__pending" data-width="subtitle">&nbsp;<Skeleton width="100%" class="ui-page-header__bar" /></span>
         </p>
       </div>
       <div v-if="$slots.actions || actions.length > 0" ref="acts" class="ui-page-header__actions" :data-below="below || undefined">
@@ -191,7 +194,7 @@ onBeforeUnmount(() => parts?.disconnect())
         <PageActions v-if="actions.length > 0" :actions="actions" :count="count" />
       </div>
       <!-- The texts in one line each, unseen: how wide they would like to be. -->
-      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span v-if="untitled" class="ui-page-header__pending" data-width="title" /><span v-else class="ui-page-header__title ui-display">{{ title }}</span><span v-if="unsaid" class="ui-page-header__pending" data-width="subtitle" /><span v-else>{{ subtitle }}</span></div>
+      <div class="ui-page-header__twin" data-fit="title" aria-hidden="true"><span v-if="untitled" class="ui-page-header__pending" data-width="title" /><span v-else class="ui-page-header__title ui-display">{{ title }}</span><span v-if="unsaid && !expected" class="ui-page-header__pending" data-width="subtitle" /><span v-else>{{ unsaid ? expected : subtitle }}</span></div>
     </div>
     <dl v-if="facts.length > 0" class="ui-page-header__facts">
       <div v-for="fact in facts" :key="fact.label" class="ui-page-header__fact">
@@ -270,6 +273,10 @@ onBeforeUnmount(() => parts?.disconnect())
 .ui-page-header__pending[data-width="title"] { width: 18rem; }
 .ui-page-header__pending[data-width="subtitle"] { width: 26rem; }
 .ui-page-header__pending[data-width="fact"] { width: 6rem; }
+/* The sentence holds the place, unseen, and cuts the bars where it ends. */
+.ui-page-header__pending[data-width="expected"] { overflow: hidden; vertical-align: top; }
+.ui-page-header__pending[data-width="expected"] > span:first-child { visibility: hidden; }
+.ui-page-header__bars { position: absolute; inset-inline: 0; inset-block-start: 0; }
 .ui-page-header__title:has(> .ui-page-header__pending), .ui-page-header__line:has(.ui-page-header__pending) { width: 100%; }
 .ui-page-header__bar { position: absolute; inset-inline: 0; top: 50%; transform: translateY(-50%); }
 
