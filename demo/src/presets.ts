@@ -4,6 +4,7 @@
 // application and the bar around it leave that alone and take theirs from the address.
 import { computed, nextTick, ref } from 'vue'
 import { useTheme } from '../../ui/theme'
+import { fadeOver } from './fade'
 import { applications, first, type First, type Known } from './first'
 import type { Look } from './looks'
 import { samples } from './samples'
@@ -130,7 +131,7 @@ async function wear(name: string, fade: boolean): Promise<void> {
     await nextTick()
   }
   // Pressed again while it fades: the browser ends the running fade and begins the new one.
-  if (fade && !still() && 'startViewTransition' in document) document.startViewTransition(change)
+  if (fade && !still() && 'startViewTransition' in document) fadeOver(change)
   else await change()
 }
 
