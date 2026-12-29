@@ -87,6 +87,8 @@ function fold(group: ItemGroup<Item>): void {
 // ---- The current one, and the one that Tab goes to ----
 const { marked, mark } = useMark(current)
 const visited = ref<string>()
+// What the page made the current one is where the keys go on, not at a row they were at before.
+watch(marked, (now) => { if (now !== visited.value) visited.value = undefined }, { flush: 'sync' })
 const stop = computed(() => [visited.value, marked.value].find((id) => id != null && open.value.some((item) => item.id === id)) ?? open.value[0]?.id)
 
 const rowOf = (id: string): HTMLElement | null => root.value?.querySelector<HTMLElement>(`[data-row="${CSS.escape(id)}"]`) ?? null

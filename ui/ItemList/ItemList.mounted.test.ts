@@ -48,6 +48,20 @@ test('the rows are one stop of Tab, at the current one, with its own controls an
   expect(stops()).toEqual(['d', 'd'])
 })
 
+test('when the page makes another row the current one, the keys go on there and not where they were before', async () => {
+  const { now, press, at, list: exposed } = list({ current: 'a' })
+  await settle()
+  press('a').focus()
+  key(press('a'), 'ArrowDown')
+  await settle()
+  expect(at()).toBe('b')
+  ;(document.activeElement as HTMLElement).blur()
+  now.current = 'd'
+  await settle()
+  exposed().focus()
+  expect(at()).toBe('d')
+})
+
 test('a group is named by its head, whatever its key is made of', async () => {
   const { root } = list({ groups: [{ id: 'until 07:30', label: 'Until 07:30', items: [item('a')] }] })
   await settle()
