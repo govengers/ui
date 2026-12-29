@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // "Shape, top to bottom" of the guide to list pages: press a part and see where it stands.
-import { ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { density, look, theme } from '../../appearance'
 import { narrow, phone } from '../../screen'
 import Select from '../../../../../ui/Select/Select.vue'
@@ -30,8 +30,21 @@ function mark(index = chosen.value): void {
   const edge = 6
   box.value = { left: `${left * by - edge}px`, top: `${top * by - edge}px`, width: `${width * by + 2 * edge}px`, height: `${height * by + 2 * edge}px` }
 }
-/** The rows come a moment after the page. */
-const again = (): void => { for (const wait of [420, 1300]) setTimeout(() => mark(), wait) }
+/** The rows come a moment after the page, and the picture changes its size with the window: the mark goes along. */
+const screen = useTemplateRef('screen')
+let asked = 0
+const ask = (): void => { asked ||= requestAnimationFrame(() => { asked = 0; mark() }) }
+const sizes = new ResizeObserver(ask)
+const changes = new MutationObserver(ask)
+function again(): void {
+  const inside = live.value?.inside()
+  changes.disconnect()
+  if (inside) changes.observe(inside.body, { childList: true, subtree: true })
+  // What only moves, as the letters come, changes no element.
+  for (const wait of [420, 1300]) setTimeout(ask, wait)
+}
+onMounted(() => sizes.observe(screen.value!))
+onBeforeUnmount(() => { sizes.disconnect(); changes.disconnect(); cancelAnimationFrame(asked) })
 </script>
 
 <template>
@@ -41,7 +54,7 @@ const again = (): void => { for (const wait of [420, 1300]) setTimeout(() => mar
     <ol v-else>
       <li v-for="(part, index) in parts" :key="part.name"><button type="button" :aria-pressed="index === chosen" @click="mark(index)"><strong>{{ part.name }}</strong><span>{{ part.say }}</span></button></li>
     </ol>
-    <div class="screen">
+    <div ref="screen" class="screen">
       <LiveView ref="live" class="live" :look="look" path="/customers?recipe=ListPage" :theme="theme" :density="density" :width="phone ? 390 : 1100" :ground="groundOf(look)" @told="again" />
       <span v-if="box" class="mark" :style="box" />
     </div>

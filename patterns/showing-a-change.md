@@ -18,7 +18,7 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 | Change | Motion | Time | Who does it |
 |--------|--------|------|-------------|
 | a control under the pointer | colour | `--ui-duration-fast` | the piece |
-| a checkbox | its ground changes the colour, its mark is drawn; with reduced motion the mark fades | the mark `--ui-duration-move`, the colour `--ui-duration-fast` | `Checkbox` |
+| a checkbox | its ground changes the colour, its mark is drawn; with reduced motion the mark fades | drawn in `--ui-duration-move`, faded and coloured in `--ui-duration-fast` | `Checkbox` |
 | a switch | its thumb goes over and lands, its colour changes | `--ui-duration-spring`, the colour `--ui-duration-fast` | `Switch` |
 | a press | none, the colour is there in the first frame | 0 | `Button` (D104) |
 | a panel, a dialog or a toast comes | fade and a short travel | `--ui-duration` | `Menu`, `Dialog`, `Toast` |
@@ -30,13 +30,13 @@ answer, it happens in one frame. The pieces below already move; a page rarely ad
 | a value somebody just changed | tinted for a moment, then plain again: nothing travels | twice `--ui-duration-slow`, the first part of it still | `.ui-changed` |
 | another step | its content comes from the side it lies on | `--ui-duration` | `Stepper` (D121) |
 
-`--ui-duration-move` is `--ui-duration`, and nothing at all under reduced motion: for a change of place that has no fade. Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are
+`--ui-duration-move` is `--ui-duration`, and as good as nothing (0.01 ms) under reduced motion: for a change of place that has no fade. Times, curves, distances and scales come only from the motion tokens (`ui/tokens.md`); the shared rules are
 the classes of `ui/motion.css`: `.ui-panel`, `.ui-modal`, `.ui-sheet`, `ui-list` for `<TransitionGroup>`,
 `.ui-swap`, `.ui-turn`, `.ui-arrive`, `.ui-changed`. Take one of them before you write a transition.
 
-`Table` decides by itself: rows move only when at least half of them stay and there are at most 50,
-never on a first load, another page or a filter that brings other rows, and never for a change that
-starts above the screen, where the browser holds the row being read. A list you build yourself follows
+`Table` decides by itself: rows move when at least half of the longer list is in both, before and after,
+and there are at most 50, so also after a filter that takes out a few. They do not on a first load, on
+another page, when other columns stand there, and never for a change that starts above the screen, where the browser holds the row being read. A list you build yourself follows
 the same rule.
 
 ## What never moves

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The states every page has to show, on the running list: one frame, the state is asked for.
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import type { Showing } from '../../../samples/sample'
 import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
 import View from './View.vue'
@@ -12,7 +13,13 @@ const states: readonly { value: Showing; label: string; say: string }[] = [
   { value: 'empty', label: 'Empty', say: 'A first run: what will stand here and the one next step.' },
   { value: 'offline', label: 'Offline', say: 'The last rows stay on the screen, a notice says that they are old.' },
 ]
-const show = ref<Showing>('normal')
+const route = useRoute()
+const router = useRouter()
+/** In the address, so that a link shows the state somebody means. */
+const show = computed<Showing>({
+  get: () => states.find(({ value }) => value === route.query['state'])?.value ?? 'normal',
+  set: (state) => void router.replace({ query: { ...route.query, state: state === 'normal' ? undefined : state }, hash: route.hash }),
+})
 </script>
 
 <template>

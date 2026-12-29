@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // /patterns/<name>: one guide. Its words come from patterns/<name>.md, read while the site is built;
 // where something running says more than a table, it stands there instead (figures/).
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { guides, pages } from 'virtual:patterns'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
 import Skeleton from '../../../../ui/Skeleton/Skeleton.vue'
+import { arriveAt } from '../frame/arrive'
 import NotLoaded from '../frame/NotLoaded.vue'
+import { useSpy } from '../pieces/spy'
 import { narrow } from '../screen'
 import { guidePrompt } from './ask'
 import { figures } from './figures'
@@ -33,27 +35,21 @@ const chapters = computed(() => (page.value?.chapters ?? []).map((chapter) => {
   return { ...chapter, figure, html: chapter.html.slice(0, at).trim(), after: chapter.html.slice(at + (figure.instead && table ? table[0].length : 0)).trim() }
 }))
 
-const here = ref('')
-let seen: IntersectionObserver | undefined
-const body = ref<HTMLElement>()
+const here = useSpy(() => chapters.value.map(({ id }) => id))
+/** On a phone the list of chapters covers the chapter somebody chose from it. */
+const fold = (event: MouseEvent): void => { if (narrow.value) (event.currentTarget as HTMLElement).closest('details')?.removeAttribute('open') }
 async function read(): Promise<void> {
   const { slug } = props
-  seen?.disconnect()
-  here.value = ''
   failed.value = false
   const loaded = await pages[slug]?.().then((module) => module.page, () => null)
   if (slug !== props.slug) return
   failed.value = loaded === null
   page.value = loaded ?? undefined
   await nextTick()
-  // The chapter that crosses the upper part of the window is the one somebody reads.
-  seen = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) here.value = entry.target.id }, { rootMargin: '-15% 0px -75% 0px' })
-  for (const chapter of body.value?.querySelectorAll('section[id]') ?? []) seen.observe(chapter)
   const { hash } = router.currentRoute.value
-  if (hash) document.getElementById(hash.slice(1))?.scrollIntoView()
+  if (hash) arriveAt(hash)
 }
 watch(() => props.slug, read, { immediate: true })
-onBeforeUnmount(() => seen?.disconnect())
 </script>
 
 <template>
@@ -76,14 +72,14 @@ onBeforeUnmount(() => seen?.disconnect())
         <!-- Where it stands over the text, the first thing on a phone is the text and not fifteen links. -->
         <component :is="narrow ? 'details' : 'nav'" aria-label="On this page">
           <component :is="narrow ? 'summary' : 'h2'">On this page<Icon v-if="narrow" name="chevron-down" size="sm" /></component>
-          <ul><li v-for="chapter in chapters" :key="chapter.id"><RouterLink :to="{ hash: `#${chapter.id}` }" :aria-current="here === chapter.id ? 'location' : undefined">{{ chapter.title }}</RouterLink></li></ul>
+          <ul><li v-for="chapter in chapters" :key="chapter.id"><RouterLink :to="{ hash: `#${chapter.id}` }" :aria-current="here === chapter.id ? 'location' : undefined" @click="fold">{{ chapter.title }}</RouterLink></li></ul>
         </component>
         <component :is="narrow ? 'details' : 'nav'" class="pieces" aria-label="Pieces it uses">
           <component :is="narrow ? 'summary' : 'h2'">Pieces it uses<Icon v-if="narrow" name="chevron-down" size="sm" /></component>
           <ul><li v-for="piece in page.pieces" :key="piece.name"><RouterLink :to="piece.to" :title="piece.line">{{ piece.name }}</RouterLink></li></ul>
         </component>
       </aside>
-      <div ref="body" class="text">
+      <div class="text">
         <Prose v-if="page.lead" :html="page.lead" />
         <section v-for="chapter in chapters" :id="chapter.id" :key="`${slug}/${chapter.id}`">
           <h2>{{ chapter.title }}</h2>

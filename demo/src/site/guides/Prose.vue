@@ -4,6 +4,7 @@
 import { computed, onMounted, onUpdated, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import CodeView from '../pieces/CodeView.vue'
+import { phone } from '../screen'
 import { blocksOf } from './blocks'
 
 const props = defineProps<{ html: string }>()
@@ -25,7 +26,7 @@ onUpdated(address)
 <template>
   <div ref="box" class="prose">
     <template v-for="(block, index) in blocks" :key="index">
-      <div v-if="block.code !== undefined" class="block"><CodeView :html="block.code" label="Copy the code" /></div>
+      <div v-if="block.code !== undefined" class="block"><CodeView :html="block.code" label="Copy the code" :peek="phone ? 12 : 20" /></div>
       <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
       <div v-else v-html="block.html" />
     </template>

@@ -1,9 +1,9 @@
 ---
 name: Building a list page
 tier: pattern
-line: A list page step by step: data, states, deleting
+line: Search, filter and sort records, look into one beside the list, change several at once
 intent: [search and filter, table of records, list page, browse entities, overview page]
-uses: [ListPage, Page, PageHeader, Tabs, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer, DescriptionList, Button, Dialog]
+uses: [ListPage, Page, PageHeader, Tabs, SearchTable, FacetFilter, ColumnsPicker, DetailDrawer, DescriptionList, Button, Dialog, way, undo]
 livewire: true
 status: ready
 ---
@@ -26,8 +26,7 @@ canonical composition (D32); this guide says what goes where and why.
    amounts, `ColumnsPicker` through `tools`.
 4. `SearchTable` with the `columns`, `rowKey`, `rowTo`, `rowActions`, `way` and the `bulk` slot.
 5. `DetailDrawer` around it, with the same `open` as the list and its `walk`: a press shows a record beside the list, previous
-   and next go over its pages, Back closes it. Where there is no room, a press leads to the page of the record; while there is
-   none (`hasDetail = false`), it opens the same preview in a Sheet.
+   and next go over its pages, Back closes it. Where there is no room, a press leads to the page of the record.
 6. A `Dialog` with what is needed to begin a new one, opened by the primary action. It ends on the new row; where the filter or
    another page keeps that row out, a toast with "Open" leads to it.
 
@@ -94,7 +93,8 @@ canonical composition (D32); this guide says what goes where and why.
 ```
 
 `beside` is what makes one press do two things: with room for both it opens the record beside the list, without it `open` stays
-undefined and the press follows `rowTo`. `search` goes to `FacetFilter` too, or its counts would be those of a list nobody sees.
+undefined and the press follows `rowTo`. While a record has no page yet, leave out `row-to` and `to` and give `:open="open"`: a press
+then opens the preview, on a phone in a Sheet. (`hasDetail = false` does that in the recipe.) `search` goes to `FacetFilter` too, or its counts would be those of a list nobody sees.
 
 ## What stands in a row
 
@@ -116,8 +116,8 @@ record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`.
 - The page owns one `filter`: `toFilterDocument(clauses, { base, facets })` from `FacetFilter`'s `facets.ts`, `base` holding
   the clause of the view; SearchTable adds the search.
 - `SearchTable` gets `target = live.customers` and that `filter`; it owns the order, the page and the search.
-- `FacetFilter` gets `distinct = live['customers.distinct']` (one subscription per filter, without its own clauses) or
-  `facetsRead` when the backend offers a combined read.
+- `FacetFilter` gets `distinct = live['customers.distinct']`: it asks for the values of a filter when somebody opens it, under all the
+  other filters and without its own. Where the backend has one read for all of them, give it as `facetsRead`.
 - `syncQuery` on the three blocks puts everything into the address: a link to a filtered view is a link, and Back comes back to it.
 
 Each key of the address has one owner, and no filter may be called like one of the others:

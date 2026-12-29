@@ -2,7 +2,7 @@
 // How the look moves, on real pieces: press one and it does what it does in an application. The
 // bars are the four times, drawn to one scale. How far things travel is asked of the browser, for the
 // person may have asked for less than the look has.
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, ref, useId } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import Dialog from '../../../../ui/Dialog/Dialog.vue'
 import Icon from '../../../../ui/Icon/Icon.vue'
@@ -11,7 +11,7 @@ import Switch from '../../../../ui/Switch/Switch.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
 import TabPanel from '../../../../ui/Tabs/TabPanel.vue'
 import { toast } from '../../../../ui/Toast/toast'
-import { look, motion } from '../appearance'
+import { useTravel } from './travel'
 import TokenName from './TokenName.vue'
 
 const props = defineProps<{ tokens: Map<string, string> }>()
@@ -54,19 +54,13 @@ const takes = computed(() => {
   const [fast, usual, slow, spring] = times.value.map((time) => time.ms) as [number, number, number, number]
   return {
     panel: `in ${usual} ms, out ${fast} ms`, row: `${usual} ms`, turn: `${usual} ms`,
-    marks: still.value ? 'at once, nothing slides' : `the mark ${usual} ms, the thumb ${spring} ms`,
+    marks: still.value ? 'at once' : `the mark ${usual} ms, the thumb ${spring} ms`,
     dialog: `in ${usual} ms, out ${fast} ms; on a phone in ${slow} ms, out ${usual} ms`,
     changed: `${2 * slow} ms, the first ${Math.round(0.8 * slow)} ms of them still`,
   }
 })
 const amplitude = computed(() => Number(props.tokens.get('--ui-motion') ?? 1))
-/** What counts on this screen: base.css makes it 0 for whoever asked for less motion, in the system or here. */
-const now = ref(1)
-const read = (): void => { now.value = Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-motion')) }
-const system = matchMedia('(prefers-reduced-motion: reduce)')
-onMounted(() => { read(); system.addEventListener('change', read) })
-onBeforeUnmount(() => system.removeEventListener('change', read))
-watch([look, motion, () => props.tokens], read, { flush: 'post' })
+const now = useTravel()
 const still = computed(() => now.value === 0 && amplitude.value !== 0)
 const far = (share: number): string => (share === 1 ? 'the full way' : share === 0 ? 'nothing travels, it only fades' : `${Math.round(share * 100)} % of the way the default look travels`)
 </script>
@@ -76,34 +70,35 @@ const far = (share: number): string => (share === 1 ? 'the full way' : share ===
     <p v-if="still" class="still">You asked for less motion, so these fade and do not travel. That is what everybody with this setting sees.</p>
     <ul class="board">
       <li>
-        <h3>A panel grows out of its trigger<small>{{ takes.panel }}</small></h3>
+        <h3>{{ still ? 'A panel fades in' : 'A panel grows out of its trigger' }}<small>{{ takes.panel }}</small></h3>
         <Menu align="start" label="Order" :items="[{ label: 'Copy the number', icon: 'copy', run: copyNumber }, { label: '-' }, { label: 'Cancel the order', icon: 'x', danger: true, run: () => { ask = true } }]">
           <template #trigger="{ toggle, expanded }"><Button v-bind="expanded" @click="toggle">Order 2027-0114<template #trailing><Icon name="chevron-down" /></template></Button></template>
         </Menu>
       </li>
       <li>
-        <h3>A new row drops in, the others make room<small>{{ takes.row }}</small></h3>
-        <TransitionGroup tag="ol" name="ui-list" class="rows">
+        <h3>{{ still ? 'A new row fades in, the others stand at once' : 'A new row drops in, the others make room' }}<small>{{ takes.row }}</small></h3>
+        <!-- As in Table: a row that goes is gone at once. -->
+        <TransitionGroup tag="ol" name="ui-list" class="rows" @leave="(_row, done) => done()">
           <li v-for="row in rows" :key="row.name"><span>{{ row.name }}</span><span>{{ row.sum }}</span></li>
         </TransitionGroup>
         <Button size="sm" @click="from += 1">Next payment</Button>
       </li>
       <li>
-        <h3>The next record comes from its side<small>{{ takes.turn }}</small></h3>
+        <h3>{{ still ? 'The next record fades in' : 'The next record comes from its side' }}<small>{{ takes.turn }}</small></h3>
         <div class="turn"><p :key="step" class="ui-turn" :data-turn="turn"><strong>{{ customers[step]!.name }}</strong><br>{{ customers[step]!.sum }} open</p></div>
         <div class="pair"><Button size="sm" label="Previous record" @click="go(-1)"><template #icon><Icon name="chevron-left" size="sm" /></template></Button><Button size="sm" label="Next record" @click="go(1)"><template #icon><Icon name="chevron-right" size="sm" /></template></Button></div>
       </li>
       <li>
-        <h3>The mark slides, the thumb lands<small>{{ takes.marks }}</small></h3>
+        <h3>{{ still ? 'The mark and the thumb are there' : 'The mark slides, the thumb lands' }}<small>{{ takes.marks }}</small></h3>
         <Tabs :id="tabs" v-model="tab" size="sm" label="Orders" :items="[{ value: 'open', label: 'Open' }, { value: 'packed', label: 'Packed' }, { value: 'sent', label: 'Sent' }]" />
         <TabPanel :tabs="tabs" :value="tab" class="panel">{{ orders[tab] }}</TabPanel>
         <Switch v-model="on" name="notify" label="Tell the customer" />
       </li>
       <li>
-        <h3>A dialog rises, its ground fades<small>{{ takes.dialog }}</small></h3>
+        <h3>{{ still ? 'A dialog fades in with its ground' : 'A dialog rises, its ground fades' }}<small>{{ takes.dialog }}</small></h3>
         <Button @click="ask = true">Cancel the order</Button>
         <Dialog v-model="ask" title="Cancel order 2027-0114?">
-          <p>The 12 kg go back into stock.</p>
+          <p>The {{ amount }} kg go back into stock.</p>
           <template #actions><Button @click="ask = false">Keep it</Button><Button variant="danger" @click="ask = false">Cancel the order</Button></template>
         </Dialog>
       </li>
@@ -140,7 +135,7 @@ h3 small { display: block; color: var(--ui-muted); font-size: inherit; font-weig
 .turn { width: 100%; overflow-x: clip; }
 .pair { display: flex; gap: var(--ui-space-2); }
 .panel { font-size: var(--ui-text-sm); color: var(--ui-ink-2); }
-.amount { font-size: var(--ui-text-2xl); font-weight: var(--ui-weight-display); font-family: var(--ui-font-display); }
+.amount { font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
 .times { display: grid; gap: var(--ui-space-1); margin: 0; font-size: var(--ui-text-sm); }
 .times > div { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; gap: var(--ui-space-5); }
 dd { display: grid; grid-template-columns: 6rem 3.75rem minmax(0, 1fr); align-items: center; gap: 0 var(--ui-space-3); margin: 0; }

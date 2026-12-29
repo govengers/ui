@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router'
 import { guides } from 'virtual:patterns'
 import { pieces } from 'virtual:pieces'
 import { density, look, theme } from '../appearance'
+import Icon from '../../../../ui/Icon/Icon.vue'
 import { needLive } from '../live'
 import { phone } from '../screen'
 import Payments from './figures/Payments.vue'
@@ -42,11 +43,12 @@ onBeforeUnmount(() => clearTimeout(rest))
       <h1 class="ui-display">Patterns</h1>
       <p>What goes where on a page, in which states, and why.</p>
     </header>
-    <div class="body">
+    <!-- From the list to its picture is no way out of either. -->
+    <div class="body" @pointerleave="point(focused, 0)">
       <div class="list">
         <section v-for="situation in situations" :key="situation.title">
           <h2>{{ situation.title }}</h2>
-          <ul @pointerleave="point(focused, 0)">
+          <ul>
             <li v-for="each in situation.guides" :key="each.slug" :data-on="(!phone && each.slug === slug) || undefined" @pointerenter="point(each.slug)" @focusin="focus(each.slug)" @focusout="focus(undefined)">
               <h3><RouterLink :to="`/patterns/${each.slug}`">{{ guideOf(each.slug).title }}</RouterLink></h3>
               <p>{{ guideOf(each.slug).line }}</p>
@@ -54,11 +56,12 @@ onBeforeUnmount(() => clearTimeout(rest))
           </ul>
         </section>
       </div>
-      <div v-if="!phone" class="picture">
-        <LiveView class="live" :look="wears" :theme="theme" :density="density" :path="view.path ?? '/'" :show="view.show ?? 'normal'" :width="1040" :ground="groundOf(wears)" />
-        <Transition name="over"><div v-if="step.piece || step.moves" :key="step.slug" class="over" inert><Preview v-if="step.piece" class="piece" :width="640" :entry="pieces.find(({ path }) => path === step.piece)!" /><Payments v-else /></div></Transition>
-        <!-- For the pointer only: the same way stands in the list, with its name. -->
-        <RouterLink class="into" :to="`/patterns/${slug}`" tabindex="-1" aria-hidden="true" />
+      <div v-if="!phone" class="shown">
+        <div class="picture">
+          <LiveView class="live" :look="wears" :theme="theme" :density="density" :path="view.path ?? '/'" :show="view.show ?? 'normal'" :width="920" :ground="groundOf(wears)" />
+          <Transition name="over"><div v-if="step.piece || step.moves" :key="step.slug" class="over" inert><Preview v-if="step.piece" class="piece" :width="step.piece === 'ui/blocks/DetailForm' ? 560 : 640" :entry="pieces.find(({ path }) => path === step.piece)!" /><Payments v-else /></div></Transition>
+        </div>
+        <p><RouterLink :to="`/patterns/${slug}`">{{ guideOf(slug).title }}<Icon name="arrow-right" size="sm" /></RouterLink></p>
       </div>
     </div>
   </article>
@@ -81,9 +84,10 @@ h3 a:focus-visible { outline: none; }
 h3 a:focus-visible::after { outline: 2px solid var(--ui-focus); }
 @media (hover: hover) { li:hover h3 a { color: var(--ui-link); text-decoration: underline; } }
 li p { color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.picture { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); aspect-ratio: 5 / 4; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
+.shown { position: sticky; top: calc(var(--ui-sticky-top) + var(--ui-space-4)); display: grid; gap: var(--ui-space-3); }
+.shown > p a { display: inline-flex; align-items: center; gap: var(--ui-space-1); font-weight: var(--ui-weight-semibold); }
+.picture { position: relative; aspect-ratio: 5 / 4; border: var(--ui-border-width) solid var(--ui-border-strong); border-radius: min(var(--ui-radius-card), 0.75rem); overflow: hidden; }
 .live { position: absolute; inset: 0; }
-.into { position: absolute; inset: 0; }
 .over { position: absolute; inset: 0; display: grid; align-content: safe center; padding: var(--ui-space-6); background: var(--ui-bg); overflow: hidden; }
 .over > .piece { position: absolute; inset: 0; }
 .over-enter-active, .over-leave-active { transition: opacity var(--ui-duration) var(--ui-ease); }

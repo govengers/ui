@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Payments that come in, for the picture beside the list of guides: a new row drops in, the others make
 // room. Four of them, then it stands: nothing on the page goes on moving beside a text.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useTravel } from '../travel'
 
 const payments = [
   { name: 'Hotel Seeblick', sum: '€4,812.60', day: '14.01.' }, { name: 'Café Morgenrot', sum: '€1,208.15', day: '14.01.' }, { name: 'Bäckerei Lindner', sum: '€640.00', day: '13.01.' }, { name: 'Kantine Nordkai', sum: '€2,975.40', day: '13.01.' },
@@ -10,11 +11,10 @@ const payments = [
 const come = ref(0)
 const rows = computed(() => payments.slice(4 - come.value, 8 - come.value))
 let timer: ReturnType<typeof setInterval> | undefined
-onMounted(() => {
-  // Who asked for less motion sees them as they stand after it.
-  if (Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-motion')) === 0) { come.value = 4; return }
-  timer = setInterval(() => { come.value += 1; if (come.value === 4) clearInterval(timer) }, 1100)
-})
+const travel = useTravel()
+onMounted(() => { timer = setInterval(() => { come.value += 1; if (come.value === 4) clearInterval(timer) }, 1100) })
+// Who asked for less motion, also in the middle of it, sees them as they stand after it.
+watch(travel, (far) => { if (far === 0) { clearInterval(timer); come.value = 4 } })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
 
