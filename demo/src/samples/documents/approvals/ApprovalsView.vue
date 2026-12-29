@@ -49,13 +49,12 @@ const kind = computed(() => kinds.find((each) => each === route.query['tab']) ??
 const byDate = computed(() => kind.value !== 'finished' && route.query['order'] === 'date')
 const head = useLive(live.approvals)
 const tabs = computed(() => kinds.map((value) => ({ value, label: t(`documents.approvals.tabs.${value}`), to: { query: { ...(value === 'open' ? {} : { tab: value }), ...(byDate.value ? { order: 'date' } : {}) } }, ...(head.data.value === undefined || (value === 'finished' && kind.value === value && !thisYear.value) ? {} : { count: head.data.value[value] }) })))
-/** Late among what stands in the list. */
-const late = computed(() => (head.data.value?.late ?? []).filter(({ askedBy }) => kind.value === 'open' || (kind.value === 'asked' && askedBy === me)))
+/** Late among all that waits, or among what I asked for. */
+const late = computed(() => (head.data.value?.late ?? []).filter(({ askedBy }) => kind.value !== 'asked' || askedBy === me))
+/** Over what is finished it says what waits, too: the tabs stand under this sentence, and would move away from under the pointer without it. */
 const subtitle = computed(() => {
-  // What is over has nothing to say about what waits.
-  if (kind.value === 'finished') return undefined
   if (head.data.value === undefined) return undefined
-  const longest = head.data.value.longest[kind.value]
+  const longest = head.data.value.longest[kind.value === 'asked' ? 'asked' : 'open']
   if (late.value.length > 0) return t('documents.approvals.late', { title: late.value[0]!.title, people: words.value.people(late.value[0]!.waiting), n: late.value.length }, late.value.length)
   return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : undefined
 })
@@ -127,8 +126,8 @@ function menuOf(row: ShownRoute, withRemind = true): MenuItem[] {
     { label: t('documents.approvals.withdraw'), icon: 'undo-2', action: 'withdrawApproval', hint: t('documents.approvals.withdrawHint'), run: () => void acts.withdraw(row) },
   ]
 }
-/** Somebody is late: then a word to them comes first, and a new question waits. */
-const actions = computed<PageAction[]>(() => [{ label: t('documents.approvals.ask'), icon: 'plus', primary: firstLate.value === undefined, run: () => { asking.value = true } }])
+/** Never the Button one sees first: that is a word to whoever is late, and this one stays as it is when that was said. */
+const actions = computed<PageAction[]>(() => [{ label: t('documents.approvals.ask'), icon: 'plus', run: () => { asking.value = true } }])
 useShortcuts(() => t('documents.approvals.title'), () => [
   { keys: 'm', label: t('documents.approvals.keys.remind'), run: () => void acts.remind(current.value!), when: open.value !== null && current.value !== undefined && canRemind(current.value) },
   { keys: 'h', label: t('documents.approvals.keys.handOver'), run: () => handOver(current.value!), when: open.value !== null && current.value?.state === 'open' },

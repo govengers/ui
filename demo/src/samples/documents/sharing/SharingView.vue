@@ -107,7 +107,8 @@ function menuOf(share: ShownShare): MenuItem[] {
     { label: t('documents.sharing.act.end'), icon: 'ban', action: 'revokeShareLink', danger: true, run: () => void acts.end(share) },
   ]
 }
-const actions = computed<PageAction[]>(() => (never.value ? [] : [{ label: t('documents.sharing.new'), icon: 'plus', primary: !pressing.value || kind.value !== 'active', run: () => make() }]))
+/** The same on both tabs and before the rows are here: what presses stands beside its day, and this one does not change with it. */
+const actions = computed<PageAction[]>(() => (never.value ? [] : [{ label: t('documents.sharing.new'), icon: 'plus', run: () => make() }]))
 useShortcuts(() => t('documents.sharing.title'), () => [
   { keys: 'v', label: t('documents.sharing.keys.see'), run: () => void router.push(acts.previewOf(current.value!)), when: open.value !== null && current.value?.active === true },
   { keys: 'l', label: t('documents.sharing.keys.extend'), run: () => extend(current.value!), when: open.value !== null && current.value?.active === true },

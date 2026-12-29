@@ -31,6 +31,8 @@ describe('the links', () => {
     expect(text(rows(root)[0])).toContain('Tomorrow')
     await go('/sharing?tab=ended')
     expect(names(root)).toEqual(['Kanzlei Osterkamp, lawyer of the landlord'])
+    // The Button for a new one is the same on both.
+    expect(button('New link', root).dataset['variant']).not.toBe('primary')
   })
   test('ended at once, and Undo gives the same address back', async () => {
     const { root, engine } = await openView('/sharing?item=logs-ostertor')

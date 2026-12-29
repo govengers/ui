@@ -38,7 +38,8 @@ test('whoever is late has the Button one sees first; reminded, it says so, and t
   expect([text(remind()[0]), remind()[0]!.disabled, remind()[0]!.getAttribute('aria-label')]).toEqual(['Reminded', true, expect.stringMatching(/^Reminded today, 09:1\d/)])
   // More than one is said on the Button: a word to Marta is about all she has.
   expect(text(remind()[1])).toBe('Remind about 3')
-  expect(button('Ask for approval', root).dataset['variant']).toBe('primary')
+  // What was pressed changes, and no Button elsewhere with it.
+  expect(button('Ask for approval', root).dataset['variant']).not.toBe('primary')
 })
 
 test('one reminder a day, for one or for all that somebody has', async () => {
@@ -80,9 +81,9 @@ test('withdrawn is finished: it leaves the list and stands under Finished, until
   expect(text(tab(root, 'Open'))).toBe('Open 8')
   await go('/approvals?tab=finished')
   expect(text(row(root, 'Insurance renewal'))).toContain('Withdrawn')
-  // Nobody has it any more, and what waits elsewhere is not said here.
+  // Nobody has it any more. The sentence over the tabs stays, so that they do not move with a press on one of them.
   expect(row(root, 'Insurance renewal').querySelector('.ui-approval-route')!.getAttribute('aria-label')).toStartWith('Withdrawn')
-  expect(text(root.querySelector('.ui-page-header'))).not.toContain('late')
+  expect(text(root.querySelector('.ui-page-header'))).toContain('Storage agreement 2027 is late')
   await press(button('Undo'))
   expect(titles(root)).not.toContain('Insurance renewal 2027')
 })
