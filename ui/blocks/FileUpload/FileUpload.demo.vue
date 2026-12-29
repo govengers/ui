@@ -45,7 +45,11 @@ const there = ref<UploadRow[]>(stored)
 const job = ref<Uploader>()
 const added = (file: UploadRow): void => { there.value = [file, ...there.value] }
 const dropRow = async (id: string): Promise<void> => { there.value = there.value.filter((row) => row.id !== id) }
-const bringRow = async (id: string): Promise<void> => { there.value = [...there.value.filter((row) => !stored.includes(row)), ...stored.filter((row) => row.id === id || there.value.includes(row))] }
+/** Back in its old place among those that were there. */
+const bringRow = async (id: string): Promise<void> => {
+  const [first, now] = [stored.map((row) => row.id), there.value.map((row) => row.id)]
+  there.value = [...there.value.filter((row) => !first.includes(row.id)), ...stored.filter((row) => row.id === id || now.includes(row.id))]
+}
 
 const blank = (name: string, size: number, type = 'application/pdf'): File => new File([new Uint8Array(size)], name, { type })
 /** As large as a phone makes them, so that there is something to wait for. */

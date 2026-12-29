@@ -80,7 +80,8 @@ function onChange(event: Event): void {
 
 <style scoped>
 .ui-file-dropzone { container-type: inline-size; display: grid; gap: var(--ui-space-2); }
-.ui-file-dropzone[data-shape="button"] { display: inline-grid; container-type: normal; }
+/* As wide as its words, also as the only thing in its line. */
+.ui-file-dropzone[data-shape="button"] { display: inline-grid; justify-self: start; container-type: normal; }
 .ui-file-dropzone__zone {
   position: relative;
   display: grid;
