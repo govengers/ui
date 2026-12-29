@@ -48,6 +48,9 @@ Do not load:
 
 ## Example
 
+In a project made with `node copy.mjs start <look>` this is `src/App.vue`, with one area, `{ label: 'Home', icon: 'house', to: { name: 'home' } }`: add to that. An area comes after
+its route: a name that `src/router.ts` has not throws. The four names here, `waiting` and `signOut` are those of another application.
+
 ```vue
 <script setup lang="ts">
 import { computed } from 'vue'
@@ -172,13 +175,14 @@ layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`da
 
 - It sets `--ui-sticky-top` and `--ui-sticky-bottom` for whatever sticks inside the page. A scroll box of
   its own inside the page sets both to `0px`.
-- `100dvh` high. In a preview or beside something else set `--ui-shell-h` around it; the box that scrolls
-  is then its own, and `contain: layout` on a box around that keeps the dock and the tabs inside.
+- At least `100dvh` high, and the window scrolls. In a preview or beside something else a box around it does: `--ui-shell-h: 32rem; height: 32rem; overflow: auto`, and
+  `contain: layout` on a box around that keeps the dock and the tabs inside.
 - What sticks to an edge of the screen and holds something to press carries `data-sticks`, as the bars here,
   PageHeader's page bar and [ActionBar](../ActionBar/ActionBar.md) do. Without it a browser scrolls the page to
   where the thing would stand if it did not stick, each time the focus goes in.
 - An `actions` slot with words in it leaves the title little room on phones: icon-only Buttons there.
 - An `unread` area, a sign and a number are also said by the phone's tabs, by More and by a group for what stands behind them.
 - A page that is no area counts as one of the `navList`: on a phone More is current for it.
-- An area that shows when it should not: give the route a path under the area, or the entry a `match`.
+- The current area is the one whose path is that of the page or the longest above it. A page that marks none: put its path under the area's, or name it in the entry's
+  `match` (a path or several). `match` only adds; a wrong one marked means that another path is longer.
 - On paper only the page is left: sidebar, bars, tabs and dock are not printed.
