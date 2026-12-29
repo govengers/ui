@@ -30,7 +30,7 @@ describe('the Fleet', () => {
     const { root } = await open()
     expect(facts(root)).toEqual({
       Stuck: 'Freight checker, since 08:46', Tonight: 'Night watch, 20:00 to 06:00', 'Next by itself': '15:10, Freight checker',
-      'Overlap on the booking system': '24 Nov, 02:00, Site mechanic and Night watch',
+      'Booking system overlap': '24 Nov, 02:00, Site mechanic and Night watch',
     })
     // The link leads to what lets it go on, not to whatever is first on the Desk.
     expect(root.querySelector('.ui-page-header__fact a')?.getAttribute('href')).toBe('/?item=A-321')
@@ -109,9 +109,21 @@ describe('the Fleet', () => {
     expect(text(side())).toContain('Moved once, from 24 Nov, 02:00')
     expect(named(side(), 'From now on every Tuesday and Thursday at 06:00')).toBeTruthy()
     // The next one is told instead.
-    expect(facts(root)['Overlap on the booking system']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
+    expect(facts(root)['Booking system overlap']).toBe('26 Nov, 02:00, Site mechanic and Night watch')
     await press(undo())
     expect(text(side())).toContain('Night watch runs then, too')
+  })
+
+  test('on a slow connection the button that was pressed turns, and no other', async () => {
+    const { root } = await open('/fleet?item=S-4@2026-11-19T15:10', 'slow')
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    await settle(8)
+    const turning = (): (string | undefined)[] => all(root, '[data-pane="side"] button[data-action]').filter((each) => each.dataset['state'] === 'loading').map((each) => each.dataset['action'])
+    await press(root.querySelector('[data-pane="side"] [data-action="skipOnce"]'))
+    expect(turning()).toEqual(['skipOnce'])
+    await press(root.querySelector('[data-pane="side"] [data-action="runNow"]'))
+    expect(turning()).toEqual(['skipOnce'])
+    expect(text(root.querySelector('[data-pane="side"] .acts [role="alert"]'))).toBe('Your last press is still on its way.')
   })
 
   test('a planned run is left out and comes back, or begins now', async () => {
@@ -137,7 +149,7 @@ describe('the Fleet', () => {
     const { root } = await open()
     await press(named(root, 'Pause the fleet'))
     const dialog = document.querySelector('dialog[open]')!
-    expect(all(dialog, 'li').map(text)).toEqual(['5 runs stop where they are, and go on from there afterwards.', '5 planned runs until tomorrow, 09:42, are left out.', 'What waits for you stays on the Desk, and can be decided.'])
+    expect(all(dialog, 'li').map(text)).toEqual(['5 runs stop where they are, and go on from there afterwards.', 'It lasts until somebody lets the fleet go on. If that is later than the next planned run, it is left out: Freight checker, 15:10. By tomorrow, 09:42, that would be 5 runs.', 'What waits for you stays on the Desk, and can be decided.'])
     await press(dialog.querySelector('[data-action="pauseFleet"]'))
     expect(facts(root)['Next by itself']).toBe('Nothing, the fleet is paused')
     expect(facts(root)['Tonight']).toBe('No night watch')

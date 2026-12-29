@@ -4,7 +4,7 @@ import { delay } from '../play/plan'
 import { begin, planNext } from '../play/planned'
 import { isWorking, restsSince, you } from '../rules/runs'
 import { comes } from '../rules/fleet'
-import { fromNowOn, isTaken, overlapOf, plannedOf, ruleOf } from '../rules/schedule'
+import { fromNowOn, isTaken, overlapOf, plannedOf, ruleOf, type Planned } from '../rules/schedule'
 import { find, get, set } from '../rules/tables'
 import { addDays } from '../rules/time'
 import { clock, date } from '../rules/words'
@@ -33,7 +33,10 @@ const beginsAt = ({ moved }: Schedule, from: Moment): Moment => moved.find((each
 
 export const skipOnce: Command<{ schedule: Id; at: Moment; skip?: boolean }> = (state, { schedule: id, at: planned, skip = true }, at) => {
   const schedule = get(state, 'schedules', id)
-  if (beginsAt(schedule, planned) <= at) return refuse('started')
+  const begins = beginsAt(schedule, planned)
+  if (begins <= at) return refuse('started')
+  // Another one may have been moved to where it stood.
+  if (!skip && isTaken(schedule, planned, begins)) return refuse('occupied')
   const skipped = skip ? [...schedule.skipped.filter((each) => each !== planned), planned] : schedule.skipped.filter((each) => each !== planned)
   const { name } = get(state, 'agents', schedule.agent)
   return done(log(planNext(set(state, 'schedules', id, { skipped }), id, at), at, `${skip ? 'Leaves out' : 'Runs again'}: ${schedule.title}, ${when(planned)}`, { agent: schedule.agent }), skip ? 'skipped' : 'unskipped', { name })
@@ -44,7 +47,7 @@ export const moveRun: Command<{ schedule: Id; from: Moment; to: Moment; always?:
   if (to <= at) return refuse('past', undefined, 'time')
   const schedule = get(state, 'schedules', id)
   if (beginsAt(schedule, from) <= at) return refuse('started')
-  if (to !== from && isTaken(schedule, from, to)) return refuse('occupied', undefined, 'time')
+  if (isTaken(schedule, from, to)) return refuse('occupied', undefined, 'time')
   const { name } = get(state, 'agents', schedule.agent)
   const changed = always ? fromNowOn(schedule, from, to) : undefined
   if (changed !== undefined) {
@@ -64,10 +67,10 @@ export const updateSchedule: Command<{ schedule: Id; rule?: Recurrence; on?: boo
   return done(log(planNext(next, id, at), at, on === undefined ? `Changed when it runs: ${schedule.title}` : `${on ? 'Turned on' : 'Turned off'}: ${schedule.title}`, { agent: schedule.agent }), on === undefined ? 'rule' : on ? 'ruleOn' : 'ruleOff', { name })
 }
 
-/** What a pause would do: how many runs stop, how many planned ones fall out until this time tomorrow. */
-export const effectOfPause = (state: State, at: Moment): { runs: number; planned: number } => ({
+/** What a pause would do: how many runs stop, and which planned ones fall out if it lasts until this time tomorrow. */
+export const effectOfPause = (state: State, at: Moment): { runs: number; planned: Planned[] } => ({
   runs: state.runs.filter(isWorking).length,
-  planned: plannedOf(state, at, addDays(at, 1)).filter((each) => !each.skipped && comes(state, each)).length,
+  planned: plannedOf(state, at, addDays(at, 1)).filter((each) => !each.skipped && comes(state, each)),
 })
 export const pauseFleet: Command<Record<never, never>> = (state, _, at) => {
   const [fleet] = state.fleet

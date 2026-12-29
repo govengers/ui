@@ -11,7 +11,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import TimeField from '../../../../../ui/TimeField/TimeField.vue'
 import { dayOf, type Day } from '../../../../../ui/dates'
-import { useAct, type Refused } from '../act'
+import type { Refused } from '../act'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
 import { comes, endOfPlanned, plannedId } from '../rules/fleet'
@@ -21,19 +21,17 @@ import { minute, startOfDay } from '../rules/time'
 import { clock, goingOn } from '../rules/words'
 import { useStore } from '../store'
 import type { Fleet } from './useFleet'
-import { ruleAfter, usePlanned } from './usePlanned'
+import { ruleAfter, usePlanned, type Press } from './usePlanned'
 
 const props = defineProps<{ planned: Planned; fleet: Fleet }>()
 const { t } = useI18n()
 const { state } = useStore()
-const { act } = useAct()
 const { when, lasted, time: clockTime } = useWords()
 
 /** Said where the press was: under the first buttons, or in the form. */
 const refused = ref<(Refused & { in: 'acts' | 'move' }) | null>(null)
-const say = (where: 'acts' | 'move') => (answer: Refused | null): void => { refused.value = answer && { ...answer, in: where } }
-const { ruleText, busy, start, skip } = usePlanned(say('acts'))
-const { always, goBack } = usePlanned(say('move'))
+const say = (answer: Refused | null, press: Press): void => { refused.value = answer && { ...answer, in: press === 'now' || press === 'skip' ? 'acts' : 'move' } }
+const { ruleText, doing, start, skip, always, goBack, moveTo } = usePlanned(say)
 const agent = computed(() => get(state.value, 'agents', props.planned.agent))
 const moved = computed(() => props.planned.at !== props.planned.from)
 const every = computed(() => ruleAfter(props.planned))
@@ -59,11 +57,12 @@ const date = ref<Day | null>(null)
 const time = ref<string | null>(null)
 watch(() => props.planned.at, (at) => { date.value = dayOf(new Date(at)); time.value = clock(at) }, { immediate: true })
 const target = computed(() => new Date(`${date.value}T${time.value}`).getTime())
-async function moveTo(to: number): Promise<void> {
-  say('move')(Number.isNaN(to) ? { text: t('agents.fleet.planned.chooseTime') } : await act('moveRun', { schedule: props.planned.schedule.id, from: props.planned.from, to }))
-}
 /** The button works at any time; where nothing was chosen it says what is missing. */
-const move = (): void => { if (target.value === props.planned.at) say('move')({ text: t('agents.fleet.planned.same') }); else void moveTo(target.value) }
+function move(): void {
+  const to = target.value
+  if (Number.isNaN(to) || to === props.planned.at) say({ text: t(`agents.fleet.planned.${Number.isNaN(to) ? 'chooseTime' : 'same'}`) }, 'move')
+  else void moveTo(props.planned, to)
+}
 </script>
 
 <template>
@@ -74,13 +73,13 @@ const move = (): void => { if (target.value === props.planned.at) say('move')({ 
       {{ t('agents.fleet.planned.clash', { other: clash.name, until: clockTime(clash.until) }) }}
       <template #action>
         <Button v-if="clash.free === undefined" size="sm" @click="fleet.item.value = clash.id">{{ t('agents.fleet.planned.other', { other: clash.name }) }}</Button>
-        <Button v-else size="sm" data-action="moveRun" @click="moveTo(clash.free)">{{ t('agents.fleet.planned.free', { time: clash.time }) }}</Button>
+        <Button v-else size="sm" data-action="moveRun" @click="moveTo(planned, clash.free)">{{ t('agents.fleet.planned.free', { time: clash.time }) }}</Button>
       </template>
     </Banner>
     <p v-if="planned.skipped" class="so">{{ t('agents.fleet.planned.skipped') }}</p>
     <div class="acts">
-      <Button data-action="runNow" :loading="busy" @click="start(planned)"><template #icon><Icon name="play" /></template>{{ t('agents.fleet.planned.now') }}</Button>
-      <Button data-action="skipOnce" @click="skip(planned)">{{ t(planned.skipped ? 'agents.fleet.planned.unskip' : 'agents.fleet.planned.skip') }}</Button>
+      <Button data-action="runNow" :loading="doing === 'now'" @click="start(planned)"><template #icon><Icon name="play" /></template>{{ t('agents.fleet.planned.now') }}</Button>
+      <Button data-action="skipOnce" :loading="doing === 'skip'" @click="skip(planned)">{{ t(planned.skipped ? 'agents.fleet.planned.unskip' : 'agents.fleet.planned.skip') }}</Button>
       <p v-if="refused?.in === 'acts'" class="refused" role="alert">{{ refused.text }}</p>
     </div>
     <form v-if="!planned.skipped" class="move" @submit.prevent="move">
@@ -90,12 +89,12 @@ const move = (): void => { if (target.value === props.planned.at) say('move')({ 
         <Field :label="t('agents.fleet.planned.time')"><TimeField v-model="time" name="time" /></Field>
       </div>
       <p v-if="refused?.in === 'move'" class="refused" role="alert">{{ refused.text }}</p>
-      <Button type="submit" data-action="moveRun">{{ t('agents.fleet.planned.save') }}</Button>
+      <Button type="submit" data-action="moveRun" :loading="doing === 'move'">{{ t('agents.fleet.planned.save') }}</Button>
       <template v-if="moved">
         <p class="so">{{ t('agents.fleet.planned.moved', { time: when(planned.from) }) }}</p>
         <div class="acts">
-          <Button v-if="every" size="sm" data-action="moveRun" @click="always(planned)">{{ t('agents.fleet.planned.always', { rule: goingOn(ruleText(every)) }) }}</Button>
-          <Button size="sm" variant="ghost" data-action="moveRun" @click="goBack(planned)">{{ t('agents.fleet.planned.back', { time: when(planned.from) }) }}</Button>
+          <Button v-if="every" size="sm" data-action="moveRun" :loading="doing === 'always'" @click="always(planned)">{{ t('agents.fleet.planned.always', { rule: goingOn(ruleText(every)) }) }}</Button>
+          <Button size="sm" variant="ghost" data-action="moveRun" :loading="doing === 'back'" @click="goBack(planned)">{{ t('agents.fleet.planned.back', { time: when(planned.from) }) }}</Button>
         </div>
       </template>
     </form>

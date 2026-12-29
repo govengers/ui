@@ -1,4 +1,5 @@
 // What can be done with a planned run, the same on the bar, in the list and beside it.
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { MenuItem } from '../../../../../ui/Menu/menu'
 import { recurrenceText } from '../../../../../ui/blocks/RecurrenceField/words'
@@ -13,17 +14,28 @@ import type { Recurrence as Rule } from '../model'
 /** Once at another time, then every time: the rule as it would read. */
 export const ruleAfter = ({ schedule, from, at }: Planned): Rule | undefined => fromNowOn(schedule, from, at)?.rule
 
-export function usePlanned(refused: (answer: Refused | null) => void) {
+export type Press = 'now' | 'skip' | 'always' | 'back' | 'move'
+/** `refused` is told how each press came out, and which it was: it is said where that one stands. */
+export function usePlanned(refused: (answer: Refused | null, press: Press) => void) {
   const { t, locale } = useI18n()
-  const { act, busy } = useAct()
+  const { act } = useAct()
   const { when } = useWords()
   const { clock: watch } = useSample()
   const ruleText = (rule: Rule): string => ('event' in rule ? rule.event : recurrenceText(rule, t, locale.value, { today: dayOf(new Date(watch.now())) }))
 
-  const start = async ({ schedule }: Planned): Promise<void> => refused(await act('runNow', { schedule: schedule.id }))
-  const skip = async ({ schedule, from, skipped }: Planned): Promise<void> => refused(await act('skipOnce', { schedule: schedule.id, at: from, skip: !skipped }))
-  const goBack = async ({ schedule, from }: Planned): Promise<void> => refused(await act('moveRun', { schedule: schedule.id, from, to: from }))
-  const always = async ({ schedule, from, at }: Planned): Promise<void> => refused(await act('moveRun', { schedule: schedule.id, from, to: at, always: true }))
+  /** The one that is on its way turns; the others say that it is. */
+  const doing = ref<Press>()
+  async function press(name: Press, answer: () => Promise<Refused | null>): Promise<void> {
+    const isFirst = doing.value === undefined
+    if (isFirst) doing.value = name
+    refused(await answer(), name)
+    if (isFirst) doing.value = undefined
+  }
+  const start = ({ schedule }: Planned): Promise<void> => press('now', () => act('runNow', { schedule: schedule.id }))
+  const skip = ({ schedule, from, skipped }: Planned): Promise<void> => press('skip', () => act('skipOnce', { schedule: schedule.id, at: from, skip: !skipped }))
+  const goBack = ({ schedule, from }: Planned): Promise<void> => press('back', () => act('moveRun', { schedule: schedule.id, from, to: from }))
+  const always = ({ schedule, from, at }: Planned): Promise<void> => press('always', () => act('moveRun', { schedule: schedule.id, from, to: at, always: true }))
+  const moveTo = ({ schedule, from }: Planned, to: number): Promise<void> => press('move', () => act('moveRun', { schedule: schedule.id, from, to }))
 
   function menu(planned: Planned): MenuItem[] {
     const rule = ruleAfter(planned)
@@ -36,5 +48,5 @@ export function usePlanned(refused: (answer: Refused | null) => void) {
       ] as const),
     ]
   }
-  return { ruleText, busy, start, skip, goBack, always, menu }
+  return { ruleText, doing, start, skip, goBack, always, moveTo, menu }
 }

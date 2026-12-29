@@ -3,7 +3,7 @@ import type { Agent, Cents, Id, Moment, Request, Run, State } from '../model'
 import { costsOf } from './costs'
 import { byDue, isPending } from './desk'
 import { isOver, isWorking } from './runs'
-import { overlapOf, plannedOf, type Planned } from './schedule'
+import { overlapOf, plannedOf, ruleOf, type Planned } from './schedule'
 import { addDays, hour, minute, startOfDay } from './time'
 
 export interface FleetLane {
@@ -78,9 +78,10 @@ export function glanceOf(state: State, now: Moment): Glance {
   // Nobody is there from 20:00 to 06:00. After midnight it is still the same night.
   const from = startOfDay(now - 6 * hour) + 20 * hour
   const night = { from: Math.max(from, now), to: from + 10 * hour }
-  const underWay = state.fleet[0]!.paused === null ? plannedOf(state, addDays(now, -1), now + 1).flatMap((each) => {
-    const run = state.runs.find((one) => one.agent === each.agent && one.startedAt === each.at && isWorking(one))
-    return run === undefined ? [] : [{ ...each, run: run.id }]
+  // What is at work stays at work, also when its rule has been changed or turned off since.
+  const underWay = state.fleet[0]!.paused === null ? state.runs.filter(isWorking).flatMap((run) => {
+    const schedule = ruleOf(state, run)
+    return schedule?.watch === true ? [{ schedule, agent: run.agent, at: run.startedAt, from: run.startedAt, skipped: false, run: run.id }] : []
   }) : []
   return {
     stuck: state.runs.filter((run) => run.state === 'stuck').map((run) => ({ run, request: state.requests.filter((request) => request.run === run.id && isPending(request)).sort(byDue)[0] })),

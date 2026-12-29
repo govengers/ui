@@ -8,6 +8,7 @@ import { useAct } from '../act'
 import { effectOfPause } from '../commands/fleet'
 import { useWords } from '../parts/words'
 import { isYours } from '../rules/runs'
+import { get } from '../rules/tables'
 import { addDays } from '../rules/time'
 import { useStore } from '../store'
 
@@ -15,9 +16,10 @@ const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { state, now } = useStore()
 const { act, busy } = useAct()
-const { time } = useWords()
+const { time, when } = useWords()
 // Kept while it closes: the numbers are those the person has read.
-const effect = computed((was: { runs: number; planned: number; until: number; yours: number } | undefined) => (open.value || was === undefined ? { ...effectOfPause(state.value, now()), until: addDays(now(), 1), yours: state.value.runs.filter(isYours).length } : was))
+const effect = computed((was: (ReturnType<typeof effectOfPause> & { until: number; yours: number }) | undefined) => (open.value || was === undefined ? { ...effectOfPause(state.value, now()), until: addDays(now(), 1), yours: state.value.runs.filter(isYours).length } : was))
+const first = computed(() => effect.value.planned[0])
 const error = ref<string>()
 async function pause(): Promise<void> {
   const refused = await act('pauseFleet', {})
@@ -30,7 +32,7 @@ async function pause(): Promise<void> {
   <Dialog v-model="open" size="sm" :title="t('agents.fleet.pauseTitle')" :busy="busy" :error="error">
     <ul>
       <li>{{ effect.runs === 0 ? t('agents.fleet.noneStops') : t('agents.fleet.runsStop', { n: effect.runs }, effect.runs) }}</li>
-      <li v-if="effect.planned > 0">{{ t('agents.fleet.plannedOut', { n: effect.planned, time: time(effect.until) }, effect.planned) }}</li>
+      <li>{{ t('agents.fleet.pauseLasts') }}<template v-if="first">{{ ' ' + t('agents.fleet.plannedOut', { agent: get(state, 'agents', first.agent).name, at: when(first.at), n: effect.planned.length, time: time(effect.until) }, effect.planned.length) }}</template></li>
       <li v-if="effect.yours > 0">{{ t('agents.fleet.keepsYours') }}</li>
     </ul>
     <template #actions="{ close }">

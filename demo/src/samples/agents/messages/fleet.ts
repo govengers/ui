@@ -7,13 +7,13 @@ export const fleet = {
     glance: {
       stuck: 'Stuck', stuckValue: '{agent}, since {time}', stuckMore: '{agent}, since {time}, and {n} more', nobody: 'Nothing', rests: 'Nothing, the fleet is paused', next: 'Next by itself', nextValue: '{time}, {agent}', none: 'Nothing planned',
       tonight: 'Tonight', tonightValue: '{agent}, {from} to {to}', uncovered: 'No night watch', tonightGap: 'Nobody watches from {from} to {to}',
-      clash: 'Overlap on the booking system', clashValue: '{time}, {agent} and {other}', clear: 'Not in the next 7 days',
+      clash: 'Booking system overlap', clashValue: '{time}, {agent} and {other}', clear: 'Not in the next 7 days',
     },
     columns: { runs: 'Runs', month: 'Cost in {month}' }, until: 'until {time}',
     pausedBy: 'Paused by {name}, {date}', pausedAll: 'Paused since {time}',
     groups: { yours: 'Your turn', working: 'Working', open: 'Still open', later: 'Planned', earlier: 'Finished', none: 'Nothing ran, and nothing is planned', ranOn: 'Finished on {day}' },
     laneFailed: 'The runs could not be read.',
-    pause: 'Pause the fleet', pauseTitle: 'Pause the fleet?', runsStop: '{n} run stops where it is, and goes on from there afterwards. | {n} runs stop where they are, and go on from there afterwards.', noneStops: 'No run is at work.', plannedOut: '{n} planned run until tomorrow, {time}, is left out. | {n} planned runs until tomorrow, {time}, are left out.', keepsYours: 'What waits for you stays on the Desk, and can be decided.',
+    pause: 'Pause the fleet', pauseTitle: 'Pause the fleet?', runsStop: '{n} run stops where it is, and goes on from there afterwards. | {n} runs stop where they are, and go on from there afterwards.', noneStops: 'No run is at work.', pauseLasts: 'It lasts until somebody lets the fleet go on.', plannedOut: 'If that is later than the next planned run, it is left out: {agent}, {at}. | If that is later than the next planned run, it is left out: {agent}, {at}. By tomorrow, {time}, that would be {n} runs.', keepsYours: 'What waits for you stays on the Desk, and can be decided.',
     run: { started: 'Started', cost: 'Cost', plan: 'Plan', result: 'Result', last: 'Last steps', before: 'Before that', open: 'Open run', decide: 'Decide now', side: 'Run' },
     planned: {
       side: 'Planned run', when: 'When', takes: 'Takes about', rule: 'Rule', uses: 'Works on', bookings: 'Booking system', now: 'Run now', skip: 'Skip once', unskip: 'Run it after all', skipped: 'Left out by you',
@@ -35,13 +35,13 @@ export const fleet = {
     glance: {
       stuck: 'Steckt fest', stuckValue: '{agent}, seit {time}', stuckMore: '{agent}, seit {time}, und {n} weitere', nobody: 'Nichts', rests: 'Nichts, alle Agenten pausieren', next: 'Als Nächstes von selbst', nextValue: '{time}, {agent}', none: 'Nichts geplant',
       tonight: 'Heute Nacht', tonightValue: '{agent}, {from} bis {to}', uncovered: 'Keine Nachtwache', tonightGap: 'Von {from} bis {to} wacht niemand',
-      clash: 'Überschneidung im Buchungssystem', clashValue: '{time}, {agent} und {other}', clear: 'Nicht in den nächsten 7 Tagen',
+      clash: 'Zwei im Buchungssystem', clashValue: '{time}, {agent} und {other}', clear: 'Nicht in den nächsten 7 Tagen',
     },
     columns: { runs: 'Läufe', month: 'Kosten im {month}' }, until: 'bis {time}',
     pausedBy: 'Pausiert von {name}, {date}', pausedAll: 'Pausiert seit {time}',
     groups: { yours: 'Du bist dran', working: 'In Arbeit', open: 'Noch offen', later: 'Geplant', earlier: 'Fertig', none: 'Nichts gelaufen, nichts geplant', ranOn: 'Fertig am {day}' },
     laneFailed: 'Die Läufe ließen sich nicht laden.',
-    pause: 'Alle Agenten pausieren', pauseTitle: 'Alle Agenten pausieren?', runsStop: '{n} Lauf hält sofort an und macht danach dort weiter. | {n} Läufe halten sofort an und machen danach dort weiter.', noneStops: 'Kein Lauf ist in Arbeit.', plannedOut: '{n} geplanter Lauf bis morgen, {time}, fällt aus. | {n} geplante Läufe bis morgen, {time}, fallen aus.', keepsYours: 'Was auf dich wartet, bleibt im Eingang und lässt sich entscheiden.',
+    pause: 'Alle Agenten pausieren', pauseTitle: 'Alle Agenten pausieren?', runsStop: '{n} Lauf hält sofort an und macht danach dort weiter. | {n} Läufe halten sofort an und machen danach dort weiter.', noneStops: 'Kein Lauf ist in Arbeit.', pauseLasts: 'Die Pause gilt, bis jemand die Agenten weitermachen lässt.', plannedOut: 'Dauert sie über den nächsten geplanten Lauf hinaus, fällt er aus: {agent}, {at}. | Dauert sie über den nächsten geplanten Lauf hinaus, fällt er aus: {agent}, {at}. Bis morgen, {time}, wären es {n} Läufe.', keepsYours: 'Was auf dich wartet, bleibt im Eingang und lässt sich entscheiden.',
     run: { started: 'Begonnen', cost: 'Kosten', plan: 'Plan', result: 'Ergebnis', last: 'Letzte Schritte', before: 'Davor', open: 'Lauf öffnen', decide: 'Jetzt entscheiden', side: 'Lauf' },
     planned: {
       side: 'Geplanter Lauf', when: 'Wann', takes: 'Dauert etwa', rule: 'Regel', uses: 'Arbeitet mit', bookings: 'Buchungssystem', now: 'Jetzt starten', skip: 'Einmal auslassen', unskip: 'Doch laufen lassen', skipped: 'Von dir ausgelassen',
