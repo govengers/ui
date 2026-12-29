@@ -240,6 +240,25 @@ test('another page waits for the answer to the question, a tab of the same page 
   expect([at(), open.value]).toEqual(['/orders', false])
 })
 
+test('Back waits for the answer, too, where it leads to another tab of the same page', async () => {
+  const { view, dialog, field, asks, open } = await rename(InPage)
+  const at = () => view.router.currentRoute.value.fullPath
+  await view.router.push('/suppliers?tab=closed')
+  await view.router.push('/suppliers')
+  await type(field, 'Brandhorst & Co')
+  view.router.back()
+  await rest()
+  expect([at(), asks()]).toEqual(['/suppliers', true])
+  click(button(dialog, 'Keep editing'))
+  await rest()
+  expect([at(), open.value, field.value]).toEqual(['/suppliers', true, 'Brandhorst & Co'])
+  view.router.back()
+  await rest()
+  click(button(dialog, 'Discard'))
+  await rest()
+  expect([at(), open.value]).toEqual(['/suppliers?tab=closed', false])
+})
+
 test('nothing typed, or on its way to the server: another page comes at once', async () => {
   const clean = await rename(InPage)
   await clean.view.router.push('/customers')

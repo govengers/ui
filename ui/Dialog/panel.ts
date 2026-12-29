@@ -93,8 +93,13 @@ function useWayOut(open: Readonly<Ref<boolean>>, loses: () => boolean, asking: R
   watch(open, (now) => {
     end()
     if (!now) return
+    // Under an open panel nobody presses a tab of the page, but Back may lead to another one, and take the panel along with this one.
+    let popped: string | undefined
+    const deaf = router?.options.history.listen((to) => { popped = to })
     const off = router?.beforeEach((to, from) => {
-      if (to.path === from.path || !loses()) return true
+      const back = popped === to.fullPath
+      popped = undefined
+      if ((to.path === from.path && !back) || !loses()) return true
       answer?.(false)
       asking.value = true
       return new Promise<boolean>((resolve) => { answer = resolve })
@@ -102,6 +107,7 @@ function useWayOut(open: Readonly<Ref<boolean>>, loses: () => boolean, asking: R
     window.addEventListener('beforeunload', onUnload)
     end = () => {
       off?.()
+      deaf?.()
       window.removeEventListener('beforeunload', onUnload)
       end = () => undefined
     }
