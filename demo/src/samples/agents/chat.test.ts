@@ -18,6 +18,7 @@ import { answerTo } from './rules/reply'
 import { exampleFor, partOf, revise, soundsLikeAWish } from './rules/revise'
 import { find, get } from './rules/tables'
 import { nov, opening, second } from './rules/time'
+import { euros } from './rules/words'
 
 const start = startState(opening)
 /** Runs a command `seconds` after the opening, and lets everything happen that was due before. */
@@ -86,9 +87,17 @@ describe('what the agents know', () => {
     expect(from('forecast', 'What is the mean wind at 13:00?')).toMatchObject({ text: '13:00, mean wind 19 m/s, gusts 26 m/s, from NW [1].', cites: [{ source: 'forecast', quote: '| 13:00 | 19 m/s | 26 m/s | NW |' }] })
     expect(from('manual', 'Which wind limit holds at Skerrin?').cites!.map(({ source }) => source)).toContain('manual')
     expect(from('timetable', 'How many guests and cars does the Alma carry?').cites![0]!.quote).toStartWith('The Alma and the Birka carry 220 guests')
-    expect(from('forecast', 'Who won the match?')).toMatchObject({ text: 'The wind forecast says nothing about that.' })
+    expect(from('forecast', 'Who won the match?')).toMatchObject({ text: 'I found nothing about that in the wind forecast.' })
     expect(from('bookings', 'How many go at 10:10?').breaks).toContain('09:46')
     expect(from('bookings', 'How many go at 10:10?', wait(start, 300)).text).toStartWith('10:10, bookings 41')
+  })
+  test('the Invoice matcher reads what it compares, and says so when it has found nothing', () => {
+    expect(answerTo(start, 'T-3', { text: 'And December?', about: [] })).toMatchObject({ steps: ['Searched the orders and supplier invoices'], text: 'I found nothing about that. I read the orders and supplier invoices. This is what I get asked most:' })
+    // The same figures as in the request on the Desk: €483.00 over the order.
+    const { body } = get(start, 'requests', 'A-317')
+    const [ordered, invoiced] = body.kind === 'difference' ? (['ordered', 'invoiced'] as const).map((side) => body.fields.reduce((all, field) => all * field[side], 1)) : []
+    expect(get(start, 'sources', 'orders').text).toContain(`| Amount | ${euros(ordered! * 100)} | ${euros(invoiced! * 100)} |`)
+    expect(answerTo(start, 'T-3', { text: 'What was the price in October?', about: [{ kind: 'source', id: 'orders' }] })).toMatchObject({ text: 'October, price per litre €0.780 [1].' })
   })
   test('yesterday leads to no notice about Saturday', () => {
     expect(answerTo(start, 'T-1', { text: 'What did we do on 18 Nov?', about: [] }).next).toBeUndefined()
@@ -358,7 +367,7 @@ test('the list: by day, newest first, found by what was written in it', () => {
 test('an answer that was stopped names the sources it had come to, and no others', () => {
   const message = get(start, 'messages', 'M-5')
   const text = message.text.slice(0, message.text.indexOf('[2]'))
-  const line = { id: message.id, from: message.from, at: '', text, message, tries: [message], newest: true }
+  const line = { id: message.id, from: message.from, at: '', text, message, pausedSince: undefined, tries: [message], newest: true }
   expect(sourcesOf(start, { ...line, now: 'stopped' }).map(({ title }) => title)).toEqual(['Wind forecast'])
   expect(sourcesOf(start, { ...line, now: 'writing' })).toHaveLength(3)
 })

@@ -79,7 +79,7 @@ function lookedUp(state: State, source: Source, question: string): Told {
   const shared = (sentence: string): number => [...words].filter((word) => sentence.toLowerCase().includes(word)).length
   const [best = ''] = lines.filter((line) => !isRow(line) && !line.startsWith('#')).flatMap((line) => line.split(/(?<=[.!?])\s+/)).sort((left, right) => shared(right) - shared(left))
   const quote = rows.length > 0 ? rows.join('\n') : shared(best) > 1 ? best : undefined
-  if (quote === undefined) return { steps, text: `${sourceName(state, source.id).replace(/^t/, 'T')} says nothing about that.` }
+  if (quote === undefined) return { steps, text: `I found nothing about that in ${sourceName(state, source.id)}.` }
   return { steps, text: `${passageOf(source, quote).replace(/\.$/, '')} [1].`, cites: [{ n: 1, source: source.id, quote }] }
 }
 /** A document belongs to one conversation, and may be deleted with it: in every other one the agent writes it again. */

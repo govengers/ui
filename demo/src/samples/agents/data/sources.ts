@@ -1,8 +1,11 @@
 // What the agents read and quote: one page of each, so that a quoted sentence can be seen where it stands.
 import type { Source } from '../model'
-import { october0705, room } from './saturday'
+import { euros } from '../rules/words'
+import { fuel, litres, october0705, room } from './saturday'
 
 const text = (...paragraphs: string[]): string => paragraphs.join('\n\n')
+/** Order 3306 was written at the price of the month before, the invoice at the new one. */
+const [ordered, invoiced] = [fuel.at(-2)!.price, fuel.at(-1)!.price]
 
 export const sources: Source[] = [
   {
@@ -77,6 +80,16 @@ export const sources: Source[] = [
       '58213, Erik Sand: moved to 19 Nov 07:05 on 18 Nov at 18:22. Checked in 06:51.',
       '## The 07:05 to Tarnholm in October 2026, car deck',
       ['| Day | Full on average |', '|---|---:|', ...october0705.map(({ day, full }) => `| ${day} | ${full}% |`)].join('\n'),
+    ),
+  },
+  {
+    id: 'orders', name: 'Orders and supplier invoices', place: 'As of 19 Nov 2026, 09:30', valid: 'New invoices every weekday, 09:30',
+    text: text(
+      '## Invoice 88417 of Nordkai Marine Fuel, 17 Nov 2026',
+      `| Marine diesel | Order 3306 | Invoice |\n|---|---:|---:|\n| Litres | ${litres.toLocaleString('en')} | ${litres.toLocaleString('en')} |\n| Price per litre | €${ordered.toFixed(3)} | €${invoiced.toFixed(3)} |\n| Amount | ${euros(litres * ordered * 100)} | ${euros(litres * invoiced * 100)} |`,
+      'Delivered in full on 16 Nov, says the delivery note.',
+      '## Marine diesel in 2026, as invoiced',
+      ['| Month | Price per litre |', '|---|---:|', ...fuel.map(({ month, price }) => `| ${month} | €${price.toFixed(3)} |`)].join('\n'),
     ),
   },
 ]

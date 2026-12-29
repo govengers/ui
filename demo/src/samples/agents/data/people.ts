@@ -60,7 +60,7 @@ export const agents: Agent[] = [
       tool('account', 'Change a bank account', 'asks', 1, asked(0, 0, 1)),
       tool('mail', 'Write to a supplier', 'asks', 7, asked(7, 0, 0)),
     ],
-    perRun: 500, sameStep: 40, minutes: 90, reads: ['bookings'],
+    perRun: 500, sameStep: 40, minutes: 90, reads: ['orders'],
     questions: ['How did the fuel price move since August?', 'Which invoices are older than 30 days?', 'What did we pay Brandt Lift Service this year?'],
   }),
   agent({
