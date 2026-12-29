@@ -37,11 +37,12 @@ function send(): Promise<unknown> {
 
 <template>
   <PaneForm
+    v-slot="{ errors }"
     :title="rule ? t('accounting.bank.rule.title') : t('accounting.bank.change.title', { party: line.party })" :submit-label="t(rule ? 'accounting.bank.rule.add' : 'accounting.bank.change.save')"
-    :action="rule ? 'addRule' : 'changeLineAccount'" :send="send" @done="emit('done')" @back="emit('back')"
+    :action="rule ? 'addRule' : 'changeLineAccount'" :send="send" :about="[contains, account]" @done="emit('done')" @back="emit('back')"
   >
-    <Field v-if="rule" :label="t('accounting.bank.rule.contains')" :hint="takes"><Input v-model="contains" name="contains" required /></Field>
-    <Field :label="t(rule ? 'accounting.bank.rule.then' : 'accounting.bank.find.accountField')" :hint="rule ? undefined : t('accounting.bank.find.accountHint')">
+    <Field v-if="rule" :label="t('accounting.bank.rule.contains')" :hint="takes" :error="errors['contains']"><Input v-model="contains" name="contains" required /></Field>
+    <Field :label="t(rule ? 'accounting.bank.rule.then' : 'accounting.bank.find.accountField')" :hint="rule ? undefined : t('accounting.bank.find.accountHint')" :error="errors['account']">
       <Combobox v-model="account" name="account" :options="options" required />
     </Field>
   </PaneForm>

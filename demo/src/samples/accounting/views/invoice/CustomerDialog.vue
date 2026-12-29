@@ -73,7 +73,7 @@ defineExpose({
       </div>
       <Field :label="say('mail')" :hint="say('mailHint')" :error="errors['mail']" required><Input v-model="row.mail" name="mail" type="email" autocomplete="off" /></Field>
       <div class="terms">
-        <Field :label="say('days')" required><NumberField v-model="row.days" name="days" :min="0" :max="90" :buttons="false" align="start" block /></Field>
+        <Field :label="say('days')" :error="errors['days']" required><NumberField v-model="row.days" name="days" :min="0" :max="90" :buttons="false" align="start" block /></Field>
         <Field :label="say('percent')" optional><NumberField v-model="row.percent" name="percent" :min="0" :max="10" :max-digits="1" unit="%" :buttons="false" align="start" block /></Field>
         <Field v-if="row.percent" :label="say('within')"><NumberField v-model="row.within" name="within" :min="1" :max="row.days || 90" placeholder="10" :buttons="false" align="start" block /></Field>
       </div>

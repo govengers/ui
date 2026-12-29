@@ -23,6 +23,7 @@ import { taxMonthOf } from '../rules/vat'
 import { useAccountOptions } from './accounts'
 import { correctionOf, dropCorrection, keepCorrection, type Draft } from './corrections'
 import EntryTable from './EntryTable.vue'
+import { forgetsRefusal } from './refusal'
 import { useWords } from './words'
 
 const props = defineProps<{
@@ -80,16 +81,24 @@ watch([rows, right], () => keepCorrection(props.entry, { rows: rows.value, right
 async function startOver(): Promise<void> {
   rows.value = fresh()
   goesOn.value = false
+  clear()
   await nextTick()
   dropCorrection(props.entry.id)
   first.value?.querySelector('input')?.focus()
 }
-const { form, busy, error } = useSubmit(async () => {
+const submission = useSubmit(async () => {
   if (props.reversing) await reverseEntry(props.entry, right.value ? { kept, parts: wanted.value } : undefined)
   else await changeEntry(props.entry, kept, wanted.value)
   dropCorrection(props.entry.id)
   emit('done')
 })
+const { form, busy, error, errors, clear } = submission
+forgetsRefusal(submission, () => [rows.value, right.value])
+/** The accounts after it move up, and what was said about their fields goes by the place. */
+function remove(index: number): void {
+  rows.value.splice(index, 1)
+  clear()
+}
 </script>
 
 <template>
@@ -103,10 +112,10 @@ const { form, busy, error } = useSubmit(async () => {
       <p class="against">{{ t('accounting.entry.form.change', { amount: money(side(target)) }) }}</p>
       <ol ref="list" class="parts">
         <li v-for="(row, index) in rows" :key="row.key">
-          <Field class="account" :label="rows.length === 1 ? t('accounting.entry.form.account') : t('accounting.entry.form.part', { n: index + 1 })"><Combobox :model-value="row.no" :name="`parts.${index}.account`" :options="options" required @update:model-value="choose(row, $event)" /></Field>
-          <Button v-if="rows.length > 1" class="remove" variant="ghost" :label="t('accounting.entry.form.remove', { account: row.no ? account(row.no) : t('accounting.entry.form.part', { n: index + 1 }) })" @click="rows.splice(index, 1)"><template #icon><Icon name="x" /></template></Button>
+          <Field class="account" :label="rows.length === 1 ? t('accounting.entry.form.account') : t('accounting.entry.form.part', { n: index + 1 })" :error="errors[`parts.${index}.account`]"><Combobox :model-value="row.no" :name="`parts.${index}.account`" :options="options" required @update:model-value="choose(row, $event)" /></Field>
+          <Button v-if="rows.length > 1" class="remove" variant="ghost" :label="t('accounting.entry.form.remove', { account: row.no ? account(row.no) : t('accounting.entry.form.part', { n: index + 1 }) })" @click="remove(index)"><template #icon><Icon name="x" /></template></Button>
           <Field :label="t('accounting.entry.form.tax')"><Select v-model="row.tax" :name="`parts.${index}.tax`" :options="taxOptions(row)" /></Field>
-          <Field class="amount" :label="t('accounting.entry.form.amount')"><MoneyInput v-model="row.amount" :name="`parts.${index}.amount`" :rest="row.amount === null && left !== 0 ? left : undefined" :rest-label="t('accounting.entry.form.rest')" required /></Field>
+          <Field class="amount" :label="t('accounting.entry.form.amount')" :error="errors[`parts.${index}.amount`]"><MoneyInput v-model="row.amount" :name="`parts.${index}.amount`" :rest="row.amount === null && left !== 0 ? left : undefined" :rest-label="t('accounting.entry.form.rest')" required /></Field>
         </li>
       </ol>
       <div class="sum">
@@ -133,7 +142,9 @@ const { form, busy, error } = useSubmit(async () => {
 .what, .note { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .against { font-weight: var(--ui-weight-semibold); }
 .parts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-5); }
-.parts > li { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 1fr) auto; gap: var(--ui-space-3); align-items: end; }
+.parts > li { display: grid; grid-template-columns: minmax(10rem, 1fr) minmax(0, 1fr) auto; gap: var(--ui-space-3); align-items: start; }
+/* Beside the field, not beside its label or what is said under it. */
+.remove { margin-block-start: calc(1.5 * var(--ui-text-sm) + var(--ui-space-1)); }
 .account { grid-column: 1 / 3; }
 .parts > li:not(:has(.remove)) > .account { grid-column: 1 / -1; }
 .amount { grid-column: 2 / -1; }

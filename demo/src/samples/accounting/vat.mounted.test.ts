@@ -93,6 +93,29 @@ describe('before it goes out', () => {
   })
 })
 
+test('a split that is not finished says at each field what is missing, and no longer than it is missing', async () => {
+  await open('/vat?open=38&entry=e-r3')
+  const field = (name: string): HTMLInputElement => dialog().querySelector<HTMLInputElement>(`[name="parts.${name}"]`)!
+  const wrong = (): string[] => all(dialog(), '.entry-form .ui-field[data-invalid]').map((each) => `${each.querySelector('input')!.name}: ${words(each.querySelector('.ui-field__error'))}`)
+  const save = (): Promise<void> => press(dialog().querySelector<HTMLElement>('[data-action="changeEntry"]'))
+  await press(button(dialog(), 'Split the entry'))
+  await type(field('0.amount'), '44.25')
+  await save()
+  expect(wrong()).toEqual(['parts.1.account: Fill this in.', 'parts.1.amount: Fill this in.'])
+  expect(document.activeElement).toBe(field('1.account'))
+  // The button beside the amount writes it without a word to the form.
+  await press(all(dialog(), 'button').find((each) => words(each).startsWith('Rest')))
+  expect(wrong()).toEqual(['parts.1.account: Fill this in.'])
+  // What moves up into its place is not wrong for what stood there.
+  await press(button(dialog(), 'Take Account 2 away'))
+  expect(wrong()).toEqual([])
+  await save()
+  const refusal = (): string => words(dialog().querySelector('.entry-form > .error'))
+  expect(refusal()).toStartWith('Debit and credit differ by')
+  await type(field('0.amount'), '89.25')
+  expect(refusal()).toBe('')
+})
+
 test('a correction somebody has begun waits with its entry, until it is saved or begun again', async () => {
   const { root, go } = await open('/vat?open=38&entry=e-r3')
   const amount = (at: number): HTMLInputElement => dialog().querySelector<HTMLInputElement>(`[name="parts.${at}.amount"]`)!

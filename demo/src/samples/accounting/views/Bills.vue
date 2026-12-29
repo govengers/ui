@@ -150,7 +150,7 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
             <div class="content" @focusin="tall = false">
               <Skeleton v-if="loading" :lines="9" />
               <CopyDesk v-else-if="original && bill" :bill="bill" :original="original" />
-              <PaneForm v-else-if="mode === 'return'" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" @back="mode = 'check'">
+              <PaneForm v-else-if="mode === 'return'" :title="t('accounting.bills.returning.title')" :submit-label="t('accounting.bills.returning.send')" action="returnBill" :send="giveBack" :about="question" @back="mode = 'check'">
                 <Field :label="t('accounting.bills.returning.what')"><Textarea v-model="question" name="question" :rows="4" autofocus /></Field>
               </PaneForm>
               <template v-else>

@@ -62,30 +62,32 @@ async function confirm(): Promise<void> {
 </script>
 
 <template>
-  <PaneForm :title="t('accounting.bank.find.title')" :submit-label="t('accounting.bank.confirm')" action="reconcileLine" :quiet="quiet" :send="confirm" @done="emit('done')" @back="emit('back')">
-    <Tabs v-model="draft.way" :items="ways" size="sm" :label="t('accounting.bank.find.title')" />
-    <template v-if="draft.way === 'documents'">
-      <!-- Enter looks for something here and confirms nothing. What is searched keeps its field, however few are left. -->
-      <Input v-if="all.length > 5 || draft.text !== ''" v-model="draft.text" type="search" name="find" @keydown.enter.exact="$event.isComposing || $event.preventDefault()" :aria-label="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')" :placeholder="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')">
-        <template #prefix><Icon name="search" /></template>
-      </Input>
-      <ul v-if="shown.length > 0" class="choices">
-        <li v-for="choice in shown" :key="choice.id">
-          <Checkbox v-model="chosen" :value="choice.id" name="documents" :description="aboutOf(choice)">{{ choice.of === 'receipt' ? t('accounting.bank.pays.receipt', { text: choice.number }) : choice.number }}</Checkbox>
-          <Field v-if="choice.of !== 'receipt' && choice.id in given" class="given" :label="t('accounting.bank.find.given', { number: choice.number })" hide-label><MoneyInput v-model="given[choice.id]!" :name="`given:${choice.number}`" size="sm" hide-currency required :min="1" :max="Math.abs(choice.open)" :rest="restFor(choice.id)" /></Field>
-          <span v-else class="figure">{{ money(choice.open) }}</span>
-          <!-- Where it was ticked, so that nobody misses the question. -->
-          <Field v-if="short?.id === choice.id" class="rest" :label="t('accounting.bank.find.left', { number: short.number, amount: money(Math.abs(short.remains)) })" group>
-            <RadioGroup v-model="draft.restIs" name="rest" :options="rests" />
-          </Field>
-        </li>
-      </ul>
-      <p v-else class="none">{{ all.length === 0 ? t('accounting.bank.find.nothingOpen') : t('accounting.bank.find.none', { text: draft.text }) }}</p>
+  <PaneForm :title="t('accounting.bank.find.title')" :submit-label="t('accounting.bank.confirm')" action="reconcileLine" :quiet="quiet" :send="confirm" :about="[line.id, draft.way, chosenMatch()]" @done="emit('done')" @back="emit('back')">
+    <template #default="{ errors }">
+      <Tabs v-model="draft.way" :items="ways" size="sm" :label="t('accounting.bank.find.title')" />
+      <template v-if="draft.way === 'documents'">
+        <!-- Enter looks for something here and confirms nothing. What is searched keeps its field, however few are left. -->
+        <Input v-if="all.length > 5 || draft.text !== ''" v-model="draft.text" type="search" name="find" @keydown.enter.exact="$event.isComposing || $event.preventDefault()" :aria-label="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')" :placeholder="t(incoming ? 'accounting.bank.find.filterInvoices' : 'accounting.bank.find.filterBills')">
+          <template #prefix><Icon name="search" /></template>
+        </Input>
+        <ul v-if="shown.length > 0" class="choices">
+          <li v-for="choice in shown" :key="choice.id">
+            <Checkbox v-model="chosen" :value="choice.id" name="documents" :description="aboutOf(choice)">{{ choice.of === 'receipt' ? t('accounting.bank.pays.receipt', { text: choice.number }) : choice.number }}</Checkbox>
+            <Field v-if="choice.of !== 'receipt' && choice.id in given" class="given" :label="t('accounting.bank.find.given', { number: choice.number })" hide-label :error="errors[`given:${choice.number}`]"><MoneyInput v-model="given[choice.id]!" :name="`given:${choice.number}`" size="sm" hide-currency required :min="1" :max="Math.abs(choice.open)" :rest="restFor(choice.id)" /></Field>
+            <span v-else class="figure">{{ money(choice.open) }}</span>
+            <!-- Where it was ticked, so that nobody misses the question. -->
+            <Field v-if="short?.id === choice.id" class="rest" :label="t('accounting.bank.find.left', { number: short.number, amount: money(Math.abs(short.remains)) })" group>
+              <RadioGroup v-model="draft.restIs" name="rest" :options="rests" />
+            </Field>
+          </li>
+        </ul>
+        <p v-else class="none">{{ all.length === 0 ? t('accounting.bank.find.nothingOpen') : t('accounting.bank.find.none', { text: draft.text }) }}</p>
+      </template>
+      <Field v-else-if="draft.way === 'account'" :label="t('accounting.bank.find.accountField')" :hint="incoming ? t('accounting.bank.find.accountHint') : t('accounting.bank.find.noDocument')">
+        <Combobox v-model="draft.account" name="account" :options="options" />
+      </Field>
+      <Field v-else :label="t('accounting.bank.find.between')" group><RadioGroup v-model="draft.between" name="transfer" :options="own" /></Field>
     </template>
-    <Field v-else-if="draft.way === 'account'" :label="t('accounting.bank.find.accountField')" :hint="incoming ? t('accounting.bank.find.accountHint') : t('accounting.bank.find.noDocument')">
-      <Combobox v-model="draft.account" name="account" :options="options" />
-    </Field>
-    <Field v-else :label="t('accounting.bank.find.between')" group><RadioGroup v-model="draft.between" name="transfer" :options="own" /></Field>
     <template v-if="draft.way === 'documents'" #sum><p class="left" aria-live="polite"><span>{{ t('accounting.bank.find.unreconciled') }}</span><span class="figure">{{ money(missing) }}</span></p></template>
     <template v-if="first" #other><Button variant="ghost" data-opens="askAboutLine" @click="emit('ask')">{{ t('accounting.bank.ask') }}</Button></template>
   </PaneForm>

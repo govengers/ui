@@ -38,7 +38,7 @@ function cancel(): void {
   writing.value = false
   text.value = ''
 }
-const { form, busy, error } = useSubmit(async () => {
+const { form, busy, error, errors } = useSubmit(async () => {
   await props.send(to.value, text.value)
   text.value = ''
   writing.value = false
@@ -63,7 +63,7 @@ defineExpose({
       <Field v-if="!asks" :label="t('accounting.entry.notes.who')" group>
         <SegmentedControl v-model="chosen" name="to" :options="(['jonas', 'ines'] as const).map((id) => ({ value: id, label: person(id) }))" />
       </Field>
-      <Field :label="t(asks ? 'accounting.entry.notes.answer' : 'accounting.entry.notes.text')"><Textarea v-model="text" name="text" :rows="2" required /></Field>
+      <Field :label="t(asks ? 'accounting.entry.notes.answer' : 'accounting.entry.notes.text')" :error="errors['text']"><Textarea v-model="text" name="text" :rows="2" required /></Field>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div class="buttons">
         <Button type="submit" data-action="say" :loading="busy">{{ t(asks ? 'accounting.entry.notes.reply' : 'accounting.entry.notes.ask', { person: person(to) }) }}</Button>

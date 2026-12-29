@@ -16,6 +16,7 @@ import { filledIn, lineOfReceipt, postingDay, type BillChange } from '../../comm
 import { useAccountOptions } from '../../parts/accounts'
 import EntryTable from '../../parts/EntryTable.vue'
 import { placeOf } from '../../parts/places'
+import { forgetsRefusal } from '../../parts/refusal'
 import { useWords } from '../../parts/words'
 import { monthOf, percentOf } from '../../rules/money'
 import { billGross, postBill, postReceipt, rateOf } from '../../rules/posting'
@@ -100,7 +101,7 @@ const late = computed(() => postingDay(row.value) !== row.value.date)
 const line = computed(() => (props.document.kind === 'receipt' ? lineOfReceipt(props.document.id) : undefined))
 
 const root = ref<HTMLElement | null>(null)
-const { form, busy, error, errors } = useSubmit(() => {
+const submission = useSubmit(() => {
   // The refusal stands under the amounts already: the way on is the field, and nothing is sent.
   if (wrong.value) {
     root.value?.querySelector<HTMLElement>('[name="vat"]')?.focus()
@@ -108,6 +109,8 @@ const { form, busy, error, errors } = useSubmit(() => {
   }
   return props.send(change.value)
 })
+const { form, busy, error, errors } = submission
+forgetsRefusal(submission, () => change.value)
 /** Why it was not approved: said over the button, for the end of the form may be out of sight. */
 const failed = computed(() => (wrong.value ? '' : error.value))
 defineExpose({ submit: () => { (root.value as HTMLFormElement | null)?.requestSubmit() }, busy, failed })

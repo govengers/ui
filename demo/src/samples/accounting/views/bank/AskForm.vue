@@ -32,7 +32,7 @@ const people = (['jonas', 'ines'] as const).map((id) => ({ value: id, label: per
 <template>
   <PaneForm
     :title="t('accounting.bank.asking.title', { party: line.party })" :submit-label="t('accounting.bank.asking.send', { person: person(to) })" action="askAboutLine"
-    :send="ask" @done="emit('done')" @back="emit('back')"
+    :send="ask" :about="[to, text]" @done="emit('done')" @back="emit('back')"
   >
     <Field :label="t('accounting.bank.asking.who')" group><RadioGroup v-model="to" name="to" :options="people" /></Field>
     <Field :label="t('accounting.bank.asking.question')"><Textarea v-model="text" name="question" :rows="3" /></Field>
