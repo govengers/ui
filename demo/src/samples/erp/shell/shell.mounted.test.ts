@@ -34,3 +34,18 @@ test('the bell counts as many requests as purchasing', async () => {
   const { root } = await open('/stock')
   expect(read(root.querySelector('.ui-inbox__count'))).toBe(String(waits(root, 'Purchasing')))
 })
+
+test('a place nothing lies in is found by the number on the rack, and the search has its name without its word', async () => {
+  const { root } = await open('/')
+  expect(root.querySelector('.search')!.getAttribute('aria-label')).toBe('Search')
+  await search(root, 'a-06-3')
+  expect(found()[0]).toBe('A-06-3Empty')
+})
+
+test('a request that was answered says so in the bell, and leads to its order', async () => {
+  const { engine } = await open('/')
+  const news = () => engine.context.rows('notices').find(({ order }) => order === 'PO-3324')!
+  expect([news().title, news().route]).toEqual(['Tamara Wiesing asks you to approve PO-3324', '/purchasing?tab=approve&item=PO-3324'])
+  engine.store.update('purchases', 'PO-3324', { status: 'ordered' })
+  expect([news().title, news().body?.endsWith('It is approved.'), news().route]).toEqual(['Tamara Wiesing asked you to approve PO-3324', true, '/purchasing/PO-3324'])
+})

@@ -29,9 +29,12 @@ export function showNotice(context: Context): (notice: Notice) => NoticeRow {
     const byName = notice.by === null ? null : nameOf(notice.by)
     const facts = { ...spoken(notice.about, calendar), ...(byName === null ? {} : { by: byName }) }
     const waits = order?.status === 'approval'
+    // What was asked for has been answered since: the news says so, and leads to the order and no longer to the approvals.
+    const answered = notice.what === 'asked' && order !== undefined && !waits
+    const what = answered ? (order.status === 'returned' ? 'returned' : 'approved') : notice.what
     const { decideBy, decideWhy } = waits ? showPurchase(context)(order) : { decideBy: null, decideWhy: null }
     return {
-      ...notice, title: say(`erp.notice.${notice.what}.title`, facts), body: say(`erp.notice.${notice.what}.body`, facts) || null,
+      ...notice, ...(answered ? { route: `/purchasing/${order.id}` } : {}), title: say(`erp.notice.${what}.title`, facts), body: say(`erp.notice.${what}.body`, facts) || null,
       byName, open: waits, due: decideWhy === 'price' ? null : decideBy?.slice(0, 10) ?? null,
     }
   }

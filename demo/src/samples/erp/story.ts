@@ -9,14 +9,15 @@ export const story: Story = {
   goal: messages.en.erp.story.goal,
   steps: [
     { path: '/', target: { selector: '[data-page="shortages"] .ui-page-header' }, say: told('open'), look: true },
-    // On a phone the list and the part are two steps, so these two say where they are.
-    { path: '/?part=AC-650', target: { selector: '[data-page="shortages"] .ui-pane-foot [data-next]' }, say: told('pick') },
+    // On a phone the list and the part are two steps, so these two say where they are. Once the fixes are picked the same button applies them: that is the next step, not this one.
+    { path: '/?part=AC-650', target: { selector: '[data-page="shortages"] .ui-pane-foot [data-next]:not([data-action])' }, say: told('pick') },
     { target: { selector: '[data-page="shortages"] [data-action="applyFixes"]' }, say: told('apply') },
     { path: '/', target: { selector: '[data-row="CS-125"] .ui-item__press' }, say: told('castor') },
     { target: { selector: '[data-page="shortages"] .ui-pane-foot a[data-next]' }, say: told('delivery') },
     { target: { selector: '[data-page="receiving"] [data-action="bookReceipt"]' }, say: told('bookIn') },
     { target: { selector: '[data-page="receiving"] .goes' }, say: told('booked'), look: true },
-    { path: '/production', target: { selector: '[data-page="production.board"] .ui-action-bar [data-action="moveOperation"]' }, say: told('hall') },
+    // The day says where a phone begins; the board has all of them.
+    { path: '/production?day=2027-01-26', target: { selector: '[data-page="production.board"] .ui-action-bar [data-action="moveOperation"]' }, say: told('hall') },
     { path: '/sales/SO-4140', target: { selector: '[data-page="sales.detail"] [data-action="confirmSalesOrder"]' }, say: told('order') },
     { target: { selector: '[data-page="sales.detail"] .answer' }, say: told('end'), look: true },
   ],

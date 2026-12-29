@@ -4,7 +4,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useLive, useLiveConnection } from '@/api/vue'
+import { useLive, useLiveConnection, useLiveStatus } from '@/api/vue'
 import type { Account } from '../../../../../ui/AppShell/AppShell.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -41,7 +41,16 @@ const signsOf = ({ byName, kind, due }: NoticeRow): NotificationSigns => ({ by: 
 
 // The news are written in the language of whoever reads them.
 const connection = useLiveConnection()
-watch(locale, (language) => { connection.value.call(calls.saveLanguage, {}, { language: language === 'de' ? 'de' : 'en' }).catch(() => undefined) }, { immediate: true })
+const status = useLiveStatus()
+let saved: string | undefined
+// Without a line it is told as soon as there is one again.
+watch([locale, () => status.value === 'open'], async ([language, isOpen]) => {
+  if (!isOpen || saved === language) return
+  try {
+    await connection.value.call(calls.saveLanguage, {}, { language: language === 'de' ? 'de' : 'en' })
+    saved = language
+  } catch { /* The next line, or the next choice, tells it. */ }
+}, { immediate: true })
 
 /** g and a letter: the areas, for whoever keeps both hands on the keys. */
 const letters: Readonly<Record<string, Keys>> = { shortages: 'g h', 'sales.list': 'g s', 'production.board': 'g p', 'receiving.list': 'g r', purchasing: 'g u', stock: 'g k' }
@@ -72,7 +81,7 @@ const account = computed<Account>(() => ({
   <SampleShell :title="title" wide :nav="nav" :counts="counts" :account="account">
     <template #brand><span class="brand"><strong class="ui-display">Stillage</strong><span>Tarnholt</span></span></template>
     <template #actions>
-      <Button class="search" variant="ghost" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template><span class="wide">{{ t('erp.search.open') }}</span> <Kbd v-if="look.shell !== 'sidebar'" class="wide" keys="mod+k" hint /></Button>
+      <Button class="search" variant="ghost" :label="t('erp.search.open')" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template><span class="wide">{{ t('erp.search.open') }}</span> <Kbd v-if="look.shell !== 'sidebar'" class="wide" keys="mod+k" hint /></Button>
       <Button class="undo" variant="ghost" :disabled="undoable === undefined" :label="undoable === undefined ? t('ui.undo') : t('ui.undoOf', { change: undoable })" @click="undo"><template #icon><Icon name="undo-2" /></template></Button>
       <NotificationInbox
         :target="live.notices" :count="live.noticeCount" :needs-you="({ open }) => open" :signs="signsOf"
