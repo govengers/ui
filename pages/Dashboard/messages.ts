@@ -70,10 +70,10 @@ export const messages = {
           late: 'Keine überfällig | Eine überfällig, {total} netto | {count} überfällig, {total} netto',
           paid: 'Bestellungen sind bezahlt und können versandt werden | Bestellung ist bezahlt und kann versandt werden | Bestellungen sind bezahlt und können versandt werden',
           draft: 'Entwürfe zu bestätigen | Entwurf zu bestätigen | Entwürfe zu bestätigen',
-          onHold: 'Kunden sind gesperrt | Kunde ist gesperrt | Kunden sind gesperrt',
+          onHold: 'Kunden sind pausiert | Kunde ist pausiert | Kunden sind pausiert',
           unread: 'Nicht alles hiervon konnte geladen werden. Was hier steht, kann von vorhin sein.',
           none: 'Nichts wartet',
-          noneHint: 'Nichts ist unbezahlt, unversandt oder unbestätigt, und kein Kunde ist gesperrt.',
+          noneHint: 'Nichts ist unbezahlt, unversandt oder unbestätigt, und kein Kunde ist pausiert.',
         },
         recent: {
           title: 'Neueste Bestellungen',
