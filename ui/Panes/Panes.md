@@ -165,7 +165,8 @@ Each pane is a region with its `label` and `data-pane`; those out of sight are `
 - The panes that are out of sight stay as they are: their scroll, their fields. Do not load for them what only
   the open one needs: `room` says how many are there.
 - Set the model together with what opens a `side` that `closes`, or on a phone nothing is seen to happen, and
-  the focus stays behind.
+  the focus stays behind. For what comes by itself, a draft an agent has written, leave the model alone and give the slot: the model
+  takes the focus along, and the next word somebody types goes elsewhere.
 - What is written in a pane belongs to what is open in it: give a [Composer](../blocks/Composer/Composer.md) a `draft-key` with the
   id, or half an answer goes to the next one.
 - A button that goes on to the next one ("Ready") needs a way back: `change` of [undo](../undo.md).

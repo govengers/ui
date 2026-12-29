@@ -121,7 +121,7 @@ As wide as its box. Without a picture its slot draws the page.
 | `tools` | none | at the end of the tools: Download, Note |
 
 In a page `--pt` and `--mm` are a point and a millimetre of the paper: `font-size: calc(10 * var(--pt))` is ten points at
-every size, in the thumbnail, too. A page from a PDF library goes into the same slot, drawn at 100% of its box.
+every size, in the thumbnail, too: an SVG in it that names a `clipPath` or a `pattern` needs an id from `useId()`, or two of them share the first one's. A page from a PDF library goes into the same slot, drawn at 100% of its box.
 
 ## Events
 
