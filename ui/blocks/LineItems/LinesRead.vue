@@ -47,7 +47,7 @@ function inWords(line: Line): string {
         </tr>
       </thead>
       <tbody v-if="loading">
-        <tr v-for="width in ['58%', '42%', '66%']" :key="width"><td /><td><Skeleton :width="width" /></td><td :colspan="fields.length" /></tr>
+        <tr v-for="width in ['58%', '42%', '66%']" :key="width"><td /><td data-field="text"><Skeleton :width="width" /></td><td :colspan="fields.length" /></tr>
       </tbody>
       <tbody v-else>
         <tr v-if="lines.length === 0"><td :colspan="fields.length + 2" class="ui-lines-read__none">{{ t('ui.linesNone') }}</td></tr>

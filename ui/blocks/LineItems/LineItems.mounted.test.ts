@@ -557,6 +557,9 @@ test('to read it is a table without a field', () => {
     ['1', '800', 'pcs', '1.70', '19 %', '1,360.00'], ['2', '3', 'pcs', '14.50', '7 %', '43.50'], ['', '10\u00a0% of 1,403.50', '-140.35'],
   ])
   expect(totals()[0]).toBe('1,263.15')
+  // On a phone only the words and the amount have a place: the bars stand in that of the words.
+  const waiting = show({ readonly: true, loading: true, modelValue: [] })
+  expect([...waiting.root.querySelectorAll('.ui-skeleton')].map((bar) => bar.parentElement!.dataset['field'])).toEqual(['text', 'text', 'text'])
 })
 
 test('printed, also while it can be edited, it is the table to read', async () => {
