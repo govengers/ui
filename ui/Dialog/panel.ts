@@ -133,6 +133,8 @@ function useTyped() {
   let touched = false
   /** In a step that is not on the screen any more. */
   let earlier = false
+  /** A key went down in it. One that only comes up here went down on the page, to open it, and did nothing to a field. */
+  let keyed = false
 
   function held(): Map<string, string> {
     const now = new Map<string, string>()
@@ -163,12 +165,17 @@ function useTyped() {
       before = now
     } else touched ||= differs(now)
   }
+  function onKeydownCapture(event: Event): void {
+    keyed = true
+    begin(event)
+  }
+  const onKeyup = (): void => { if (keyed) void end() }
   return {
     // Speech input and a screen reader press without a pointer: they focus, or send a mouse.
-    on: { onFocusinCapture: begin, onPointerdownCapture: begin, onMousedownCapture: begin, onKeydownCapture: begin, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end, onKeyup: end },
+    on: { onFocusinCapture: begin, onPointerdownCapture: begin, onMousedownCapture: begin, onKeydownCapture, onBeforeinputCapture: begin, onInput: end, onChange: end, onClick: end, onKeyup },
     lost: () => earlier || (touched && differs(held())),
     forget: () => {
-      touched = earlier = false
+      touched = earlier = keyed = false
       form = undefined
     },
   }

@@ -9,6 +9,7 @@ import Button from '../Button/Button.vue'
 import DateField from '../DateField/DateField.vue'
 import Field from '../Field/Field.vue'
 import Input from '../Input/Input.vue'
+import Select from '../Select/Select.vue'
 import Sheet from '../Sheet/Sheet.vue'
 import Switch from '../Switch/Switch.vue'
 import { rememberFocus } from '../focus'
@@ -431,6 +432,35 @@ test('a date changed by an arrow key counts as typed, though no field says so wi
   expect(day.value).toBe('2027-01-09')
   await escape(view.root.querySelector('dialog')!)
   expect([open.value, view.root.querySelector('.ui-dialog__question') !== null]).toEqual([true, true])
+})
+
+test('opened with Enter for the next record: the key that comes up in it has typed nothing, though a list shows the record a moment later', async () => {
+  const [open, mechanic, work] = [ref(false), ref('Tomasz'), ref('')]
+  const view = mount(defineComponent(() => {
+    const { form } = useSubmit(() => Promise.resolve())
+    return () => h(Sheet, { modelValue: open.value, 'onUpdate:modelValue': (now: boolean) => (open.value = now), title: 'Repair', form }, () => [
+      h(Input, { name: 'work', modelValue: work.value, 'onUpdate:modelValue': (now: unknown) => (work.value = String(now)) }),
+      h(Select, { name: 'mechanic', modelValue: mechanic.value, options: ['Ines', 'Tomasz'].map((value) => ({ value, label: value })) }),
+    ])
+  }))
+  await rest()
+  mechanic.value = 'Ines'
+  open.value = true
+  await rest()
+  const dialog = view.root.querySelector('dialog')!
+  const field = dialog.querySelector('input')!
+  expect(document.activeElement).toBe(field)
+  field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+  await rest()
+  await escape(dialog)
+  expect(open.value).toBe(false)
+  // What is typed next is asked about.
+  open.value = true
+  await rest()
+  field.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
+  await type(field, 'New rear light')
+  await escape(dialog)
+  expect([open.value, dialog.querySelector('.ui-dialog__question') !== null]).toEqual([true, true])
 })
 
 test('danger is announced as an alert', async () => {
