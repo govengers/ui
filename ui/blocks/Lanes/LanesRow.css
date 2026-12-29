@@ -218,12 +218,14 @@ span.ui-lanes__title { cursor: default; }
 /* On the bar it has no box of its own: a white one would cut a hollow bar in two. */
 .ui-lanes__menu[data-inside] .ui-lanes__more { background: none; border-color: transparent; }
 .ui-lanes__menu[data-inside] { translate: calc(var(--_side, 1) * (-100% - var(--ui-space-4))) 0; }
-/* Of two lines it takes the end of the second: the name stays whole. */
-.ui-lanes[data-tall] .ui-lanes__menu[data-inside] { inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + 1.1875rem); translate: calc(var(--_side, 1) * (-100% - var(--ui-space-1) - var(--ui-border-width))) 0; }
+/* Of two lines it takes the end of the second: the name stays whole. Its dots stand over each other there, and hardly a text of
+   the second line has to give way to them. */
+.ui-lanes[data-tall] .ui-lanes__menu[data-inside] { inset-block-start: calc(var(--_pad) + var(--_track) * var(--track) + 1.1875rem); translate: calc(var(--_side, 1) * (-100% - 0.1875rem)) 0; }
+.ui-lanes[data-tall] .ui-lanes__menu[data-inside] .ui-lanes__more > :deep(svg) { rotate: 90deg; }
 .ui-lanes[data-tall] .ui-lanes__menu[data-inside] .ui-lanes__more { inline-size: 1.125rem; block-size: 1.125rem; }
 /* Drawn that small it is still as large to press as the others. */
 .ui-lanes[data-tall] .ui-lanes__menu[data-inside] .ui-lanes__more::after { content: ""; position: absolute; inset: -0.1875rem; }
-.ui-lanes__text[data-menu] > .ui-lanes__detail { margin-inline-end: 1.125rem; text-overflow: clip; }
+.ui-lanes__text[data-menu] > .ui-lanes__detail { margin-inline-end: 0.3125rem; }
 .ui-lanes__more { display: grid; place-items: center; inline-size: var(--ui-space-6); block-size: var(--ui-space-6); padding: 0; background: var(--ui-raised); border: var(--ui-border-width) solid var(--ui-raised-line); border-radius: var(--ui-radius-sm); color: var(--ui-ink-2); }
 .ui-lanes__menu:has([aria-expanded="true"]) { z-index: 3; }
 @media (hover: hover) { .ui-lanes__more:hover { background: var(--ui-surface-2); color: var(--ui-ink); } }
