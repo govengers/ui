@@ -53,7 +53,7 @@ const account = useAccount()
 const phone = usePhone()
 
 const areas = computed<NavEntry[]>(() => {
-  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value, aloud: waiting.here.value > 0 ? t('chat.catchUp.waiting', waiting.here.value) : undefined } : {}) }))
+  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value, countLabel: waiting.here.value > 0 ? t('chat.catchUp.waiting', waiting.here.value) : undefined } : {}) }))
   if (!phone.value) return all
   // Four tabs: all channels are behind the list of one's own.
   const [first, ...rest] = all.filter(({ name }) => name !== 'channels')

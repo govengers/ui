@@ -86,8 +86,8 @@ describe('the frame', () => {
   test('the list says presence, what is private and what the number counts to who does not see it', async () => {
     const { root } = await open('/files')
     const heard = (path: string): string => { const copy = root.querySelector(`.ui-app-shell__list a[href$="${path}"]`)!.cloneNode(true) as HTMLElement; for (const each of copy.querySelectorAll('[aria-hidden=true]')) each.remove(); return said(copy) }
-    expect(heard('/d/seun')).toBe('Seun AdeyiUnreadOnline, 2 for you')
-    expect(heard('/c/quotes')).toBe('quotesPrivate')
+    expect(heard('/d/seun')).toBe('OnlineSeun AdeyiUnread2 for you')
+    expect(heard('/c/quotes')).toBe('Privatequotes')
   })
 
   test('what the server refuses is said, and one stays where one is', async () => {
