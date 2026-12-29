@@ -1,7 +1,7 @@
 // Lanes mounted: the keys, what a move tells the page, a refusal and a failure, folding, the menu, the dates
 // by hand and the table. Px do not exist here: dragging with a pointer was tried in browsers.
 import { afterEach, describe, expect, test } from 'bun:test'
-import { ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { key, mount, settle, type Mounted } from '../../../scripts/test/mount'
 import type { LaneItem, LaneMove, LaneRow } from './lanes'
 import Lanes from './Lanes.vue'
@@ -238,7 +238,7 @@ describe('the other view, and what is not there', () => {
   })
   test('the table has every bar with its dates, and a row that is one bar of the same name once', async () => {
     const { root } = show({ view: 'table' })
-    const rows = [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.trim()).filter(Boolean).join(' | '))
+    const rows = [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
     expect(rows).toEqual([
       'Work', 'Dig', 'Dig the pit | Mon, Mar 1 to Wed, Mar 3 | 3 working days | Done', 'Pour', 'Pour the slabafter Dig the pit | Thu, Mar 4 to Fri, Mar 5 | 2 working days | Planned',
       'Wallsafter Pour the slab | Mon, Mar 8 to Wed, Mar 10 | 3 working days | Planned', 'Check', 'Inspectionafter WallsBooked with the city | Fri, Mar 12 | Cannot be moved',
@@ -256,6 +256,18 @@ describe('the other view, and what is not there', () => {
     await settle(1)
     expect([opened, root.querySelectorAll('tbody').length]).toEqual([['work'], 2])
   })
+  test('in the table a folded row is one line with all that is in it; the way to one of them unfolds it', async () => {
+    const lanes = ref<InstanceType<typeof Lanes>>()
+    const folded = ref(['work'])
+    const rows = plan().map((row) => (row.id === 'walls' ? { ...row, bars: [{ id: 'b3', label: 'Walls', start: '2027-03-05', end: '2027-03-10', after: ['b2'] }] } : row))
+    view = mount(defineComponent(() => () => h(Lanes, { ...props, rows, ref: lanes, view: 'table', folded: folded.value, 'onUpdate:folded': (now: string[]) => { folded.value = now } })))
+    const said = (): string[] => [...view!.root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
+    expect(said()[0]).toBe('WorkWalls begins 1 working day before Pour the slab has ended | Mon, Mar 1 to Wed, Mar 10 | 8 working days | 1 done, 2 planned')
+    expect(said()).toHaveLength(3)
+    lanes.value!.goTo('b3')
+    await settle(1)
+    expect([folded.value, (document.activeElement as HTMLElement).dataset['laneItem']]).toEqual([[], 'b3'])
+  })
   test('a run that is not finished ends at its last known moment, not today', () => {
     const { root } = show({ scale: 'elapsed', view: 'table', from: undefined, to: undefined, rows: [{ id: 'a', label: 'Read', bars: [{ id: 'a1', label: 'Read', start: 0, end: 4000, state: 'done' }] }, { id: 'b', label: 'Ask', bars: [{ id: 'b1', label: 'Ask', start: 1000, state: 'running' }] }] })
     expect(root.querySelector('[data-lane-row="b"] .ui-lanes-table__length')!.textContent).toBe('3s')
@@ -269,7 +281,7 @@ describe('the other view, and what is not there', () => {
         ...[at('b1', 0, 10_000), at('b2', 20_000, 32_000, 'failed'), at('b3', 40_000, 50_000, 'failed')].map((bar, index) => ({ id: bar.id, parent: 'test', label: `${index + 1} of 3`, bars: [bar] })),
       ],
     })
-    const rows = (): string[] => [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.trim()).filter(Boolean).join(' | '))
+    const rows = (): string[] => [...root.querySelectorAll('tbody tr')].map((row) => [...row.children].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | '))
     expect(rows()).toEqual(['Test | 0s to 50s | 32s | 2 failed'])
     expect(root.querySelectorAll('.ui-lanes-table__track > i')).toHaveLength(3)
     view!.unmount()
@@ -311,5 +323,13 @@ describe('the other view, and what is not there', () => {
     expect([root.querySelector('.ui-lanes')!.getAttribute('aria-busy'), root.querySelectorAll('.ui-lanes__row').length]).toEqual(['true', 6])
     view!.unmount()
     expect(show({ rows: [] }).root.textContent).toContain('Nothing is planned yet')
+  })
+  test('while the rows are read their names are placeholders, also where the page writes them itself', () => {
+    view = mount(defineComponent(() => () => h(Lanes, { ...props, rows: [], loading: true }, { label: ({ row }: { row: LaneRow }) => h('b', row.label) })))
+    expect([view.root.querySelectorAll('.ui-lanes__name .ui-skeleton').length, view.root.querySelector('.ui-lanes__name b')]).toEqual([6, null])
+  })
+  test('the first month that is read says the year, and each January', () => {
+    const { root } = show({ scale: 'weeks', from: '2026-11-09', to: '2027-03-31' })
+    expect([...root.querySelectorAll('.ui-lanes__group')].map((month) => month.textContent)).toEqual(['November 2026', 'December', 'January 2027', 'February', 'March'])
   })
 })

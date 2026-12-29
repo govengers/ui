@@ -201,7 +201,7 @@ the slab, Thu, Mar 4 to Fri, Mar 5, 2 working days, Planned, after Dig the pit, 
 spare before Inspection". A plan of one day says only times; its day is in the name of the head. Each bar has a
 menu "Actions for <bar>" with the moves by one step and "Set dates" or "Dates and links", the way without a drag;
 bars with the same name add their row and their dates to it. The table (button
-"Show as a table") has the same rows as text and the same menus. Every step of a move and its outcome are said
+"Show as a table") has the same rows as text and the same menus; a folded row is one line in it, too. Every step of a move and its outcome are said
 in an assertive live region.
 
 ## Gotchas

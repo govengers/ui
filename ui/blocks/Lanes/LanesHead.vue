@@ -33,14 +33,20 @@ function labelOf(tick: Tick): string {
   return end > width.value || (now !== undefined && start < now + half.value && end > now - half.value) ? '' : tick.label
 }
 const brief = computed(() => new Intl.DateTimeFormat(locale.value, hours.value ? { weekday: 'short', day: 'numeric' } : { month: 'short' }))
-/** The name of a month, or in hours of a day, that comes into sight at the end: whole, or short, or not yet. */
-function groupOf({ at, size, label }: { at: number; size: number; label: string }): string {
+/** The names of the months, or in hours of the days: whole, or short where one comes into sight at the end, or not yet. The first one that is read says the year, and so does each January. */
+const names = computed(() => {
   const { from, to } = measure.sight.value
-  if (at >= to) return label
-  // It is written larger than what is measured here.
-  const room = ((Math.min(at + size, to) - Math.max(at, from)) * measure.px.value - 16) / 1.2
-  return [label, brief.value.format(axis.value.timeAt(at))].find((text) => measure.textWidth(text) <= room) ?? ''
-}
+  let known = false
+  return head.value.groups.map(({ at, size, label, plain }) => {
+    if (at >= to) return label
+    // It is written larger than what is measured here.
+    const room = ((Math.min(at + size, to) - Math.max(at, from)) * measure.px.value - 16) / 1.2
+    const whole = known && plain !== undefined && label !== '' ? plain : label
+    const name = [whole, brief.value.format(axis.value.timeAt(at))].find((text) => measure.textWidth(text) <= room) ?? ''
+    if (at + size > from && name === label && name !== '') known = true
+    return name
+  })
+})
 const range = computed(() => words.range())
 </script>
 
@@ -56,7 +62,7 @@ const range = computed(() => words.range())
       <span class="ui-lanes__heading">{{ heading }}</span>
     </div>
     <div class="ui-lanes__scale" role="columnheader" :aria-label="`${label}, ${range}`" :data-groups="head.groups.length > 0 || undefined">
-      <span v-for="group in head.groups" :key="group.key" class="ui-lanes__group" :style="{ '--at': group.at, '--size': group.size }"><span>{{ groupOf(group) }}</span></span>
+      <span v-for="(group, index) in head.groups" :key="group.key" class="ui-lanes__group" :style="{ '--at': group.at, '--size': group.size }"><span>{{ names[index] }}</span></span>
       <span v-for="tick in head.ticks" :key="tick.key" class="ui-lanes__tick" :data-now="tick.now || undefined" :data-point="axis.scale === 'hours' || axis.scale === 'elapsed' || undefined" :style="{ '--at': tick.at, '--size': tick.size }">{{ labelOf(tick) }}</span>
       <span v-if="nowAt !== undefined" class="ui-lanes__now-label" :style="{ '--at': nowAt / measure.px.value }">{{ nowText }}</span>
     </div>

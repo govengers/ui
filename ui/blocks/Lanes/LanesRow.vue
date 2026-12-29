@@ -214,10 +214,11 @@ defineExpose({ onMenu })
         :is="lanes.opensRows() || line.open !== undefined ? 'button' : 'span'" class="ui-lanes__title" data-lane-title
         :type="lanes.opensRows() || line.open !== undefined ? 'button' : undefined" :tabindex="stop === '' ? 0 : -1" @click="lanes.openRow(line.row)"
       >
-        <slot name="label" :row="line.row" :level="line.level">
+        <!-- A row nobody knows yet has nothing for the page to write. -->
+        <Skeleton v-if="loading && line.row.label === ''" width="60%" />
+        <slot v-else name="label" :row="line.row" :level="line.level">
           <Icon v-if="line.row.icon" :name="line.row.icon" size="sm" />
-          <Skeleton v-if="loading && line.row.label === ''" width="60%" />
-          <span v-else class="ui-lanes__label" :title="line.row.label">{{ line.row.label }}</span>
+          <span class="ui-lanes__label" :title="line.row.label">{{ line.row.label }}</span>
           <span v-if="line.row.note" class="ui-lanes__quiet">{{ line.row.note }}</span>
           <Icon v-if="line.row.fixed" name="lock" size="sm" class="ui-lanes__locked" />
         </slot>

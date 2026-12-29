@@ -18,20 +18,27 @@ const { axis, words } = lanes
 const { t } = words
 
 const elapsed = computed(() => axis.value.scale === 'elapsed')
-/** `all`: in a measured run a row that folds has the bars of its rows over again. They are one line in it, and each has its own under it. */
+/** `all`: what stands in one line. A row that is folded has what is in it there; in a measured run one that folds has the bars of its rows over again, and each has its own under it. */
 const groups = computed(() => props.lines.map((line) => {
   const items = byStart(line.items.filter((item) => isWithin(item, axis.value)))
-  return elapsed.value && line.open !== undefined && items.length > 1 ? { line, items: [], all: items } : { line, items, all: [] }
+  const isOne = elapsed.value ? line.open !== undefined && items.length > 1 : line.open === false && items.length > 0 && !single(line, items)
+  return isOne ? { line, items: [], all: items } : { line, items, all: [] }
 }))
-/** How long all of them took: "2h 39m". */
-const longOf = (all: readonly Shown[]): string => words.span(all.reduce((sum, { start, end }) => sum + end - start, 0))
-/** What went otherwise than well: "32 failed"; nothing where all are done. */
-function newsOf(all: readonly Shown[]): string {
-  const counts = new Map<string, number>()
-  for (const shown of all) if (shown.item.state !== 'done') counts.set(words.state(shown), (counts.get(words.state(shown)) ?? 0) + 1)
-  return [...counts].map(([state, n]) => `${n} ${state.toLocaleLowerCase(words.locale.value)}`).join(', ')
+/** From the first one to the last. */
+function wholeOf(all: readonly Shown[]): Parameters<typeof words.dates>[0] {
+  const last = all.reduce((one, other) => (other.end > one.end ? other : one))
+  return { start: Math.min(...all.map(({ start }) => start)), end: last.end, mark: false, days: all.every(({ days }) => days), ...(last.early ? { early: true } : {}) }
 }
-const rangeOf = (all: readonly Shown[]): string => words.dates({ start: Math.min(...all.map(({ start }) => start)), end: Math.max(...all.map(({ end }) => end)), mark: false, days: false })
+/** How long all of them took: "2h 39m". In a plan, how long it is from the first to the last. */
+const longOf = (all: readonly Shown[]): string => (elapsed.value ? words.span(all.reduce((sum, { start, end }) => sum + end - start, 0)) : words.length(wholeOf(all)))
+/** How many are how: "1 running, 2 planned". The normal case is left out in a run, and on every line of a phone: "32 failed". */
+function newsOf(all: readonly Shown[]): string {
+  const normal = elapsed.value ? 'done' : props.narrow ? 'planned' : undefined
+  const counts = new Map<string, number>()
+  for (const shown of all) if ((shown.item.state ?? 'planned') !== normal) counts.set(words.state(shown), (counts.get(words.state(shown)) ?? 0) + 1)
+  return counts.size === 1 && normal === undefined ? [...counts.keys()][0]! : [...counts].map(([state, n]) => `${n}\u00a0${state.toLocaleLowerCase(words.locale.value)}`).join(', ')
+}
+const rangeOf = (all: readonly Shown[]): string => words.dates(wholeOf(all))
 const isBack = (items: readonly Shown[]): boolean | undefined => (props.marked !== undefined && !items.some(({ id }) => props.marked!.has(id))) || undefined
 /** A row that is one bar of the same name is one line: nobody reads a name twice. */
 const single = (line: Line, items: readonly Shown[]): boolean => items.length === 1 && !line.row.away?.length && line.row.error === undefined && items[0]!.item.label === line.row.label
@@ -104,11 +111,12 @@ const wrong = (shown: Shown): boolean => shown.item.problem !== undefined || lan
             <span v-if="line.row.error" class="ui-lanes-table__wrong" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ line.row.error }}<Button size="sm" variant="ghost" @click="lanes.retry(line.row.id)">{{ t('ui.retry') }}</Button></span>
             <span v-for="day in over(line)" :key="day.at" class="ui-lanes-table__notes ui-lanes-table__over" data-wrong><Icon name="triangle-exclamation-point" size="sm" /><button v-if="lanes.opensLoads()" type="button" class="ui-lanes-table__open" @click="lanes.openLoad(line.row, day.at, $event.currentTarget as HTMLElement)">{{ day.text }}</button><template v-else>{{ day.text }}</template></span>
             <span v-for="away in words.aways(line.row)" :key="away" class="ui-lanes-table__notes">{{ away }}</span>
+            <span v-for="problem in all.flatMap(problems)" :key="problem" class="ui-lanes-table__notes" data-wrong>{{ problem }}</span>
             <span v-if="!line.row.error && items.length === 0 && line.open === undefined" class="ui-lanes-table__quiet">{{ t('ui.lanesNone') }}</span>
           </th>
           <template v-if="all.length > 0">
-            <td class="ui-lanes-table__when">{{ narrow ? [longOf(all), newsOf(all)].filter(Boolean).join(', ') : rangeOf(all) }}
-              <span class="ui-lanes-table__track" aria-hidden="true"><i v-for="shown in all" :key="shown.id" :data-state="shown.item.state ?? 'planned'" :data-back="isBack([shown])" :style="share(shown)" /></span>
+            <td class="ui-lanes-table__when">{{ narrow && elapsed ? [longOf(all), newsOf(all)].filter(Boolean).join(', ') : glued(rangeOf(all)) }}<span v-if="narrow && !elapsed && newsOf(all)" class="ui-lanes-table__also">{{ newsOf(all) }}</span>
+              <span class="ui-lanes-table__track" aria-hidden="true"><i v-for="shown in all" :key="shown.id" :data-state="shown.item.state ?? 'planned'" :data-mark="shown.mark || undefined" :data-wrong="wrong(shown) || undefined" :data-back="isBack([shown])" :style="share(shown)" /><b v-if="here" :style="{ insetInlineStart: here }" /></span>
             </td>
             <td data-align="end" class="ui-lanes-table__length">{{ longOf(all) }}</td>
             <td class="ui-lanes-table__state">{{ newsOf(all) || words.state(all[0]!) }}</td>

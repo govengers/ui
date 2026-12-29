@@ -10,7 +10,7 @@ export type LaneScale = 'hours' | 'days' | 'weeks' | 'months' | 'elapsed'
 
 /** From `at`, `size` units long. */
 export interface Stretch { at: number; size: number }
-export interface Tick extends Stretch { key: string; label: string; /** It is that day, or hour. */ now?: boolean }
+export interface Tick extends Stretch { key: string; label: string; /** A month without its year, where the one before it has said that. */ plain?: string; /** It is that day, or hour. */ now?: boolean }
 
 export interface Axis {
   scale: LaneScale
@@ -156,7 +156,8 @@ export function headOf(axis: Axis, px: number, locale: string, now?: number, wee
   const monthShort = say({ month: 'short' })
   const dayOnly = say({ day: 'numeric' })
   const weekdayAndDay = (moment: number): string => `${say({ weekday: 'short' })(moment)} ${dayOnly(moment)}`
-  const months = () => grouped(axis, px, month, nextMonth, (moment, wide) => (wide ? monthLong(moment) : monthShort(moment)))
+  const monthAlone = say({ month: 'long' })
+  const months = (): Tick[] => grouped(axis, px, month, nextMonth, (moment, wide) => (wide ? monthLong(moment) : monthShort(moment))).map((tick) => (new Date(axis.timeAt(tick.at)).getMonth() === 0 ? tick : { ...tick, plain: monthAlone(axis.timeAt(tick.at)) }))
   const monday = (moment: number): number => addDays(dayStart(moment), -((new Date(moment).getDay() + 6) % 7))
   const nextMonday = (moment: number): number => addDays(moment, 7)
   const weeks = (say: (number: number) => string) => grouped(axis, px, monday, nextMonday, (moment, wide) => {

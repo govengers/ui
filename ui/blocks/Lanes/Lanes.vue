@@ -577,7 +577,13 @@ defineExpose({
   /** Scrolls to now. */
   toNow: sight.toNow,
   /** Scrolls to a bar and gives it the focus. */
-  goTo: (id: string) => { const row = lineOf.value.get(id); if (row !== undefined) goTo({ row, item: id }) },
+  goTo: (id: string) => {
+    const row = lineOf.value.get(id)
+    if (row === undefined) return
+    // The table has no line of its own for what is folded away.
+    if (seen.value === 'table' && lines.value.some((line) => line.row.id === row && line.open === false)) fold(row, true)
+    goTo({ row, item: id })
+  },
 })
 </script>
 
