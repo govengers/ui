@@ -185,8 +185,17 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     }
   }
 
-  function matching(table: string, parameters: Record<string, string>): Row[] {
-    return rows(table).filter(parseFilter(fieldsFor(table), filterOf(table, parameters), clock.now()))
+  /** A read hands on the filter as the text it got; one that a handler has written itself is there already. */
+  function matching(table: string, parameters: Omit<Record<string, string>, 'filter'> & { filter?: unknown }): Row[] {
+    const { filter } = parameters
+    const document = typeof filter === 'object' && filter !== null ? filter : filterOf(table, parameters as Record<string, string>)
+    return rows(table).filter(parseFilter(fieldsFor(table), document, clock.now()))
+  }
+
+  /** What a handler answers. One that is async has changed nothing yet when its step is over, and nothing after it could be taken back. */
+  function atOnce<Result>(name: string, result: Result): Result {
+    if (typeof (result as { then?: unknown } | null | undefined)?.then === 'function') throw new TypeError(`fake engine: "${name}" answers a promise; a handler does its work at once, and what comes later with context.after()`)
+    return result
   }
 
   /** The distinct read (livewire D15): one filterable scalar field under the filter, most frequent value first. */
@@ -247,7 +256,7 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     if (showing === 'refuse') throw new Refusal('internal')
     const recorded = key === undefined ? undefined : idempotency.get(key)
     if (recorded !== undefined) return recorded
-    const { result: payload, token } = store.step(() => run(name, parameters, body))
+    const { result: payload, token } = store.step(() => atOnce(name, run(name, parameters, body)))
     const answer: Answer = token !== undefined
       ? { status: 200, payload: { ...(payload as object | undefined), undo: token } }
       : payload === undefined ? { status: 204 } : { status: 200, payload }
@@ -303,8 +312,9 @@ export function createFakeEngine<Tables, Shown>(world: World<Tables, Shown, any>
     await wait(latency() * 6)
     try {
       if (mine !== age) throw new Refusal('not_found') // the world it was sent to is gone
-      const { result, token } = store.step(() => definition.run(context, parameters, file))
+      const { result, token } = store.step(() => atOnce(name, definition.run(context, parameters, file)))
       await wait(latency())
+      if (mine !== age) throw new Refusal('not_found') // and so is the row
       return { status: 201, payload: { ...(result as object), ...(token === undefined ? {} : { undo: token }) } }
     } catch (refusal) {
       URL.revokeObjectURL(file.url)

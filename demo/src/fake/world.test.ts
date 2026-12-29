@@ -6,6 +6,7 @@ import { ApiError, NetworkError, createLivePair } from '../api/runtime'
 import { createClock } from './clock'
 import { createFakeEngine } from './engine'
 import { calls, library, live, uploads } from './tiny'
+import { worldOf } from './world'
 
 function open(latency = 0) {
   const clock = createClock(() => Date.parse('2027-01-14T09:40'))
@@ -175,6 +176,11 @@ test('an upload sent twice under one key is one file; one that was on its way wh
   engine.reset()
   expect((await late as ApiError).code).toBe('not_found')
   expect(rows().scans).toHaveLength(1)
+  // Its row was there already, and only the answer was still on its way.
+  const stored = failure(client.upload(uploads.scan, {}, file))
+  while (rows().scans.length < 2) await new Promise((resolve) => setTimeout(resolve))
+  engine.reset()
+  expect((await stored as ApiError).code).toBe('not_found')
   end()
 })
 
@@ -200,6 +206,46 @@ test('a new row that has the id of a removed one is not taken away with that', a
   engine.step(() => engine.store.update('scans', 'scan-9', { size: 2 }))
   await client.call(calls.undo, {}, { undo: token })
   expect(rows().scans.filter(({ id }) => id === 'scan-9')).toMatchObject([{ name: 'second', size: 2 }])
+  end()
+})
+
+test('nor does the undo of a change write into another row that has taken the id, also of one that was there from the start', async () => {
+  const { engine, client, rows, end } = open()
+  const token = engine.step(() => engine.store.update('scans', 'scan-1', { size: 2 }))!
+  engine.step(() => engine.store.remove('scans', 'scan-1'))
+  engine.step(() => engine.store.insert('scans', { id: 'scan-1', name: 'another', size: 2, status: 'ready', url: null }))
+  await client.call(calls.undo, {}, { undo: token })
+  expect(rows().scans).toMatchObject([{ name: 'another', size: 2 }])
+  // One that was only away for a moment is still the one that was changed.
+  const second = engine.step(() => engine.store.update('scans', 'scan-1', { size: 3 }))!
+  const gone = engine.step(() => engine.store.remove('scans', 'scan-1'))!
+  await client.call(calls.undo, {}, { undo: gone })
+  await client.call(calls.undo, {}, { undo: second })
+  expect(rows().scans).toMatchObject([{ name: 'another', size: 2 }])
+  end()
+})
+
+test('a handler that is async is refused and leaves nothing behind; one with a filter of its own reads by it', async () => {
+  const { call, upload, define } = worldOf<{ scans: { id: string; name: string }[] }>()
+  let found = 0
+  const world = define({
+    name: 'async',
+    seed: () => ({ scans: [{ id: 'scan-1', name: 'moss' }, { id: 'scan-2', name: 'rope' }] }),
+    tables: { scans: { fields: { name: { type: 'string', search: true } }, sort: ['name'] } },
+    calls: {
+      // @ts-expect-error It does not compile either.
+      rename: call({ async run(context) { context.update('scans', 'scan-1', { name: 'x' }); return { id: 'scan-1' } } }),
+      count: call({ run(context) { found = context.matching('scans', { filter: { search: 'moss' } }).length } }),
+    },
+    // @ts-expect-error Nor does this one.
+    uploads: { scan: upload({ contentTypes: ['image/png'], run: async () => ({ id: 'scan-3' }) }) },
+  })
+  const engine = createFakeEngine(world, { latency: 0 })
+  const { client, end } = createLivePair({ identity: () => 'test', client: { baseURL: 'http://fake/api/v1', fetch: engine.fetch }, connection: { url: 'ws://fake', WebSocket: engine.WebSocket, reconnectDelay: 1 } })
+  expect(await failure(client.call(world.calls['rename'] as never, {}, undefined))).toBeInstanceOf(Error)
+  expect(engine.store.tables.scans[0]!.name).toBe('moss')
+  await client.call(world.calls.count, {}, undefined)
+  expect(found).toBe(1)
   end()
 })
 

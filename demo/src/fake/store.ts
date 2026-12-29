@@ -11,7 +11,7 @@ type Fields = Record<string, unknown>
 type Change =
   | { kind: 'insert'; table: string; id: string; born: object }
   | { kind: 'remove'; table: string; row: Row; index: number }
-  | { kind: 'update'; table: string; id: string; before: Fields; after: Fields }
+  | { kind: 'update'; table: string; id: string; born: object; before: Fields; after: Fields }
 
 interface Step {
   changes: Change[]
@@ -44,6 +44,11 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
   let lastToken = 0
   /** Which insertion a row came from, whatever was changed in it since: another one may have taken its id. */
   const births = new WeakMap<Row, object>()
+  function birthOf(row: Row): object {
+    const born = births.get(row) ?? {}
+    births.set(row, born)
+    return born
+  }
 
   const rowsOf = (table: string): Row[] => {
     const rows = tables[table]
@@ -59,9 +64,7 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
   function put(table: string, row: Row, index: number): void {
     rowsOf(table).splice(index, 0, row)
     // One that comes back is still the one it was.
-    const born = births.get(row) ?? {}
-    births.set(row, born)
-    note({ kind: 'insert', table, id: row.id, born })
+    note({ kind: 'insert', table, id: row.id, born: birthOf(row) })
   }
 
   function remove(table: string, id: string): boolean {
@@ -90,9 +93,9 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
       else (next as Fields)[name] = value
     }
     rows[index] = next
-    const born = births.get(row)
-    if (born) births.set(next, born)
-    note({ kind: 'update', table, id, before, after })
+    const born = birthOf(row)
+    births.set(next, born)
+    note({ kind: 'update', table, id, born, before, after })
     return next
   }
 
@@ -100,12 +103,12 @@ export function createStore(seeded: Tables, changed: () => void): TableStore {
   function invert(change: Change): void {
     if (change.kind === 'insert') {
       const row = rowsOf(change.table).find((candidate) => candidate.id === change.id)
-      if (row !== undefined && births.get(row) === change.born) remove(change.table, change.id)
+      if (row !== undefined && birthOf(row) === change.born) remove(change.table, change.id)
     } else if (change.kind === 'remove') {
       if (!rowsOf(change.table).some((row) => row.id === change.row.id)) put(change.table, change.row, change.index)
     } else {
       const row = rowsOf(change.table).find((candidate) => candidate.id === change.id) as (Row & Fields) | undefined
-      if (row === undefined) return
+      if (row === undefined || birthOf(row) !== change.born) return
       const mine = Object.keys(change.after).filter((name) => JSON.stringify(row[name]) === JSON.stringify(change.after[name]))
       if (mine.length > 0) update(change.table, change.id, Object.fromEntries(mine.map((name) => [name, change.before[name]])))
     }

@@ -218,7 +218,7 @@ function decodeFlag(raw: unknown, op: string, path: string): boolean {
 
 function decodeString(raw: unknown, path: string): string {
   if (typeof raw !== 'string') throw filterError(path, 'must be a string')
-  if (raw.length > 1024) throw filterError(path, 'the string is longer than 1024 bytes')
+  if (new TextEncoder().encode(raw).length > 1024) throw filterError(path, 'the string is longer than 1024 bytes')
   return raw
 }
 
@@ -231,7 +231,7 @@ function decodeList<Item>(raw: unknown, path: string, decode: (item: unknown, pa
 
 const units: Record<string, number> = { s: 1000, m: 60_000, h: 3_600_000, d: 86_400_000, w: 604_800_000 }
 
-/** A value of the field's type; a time becomes milliseconds, an RFC 3339 string or { relative: "-7d" } from now. */
+/** A value of the field's type; a time becomes milliseconds: an RFC 3339 string, a day alone (its midnight in UTC, for the columns of a sample that hold days), or { relative: "-7d" } from now. */
 function decodeScalar(meta: FieldMeta, raw: unknown, path: string, now: number): Value {
   switch (meta.type) {
     case 'int':
@@ -250,8 +250,10 @@ function decodeScalar(meta: FieldMeta, raw: unknown, path: string, now: number):
     }
     case 'time': {
       if (typeof raw === 'string') {
-        const instant = Date.parse(raw)
-        if (Number.isNaN(instant)) throw filterError(path, `"${raw}" is not an RFC 3339 time`)
+        const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)(?:[Tt]\d\d:\d\d:\d\d(?:\.\d+)?(?:[Zz]|[+-]\d\d:\d\d))?$/.exec(raw)?.map(Number) ?? []
+        // The 30th of February is another day in some browsers, and none in the others.
+        const instant = day === undefined || day > new Date(Date.UTC(year!, month!, 0)).getUTCDate() ? NaN : Date.parse(raw)
+        if (Number.isNaN(instant)) throw filterError(path, `"${raw}" is no day and no RFC 3339 time`)
         return instant
       }
       const relative = isObject(raw) ? raw['relative'] : undefined

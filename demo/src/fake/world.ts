@@ -100,6 +100,9 @@ export interface UploadDefinition<Tables, Shown, Parameters, Result> {
   run(context: Context<Tables, Shown>, parameters: Parameters, file: { name: string; size: number; type: string; url: string }): Result
 }
 
+/** An async handler does not compile: its step is over before it has changed a row. What comes later goes through `context.after`. */
+type AtOnce<Result> = Result extends PromiseLike<unknown> ? { run: () => never } : unknown
+
 /** What a call that changed rows adds to its answer: hand it to `calls.undo` to take the change back. */
 export interface Undo {
   undo: string
@@ -189,8 +192,8 @@ export function worldOf<Tables extends TablesOf<Tables>, Shown extends { [Table 
     /** A read that computes: `live.<name>` is an object read, run again after every change. */
     read: <Data, Parameters extends Asked<Parameters> = runtime.NoParameters>(handler: (context: Context<Tables, Shown>, parameters: Parameters) => Data): ((context: Context<Tables, Shown>, parameters: NoInfer<Parameters>) => NoInfer<Data>) => handler,
     /** A call with its body's rules; the handler's body is typed by them. */
-    call: <Given extends Rules, Parameters extends Texts<Parameters>, Result extends object | void>(definition: CallDefinition<Tables, Shown, Given, Parameters, Result>) => definition,
-    upload: <Parameters extends Texts<Parameters>, Result extends object>(definition: UploadDefinition<Tables, Shown, Parameters, Result>) => definition,
+    call: <Given extends Rules, Parameters extends Texts<Parameters>, Result extends object | void>(definition: CallDefinition<Tables, Shown, Given, Parameters, Result> & AtOnce<Result>) => definition as CallDefinition<Tables, Shown, Given, Parameters, Result>,
+    upload: <Parameters extends Texts<Parameters>, Result extends object>(definition: UploadDefinition<Tables, Shown, Parameters, Result> & AtOnce<Result>) => definition as UploadDefinition<Tables, Shown, Parameters, Result>,
     /** Checks the parts against each other and derives `live`, `calls`, `uploads` and `downloads`. */
     define: <
       Served extends WorldDefinition<Tables, Shown>['tables'],
