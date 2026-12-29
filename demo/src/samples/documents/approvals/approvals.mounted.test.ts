@@ -28,13 +28,15 @@ test('by person, the longest wait first; what is late is said once', async () =>
 test('whoever is late has the Button one sees first; reminded, it says so, and the record beside the list tells the delay once', async () => {
   const { root } = await openView('/approvals?item=route-DOC-1177')
   const remind = (): HTMLButtonElement[] => [...root.querySelectorAll<HTMLButtonElement>('[data-action="remindApprovers"]')]
-  expect(remind().map(({ dataset }) => dataset['variant'])).toEqual(['secondary', 'ghost', 'ghost'])
+  expect(remind().map(({ dataset }) => dataset['variant'])).toEqual(['primary', 'ghost', 'ghost'])
+  expect(button('Ask for approval', root).dataset['variant']).not.toBe('primary')
   expect(text(record(root))).toContain('Asked 4 Jan, due yesterday')
   expect(record(root).querySelector('.ui-badge')).toBeNull()
   expect([...record(root).querySelectorAll('dt')].map(text)).toEqual(['From', 'Asked by'])
   await press(remind()[0])
   expect([text(remind()[0]), remind()[0]!.disabled, remind()[0]!.getAttribute('aria-label')]).toEqual(['Reminded', true, expect.stringMatching(/^Reminded today, 09:1\d/)])
   expect(text(remind()[1])).toBe('Remind')
+  expect(button('Ask for approval', root).dataset['variant']).toBe('primary')
 })
 
 test('one reminder a day, for one or for all that somebody has', async () => {
@@ -76,6 +78,9 @@ test('withdrawn is finished: it leaves the list and stands under Finished, until
   expect(text(tab(root, 'Open'))).toBe('Open 8')
   await go('/approvals?tab=finished')
   expect(text(row(root, 'Insurance renewal'))).toContain('Withdrawn')
+  // Nobody has it any more, and what waits elsewhere is not said here.
+  expect(row(root, 'Insurance renewal').querySelector('.ui-approval-route')!.getAttribute('aria-label')).toStartWith('Withdrawn')
+  expect(text(root.querySelector('.ui-page-header'))).not.toContain('late')
   await press(button('Undo'))
   expect(titles(root)).not.toContain('Insurance renewal 2027')
 })
@@ -87,6 +92,36 @@ test('somebody else decides while one looks on: the list is right without a relo
   await key('Shift')
   expect(titles(root)).not.toContain('Storage agreement 2027')
   expect(text(root.querySelector('.ui-page-header'))).toContain('Nothing is late.')
+})
+
+test('two who have to agree are both named, one searches by who has it, and a reminder says how many it is about', async () => {
+  const { root, go, engine } = await openView('/approvals?search=Aldag')
+  // What Henrik has, and what he wrote.
+  expect(titles(root)).toEqual(['Storage agreement 2027', 'Ammonia alarm Nordhafen'])
+  const lease = engine.context.tables.routes.find(({ document, state }) => document === 'DOC-0988' && state === 'open')!
+  engine.context.update('routes', lease.id, { steps: [{ people: ['henrik', 'ines'], rule: 'all', decisions: [] }] })
+  await go('/approvals')
+  expect(groups(root)).toContain('You and Henrik Aldag')
+  await go('/approvals?order=date')
+  expect(text(row(root, 'Ammonia alarm'))).toContain('You and Henrik Aldag')
+  await go('/approvals')
+  const marta = (): HTMLElement => root.querySelectorAll<HTMLElement>('[data-action="remindApprovers"]')[1]!
+  expect(marta().getAttribute('aria-label')).toBe('Remind Marta Wieczorek of 3 documents')
+  engine.context.update('routes', engine.context.tables.routes.find(({ document }) => engine.context.get('documents', document).title === 'Lighting hall 2')!.id, { remindedAt: engine.context.now() })
+  await key('Shift')
+  expect(marta().getAttribute('aria-label')).toBe('Remind Marta Wieczorek of 2 documents')
+})
+
+test('what was decided is read in the version it was decided about', async () => {
+  const { root, engine } = await openView('/approvals?tab=finished')
+  const contract = engine.context.tables.routes.find(({ state, document }) => state === 'done' && engine.context.get('documents', document).title === 'Service contract 2027')!
+  const before = engine.context.tables.versions.find(({ document }) => document === contract.document)!
+  engine.context.insert('versions', { ...before, id: `${contract.document}/2`, number: 2 })
+  engine.context.update('documents', contract.document, { version: 2 })
+  await key('Shift')
+  await press(row(root, 'Service contract').querySelector<HTMLElement>('.ui-table__actions button'))
+  await press([...row(root, 'Service contract').querySelectorAll<HTMLElement>('[role="menuitem"]')][0])
+  expect(text([...document.querySelectorAll('dialog[open]')].at(-1))).toContain('Version 1 of 2, not the current one.')
 })
 
 test('asked for a day that is over or nobody, the server says no; one word reminds of all that is left', async () => {

@@ -19,12 +19,16 @@ import { live, type ShownDocument } from '../world'
 import OtherPages from './OtherPages.vue'
 import { useRoom } from './panes'
 
-const props = defineProps<{ id: Id; title: string; marked?: readonly string[] | undefined; /** The one on the screen, to hold it against. */ against?: ShownDocument | undefined; /** The steps through the list it stands in. */ walk?: Walk | undefined }>()
+const props = defineProps<{ id: Id; title: string; marked?: readonly string[] | undefined; /** The one on the screen, to hold it against. */ against?: ShownDocument | undefined; /** The steps through the list it stands in. */ walk?: Walk | undefined; /** Another version than the current one: what somebody decided about. */ version?: number | undefined }>()
 defineSlots<{ /** What can be decided about it. */ actions?: () => unknown }>()
 const open = defineModel<boolean>({ required: true })
 const { t, locale } = useI18n()
 const read = useLive(live.document, () => ({ id: props.id }))
-const document = computed(() => read.data.value?.document)
+const document = computed((): ShownDocument | undefined => {
+  const { document: now, versions } = read.data.value ?? {}
+  const older = props.version === undefined || props.version === now?.version ? undefined : versions?.find(({ number }) => number === props.version)
+  return now && older ? { ...now, version: older.number, paper: older.paper, file: older.file ?? null, size: older.size, pages: older.pages } : now
+})
 /** Without room for two it is the one that is not on the screen already. */
 const room = useRoom(useTemplateRef<HTMLElement>('box'))
 const first = computed(() => (room.value === 'narrow' ? undefined : props.against))
@@ -53,7 +57,7 @@ useShortcuts(() => t('ui.details'), () => (open.value && props.walk ? [
     <Banner v-if="read.error.value" variant="danger">{{ errorText(read.error.value, t) }}</Banner>
     <div v-else ref="box" class="pages" :data-two="first !== undefined || undefined">
       <OtherPages v-if="first" :document="first" :marked="marked" beside />
-      <OtherPages v-if="document" :document="document" :marked="marked" :beside="first !== undefined" />
+      <OtherPages v-if="document" :key="document.version" :document="document" :current="read.data.value!.document.version" :marked="marked" :beside="first !== undefined" />
       <Skeleton v-else shape="rect" height="60vh" />
     </div>
     <template v-if="$slots.actions" #actions><slot name="actions" /></template>

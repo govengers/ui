@@ -45,7 +45,7 @@ const search: OptionSearch = async (text, signal) => {
   const page = await connection.value.query(live.documents, { filter: { ...(text ? { search: text } : {}), where: { and: [{ field: 'state', op: 'notIn', value: ['incoming', 'reading'] }, { field: 'trashedAt', op: 'isNull', value: true }] } }, limit: 20 }, { signal })
   for (const row of page.items) found.set(row.id, row)
   const options = page.items.map(({ id, title, from, date, state, waitingFor }) => (state === 'inApproval'
-    ? { value: id, label: title, hint: t('documents.approvals.askDialog.already', { person: words.value.people(staff.filter(({ name }) => name === waitingFor)) }), disabled: true }
+    ? { value: id, label: title, hint: t('documents.approvals.askDialog.already', { person: words.value.people(staff.filter(({ name }) => waitingFor?.split(', ').includes(name))) }), disabled: true }
     : { value: id, label: title, hint: [from, date && words.value.soon(date)].filter(Boolean).join(', ') }))
   return { options, ...(page.total === undefined ? {} : { total: page.total }) }
 }

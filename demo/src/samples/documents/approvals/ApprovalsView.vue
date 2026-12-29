@@ -20,7 +20,7 @@ import Tabs from '../../../../../ui/Tabs/Tabs.vue'
 import ApprovalRoute from '../../../../../ui/blocks/ApprovalRoute/ApprovalRoute.vue'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
 import RangePicker from '../../../../../ui/blocks/RangePicker/RangePicker.vue'
-import { calendarRange, rangeToConditions } from '../../../../../ui/blocks/RangePicker/range'
+import { calendarRange, rangeToConditions, toQuery as rangeToQuery } from '../../../../../ui/blocks/RangePicker/range'
 import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { documentAt } from '../document/address'
@@ -37,7 +37,7 @@ import AskDialog from './AskDialog.vue'
 import RouteRecord from './RouteRecord.vue'
 import { useRouteActs } from './useRouteActs'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const words = useWords()
@@ -50,12 +50,15 @@ const byDate = computed(() => kind.value !== 'finished' && route.query['order'] 
 const head = useLive(live.approvals)
 const tabs = computed(() => kinds.map((value) => ({ value, label: t(`documents.approvals.tabs.${value}`), to: { query: { ...(value === 'open' ? {} : { tab: value }), ...(byDate.value ? { order: 'date' } : {}) } }, ...(head.data.value === undefined ? {} : { count: head.data.value[value] }) })))
 const subtitle = computed(() => {
+  // What is over has nothing to say about what waits.
+  if (kind.value === 'finished') return undefined
   const { late, longest } = head.data.value ?? {}
   if (late === undefined) return undefined
   if (late.length > 0) return t('documents.approvals.late', { title: late[0]!.title, people: words.value.people(late[0]!.waiting), n: late.length }, late.length)
   return longest ? t('documents.approvals.onTime', { time: words.value.lasting(longest.since) }) : undefined
 })
 const range = ref(calendarRange('thisYear'))
+const thisYear = computed(() => rangeToQuery(range.value) === rangeToQuery(calendarRange('thisYear')))
 const filter = computed(() => ({ where: { and: kind.value === 'finished'
   ? [{ field: 'state', op: 'in', value: ['done', 'withdrawn'] }, ...rangeToConditions('finishedAt', range.value)]
   : [{ field: 'state', op: 'in', value: ['open', 'sentBack'] }, ...(kind.value === 'asked' ? [{ field: 'askedBy', op: 'eq', value: me }] : [])] } }) as never)
@@ -101,6 +104,10 @@ function handOver(row: ShownRoute, from: Person = row.waiting[0]!): void {
   handing.value = true
 }
 const desk = ({ document }: ShownRoute): { name: string; query: Record<string, string> } => ({ name: 'desk', query: { doc: document } })
+/** Everybody whose answer is missing, whoever is signed in first: "You and Henrik Aldag". */
+const holdersOf = ({ waiting }: ShownRoute): string => new Intl.ListFormat(locale.value).format([...waiting].sort((one, other) => Number(other.id === me) - Number(one.id === me)).map((person) => words.value.person(person)))
+/** The one that has been late longest and has not heard of it today. */
+const firstLate = computed(() => (kind.value === 'finished' ? undefined : head.data.value?.late.find(canRemind)?.id))
 const canRemind = (row: ShownRoute): boolean => !row.mine && row.waiting.length > 0 && !row.remindedToday
 const remindedAt = ({ remindedAt: at }: ShownRoute): string => t('documents.approvals.reminded', { time: words.value.since(at!) })
 /** Reminding is a Button of its own where there is room for one. */
@@ -113,7 +120,8 @@ function menuOf(row: ShownRoute, withRemind = true): MenuItem[] {
     { label: t('documents.approvals.withdraw'), icon: 'undo-2', action: 'withdrawApproval', hint: t('documents.approvals.withdrawHint'), run: () => void acts.withdraw(row) },
   ]
 }
-const actions = computed<PageAction[]>(() => [{ label: t('documents.approvals.ask'), icon: 'plus', primary: true, run: () => { asking.value = true } }])
+/** Somebody is late: then a word to them comes first, and a new question waits. */
+const actions = computed<PageAction[]>(() => [{ label: t('documents.approvals.ask'), icon: 'plus', primary: firstLate.value === undefined, run: () => { asking.value = true } }])
 useShortcuts(() => t('documents.approvals.title'), () => [
   { keys: 'm', label: t('documents.approvals.keys.remind'), run: () => void acts.remind(current.value!), when: open.value !== null && current.value !== undefined && canRemind(current.value) },
   { keys: 'h', label: t('documents.approvals.keys.handOver'), run: () => handOver(current.value!), when: open.value !== null && current.value?.state === 'open' },
@@ -130,21 +138,21 @@ useShortcuts(() => t('documents.approvals.title'), () => [
     <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['routes.item']" :title="(row) => row.title" :to="current && documentAt(current.document, { tab: 'approval' })" :gone="t('documents.approvals.gone')" sync-query>
       <template #list>
         <SearchTable :key="`${kind} ${order}`" ref="list" v-model:open="open" :target="live.routes" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :group-by="kind === 'finished' || byDate ? undefined : 'holder'"
-          :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" :known-total="head.data.value?.[kind]" sync-query>
-          <template v-if="kind === 'finished'" #toolbar><RangePicker v-model="range" required :presets="['thisMonth', 'thisYear', 'lastYear']" /></template>
+          :row-actions="menuOf" searchable :search-label="t('documents.approvals.search')" :caption="t('documents.approvals.title')" :noun="(n) => t('documents.approvals.noun', n)" :known-total="kind !== 'finished' || thisYear ? head.data.value?.[kind] : undefined" sync-query>
+          <template v-if="kind === 'finished'" #toolbar><RangePicker v-model="range" required sync-query :presets="['thisMonth', 'thisYear', 'lastYear']" /></template>
           <template v-else #tools>
             <SegmentedControl v-model="order" name="order" :label="t('documents.approvals.view.label')" :options="[{ value: 'people', label: t('documents.approvals.view.people') }, { value: 'date', label: t('documents.approvals.view.date') }]" />
           </template>
 
-          <template #group="{ rows }"><span class="person"><Avatar v-for="person in rows[0]!.waiting" :key="person.id" :name="person.name" size="sm" aria-hidden="true" />{{ rows[0]!.mine ? t('documents.approvals.withYou') : rows[0]!.waiting.map(({ name }) => name).join(', ') }}</span></template>
+          <template #group="{ rows }"><span class="person"><Avatar v-for="person in rows[0]!.waiting" :key="person.id" :name="person.name" size="sm" aria-hidden="true" />{{ holdersOf(rows[0]!) }}</span></template>
           <template #group-actions="{ rows }">
             <Button v-if="rows[0]!.mine" size="sm" variant="ghost" :to="{ name: 'desk', query: { pile: 'approve' } }">{{ t('documents.approvals.decideHere') }}</Button>
-            <!-- Whoever is late is called first: that Button has a ground, the others are words. -->
-            <Button v-else size="sm" :variant="rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: rows[0]!.waiting.map(({ name }) => name).join(', '), n: rows.length }) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${rows.some(canRemind) ? 'remindAll' : 'remindedAll'}`) }}</Button>
+            <!-- Whoever has been late longest is called first: that is the Button of the page, the others are words. -->
+            <Button v-else size="sm" :variant="rows.some(({ id }) => id === firstLate) ? 'primary' : rows.some(({ overdue }) => overdue) ? 'secondary' : 'ghost'" data-action="remindApprovers" :disabled="!rows.some(canRemind)" :aria-label="rows.some(canRemind) ? t('documents.approvals.remindAllOf', { people: words.people(rows[0]!.waiting), n: rows.filter(canRemind).length }, rows.filter(canRemind).length) : rows.map(remindedAt)[0]" @click="acts.remindAll(rows)">{{ t(`documents.approvals.${rows.some(canRemind) ? 'remindAll' : 'remindedAll'}`) }}</Button>
           </template>
 
           <template #cell-title="{ row }"><DocumentCell :page="row.page" :title="row.title" :note="row.amount === null ? row.from : `${row.from}, ${words.money(row.amount)}`" /></template>
-          <template #cell-waiting="{ row }">{{ words.person(row.waiting[0]!) }}</template>
+          <template #cell-waiting="{ row }">{{ holdersOf(row) }}</template>
           <template #cell-steps="{ row }"><ApprovalRoute v-bind="routeProps(row)" compact /></template>
           <template #cell-since="{ row }">
             <Badge v-if="row.state === 'sentBack'" variant="warning">{{ t('documents.approvals.back') }}</Badge>
@@ -177,7 +185,7 @@ useShortcuts(() => t('documents.approvals.title'), () => [
 
     <AskDialog v-model="asking" @asked="asked" />
     <HandOverDialog v-if="step" v-model="handing" :route="step.route" :from="step.from" :hand-over="(to, reason) => acts.handOver(step!.route, step!.from, to, reason)" />
-    <OtherDocument v-if="read" :id="read.document" :key="read.id" v-model="reading" :title="read.title" />
+    <OtherDocument v-if="read" :id="read.document" :key="read.id" v-model="reading" :title="read.title" :version="read.version" />
   </Page>
 </template>
 

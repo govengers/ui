@@ -34,7 +34,7 @@ export const archive = worldOf<Tables, Shown>().define({
       },
       sort: ['-date'], facets: ['type', 'state', 'from', 'tags'], show: showDocument,
     },
-    routes: { fields: { title: { type: 'string', search: true }, from: { type: 'string', search: true }, state: { type: 'enum', enum: ['open', 'sentBack', 'done', 'withdrawn'] }, type: { type: 'enum', enum: documentTypes }, document: 'string', askedBy: 'string', holder: 'string', pile: 'string', since: 'time', due: 'time', finishedAt: 'time', mine: 'bool', overdue: 'bool' }, sort: ['since'], show: showRoute, maximum: 500 },
+    routes: { fields: { title: { type: 'string', search: true }, from: { type: 'string', search: true }, holders: { type: 'string', search: true }, document: { type: 'string', search: true }, state: { type: 'enum', enum: ['open', 'sentBack', 'done', 'withdrawn'] }, type: { type: 'enum', enum: documentTypes }, askedBy: 'string', holder: 'string', pile: 'string', since: 'time', due: 'time', finishedAt: 'time', mine: 'bool', overdue: 'bool' }, sort: ['since'], show: showRoute, maximum: 500 },
     shares: { fields: { title: { type: 'string', search: true }, forWhom: { type: 'string', search: true }, active: 'bool', ends: 'time', endedOn: 'time', lastOpened: 'time' }, sort: ['ends'], show: showShare },
     notifications: { fields: { title: { type: 'string', search: true }, createdAt: 'time', readAt: 'time' }, sort: ['-createdAt'], show: showNotification },
     people: { fields: { name: { type: 'string', search: true }, role: 'string' }, sort: ['name'] },

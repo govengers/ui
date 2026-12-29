@@ -18,7 +18,7 @@ export const routeSteps = ({ steps, state: standing, askedBy, waiting, remindedA
 }))
 
 /** Everything ApprovalRoute takes. Whoever asked has a line of their own only when they are not on the route themselves. */
-export const routeProps = (route: ShownRoute): { steps: RouteStep[]; askedBy?: { name: string }; askedAt: string; due: string } => ({
-  steps: routeSteps(route), askedAt: route.at, due: route.due,
+export const routeProps = (route: ShownRoute): { steps: RouteStep[]; askedBy?: { name: string }; askedAt: string; due: string; withdrawnAt?: string } => ({
+  steps: routeSteps(route), askedAt: route.at, due: route.due, ...(route.state === 'withdrawn' ? { withdrawnAt: route.finishedAt ?? route.since } : {}),
   ...(route.steps.some(({ people }) => people.some(({ id }) => id === route.askedBy)) ? {} : { askedBy: { name: route.askedByName } }),
 })

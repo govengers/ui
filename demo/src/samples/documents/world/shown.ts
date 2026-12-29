@@ -53,6 +53,8 @@ export interface ShownRoute extends Omit<Route, 'steps'> {
   steps: ShownStep[]
   /** Whose turn it is; empty when it is over. */
   waiting: Person[]
+  /** Their names, to be found by. */
+  holders: string
   mine: boolean
   askedByName: string
   overdue: boolean
@@ -135,7 +137,7 @@ export function showRoute({ tables, clock, user }: Context): (route: Route) => S
       ...route,
       title: document?.title ?? '', from: document?.partner ? partnerOf(document.partner).short : personOf(document?.owner ?? '').name, type: document?.type ?? null, amount: document?.amount ?? null,
       steps: route.steps.map((step, index): ShownStep => ({ ...step, people: step.people.map(personOf), state: index < at ? 'done' : index > at ? 'next' : step.decisions.some(({ answer }) => answer === 'sentBack') ? 'sentBack' : route.state === 'open' ? 'now' : 'next' })),
-      waiting: waiting.map(personOf), mine: route.state === 'open' && waiting.includes(user), askedByName: personOf(route.askedBy).name,
+      waiting: waiting.map(personOf), holders: waiting.map((id) => personOf(id).name).join(', '), mine: route.state === 'open' && waiting.includes(user), askedByName: personOf(route.askedBy).name,
       overdue: (route.state === 'open' || route.state === 'sentBack') && route.due < now, stepNumber: Math.min(at + 1, route.steps.length),
       remindedToday: route.remindedAt !== null && dayOf(route.remindedAt) === now,
       page: pageOf(versions.get(`${route.document}/${route.version}`), document?.state ?? 'filed'),
