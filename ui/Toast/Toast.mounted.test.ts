@@ -169,6 +169,31 @@ describe('more than fit', () => {
     expect([toasts.length, messages()]).toEqual([0, []])
     expect(document.activeElement).toBe(control)
   })
+  test('take the row that was pressed with them, from where it stood; with reduced motion it is there at once', async () => {
+    const ways: unknown[] = []
+    // Four of them reach 90px higher than three.
+    const measure = Element.prototype.getBoundingClientRect
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return this.matches('.ui-toast__more') ? { top: 600 - 90 * items().length } as DOMRect : measure.call(this)
+    }
+    Element.prototype.animate = function (this: Element, frames: unknown) { if (this.matches('.ui-toast__more')) ways.push(frames) } as never
+    const root = document.documentElement.style
+    try {
+      root.setProperty('--ui-motion', '1')
+      await said(...four)
+      press(button('1 more'))
+      await pass()
+      expect(ways).toEqual([[{ translate: '0 90px' }, { translate: '0 0' }]])
+      root.setProperty('--ui-motion', '0')
+      press(button('Show fewer'))
+      await pass()
+      expect(ways).toHaveLength(1)
+    } finally {
+      root.removeProperty('--ui-motion')
+      Element.prototype.getBoundingClientRect = measure
+      delete (Element.prototype as { animate?: unknown }).animate
+    }
+  })
 })
 
 test('where they are high fewer are on the screen, the newest always, and three again once those have gone', async () => {

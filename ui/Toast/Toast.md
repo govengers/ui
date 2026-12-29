@@ -131,6 +131,11 @@ the pane on the right, the toasts go over the list beside it: `--ui-toast-dock` 
 the most they take (24rem). Over everything else, in the top layer. While a `Dialog` or `Sheet` is open the toasts are inside it,
 can be pressed, and go to the corner or the edge that the panel leaves free.
 
+## Motion
+
+A new one comes in from its edge over a small step, one that goes fades, and the others close up, `--ui-duration` at most.
+The row over them that counts the rest travels with them from where it was pressed. With reduced motion nothing travels.
+
 ## Keys
 
 - F6 goes to the newest one that has an action, also when it waits for room, else to the newest on the screen, and back;
