@@ -251,6 +251,22 @@ test('other words do not start it over, another plan does', async () => {
   end()
 })
 
+test('what a press changes is not told at the stop it leaves: the words stay until the next one', async () => {
+  const { plan, by, end } = stage('<button id="a" type="button">A</button><button id="b" type="button">B</button>', [press('a', '3 are open'), press('b', '3 are left')])
+  const told: (string | null | undefined)[] = []
+  await wait(40)
+  by('a').addEventListener('click', () => { plan.value = { goal: 'x', steps: [press('a', '0 are open'), press('b', '0 are left')] } })
+  by('a').click()
+  for (let at = 0; at < 6; at += 1) { await wait(50); told.push(words()) }
+  expect(new Set(told)).toEqual(new Set(['3 are open']))
+  await wait(260)
+  expect(words()).toBe('0 are left')
+  plan.value = { goal: 'x', steps: [press('a', '0 are open'), press('b', '5 are left')] }
+  await wait(40)
+  expect(words()).toBe('5 are left')
+  end()
+})
+
 test('remembered: it goes on where it was, and once left it is known', async () => {
   const steps = [look('a'), look('b')]
   const first = stage('<p id="a">A</p><p id="b">B</p>', steps, { remember: 'orders' })

@@ -108,6 +108,8 @@ The card carries `data-agent-ui`: no plan can press its buttons. The plan is the
 ## Gotchas
 
 - One tour at a time: end the one that is open before a hint starts.
+- The words of a stop may change while it stands there, a figure that counts along. What the person's own press
+  changes is not told at the stop they leave: its words stay as they were until the next stop.
 - Mount it in the shell, not on a page, when the tour goes over several pages; or give it `remember` and
   mount it on each of them.
 - To show it once: `<Tour :plan="tourSeen('orders') ? null : plan" remember="orders" />`. `forgetTour('orders')`

@@ -104,8 +104,11 @@ watch(() => outlineOf(props.plan), (outline) => {
   over.value = false
   set(props.plan ? stopsOf(props.plan) : [], props.remember ? keptOf(props.remember, outline) : undefined)
 }, { immediate: true })
-// The same stops with other words: the language changed.
-watch(() => props.plan, (plan) => { if (plan) stops.value = stopsOf(plan) })
+// The same stops with other words: the language changed, or a figure in them. What the person's own press has just
+// changed is not told at the stop they are leaving; Spotlight says a moment after the press that it was one.
+const reword = (): void => { if (props.plan && !going.value) stops.value = stopsOf(props.plan) }
+watch(() => props.plan, () => setTimeout(reword))
+watch(going, reword)
 // The button that was pressed may be gone at the next stop; the keyboard stays in the bubble.
 watch([index, over, sight, nextLabel], async () => {
   const held = document.activeElement?.closest('.ui-spotlight__bubble')
