@@ -18,13 +18,13 @@ test('the title is the sum of the groups, each group counts its rows, and the lo
   const { root, engine } = mount(WatchDashboard as Component)
   await settle(8)
   const counts = heads(root)
-  // What stands still first: on a phone it was below eight late payments, and nobody had it.
-  expect(Object.keys(counts)).toEqual(['stopped', 'late', 'waiting'])
+  // What stands still first, then what one of us can finish: below eight late payments nobody saw them. A late one waits for somebody else.
+  expect(Object.keys(counts)).toEqual(['stopped', 'waiting', 'late'])
   expect(titled(root)).toBe(Object.values(counts).reduce((sum, count) => sum + count, 0))
   expect(rowsOf(root)).toHaveLength(titled(root))
   const open = engine.store.tables.orders.filter((order) => order.status === 'open' && order.dueAt! < new Date().toISOString())
   expect(counts['late']).toBe(open.length)
-  const late = rowsOf(root).slice(counts['stopped'], counts['stopped']! + open.length).map((row) => row.querySelector('time')!.dateTime)
+  const late = rowsOf(root).slice(-open.length).map((row) => row.querySelector('time')!.dateTime)
   expect(late).toEqual([...late].sort())
 })
 
@@ -63,7 +63,7 @@ test('a step moves its row on: paid it waits to be shipped, shipped it is gone, 
   expect(titled(root)).toBe(late + stopped + waiting)
 })
 
-test('after a step one goes on with the next row, not with the one that moved down under another step', async () => {
+test('after a step one goes on with the next row, not with the one that moved to another group', async () => {
   const { root, engine } = mount(WatchDashboard as Component)
   nobodyOnHold(engine)
   await settle(8)
@@ -95,7 +95,7 @@ test('Mine leaves what waits for the reader, and stands in the address', async (
   expect(titled(root)).toBeLessThan(all)
   expect(text(root.querySelector('h1'))).toContain('need')
   expect(rowsOf(root)).toHaveLength(titled(root))
-  expect(rowsOf(root).every((row) => row.querySelector('.ui-badge') !== null)).toBe(true)
+  expect(rowsOf(root).every((row) => row.querySelector('[data-me]') !== null)).toBe(true)
 })
 
 test('a stopped job has no page: its row is no link, its mark in the strip leads to it', async () => {
@@ -240,13 +240,12 @@ test('how long something waits is one unit, never less than a minute, and days g
   expect(waited('2027-01-12T15:00:00Z', 'en', now)).toBe('2 days')
 })
 
-test('only what waits for the reader has a mark, the names of the others are plain', async () => {
+test('only what nobody has is marked, for somebody has to take it; what waits for the reader says so by its weight', async () => {
   const { root } = mount(WatchDashboard as Component)
   await settle(8)
-  const mine = rowsOf(root).filter((row) => row.querySelector('.ui-badge') !== null)
-  expect(mine.length).toBeGreaterThan(0)
-  expect(mine.length).toBeLessThan(rowsOf(root).length / 2)
-  expect(new Set(mine.map((row) => text(row.querySelector('.ui-badge'))))).toEqual(new Set(['You']))
+  const loose = rowsOf(root).filter((row) => row.querySelector('.ui-badge') !== null)
+  expect(loose.map((row) => [text(row.querySelector('.ui-badge')), row.dataset['key']!.split(':')[0]])).toEqual([['Nobody', 'job']])
+  expect(new Set([...root.querySelectorAll('[data-me]')].map(text))).toEqual(new Set(['You']))
 })
 
 // ---- In two panes ----

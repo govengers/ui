@@ -7,8 +7,8 @@ type Context = ContextOf<Tables, Shown>
 
 /** So many of each group are sent when nobody asks for more; the counts are those of all. */
 export const needsPerGroup = 25
-/** What stands still first: it holds up others, is seldom more than one, and mostly nobody has it yet. */
-const order: readonly NeedGroup[] = ['stopped', 'late', 'waiting']
+/** What stands still first: it holds up others, is seldom more than one, and mostly nobody has it yet. Then what one of us can finish; a late payment waits for somebody else. */
+const order: readonly NeedGroup[] = ['stopped', 'waiting', 'late']
 
 /** The orders, jobs and questions on which somebody has to do something; the ones that wait longest first. `owner: 'me'` is what waits for the reader. */
 export function needsOf(context: Context, { owner, limit }: { owner?: string; limit?: string } = {}): Needs {

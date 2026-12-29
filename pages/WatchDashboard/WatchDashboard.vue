@@ -68,7 +68,7 @@ const total = computed(() => (shown.value ? counts.value.late + counts.value.sto
 /** That nothing is late is only true while somebody would say so. */
 const title = computed(() => (total.value === undefined || failed.value || (total.value === 0 && stale.value) ? t('home.watch.title') : t(`home.watch.${shown.value!.whose}`, { count: total.value }, total.value)))
 const icons = { late: 'clock', stopped: 'circle-exclamation-point', waiting: 'user' } as const
-const groups = computed(() => (['stopped', 'late', 'waiting'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))
+const groups = computed(() => (['stopped', 'waiting', 'late'] as const).map((key) => ({ key, label: t(`home.watch.${key}`), count: counts.value[key] })).filter(({ count }) => count > 0))
 
 const columns = computed<TableColumn[]>(() => [
   { key: 'name', label: t('home.watch.column.name'), wrap: true },

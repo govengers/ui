@@ -26,12 +26,12 @@ export function useNeedRows(root: () => HTMLElement | undefined, rows: Readonly<
   }
 
   watch(rows, (now, before) => {
-    // A step that is done makes another need of the same record, further down. One goes on with the row that stands in its place
-    // now, as when a row leaves: the one that moved is out of sight, and what its Button does there is something else.
+    // A step that is done makes another need of the same record, in another group. One goes on with the row that followed it, as when
+    // a row leaves: what the Button of the one that moved does there is something else.
     const held = document.activeElement?.closest<HTMLElement>('[data-key], [data-row]')
     const at = held && root()?.contains(held) ? before.findIndex(({ id }) => id === (held.dataset['key'] ?? held.dataset['row'])) : -1
     const same = now.find(({ id }) => id === before[at]?.id)
-    const next = same && same.act !== before[at]!.act ? now[at]?.id : undefined
+    const next = same && same.act !== before[at]!.act ? (before.slice(at + 1).find(({ id }) => now.some((other) => other.id === id)) ?? now[at])?.id : undefined
     const more = after && now.find(({ id, group }) => group === after!.group && !after!.known.has(id))?.id
     if (more !== undefined) after = undefined
     void nextTick(() => {

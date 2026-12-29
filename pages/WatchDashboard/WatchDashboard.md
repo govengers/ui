@@ -13,7 +13,7 @@ laws: [von-restorff-effect, serial-position-effect, zeigarnik-effect]
 # WatchDashboard
 
 A start page for people who keep something running. It shows what has stopped, what is late and what
-waits for one of us, from every kind of record in one list: the longest wait first, why it is so, whose it is,
+waits for one of us, from every kind of record in one list. What stands still comes first, then what one of us can finish, last the payments that wait for somebody else; in each group the longest wait first, why it is so, whose it is,
 and the step that settles it at the end of its row. Under it the last 24 hours on one line of time.
 No headline figure, no chart: the title counts what is left to do.
 
@@ -61,13 +61,13 @@ Do not load:
 | Title and list | `useLive(live.needs, () => ({ owner: 'me', limit: 25 }))`, without `owner` for everyone | the server gathers, sorts and counts: `{ late, stopped, waiting, items }`, the first `limit` of each group; the counts are those of all |
 | One row | `Need` | `{ id, group, act, record, number, name, note, since, owner, amount, route }`; `act` says which step settles it |
 | Strip | `useLive(live.lastDay)` | `DayEvent[]`: `{ id, kind, at, name, number, amount, route }` since this time yesterday |
-| "You" | `useLive(live.me)` | the signed-in user's id; what waits for the reader has a Badge, the names of the others are plain |
+| "You" | `useLive(live.me)` | the signed-in user's id; what waits for the reader is as strong as the name of the row, the names of the others are plain; what nobody has carries the Badge |
 
 ## The steps
 
 | `act` | Call | Afterwards |
 |-------|------|-----------|
-| `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves down, the focus stays in its place, on the row that is there now |
+| `pay` | `payOrders` | the order is no longer late and waits to be shipped: its row moves up, the focus goes on to the row that followed it |
 | `ship`, `confirm` | `shipOrders`, `confirmOrder` | the row leaves |
 | `retry` | `retryJob` | the row leaves; the only step without Undo |
 | `answer` | none | leads to the page where the answer is given |
@@ -119,7 +119,7 @@ button of each row carries the same name as `data-action`, the row its need as `
 ## Gotchas
 
 - Only what somebody can settle belongs on it. A warning nobody acts on makes people stop reading the list.
-- Give every need an owner. "Nobody" is written as strong as the name of the row, because that is how things get lost.
+- Give every need an owner. "Nobody" is the one mark in that column, because that is how things get lost.
 - The strip draws one mark per event, and those closer than a finger or a pointer can tell apart are one button. Past about 200 a day let the server count per hour and take a
   [Chart](../../ui/Chart/Chart.md).
 - On wide screens the strip stays at the lower edge, on the ground a look gives it (`--ui-strip`), and sets
