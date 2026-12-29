@@ -5,8 +5,9 @@ import { join } from 'node:path'
 import { defineComponent, h, onBeforeUnmount, ref, watch } from 'vue'
 import { toast, toasts } from '../../ui/Toast/toast'
 import { isOwn, own } from '../../ui/changed'
-import { mount, onUnmountAll, unmountAll } from './mount'
+import { mount, onUnmountAll, unmountAll, until } from './mount'
 import { pristine } from './pristine'
+import { TestResizeObserver } from './resize'
 
 let leaked = false
 let unmounted = false
@@ -118,13 +119,28 @@ let asked = false
 test('a frame that is asked for in the last moment of a test', () => {
   requestAnimationFrame(() => { framed.push('drawn'); localStorage.setItem('width', '300') })
   cancelAnimationFrame(requestAnimationFrame(() => framed.push('taken back')))
+  // One of them calls the next off and asks for another.
+  requestAnimationFrame(() => { cancelAnimationFrame(off); requestAnimationFrame(() => framed.push('after it')) })
+  const off = requestAnimationFrame(() => framed.push('called off'))
+  new ResizeObserver(() => framed.push('measured')).observe(document.body.appendChild(document.createElement('p')))
   expect(framed).toEqual([])
   asked = true
 })
 test('has its turn before the next one', async () => {
-  expect([framed, localStorage.length]).toEqual([asked ? ['drawn'] : [], 0])
+  const whole = asked ? ['drawn', 'after it'] : []
+  expect([framed, localStorage.length]).toEqual([whole, 0])
   await new Promise((resolve) => setTimeout(resolve, 40))
-  expect([framed, localStorage.length]).toEqual([asked ? ['drawn'] : [], 0])
+  // Nor does an observer of the last page hear of this one.
+  expect(TestResizeObserver.last).toBeUndefined()
+  TestResizeObserver.reportAll()
+  expect([framed, localStorage.length]).toEqual([whole, 0])
+})
+
+test('what never comes fails the test that waits for it, and says what it was', async () => {
+  let looks = 0
+  await until(() => ++looks === 3)
+  expect(looks).toBe(3)
+  expect(await until(() => looks > 99, 40).catch((failure: Error) => failure.message)).toMatch(/never so within 40 ms: .*looks > 99/)
 })
 
 test('between two files of one process everything is put back', () => {

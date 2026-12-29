@@ -78,12 +78,21 @@ view['requestAnimationFrame'] = globals['requestAnimationFrame'] = (callback: Fr
   return handle
 }
 view['cancelAnimationFrame'] = globals['cancelAnimationFrame'] = (handle: ReturnType<typeof setTimeout>) => { frames.delete(handle); clearTimeout(handle) }
-/** What was asked for the next frame has its turn now, in the test that asked, not in the next one. Not dropped: a module may wait for it before it asks again. */
+/**
+ * What was asked for the next frame has its turn now, in the test that asked, not in the next one, and so has what
+ * follows from it. Not dropped: a module may wait for it before it asks again. One that asks with every frame goes on.
+ */
 function lastFrames(): unknown[] {
-  return [...frames].flatMap(([handle, run]) => {
-    clearTimeout(handle as number)
-    try { run(); return [] } catch (failure) { return [failure] }
-  })
+  const failures: unknown[] = []
+  for (let round = 0; round < 5 && frames.size > 0; round++) {
+    for (const [handle, run] of [...frames]) {
+      // Called off by the one before it.
+      if (!frames.has(handle)) continue
+      clearTimeout(handle as number)
+      try { run() } catch (failure) { failures.push(failure) }
+    }
+  }
+  return failures
 }
 
 // Every test ends in the same state, whatever it or its file left behind (runs after the file's own
@@ -99,6 +108,7 @@ afterEach(async () => {
   const [{ unmountAll }, { toasts }, { disown }, { forget }] = await Promise.all([import('./mount'), import('../../ui/Toast/toast'), import('../../ui/changed'), import('../../ui/Tooltip/tooltip')])
   const failed = [...unmountAll(), ...lastFrames()]
   dom.window.document.body.replaceChildren()
+  TestResizeObserver.tidy()
   // A press the test never let go of: ui/Field/validity.ts waits for its end, and is one for the whole run.
   dom.window.dispatchEvent(new dom.window.Event('blur'))
   toasts.splice(0)

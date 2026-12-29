@@ -102,9 +102,12 @@ export async function wait(ms: number): Promise<void> {
   for (let left = ms; left > 0; left -= 20) await new Promise((resolve) => setTimeout(resolve, Math.min(20, left)))
 }
 
-/** Waits until it is so, five seconds at most: for what comes in its own time, soon here and late on a small runner. */
-export async function until(so: () => boolean): Promise<void> {
-  for (let left = 250; left > 0 && !so(); left--) await wait(20)
+/** Waits until it is so, five seconds at most, and fails when it never is: for what comes in its own time, soon here and late on a small runner. */
+export async function until(so: () => boolean, most = 5000): Promise<void> {
+  for (let left = most; !so(); left -= 20) {
+    if (left <= 0) throw new Error(`it was never so within ${most} ms: ${String(so)}`)
+    await wait(20)
+  }
 }
 
 /** A button whose server answers when the test says so: busy from the press on, then it went through, or was refused in these words. */

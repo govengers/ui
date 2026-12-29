@@ -8,6 +8,11 @@ export class TestResizeObserver {
   static reportAll(): void {
     for (const each of [...TestResizeObserver.#made]) each.report()
   }
+  /** After a test: the next one drives none of its observers, and what is still watched of a page that is gone is let go of. */
+  static tidy(): void {
+    TestResizeObserver.last = undefined
+    for (const each of [...TestResizeObserver.#made]) if ([...each.#observed].every((element) => !element.isConnected)) each.disconnect()
+  }
   disconnected = false
   readonly #callback: () => void
   readonly #observed = new Set<Element>()
