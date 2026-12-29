@@ -116,7 +116,7 @@ useShortcuts(() => t('chat.keys.everywhere'), () => [
   <AppShell :title="title" :nav="areas" wide :layout="look.shell" :account="account" remember="chat.sections">
     <template #brand><WorkspaceMenu /></template>
     <template #actions>
-      <Button v-if="!phone" class="find" :data-shell="look.shell" variant="ghost" data-action="openSearch" :aria-keyshortcuts="ariaKeys('mod+k')" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
+      <Button v-if="!phone" class="find" :data-shell="look.shell" variant="ghost" data-action="openSearch" :aria-keyshortcuts="ariaKeys('mod+k')" :aria-current="route.name === 'search' ? 'page' : undefined" @click="searching = true"><template #icon><Icon name="search" /></template>{{ t('chat.search.open') }}<Kbd keys="mod+k" hint /></Button>
     </template>
     <template v-if="!phone" #navList><ConversationList /></template>
     <template v-if="!phone && rings" #navFooter><div ref="foot" class="foot"><HuddleBar v-if="inColumn && !talking.opened.value" /></div></template>
@@ -135,6 +135,8 @@ useShortcuts(() => t('chat.keys.everywhere'), () => [
 @media (max-width: 48rem) { .over > * { width: 100%; } }
 /* The word and its keys. */
 .find :deep(.ui-button__label) { display: flex; align-items: center; gap: var(--ui-space-3); }
+/* Its view is no area of the list: the way there says that one is in it. */
+.find[aria-current].ui-button { border-color: transparent; background: var(--ui-nav-current); color: var(--ui-on-nav-current); }
 /* In the look with one column the search is as wide as the areas below it: the first thing one reaches for. */
 @media (min-width: 64.0625rem) {
   .find[data-shell="sidebar"] { justify-content: flex-start; width: calc(var(--ui-sidebar-w) - 2 * var(--ui-nav-inset) - var(--ui-border-width)); margin-inline: calc(var(--ui-space-1) * -1.5); border-color: var(--ui-nav-line); background: var(--ui-nav-hover); }
