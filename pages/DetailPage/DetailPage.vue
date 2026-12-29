@@ -9,6 +9,7 @@ import { ApiError } from '@/api/runtime'
 import { useLive, useLiveConnection, useLiveList } from '@/api/vue'
 // In a project: import { calls, live, type CustomerStatus, type Order, type UpdateCustomer } from '@/api/api'
 import { calls, live, type CustomerStatus, type Order, type UpdateCustomer } from '@/fake/api'
+import Avatar from '../../ui/Avatar/Avatar.vue'
 import Badge from '../../ui/Badge/Badge.vue'
 import Banner from '../../ui/Banner/Banner.vue'
 import Button from '../../ui/Button/Button.vue'
@@ -93,19 +94,22 @@ async function remove(): Promise<void> {
 }
 
 const actions = computed((): PageAction[] => {
-  const { status } = customer.value ?? {}
+  const { status, id } = customer.value ?? {}
   if (status === undefined || missing.value) return []
+  /** The next customer was asked for and the one before still stands there: they can be read, but nothing is done with them any more. */
+  const disabled = id !== props.id
   // While the details are open, their Save is the one main Button.
   const primary = !editing.value
   const next: PageAction = status === 'active'
     ? { label: t('customers.detail.order.new'), icon: 'plus', primary, action: 'createOrder', run: () => { ordering.value = true } }
     : { label: t(`customers.detail.to.${status === 'onHold' ? 'active' : 'again'}`), icon: 'play', primary, action: 'updateCustomer', run: () => void become('active') }
-  return [
+  const all: PageAction[] = [
     next,
     ...(status === 'active' ? [{ label: t('customers.detail.to.onHold'), icon: 'pause' as const, folded: true, run: () => ask('onHold') }] : []),
     ...(status === 'churned' ? [] : [{ label: t('customers.detail.to.churned'), icon: 'archive' as const, folded: true, run: () => ask('churned') }]),
     { label: t('customers.detail.delete'), icon: 'trash', danger: true, action: 'deleteCustomer', run: () => void remove() },
   ]
+  return all.map(action => ({ ...action, disabled }))
 })
 // "New order" stands where "Take off hold" stood: a second press is not meant for it.
 const steady = useSteady(() => actions.value[0]?.label)
@@ -120,10 +124,10 @@ useAgentAction(deleteCustomer, () => remove())
 
 <template>
   <Page data-page="customers.detail">
-    <PageHeader :title="customer?.name ?? t('customers.detail.title')" :loading="!customer && !missing" :back="back" :back-label="t('customers.detail.back')" :actions="actions" v-bind="steady">
+    <PageHeader :title="!missing && customer ? customer.name : t('customers.detail.title')" :loading="!customer && !missing" :back="back" :back-label="t('customers.detail.back')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="customers" :id="id" :target="live.customers" :to="other => ({ name: 'customers.detail', params: { id: other } })" /></template>
       <template v-if="customer && !missing && customer.status !== 'active'" #status><Badge :variant="customer.status === 'onHold' ? 'warning' : undefined">{{ t(`customers.detail.status.${customer.status}`) }}</Badge></template>
-      <template v-if="customer && !missing" #subtitle>{{ t(customer.status === 'active' ? 'customers.detail.sinceActive' : 'customers.detail.since', { date: formatDate(customer.createdAt, locale) }) }}</template>
+      <template v-if="customer && !missing" #subtitle><span class="since"><Avatar v-if="pictures" class="since__place" kind="company" photo size="lg" :name="customer.name" :src="customer.picture ?? undefined" aria-hidden="true" />{{ t(customer.status === 'active' ? 'customers.detail.sinceActive' : 'customers.detail.since', { date: formatDate(customer.createdAt, locale) }) }}</span></template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('customers.detail.notFound') : undefined" :description="missing === 'not-found' ? t('customers.detail.notFoundHint') : missing === 'failed' ? errorText(error, t) : undefined">
@@ -153,6 +157,9 @@ useAgentAction(deleteCustomer, () => remove())
 
 <style scoped>
 .record, .details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-grid-gap); align-items: start; }
+/* The large picture stands below the fold there: a small one says at once that it is the right place. */
+.since { display: inline-flex; align-items: center; gap: var(--ui-space-3); }
+@media (min-width: 64rem) { .since__place { display: none; } }
 .details__picture { width: 100%; max-width: 24rem; aspect-ratio: 16 / 10; border-radius: var(--ui-radius-card); object-fit: cover; }
 /* On a phone the number to call comes before the picture; from there to two columns the picture stands beside the words, not over half of them. */
 @media (max-width: 63.99rem) { .details__picture { order: 1; } }

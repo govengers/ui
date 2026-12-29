@@ -23,31 +23,35 @@ const filter = computed((): OrdersFilter => ({ where: { field: 'customerId', op:
 const shown = 5
 const { items, error: refused, loading: reading, stale, retry, filter: asked } = useLiveList(live.orders, { filter: filter.value, sort: ['-createdAt'], limit: shown, mode: 'cursor' })
 watch(filter, value => { asked.value = value })
-const sum = useLive(live.ordersSum, () => ({ filter: filter.value }))
-const all = useOwn(sum, () => props.id)
-const { error: unknown, stale: old } = sum
+/** A draft is no order yet and a cancelled one none any more: neither is in the sum. */
+const counts = ({ status }: { status?: OrderStatus | undefined }): boolean => status !== 'draft' && status !== 'cancelled'
+const sums = [useLive(live.ordersSum, () => ({ filter: filter.value })),
+  useLive(live.ordersSum, () => ({ filter: { where: { and: [{ field: 'customerId' as const, op: 'eq' as const, value: props.id }, { field: 'status' as const, op: 'in' as const, value: ['open', 'paid', 'shipped'] }] } } as OrdersFilter }))] as const
+const [all, counting] = [useOwn(sums[0], () => props.id), useOwn(sums[1], () => props.id)]
+const unknown = computed(() => sums.some(read => read.error.value !== undefined))
 const counted = (key: string, n: number): string => t(`customers.detail.orders.${key}`, { n: formatNumber(n, locale.value) }, n)
 
 /** A line of the account: an order, or all that came before the ones that are listed. */
 type Line = Pick<Order, 'id' | 'number' | 'total' | 'currency'> & Partial<Order>
-interface Account { of: string; lines: Line[]; /** What they come to was refused. */ uncounted?: boolean; sum?: { orders: number; total: number; currency: string } | undefined }
-/** The orders and their sum are two reads: until both are there, there is none, or the one that stands there already. */
+interface Account { of: string; lines: Line[]; /** What they come to was refused. */ uncounted?: boolean; sum?: { orders: number; left: number; total: number; currency: string } | undefined }
+/** The orders and their sums are three reads: until all are there, there is none, or the one that stands there already. */
 const complete = computed<Account | undefined>((was) => {
   const of = props.id
   const before = was?.of === of ? was : undefined
-  if (!refused.value && (reading.value || stale.value || (old.value && !unknown.value))) return before
+  if (!refused.value && (reading.value || stale.value || (!unknown.value && sums.some(read => read.stale.value)))) return before
   const listed: Line[] = items.value.slice(0, shown)
   // Refused, what is left are the orders of the one before.
   if (listed.some(({ customerId }) => customerId !== of)) return undefined
   if (listed.length === 0) return refused.value ? undefined : { of, lines: [] }
-  if (!all.value) return unknown.value ? { of, lines: listed, uncounted: true } : before
+  if (!all.value || !counting.value) return unknown.value ? { of, lines: listed, uncounted: true } : before
   if (all.value.orders < 2) return { of, lines: listed }
-  const { orders, total } = all.value
+  const { orders } = all.value
+  const { total } = counting.value
   const { currency } = listed[0]!
   // In cents. A push may reach one of the two a moment earlier: where nothing is left, nothing is said.
-  const cents = listed.reduce((left, order) => left - Math.round(order.total * 100), Math.round(total * 100))
+  const cents = listed.filter(counts).reduce((left, order) => left - Math.round(order.total * 100), Math.round(total * 100))
   const earlier = orders - listed.length
-  return { of, lines: earlier > 0 && cents > 0 ? [...listed, { id: '', number: counted('before', earlier), total: cents / 100, currency }] : listed, sum: { orders, total, currency } }
+  return { of, lines: earlier > 0 && cents > 0 ? [...listed, { id: '', number: counted('before', earlier), total: cents / 100, currency }] : listed, sum: { orders, left: orders - counting.value.orders, total, currency } }
 })
 const { data: account, error, loading } = useBeside({ data: complete, error: refused }, () => props.id, () => props.seen)
 
@@ -58,6 +62,7 @@ const columns = computed((): TableColumn[] => [
   { key: 'total', label: t('customers.detail.orders.total'), align: 'end' },
 ])
 const none = computed(() => !error.value && account.value?.lines.length === 0)
+const again = (): void => { for (const read of sums) if (read.error.value) read.retry() }
 const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${status}`)
 </script>
 
@@ -68,12 +73,12 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
       :error="error && errorText(error, t)" :on-retry="retry" :caption="t('customers.detail.orders.title')">
       <template #cell-createdAt="{ row }">{{ row.createdAt && formatDate(row.createdAt, locale) }}</template>
       <template #cell-status="{ row }"><Badge v-if="row.late" variant="danger">{{ t('customers.detail.orders.late') }}</Badge><span v-else-if="row.status" :class="{ usual: row.status === 'shipped' }">{{ statusOf(row.status) }}</span></template>
-      <template #cell-total="{ row }">{{ formatCurrency(row.total, locale, row.currency) }}</template>
-      <template v-if="account?.sum" #total-number><RouterLink class="all" :to="{ name: 'orders.list', query: { customerId: seen } }">{{ counted('all', account.sum.orders) }}</RouterLink></template>
+      <template #cell-total="{ row }"><component :is="row.status === 'cancelled' ? 's' : 'span'" :class="{ uncounted: !counts(row) }">{{ formatCurrency(row.total, locale, row.currency) }}</component></template>
+      <template v-if="account?.sum" #total-number><RouterLink class="all" :to="{ name: 'orders.list', query: { customerId: seen } }">{{ counted('all', account.sum.orders) }}</RouterLink><span v-if="account.sum.left" class="left">{{ counted('left', account.sum.left) }}</span></template>
       <template v-if="account?.sum" #total-total>{{ formatCurrency(account.sum.total, locale, account.sum.currency) }}</template>
     </Table>
     <!-- These are not all of them, also when nobody can say how many there are. -->
-    <p v-if="account?.uncounted" class="uncounted" role="status">{{ t('customers.detail.orders.uncounted') }} <Button size="sm" @click="sum.retry">{{ t('ui.retry') }}</Button> <Button size="sm" variant="ghost" :to="{ name: 'orders.list', query: { customerId: seen } }">{{ t('customers.detail.orders.every') }}</Button></p>
+    <p v-if="account?.uncounted" class="unknown" role="status">{{ t('customers.detail.orders.uncounted') }} <Button size="sm" @click="again">{{ t('ui.retry') }}</Button> <Button size="sm" variant="ghost" :to="{ name: 'orders.list', query: { customerId: seen } }">{{ t('customers.detail.orders.every') }}</Button></p>
   </Card>
 </template>
 
@@ -85,7 +90,9 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
 .orders :deep(.ui-table__foot) { position: static; }
 /* All of it is the link, as a row is. */
 .orders :deep(.ui-table__foot > tr) { position: relative; }
-.uncounted { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) calc(var(--ui-table-inset) - var(--ui-table-out)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.unknown { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) calc(var(--ui-table-inset) - var(--ui-table-out)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.uncounted { color: var(--ui-muted); }
+.left { display: block; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
 .all { color: var(--ui-link-name); text-decoration-color: var(--ui-border-strong); }
 .all::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-table-bleed)); }
 @media (hover: hover) { .all:hover { text-decoration-color: currentColor; } }

@@ -25,7 +25,7 @@ import { errorText, useSubmit } from '../../ui/submit'
 import { useUndo } from '../../ui/undo'
 import { useBeside } from './own'
 
-/** `seen`: whose page stands on the screen. On the way to the next one it is the one before, and what is written belongs to them. */
+/** `seen`: whose name stands over the page. On the way to the next one it is the one before, until the record is there, and what is written belongs to them. */
 const props = defineProps<{ id: string; seen: string; users: readonly User[] }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const connection = useLiveConnection()

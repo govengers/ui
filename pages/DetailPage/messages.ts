@@ -26,11 +26,11 @@ export const messages = {
         figures: {
           waiting: 'To be paid, net', noneWaiting: 'Nothing is due', waitingOrders: 'One order, in time | {n} orders, in time', late: 'One order, {days} late | {n} orders, the oldest {days} late',
           revenue: 'Revenue so far, net', recent: '{amount} in the last 90 days', none: 'No order was paid yet',
-          course: 'Revenue per month from {from} to {to}: in {n} of {of} months they ordered something that is paid by now, the most in {best} with {amount}',
+          course: 'Revenue per month from {from} to {to}: in {n} of {of} months they ordered something that is paid by now, the most in {best} with {amount}', running: '{month} so far',
         },
         orders: {
-          title: 'Orders', all: 'All {n} orders', every: 'All orders', uncounted: 'What all orders come to could not be read.', before: '{n} earlier order | {n} earlier orders', empty: 'No orders yet', number: 'Order', placed: 'Placed', state: 'Status', total: 'Net total', late: 'Late',
-          status: { draft: 'Draft', open: 'Waiting for payment', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
+          title: 'Orders', all: 'All {n} orders', left: '{n} of them draft or cancelled, not in the sum', every: 'All orders', uncounted: 'What all orders come to could not be read.', before: '{n} earlier order | {n} earlier orders', empty: 'No orders yet', number: 'Order', placed: 'Placed', state: 'Status', total: 'Net total', late: 'Late',
+          status: { draft: 'Draft', open: 'Unpaid', paid: 'To ship', shipped: 'Shipped', cancelled: 'Cancelled' },
         },
         order: {
           new: 'New order', title: 'New order for {name}', text: 'Like {number} of {date}. Change what is different this time.', first: 'What do they need?', whose: 'Whose order is it? What they had last time is filled in.', find: 'Find a customer', lastFailed: 'Their last order could not be read.', newerFailed: 'Whether there is a newer order could not be read.',
@@ -75,11 +75,11 @@ export const messages = {
         figures: {
           waiting: 'Offen, netto', noneWaiting: 'Nichts ist fällig', waitingOrders: 'Eine Bestellung, in der Frist | {n} Bestellungen, in der Frist', late: 'Eine Bestellung, {days} überfällig | {n} Bestellungen, die älteste {days} überfällig',
           revenue: 'Umsatz bisher, netto', recent: '{amount} in den letzten 90 Tagen', none: 'Noch keine Bestellung wurde bezahlt',
-          course: 'Umsatz pro Monat von {from} bis {to}: in {n} von {of} Monaten wurde etwas bestellt, das inzwischen bezahlt ist, am meisten im {best} mit {amount}',
+          course: 'Umsatz pro Monat von {from} bis {to}: in {n} von {of} Monaten wurde etwas bestellt, das inzwischen bezahlt ist, am meisten im {best} mit {amount}', running: '{month} bisher',
         },
         orders: {
-          title: 'Bestellungen', all: 'Alle {n} Bestellungen', every: 'Alle Bestellungen', uncounted: 'Was alle Bestellungen zusammen ergeben, konnte nicht gelesen werden.', before: '{n} frühere Bestellung | {n} frühere Bestellungen', empty: 'Noch keine Bestellungen', number: 'Bestellung', placed: 'Bestellt am', state: 'Status', total: 'Netto', late: 'Überfällig',
-          status: { draft: 'Entwurf', open: 'Wartet auf Zahlung', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
+          title: 'Bestellungen', all: 'Alle {n} Bestellungen', left: '{n} davon Entwurf oder storniert, nicht in der Summe', every: 'Alle Bestellungen', uncounted: 'Was alle Bestellungen zusammen ergeben, konnte nicht gelesen werden.', before: '{n} frühere Bestellung | {n} frühere Bestellungen', empty: 'Noch keine Bestellungen', number: 'Bestellung', placed: 'Bestellt am', state: 'Status', total: 'Netto', late: 'Überfällig',
+          status: { draft: 'Entwurf', open: 'Unbezahlt', paid: 'Zu versenden', shipped: 'Versandt', cancelled: 'Storniert' },
         },
         order: {
           new: 'Neue Bestellung', title: 'Neue Bestellung für {name}', text: 'Wie {number} vom {date}. Ändere, was diesmal anders ist.', first: 'Was brauchen sie?', whose: 'Von wem ist sie? Was sie zuletzt hatten, steht dann schon da.', find: 'Kunden suchen', lastFailed: 'Die letzte Bestellung konnte nicht gelesen werden.', newerFailed: 'Ob es eine neuere Bestellung gibt, konnte nicht gelesen werden.',

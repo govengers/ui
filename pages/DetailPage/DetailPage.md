@@ -50,7 +50,7 @@ Do not load:
 |------|------|--------------------------|
 | `DetailPage.vue` | the head, the next step, the menu, the parts in their order | `customers.item`, `users`, `ordersSum`, `updateCustomer`, `deleteCustomer`, `undo` |
 | `CustomerFigures.vue` | the two figures; what is owed leads to the order it is about, or to all that wait; the revenue has its course beside it | `customerFigures` |
-| `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them | `orders`, `ordersSum` |
+| `CustomerOrders.vue` | the five newest orders, what the earlier ones come to, and the sum of all, which leads to them; drafts and what was cancelled are counted beside it and not in it | `orders`, `ordersSum` |
 | `CustomerDetails.vue`, `CustomerForm.vue` | who they are, to read and to copy; the form in the same place, once the record is read | `updateCustomer` |
 | `CustomerHistory.vue` | what colleagues wrote down and changed, and the field for the next note, which keeps what was begun | `customerHistory`, `addCustomerNote`, `undo` |
 | `NewOrder.vue` | the price list with a number at each article, what the last order had (cancelled ones apart) first and filled in; without its `customer`, from a list of orders, it asks for one | `customers`, `articles`, `orders`, `orders.item`, `createOrder` |

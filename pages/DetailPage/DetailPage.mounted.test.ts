@@ -83,6 +83,29 @@ test('their column adds up: the orders on the page, the ones before them in one 
   expect([rows.reduce((all, amount) => all + amount, 0), sum]).toEqual([sum!, own.flatMap(({ lines }) => lines).reduce((all, { quantity, price }) => all + quantity * Math.round(price * 100), 0)])
 })
 
+test('a draft and a cancelled order stand in the column, but not in its sum', async () => {
+  const cents = (text: string | null | undefined): number => Math.round(Number(text!.replace(/[^0-9.-]/g, '')) * 100)
+  const view = await open('/customers/cus-006')
+  const sum = () => cents(view.root.querySelector('tfoot [data-label="Net total"]')!.textContent)
+  const [before, own] = [sum(), view.engine.store.tables.orders.filter((order) => order.customerId === 'cus-006').sort((one, other) => (one.createdAt < other.createdAt ? 1 : -1))]
+  view.engine.store.update('orders', own[0]!.id, { status: 'cancelled' })
+  await settle(10)
+  expect(before - sum()).toBe(own[0]!.lines.reduce((all, { quantity, price }) => all + quantity * Math.round(price * 100), 0))
+  expect(view.root.querySelector('tbody s')).not.toBeNull()
+  expect(view.root.querySelector('tfoot')!.textContent).toContain('1 of them draft or cancelled, not in the sum')
+})
+
+test('a next customer that cannot be read is said, and the one before does not stand under their address', async () => {
+  const view = await open('/customers/cus-006')
+  const before = view.title()
+  view.engine.show('error')
+  await view.router.push('/customers/cus-007')
+  await settle(10)
+  expect(view.title()).not.toBe(before)
+  expect(view.root.querySelector('.ui-empty-state')).not.toBeNull()
+  expect(view.root.querySelector('.ui-figure, .ui-page-header [data-action]')).toBeNull()
+})
+
 test('on hold with a reason that everybody reads; the next step is another one then, and the toast takes it back', async () => {
   const view = await open('/customers/cus-006')
   expect(view.primary()).toBe('New order')
@@ -221,10 +244,9 @@ test('whichever comes first, the name or what stands beside it: nothing of one c
     await late.router.push(`/customers/${to}`)
     await settle(12)
     expect([late.title(), read(late)]).toEqual([late.customer(from)!.name, before])
-    // Nor is a delete told how many orders somebody else has.
+    // Nor can the one before be deleted under the address of the next.
     await press(late.root.querySelector('.ui-menu [data-action="deleteCustomer"]'))
-    expect(late.dialog()!.textContent).toContain('All their orders and the history go with them.')
-    await press(late.button('Cancel', late.dialog()))
+    expect(late.dialog()).toBeUndefined()
     name.go()
     await settle(12)
     expect([late.title(), read(late)]).toEqual([late.customer(to)!.name, own])

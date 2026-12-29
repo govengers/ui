@@ -23,7 +23,7 @@ const { data, error, loading } = useBeside(read, () => props.id, () => props.see
 const { retry } = read
 
 const money = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
-/** To the cent, where there are any: this one is compared with the orders under it. */
+/** To the cent, where there are any: both are compared with the orders under them. */
 const exact = (value: number) => (Number.isInteger(value) ? money(value) : formatCurrency(value, locale.value, 'EUR'))
 const owed = computed(() => {
   const { waitingOrders: n = 0, lateDays = 0 } = data.value ?? {}
@@ -40,7 +40,8 @@ const earned = computed(() => (data.value?.revenue ? t('customers.detail.figures
 
 const months = computed(() => data.value?.months ?? [])
 const day = (month: string, style: 'short' | 'long') => formatDateTime(`${month}-01T12:00`, locale.value, { month: style, year: 'numeric' })
-const ends = computed(() => months.value.length > 0 ? [day(months.value[0]!.month, 'short'), day(months.value.at(-1)!.month, 'short')] as const : undefined)
+/** The last bar is the month that runs: without its word it looks like a fall. */
+const ends = computed(() => months.value.length > 0 ? [day(months.value[0]!.month, 'short'), t('customers.detail.figures.running', { month: formatDateTime(`${months.value.at(-1)!.month}-01T12:00`, locale.value, { month: 'short' }) })] as const : undefined)
 /** What the eye sees in the bars, for whoever hears them. */
 const course = computed(() => {
   if (months.value.length === 0) return ''
@@ -56,7 +57,7 @@ const course = computed(() => {
       <Figure :label="t('customers.detail.figures.waiting')" :value="data?.waiting ?? null" :format="exact" :note="data && owed" :note-tone="data?.lateDays ? 'danger' : undefined" :loading="loading">
         <template v-if="owing" #note><RouterLink class="owing" :to="owing">{{ owed }}</RouterLink></template>
       </Figure>
-      <Figure :label="t('customers.detail.figures.revenue')" :value="data?.revenue ?? null" :format="money" :note="data && earned" :loading="loading" />
+      <Figure size="sm" :label="t('customers.detail.figures.revenue')" :value="data?.revenue ?? null" :format="exact" :note="data && earned" :loading="loading" />
       <!-- Nothing earned yet is said by the figure: there are no months to draw. -->
       <Sparkline v-if="loading || months.some(({ revenue }) => revenue > 0)" class="months" type="bar" :values="months.map(({ revenue }) => revenue)" :label="course" :ends="ends" :loading="loading" />
     </div>
