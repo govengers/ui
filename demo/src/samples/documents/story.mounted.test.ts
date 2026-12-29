@@ -81,6 +81,19 @@ test('with another document open the guide does not send that back or file it', 
   expect(found('sendBackDocument')).toBeTruthy()
 })
 
+test('the changes stand in a list only where the margins of the look leave the comparison the room for one', async () => {
+  restore = wide(1024)
+  const { sample } = await openView('/desk')
+  const inList = (): boolean => sample.story!.steps.some(({ target }) => 'selector' in target && target.selector?.includes('.ui-diff__list'))
+  const margin = document.head.appendChild(document.createElement('style'))
+  try {
+    margin.textContent = '.ui-page { padding: 24px; }'
+    expect(inList()).toBe(true)
+    margin.textContent = '.ui-page { padding: 40px; }'
+    expect(inList()).toBe(false)
+  } finally { margin.remove() }
+})
+
 test('where the pile is not beside the page', async () => {
   restore = wide(960)
   await walk(await openView('/'), {})

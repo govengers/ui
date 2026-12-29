@@ -25,8 +25,13 @@ function due(): string {
 const invoice = '/desk?doc=DOC-1187'
 /** What can be done with this one: whoever has opened another one meanwhile does not send that back, or file it. */
 const about = (id: string, target: string): string => `[data-page="desk"] [data-document="${id}"] ${target}`
-/** In rem: from here on the changes stand in a list beside the text of a comparison. */
-const listBeside = 64
+/** Px of its own from which Diff has a list of the changes beside its two sides; the page may have a scroll bar where this one has none. */
+const listBeside = 960 + 16
+/** What a page in this area leaves for it: every look has its own margin. */
+function withinMargins(area: Element | null): number {
+  const page = area?.querySelector('.ui-page')
+  return (area?.clientWidth ?? 0) - 2 * (page ? parseFloat(getComputedStyle(page).paddingTop) || 0 : 0)
+}
 const lease = '/documents/DOC-0412/compare?from=3&to=4'
 /** Among all documents: there it is found also by whoever has chosen another folder than the one proposed. */
 const receiver = '/library?item=DOC-1192'
@@ -37,11 +42,12 @@ const withDue = (each: StoryStep, text: Text): StoryStep => ({ ...each, say: tol
 const change = (n: number): string => `[data-page="compare"] .ui-diff__list li:nth-child(${n}) button`
 const desk = (target: string): string => `[data-page="desk"] ${target}`
 
-function read(width: number): StoryStep[] {
+function read(area: Element | null): StoryStep[] {
+  const width = widthOf(area)
   const place: Room = roomIn(width, beside)
   const phone = place === 'narrow'
   /** Without the list one goes from change to change with the arrow. */
-  const listed = width === 0 || width >= listBeside
+  const listed = width === 0 || withinMargins(area) >= listBeside
   return [
     ...(phone ? [step(desk('.finding'), 'invoicePhone', { path: invoice })] : [step(desk('.ui-check[data-state="warning"]'), 'invoice', { path: invoice, look: true })]),
     step('.asked .ui-checklist .place', 'line'),
@@ -75,5 +81,5 @@ function read(width: number): StoryStep[] {
 
 export const story: Story = {
   goal: texts.en.goal,
-  get steps() { return read(widthOf(document.querySelector('main'))) },
+  get steps() { return read(document.querySelector('main')) },
 }
