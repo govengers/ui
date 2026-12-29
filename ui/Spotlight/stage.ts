@@ -10,6 +10,8 @@ import { along, between, dockBubble, narrow, placeBubble, ringOf, ringRadius, sc
 
 /** Px between the target and its ring: where a focus ring runs, so that a focused field has one line around it, not two. */
 const pad = 2
+/** Px around words that stand on the page without a box of their own, a heading or a header: a line right at the letters reads as a mistake. */
+const airy = 8
 /** Px between the ring and the bubble; more where the pointer hangs over the target's lower edge. */
 const gap = 10
 const pointerGap = 20
@@ -58,6 +60,8 @@ export function useStage(options: StageOptions) {
   let told: boolean | undefined
   /** What is drawn around: the target, or what a person takes for it. */
   let shape: HTMLElement | null = null
+  /** Px between it and its ring. */
+  let room = pad
   /** What it belongs to and stays readable with it: the dialog or panel it is in, else the form it sends. */
   let surround: HTMLElement | null = null
   /** Where ring, light and pointer stood when they set off, and where they stand. */
@@ -141,13 +145,14 @@ export function useStage(options: StageOptions) {
     element = now
     if (!now) return
     shape = shapeOf(now)
+    room = roomOf(shape)
     surround = surroundOf(now)
     const layer = options.layer.value
     bring(shape)
     brought = { until: time + settling, top: Number.NaN, since: time }
     // The layer hands on the corners of the look's controls.
     const control = layer ? cornersOf(layer)[0] : 0
-    if (options.ring.value) options.ring.value.style.borderRadius = ringRadius(cornersOf(shape), pad, control)
+    if (options.ring.value) options.ring.value.style.borderRadius = ringRadius(cornersOf(shape), room, control)
     if (options.light.value) options.light.value.style.borderRadius = ringRadius(cornersOf(surround ?? shape), 0, control)
     if (!layer || !at) return
     // Ring, light and pointer set off together, for as long as the longest way takes.
@@ -160,7 +165,7 @@ export function useStage(options: StageOptions) {
   /** Where everything belongs right now. */
   function marks(view: Box): Marks {
     const box = shape!.getBoundingClientRect()
-    const ring = ringOf(box, pad, view)
+    const ring = ringOf(box, room, view)
     if (!surround) return { ring, light: ring, tip: tipOf(box, view), around: undefined }
     // Together with the target, which may stand outside: a button names its form.
     const { top, left, right, bottom } = surround.getBoundingClientRect()
@@ -301,6 +306,10 @@ function shapeOf(element: HTMLElement): HTMLElement {
   const frame = element.parentElement
   if (!frame || !element.matches('input, select, textarea') || Number.parseFloat(getComputedStyle(element).borderTopWidth) > 0) return element
   return Number.parseFloat(getComputedStyle(frame).borderTopWidth) > 0 ? frame : element
+}
+
+function roomOf(shape: HTMLElement): number {
+  return shape.matches('h1, h2, h3, h4, header, p, dl') && !(Number.parseFloat(getComputedStyle(shape).paddingLeft) >= 4) ? airy : pad
 }
 
 /** The dialog, menu or panel an element is in, or the form a button sends. */

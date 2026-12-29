@@ -2383,7 +2383,7 @@ export const messages = {
       lineUnit: 'Einheit',
       linePrice: 'Preis',
       lineDiscount: 'Rabatt',
-      lineTax: 'USt.',
+      lineTax: 'USt',
       lineAmount: 'Betrag',
       lineAt: '{quantity} zu {price}',
       lineLess: 'abzüglich {discount}',

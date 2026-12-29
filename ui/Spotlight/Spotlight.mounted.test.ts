@@ -62,6 +62,18 @@ test('a link that is opened in another tab leaves the step where it is', async (
   end()
 })
 
+test('the ring runs close around a control and leaves words without a box some air', async () => {
+  const { more, by, end } = stage('<button id="save" type="button">Save</button><header id="head"><h1>Shortages</h1></header>', { target: target('save') })
+  for (const id of ['save', 'head']) by(id).getBoundingClientRect = () => ({ left: 100, top: 100, right: 300, bottom: 140, width: 200, height: 40, x: 100, y: 100, toJSON: () => null })
+  const ring = () => { const { width, height } = document.querySelector<HTMLElement>('.ui-spotlight__ring')!.style; return `${width} ${height}` }
+  await wait(30)
+  const close = ring()
+  more.value = { target: target('head') }
+  await wait(700)
+  expect([close, ring()]).toEqual(['204px 44px', '216px 56px'])
+  end()
+})
+
 test('a button that says it is not ready was not used', async () => {
   const { heard, by, end } = stage('<button id="save" type="button" aria-disabled="true">Save</button>', { target: target('save') })
   await wait(30)
