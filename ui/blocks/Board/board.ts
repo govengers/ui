@@ -9,6 +9,8 @@ export interface BoardColumn {
   label: string
   /** The most cards that should stand here: the header shows count/limit and warns above it. Nothing is refused. */
   limit?: number | undefined
+  /** So many more cards stand here than the read of the board brings, because its filter leaves them out: they count against `limit`. */
+  hidden?: number | undefined
   /** So many cards are drawn at first, the rest behind "Show 16 more": for a column that only grows, like Done. */
   cap?: number | undefined
   /** `false`: no new card begins here, for a column like Done. It gets no plus. */
@@ -34,11 +36,16 @@ export interface CardFacts {
   person?: { name: string; src?: string | undefined } | string | undefined
 }
 
+/** With a limit all that stand in the column count, also those a filter hides: whoever looks at the cards of one person sees that it is full. */
+const countedIn = (count: number, { limit, hidden = 0 }: BoardColumn): number => (limit === undefined ? count : count + hidden)
+export const isOver = (count: number, column: BoardColumn): boolean => column.limit !== undefined && countedIn(count, column) > column.limit
+
 /** The count of a column as it is shown: "4", "4/3", and "4+" while not all cards of the board are loaded. */
-export const tally = (count: number, { limit }: BoardColumn, partial: boolean): string => `${count}${partial ? '+' : ''}${limit === undefined ? '' : `/${limit}`}`
+export const tally = (count: number, column: BoardColumn, partial: boolean): string => `${countedIn(count, column)}${partial ? '+' : ''}${column.limit === undefined ? '' : `/${column.limit}`}`
 
 /** The same in words, for `t`: a screen reader gets no "4+/3". */
-export function counted(t: (key: string, named: object, n: number) => string, n: number, { limit }: BoardColumn, partial: boolean): string {
+export function counted(t: (key: string, named: object, n: number) => string, shown: number, column: BoardColumn, partial: boolean): string {
+  const [n, { limit }] = [countedIn(shown, column), column]
   const count = t(partial ? 'ui.cardCountLeast' : 'ui.cardCount', { n }, n)
   if (limit === undefined) return count
   if (partial) return `${count}, ${t('ui.cardLimit', { limit }, limit)}`

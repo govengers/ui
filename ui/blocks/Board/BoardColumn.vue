@@ -9,7 +9,7 @@ import Icon from '../../Icon/Icon.vue'
 import Skeleton from '../../Skeleton/Skeleton.vue'
 import BoardCard from './BoardCard.vue'
 import BoardNew from './BoardNew.vue'
-import { counted, numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
+import { counted, isOver, numbersApart, tally, type BoardColumn, type Entry, type Keyed } from './board'
 import type { BoardContext } from './context'
 import type { NewCard } from './newcards'
 import { useChanged } from '../../changed'
@@ -49,7 +49,7 @@ const slots = defineSlots<{
 
 const { t } = useI18n()
 const id = computed(() => `${props.board.uid}-${props.column.key}`)
-const over = computed(() => props.column.limit !== undefined && props.count > props.column.limit)
+const over = computed(() => isOver(props.count, props.column))
 const figure = computed(() => tally(props.count, props.column, props.partial))
 const said = computed(() => counted(t, props.count, props.column, props.partial))
 const sum = computed(() => (props.loading || props.count === 0 ? undefined : props.board.sumOf(props.cards, props.column)))
