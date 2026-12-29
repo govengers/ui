@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'bun:test'
 import { key, settle } from '../../../../../scripts/test/mount'
 import { findIn, type Held } from './racks'
-import { button, open, press, read } from '../testing'
+import { button, line, open, press, read } from '../testing'
 
 const cell = (root: ParentNode, place: string): HTMLElement => root.querySelector<HTMLElement>(`[data-key="${place}"]`)!
 const panel = (): HTMLElement => document.querySelector<HTMLElement>('.ui-detail-drawer__panel')!
@@ -32,6 +32,11 @@ describe('items', () => {
     const bench = [...root.querySelectorAll('tbody tr')].find((row) => read(row).includes('Made to order'))!
     expect([bench.querySelector('.ui-cell-strip'), column.querySelector('.ui-cell-strip') !== null]).toEqual([null, true])
     expect(read(bench)).not.toContain('enough')
+  })
+  test('with empty racks nobody has to read four zeros', async () => {
+    expect(line((await open('/stock', { show: 'empty' })).root)).toBe('None of the 19 items is in stock.')
+    const { root } = await open('/purchasing', { show: 'empty' })
+    expect(read(root.querySelector('tbody'))).toContain('Low now')
   })
   test('an open one says how long it lasts, where it lies, and what comes and goes', async () => {
     const { router } = await open('/stock?item=AC-650')

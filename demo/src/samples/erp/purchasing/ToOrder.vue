@@ -5,6 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
+import { dayOf, today } from '../../../../../ui/dates'
 import Checkbox from '../../../../../ui/Checkbox/Checkbox.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Field from '../../../../../ui/Field/Field.vue'
@@ -38,7 +39,7 @@ const columns = computed((): TableColumn[] => [
 
 /** Something of it has to go out today. */
 const isUrgent = (supplier: string): boolean => rows.value.some((line) => line.supplier === supplier && line.today)
-const reason = (line: Row): string => (line.reason === 'short' ? t('erp.shortages.on', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : t('erp.stock.lastsLow', { day: words.value.day(line.day) }))
+const reason = (line: Row): string => (line.reason === 'short' ? t('erp.shortages.on', { quantity: words.value.quantity(line.missing, line.unit), day: words.value.day(line.day) }) : dayOf(new Date(line.day)) === today() ? t('erp.stock.lastsLowNow') : t('erp.stock.lastsLow', { day: words.value.day(line.day) }))
 const sumOf = (line: Row): string => { const { quantity, take } = pickOf(line); return take && quantity !== null ? words.value.money(quantity * line.price) : '' }
 /** Freight, and how near one is to going without. */
 function freightOf(supplier: string): string {

@@ -1,7 +1,7 @@
 // The texts of the stock: what lies where, how long it lasts, and what is done in the racks.
 export const stock = {
   en: {
-    title: 'Stock', line: '{all} items, {items} of them in stock in {bins} places, worth {total}.', waits: 'One lot waits for its release: | {n} lots wait for their release:',
+    title: 'Stock', line: '{all} items, {items} of them in stock in {bins} places, worth {total}.', lineNone: 'None of the {all} items is in stock.', waits: 'One lot waits for its release: | {n} lots wait for their release:',
     tab: { items: 'Items', places: 'Places' }, failed: 'The stock could not be read.',
     item: 'Item', places: 'Places', inStock: 'In stock', reserved: 'Reserved', free: 'Free', onOrder: 'On order', next: 'Next 20 days', lasts: 'Lasts until', lastsAll: 'Covered', lastsMade: 'Made to order', lastsLow: 'Low from {day}', lastsLowNow: 'Low now', value: 'Value', searchItems: 'Item or number',
     outlook: { enough: 'Enough', low: 'Under the safety stock', short: 'Not enough' },
@@ -20,7 +20,7 @@ export const stock = {
     countTitle: 'Correct the count of {place}', booksSay: 'The books say {quantity}.', counted: 'Counted', reason: 'Why', reasons: { counted: 'Counted again', damaged: 'Damaged and thrown away', unbooked: 'Taken without booking', other: 'Something else' }, reasonText: 'In a few words', sendCount: 'Correct to {quantity}',
   },
   de: {
-    title: 'Bestand', line: '{all} Artikel, davon {items} am Lager auf {bins} Plätzen im Wert von {total}.', waits: 'Eine Charge wartet auf ihre Freigabe: | {n} Chargen warten auf ihre Freigabe:',
+    title: 'Bestand', line: '{all} Artikel, davon {items} am Lager auf {bins} Plätzen im Wert von {total}.', lineNone: 'Von den {all} Artikeln ist keiner am Lager.', waits: 'Eine Charge wartet auf ihre Freigabe: | {n} Chargen warten auf ihre Freigabe:',
     tab: { items: 'Artikel', places: 'Plätze' }, failed: 'Der Bestand ließ sich nicht laden.',
     item: 'Artikel', places: 'Plätze', inStock: 'Am Lager', reserved: 'Reserviert', free: 'Frei', onOrder: 'Bestellt', next: 'Nächste 20 Tage', lasts: 'Reicht bis', lastsAll: 'Gedeckt', lastsMade: 'Auftragsfertigung', lastsLow: 'Knapp ab {day}', lastsLowNow: 'Schon knapp', value: 'Wert', searchItems: 'Artikel oder Nummer',
     outlook: { enough: 'Genug', low: 'Unter dem Sicherheitsbestand', short: 'Zu wenig' },
