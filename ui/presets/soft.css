@@ -68,7 +68,7 @@
   --ui-button-hover: light-dark(color-mix(in srgb, var(--ui-ink) 13%, transparent), color-mix(in srgb, var(--ui-ink) 22%, transparent));
   --ui-button-press: light-dark(color-mix(in srgb, var(--ui-ink) 20%, transparent), color-mix(in srgb, var(--ui-ink) 28%, transparent));
 
-  --ui-text-selection: color-mix(in srgb, var(--ui-ink) 20%, transparent);
+  --ui-text-selection: color-mix(in srgb, var(--ui-ink) 20%, var(--ui-surface));
 
   --ui-raised: light-dark(#ffffff, #2a2a2e);
   --ui-raised-line: light-dark(#dcdce0, #66666e);

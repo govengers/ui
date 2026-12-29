@@ -66,7 +66,7 @@ describe('brand derivation', () => {
     const { css } = run(sheet(awkward['orange']!), { look: 'signal' })
     expect(css).toContain('--ui-table-row-min: 3.25rem')
     expect(css).toContain('--ui-table-head: var(--ui-chrome)')
-    expect(css).toContain('--ui-tab-ground: var(--ui-nav-current)')
+    expect(css).toContain('--ui-tab-ground: var(--ui-chrome)')
     expect(css).not.toContain('#ffcc00')
   })
   test('so does all the rest of its drawing, whatever the look: Buttons, the panel of the sign-in, the letters under a title', () => {

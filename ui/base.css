@@ -47,7 +47,7 @@ img, svg { display: block; max-width: 100%; }
   outline-offset: 2px;
 }
 
-::selection { background-color: var(--ui-text-selection); }
+::selection { background-color: var(--ui-text-selection); color: var(--ui-ink); }
 ::placeholder { color: var(--ui-placeholder); opacity: 1; }
 
 [hidden] { display: none !important; }

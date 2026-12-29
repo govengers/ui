@@ -136,6 +136,15 @@ describe('tokens.css touch floor (D84)', () => {
     }
   })
 
+  test('a look without a shadow writes one that is not seen: in a list of shadows the word "none" takes the others along', () => {
+    // The black head of signal's dialog had lost the line between it and what scrolls under it.
+    for (const name of readdirSync(join(root, 'ui', 'presets'))) {
+      for (const [token, value] of rules(readFileSync(join(root, 'ui', 'presets', name), 'utf8')).flatMap(rule => rule.declarations)) {
+        if (token === '--ui-shadow-md' || token === '--ui-shadow-lg') expect(value, `${name} ${token}`).not.toBe('none')
+      }
+    }
+  })
+
   test('every size of a field floors its text at --ui-field-text-min', () => {
     const sizes = [...readFileSync(join(root, 'ui', 'Field', 'field.css'), 'utf8').matchAll(/font-size: ([^;}]+)/g)].map(([, size]) => size!)
     expect(sizes).toHaveLength(3)

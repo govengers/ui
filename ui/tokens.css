@@ -74,8 +74,9 @@
   --ui-on-paper: #1a1a1e;
   --ui-paper-line: #d6d6db;
   --ui-paper-mark: #ffe9a3;
-  /* Selected text (::selection). The caret and accent-color use --ui-accent. */
-  --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, transparent);
+  /* Under text somebody selects (::selection), which is then in the ink: one opaque pair, also in the dark parts of the shell and on a
+     Button. The caret and accent-color use --ui-accent. */
+  --ui-text-selection: color-mix(in srgb, var(--ui-accent) 26%, var(--ui-surface));
   --ui-chrome: light-dark(var(--ui-gray-900), var(--ui-gray-900));
   /* `dark` when the chrome is dark by day too: what stands on it then takes its night colours. `inherit` for a pale one. */
   --ui-chrome-scheme: dark;
@@ -518,6 +519,7 @@
          the Board drag ghost).
      No piece casts another shadow; a ring or hairline drawn with box-shadow is not elevation. */
   --ui-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+  /* md and lg also stand in lists behind a line: a look without one writes `0 0 0 transparent`, never `none`. */
   --ui-shadow-md: 0 4px 12px rgb(0 0 0 / 0.10);
   --ui-shadow-lg: 0 12px 32px rgb(0 0 0 / 0.18);
 

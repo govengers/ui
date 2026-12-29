@@ -48,7 +48,7 @@
   --ui-accent-soft: light-dark(#c3d8d6, #28505a);
   --ui-on-accent-soft: light-dark(#003645, #d3edf1);
   --ui-focus: light-dark(#00596e, #94c5cc);
-  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 20%, transparent), color-mix(in srgb, var(--ui-accent) 22%, transparent));
+  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 20%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 22%, var(--ui-surface)));
   --ui-selected: light-dark(#d2dfda, #2f4a4f);
 
   /* The areas stand on the sheet over the one rule of the page. It is thick under the area one is in. */

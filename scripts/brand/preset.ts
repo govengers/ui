@@ -126,14 +126,13 @@ export function derive(brand: Brand, tokensCss: string, baseCss: string, blend: 
     set('--ui-selected', scheme, mixed(share))
     set('--ui-focus', scheme, standOff(mark, [...grounds, get('--ui-surface-2', scheme)], 3, scheme)!)
     set('--ui-chart', scheme, standOff(mark, grounds, 3, scheme)!)
-    // Selected text: the mark as thin as it has to be for the text on every ground, and still seen.
     const under = [...grounds, get('--ui-raised', scheme)]
     // A link stands in the row under the pointer as well.
     set('--ui-link', scheme, standOff(accent, [...under, get('--ui-surface-2', scheme)], 4.52, scheme) ?? accent)
-    const laid = (part: number, on: string): string => toHex(parseHex(accent).map((channel, index) => channel * part + parseHex(on)[index]! * (1 - part)))
+    // Under selected text: the mark in the surface, as thin as the ink on it asks for, and still seen.
     let part = 0.26
-    while (part > 0.1 && under.some(each => ratio(get('--ui-ink-2', scheme), laid(part, each)) < 4.6)) part -= 0.02
-    set('--ui-text-selection', scheme, `color-mix(in srgb, ${accent} ${Math.round(part * 100)}%, transparent)`)
+    while (part > 0.1 && ratio(get('--ui-ink', scheme), mixed(part)) < 4.6) part -= 0.02
+    set('--ui-text-selection', scheme, mixed(part))
 
     // The primary Button carries the colour exactly as the sheet names it; only its text adapts. A
     // near-black Button would vanish on a dark ground, so there it turns light.

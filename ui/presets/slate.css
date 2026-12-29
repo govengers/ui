@@ -77,7 +77,7 @@
   --ui-on-accent-soft: light-dark(#332787, #e0dcff);
   --ui-focus: light-dark(#5140c0, #b3a9ff);
   --ui-selected: light-dark(#d9d4f7, #38386c);
-  --ui-text-selection: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 22%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 27%, var(--ui-surface)));
   /* A full violet that carries white words in both themes, not a pale one with dark words. */
   --ui-primary: light-dark(#5140c0, #7260e8);
   --ui-primary-hover: light-dark(#41329b, #6451dc);

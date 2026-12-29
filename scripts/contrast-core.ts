@@ -66,10 +66,8 @@ export const pairs: Pair[] = [
   ].map(([bg, ink]): Pair => ({ fg: '--ui-skeleton', bg: bg!, ink: ink!, min: 1.2 })),
   ...text('--ui-on-paper', '--ui-paper', '--ui-paper-mark'),
   ...seen('--ui-paper-mark', 1.1, '--ui-paper'),
-  ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => ['--ui-ink', '--ui-ink-2'].map(fg => ({ fg, bg: '--ui-text-selection', min: 4.5, under }))),
-  // Quiet words and bad news that are selected: for as long as that lasts they are at least seen, about 3. A link
-  // has the hue of the selection itself and is told by its line.
-  ...['--ui-surface', '--ui-bg', '--ui-raised'].flatMap(under => ['--ui-muted', '--ui-danger'].map(fg => ({ fg, bg: '--ui-text-selection', min: 2.9, under }))),
+  // Whatever is selected is in the ink for as long as that lasts, on every ground.
+  ...text('--ui-ink', '--ui-text-selection'),
   ...seen('--ui-text-selection', 1.15, '--ui-surface', '--ui-bg', '--ui-raised'),
 
   ...text('--ui-accent', '--ui-bg', '--ui-surface', '--ui-raised'),

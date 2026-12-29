@@ -42,8 +42,6 @@
 /* What was written in it, in the ink a look has for that. What can only be read, or not be used now, is not
    the person's own and stays in the ink of the box. */
 :is(.ui-control__native, input.ui-control, select.ui-control, textarea.ui-control):not(:disabled, [readonly], [data-readonly]) { color: var(--ui-field-ink); }
-/* Marked, it lies on one more tint. */
-:is(.ui-control, .ui-control__native)::selection { color: var(--ui-ink); }
 
 @media (hover: hover) {
   .ui-control:hover { --_line: var(--ui-field-line-hover); }
