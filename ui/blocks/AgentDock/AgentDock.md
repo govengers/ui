@@ -29,7 +29,6 @@ thread, [Composer](../Composer/Composer.md) writes to it.
 - People write to each other: [MessageList](../MessageList/MessageList.md) with [Composer](../Composer/Composer.md).
 - Leading somebody through a page without a chat: [Tour](../Tour/Tour.md); one control: [Spotlight](../../Spotlight/Spotlight.md).
 - One proposal of an agent beside the record it concerns: [DecisionCard](../DecisionCard/DecisionCard.md).
-- Jumping to a record or an action by name: [CommandPalette](../CommandPalette/CommandPalette.md).
 
 ## Load
 
@@ -67,10 +66,10 @@ Do not load:
 | `approvalOf` | `(message) => AgentApproval \| undefined` | - | the writes an answer waits for or waited for |
 | `decide` | `MutationTarget<{ id: string }, { confirm: boolean }, unknown>` | - | answers an approval, all writes of it at once. Without it an approval has no Buttons |
 | `suggestions` | `string[]` | - | questions for an empty thread, translated; the first three show |
-| `repliesOf` | `(message) => string[] \| undefined` | - | short answers where the agent asked something ("Yes, both"), under the newest answer once it is written; the first four show, a press sends one as it stands, with what is in `about` |
+| `repliesOf` | `(message) => string[] \| undefined` | - | short answers where the agent asked something ("Yes, both"), under the newest answer once it is written; the first four show, a press sends one as it stands, with what is in `about` and has arrived |
 | `aboutOf` | `(message) => AgentAbout[] \| undefined` | - | what went along with a question, `{ id, label, icon? }`, under its text: later nobody knows any more what "it" was |
 | `triggers` | `readonly ComposerTrigger[]` | - | signs that open a list in the composer: `/` for commands, `@` for records |
-| `attach` | `boolean \| string` | `false` | files can go along: `files` brings them, a chip in `about` shows each. A text narrows them as `accept` does |
+| `attach` | `boolean \| string` | `false` | files can go along: `files` brings them, a chip in `about` shows each. A text as in Composer |
 | `unattended` | `string[]` | - | actions a plan may press without asking, from `DESIGN.md` |
 | `title` | `string` | `ui.agent` | the head and the accessible name |
 | `hint` | `string` | `ui.agentEmpty` | what it can be asked about, over the empty thread: "Ask about customers, orders and payments." |
@@ -79,7 +78,7 @@ Do not load:
 | `v-model:about` | `readonly ComposerChip[]` | `[]` | what goes along with the next question, as chips the person can take away: the record that is open, files |
 
 `ChatMessage`: `{ id, role: 'user' | 'agent', text, createdAt, streaming?, endedAt?, error?, stopped? }`. The text of the agent is markdown,
-that of the person stays as typed. `streaming`: still being written. `endedAt`: "Worked for 9s". `error`: why it broke off, in words.
+that of the person stays as typed. `streaming`: still being written. `endedAt`: "Worked for 9s", over the steps. `error`: why it broke off, in words.
 `stopped`: the person ended it, and what stands there is not all of it: the dock says so and offers Retry.
 `Message` is the row type of the application, with these fields and its own.
 
@@ -88,12 +87,12 @@ person ("Searched customers for Bar Centrale"), `doing` the same while it runs (
 Never the name of a tool, never JSON.
 
 `AgentApproval`: `{ writes: { title, details?, danger? }[], status: 'pending' | 'approved' | 'declined', by?, decidedAt?, error? }`. `title` names the
-act with its object ("Delete order SO-10300"), `details` the exact values, `error` why an approved write failed.
+act with its object ("Delete order SO-10300"), `details` the exact values as `{ label, value }[]`, `error` why an approved write failed.
 
 It needs a thread and a call that writes to it, `live.conversation` and `calls.sendMessage`, which no new project has: the server of the agent
 gives them ([Adding the in-app agent](../../../patterns/adding-the-in-app-agent.md)). Those two are enough to begin,
-`<AgentDock :conversation="live.conversation" :send="calls.sendMessage" />`; every other prop is for something your server can do. With all of them, in the
-frame, where `design.unattended` is a list of your own:
+`<AgentDock :conversation="live.conversation" :send="calls.sendMessage" />`; every other prop is for something your server can do. In the
+frame with most of them, an excerpt: `open` and `running` are `ref(false)`, `mode` and `about` refs, `router` is `useRouter()`, the lists are yours:
 
 ```ts
 // On a phone the dock lies over what a link leads to and what a plan has made ready.
@@ -109,7 +108,7 @@ const ran = (now: boolean, ended?: 'done' | 'stopped' | 'failed') => { running.v
   <template v-if="open" #dock>
     <AgentDock v-model:mode="mode" v-model:about="about" :conversation="live.conversation" :send="calls.sendMessage" :cancel="calls.cancelAnswer"
       :retry="calls.retryAnswer" :plan-of="(message) => message.plan" :steps-of="(message) => message.steps" :suggestions="questions"
-      :approval-of="(message) => message.approval" :decide="calls.decideWrites" :unattended="design.unattended"
+      :approval-of="(message) => message.approval" :decide="calls.decideWrites" :unattended="unattended"
       @navigate="go" @running="ran" @close="open = false" />
   </template>
 </AppShell>
@@ -142,8 +141,7 @@ the answer brought about beside its words, over Copy and "Answer again": a docum
 ## With livewire
 
 The thread is one `useLiveList` without parameters, so the first page of that read has to hold all of it: give it a page as large as a conversation can get,
-or begin a new one before that, else the newest messages are missing. Everything it shows comes as a push: the question, the steps, the growing text, the
-decision. The dock adds nothing by itself.
+or begin a new one before that, else the newest messages are missing. Everything it shows comes as a push, the question too: the dock adds nothing by itself.
 
 - **It thinks** while the newest message is the person's, or an answer without a word yet. That answer is no row: a line says
   "Thinking", or the step that runs, and from the third second on for how long.
