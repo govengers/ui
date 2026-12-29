@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The start: the conversations that wait for you, each with the reason, and the open one beside them to
 // read and answer. Done and Later take it off the list and open the next one.
-import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -14,7 +14,9 @@ import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
+import { dueOf } from '../derive/catchup'
 import { threadOf } from '../derive/places'
+import HuddleButton from '../parts/HuddleButton.vue'
 import LaterMenu from '../parts/LaterMenu.vue'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
@@ -22,6 +24,7 @@ import { sizes, tight, useAlone, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
 import { lines } from '../store'
+import { useTalking } from '../talking'
 import type { Moment } from '../types'
 import { useWords } from '../words'
 import CatchUpList from './catchup/CatchUpList.vue'
@@ -63,6 +66,16 @@ function move(step: 1 | -1): void {
   void list.value?.focusRow(next)
 }
 
+// Whoever has pressed Later or Done goes on in the list: at the head of the next conversation the same Button has
+// the focus, and Enter would press it again.
+watch(open, async (id, before) => {
+  const above = document.activeElement?.closest('[data-pane="main"] .ui-pane-head') != null
+  await nextTick()
+  if (!alone.value && above) void list.value?.focusRow(id)
+  // Back on a phone, from another one than the row that was pressed: Panes knows only that one.
+  else if (alone.value && id === undefined && document.activeElement?.matches('body, .ui-pane')) void list.value?.focusRow(before)
+})
+
 /** On a phone the pane that is seen; the address says what is open, so the way back of the browser closes it. */
 const pane = computed<PaneName>({
   get: () => (alone.value && place.value !== undefined ? 'main' : 'list'),
@@ -80,6 +93,10 @@ const talkWidth = useWidth(() => (panes.value?.$el as Element | undefined)?.quer
 /** Icons in place of words at the head of the conversation. */
 const short = computed(() => talkWidth.value > 0 && talkWidth.value < tight)
 
+/** Whoever asks for five minutes is called from where they ask. */
+const talking = useTalking()
+const direct = computed(() => { const at = state.conversations[place.value?.conversation ?? '']; return at?.kind === 'direct' ? at.id : undefined })
+
 /** Nobody has written anything yet: the first channel is where one begins. */
 const first = computed(() => (Object.keys(state.messages).length === 0 ? lines.value[0]?.conversation.id : undefined))
 
@@ -88,6 +105,7 @@ const more = computed<MenuItem[]>(() => {
   if (at === undefined) return []
   const follows = at.thread !== undefined && threadOf(state, at.thread).followers.includes(state.me)
   return [
+    ...(short.value && direct.value ? [{ label: t('chat.huddle.start'), action: 'startHuddle', run: () => void talking.start(at.conversation) }] : []),
     { label: t('chat.item.unread'), action: 'markUnread', run: () => unread() },
     { label: t('chat.talk.openIn', { place: words.where(at.conversation) }), to: addressOf({ conversation: at.conversation }, at.thread) },
     ...(at.thread === undefined ? [] : [{ label: t(follows ? 'chat.talk.unfollow' : 'chat.talk.follow'), action: 'followThread', run: () => void act(t(follows ? 'chat.talk.unfollowed' : 'chat.talk.followed'), () => followThread({ thread: at.thread!, follow: !follows })) }]),
@@ -124,8 +142,9 @@ useShortcuts(() => t('chat.keys.list'), () => [
           @read="newFrom = undefined" @unread="unread"
         >
           <template #actions>
+            <HuddleButton v-if="direct && !short" :conversation="direct" />
             <template v-if="waits">
-              <LaterMenu ref="later" :short="short" keys="h" @choose="snooze" />
+              <LaterMenu ref="later" :short="short" keys="h" :due="entry && dueOf(entry)" @choose="snooze" />
               <Button :variant="answered ? 'primary' : short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.done') : undefined" data-action="finishItem" keys="e" @click="finish"><template #icon><Icon name="check" /></template><template v-if="!short" #default>{{ t('chat.item.done') }}</template></Button>
             </template>
             <Button v-else-if="entry" data-action="reopenItem" @click="reopen">{{ t('chat.catchUp.reopen') }}</Button>

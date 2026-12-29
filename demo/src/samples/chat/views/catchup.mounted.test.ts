@@ -19,6 +19,8 @@ const heading = (root: Root): string => said(root.querySelector('main h1'))
 const waits = (root: Root): string => said(root.querySelector('.ui-app-shell__nav .ui-nav-entry__count'))
 const button = (root: Root, action: string): HTMLButtonElement => [...root.querySelectorAll<HTMLButtonElement>(`button[data-action="${action}"]`)].at(-1)!
 const labelled = (root: Root, label: string): HTMLElement => [...root.querySelectorAll<HTMLElement>('button, a')].find((each) => said(each).startsWith(label) || each.getAttribute('aria-label') === label)!
+/** The menu that is open. */
+const entries = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].filter((item) => item.closest('[aria-label="Later"]'))
 const card = (root: Root): Element => root.querySelector('.ui-decision-card')!
 
 /** Vue drops an event of the millisecond its listener was attached in. */
@@ -91,18 +93,53 @@ describe('what waits', () => {
     expect(waits(root)).toBe('1')
   })
 
-  test('Later says when it is back, and it comes back with that reason', async () => {
+  test('one with a deadline comes back before it, and says again until when', async () => {
     const { root, context } = await open()
     await key('h')
-    const at = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((item) => said(item).includes('In 1 hour'))
+    expect(entries().map(said)).toEqual(['Before it is due, 09:45', 'Pick a time'])
+    await press(entries()[0])
+    expect([waits(root), current(root)]).toEqual(['3', 'Seun Adeyi'])
+    context.clock.set(new Date('2027-01-19T09:45:30').getTime())
+    document.dispatchEvent(new Event('visibilitychange'))
+    await settle(12)
+    expect(rows(root)[0]).toBe('Petra Halloran')
+    expect(said(root.querySelector('.rows .wants'))).toMatch(/^Asks you to approve 1,840\.00 EUR by 10:00/)
+  })
+
+  test('after Later and Done the keys are on the row that opened, not on the same Button of the next one', async () => {
+    const { root } = await open()
+    const row = (): string => said(document.activeElement?.closest('.ui-item')?.querySelector('.ui-item__title'))
+    button(root, 'finishItem').focus()
+    await press(button(root, 'finishItem'))
+    expect([current(root), row()]).toEqual(['Seun Adeyi', 'Seun Adeyi'])
+    ;[...root.querySelectorAll<HTMLElement>('.ui-pane-head button')].find((each) => said(each) === 'Later')!.focus()
+    await key('h')
+    await press(entries()[0])
+    expect([current(root), row()]).toEqual(['Matteo Brisk', 'Matteo Brisk'])
+  })
+
+  test('whoever asks for five minutes is called from there, and nobody else', async () => {
+    const { root, router } = await open()
+    expect(button(root, 'startHuddle')).toBeUndefined()
+    await key('j')
+    await press(button(root, 'startHuddle'))
+    expect(router.currentRoute.value.path).toBe('/d/seun')
+    expect(root.querySelector('[data-huddle="calling"]')).toBeTruthy()
+  })
+
+  test('Later says when it is back, and it comes back with that reason', async () => {
+    const { root, context } = await open()
+    await key('j')
+    await key('h')
+    const at = entries().find((item) => said(item).includes('In 1 hour'))
     expect(said(at)).toContain('09:52')
     await press(at)
-    expect([waits(root), current(root)]).toEqual(['3', 'Seun Adeyi'])
+    expect([waits(root), current(root)]).toEqual(['3', 'Matteo Brisk'])
     context.clock.set(new Date('2027-01-19T09:52:30').getTime())
     document.dispatchEvent(new Event('visibilitychange')) // the page looks at its clock again
     await settle(12)
     expect(waits(root)).toBe('4')
-    expect(said(root.querySelector('.rows .about'))).toBe('You asked for this today at 09:52')
+    expect([...root.querySelectorAll('.rows .about')].map(said)).toContain('You asked for this today at 09:52')
   })
 })
 

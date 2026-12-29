@@ -7,6 +7,7 @@ import Button from '../../../../../../ui/Button/Button.vue'
 import ItemList from '../../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup, ItemPulls } from '../../../../../../ui/ItemList/items'
 import Tabs, { type TabItem } from '../../../../../../ui/Tabs/Tabs.vue'
+import { dueOf } from '../../derive/catchup'
 import { laterTimes } from '../../derive/later'
 import PlaceSign from '../../parts/PlaceSign.vue'
 import type { Loading } from '../../server'
@@ -56,10 +57,16 @@ function choose(id: string | null | undefined): void {
 }
 /** A press on the open row leads into the answer. */
 const press = (): void => { if (!another) emit('write') }
-/** On a phone a finger pulls a row that waits aside: to the right to be done with it, to the left to have it back in an hour. */
-const pulls = ({ id }: Row): ItemPulls | undefined => (forYou.value.some((entry) => entry.id === id) && tab.value === 'waiting'
-  ? { right: { label: t('chat.item.done'), icon: 'check', run: () => props.triage.finish(id) }, left: { label: t('chat.item.hour'), icon: 'clock', run: () => props.triage.snooze(id, laterTimes(words.now())[0]!.at) } }
-  : undefined)
+/** On a phone a finger pulls a row that waits aside: to the right to be done with it, to the left to have it back in an hour, or before its answer is due. */
+function pulls({ id }: Row): ItemPulls | undefined {
+  const waiting = tab.value === 'waiting' ? forYou.value.find((entry) => entry.id === id) : undefined
+  if (waiting === undefined) return undefined
+  const { kind, at } = laterTimes(words.now(), dueOf(waiting))[0]!
+  return {
+    right: { label: t('chat.item.done'), icon: 'check', run: () => props.triage.finish(id) },
+    left: { label: kind === 'in1h' ? t('chat.item.hour') : words.clock(at), icon: 'clock', run: () => props.triage.snooze(id, at) },
+  }
+}
 
 const list = useTemplateRef<{ focus(id?: Id): void }>('list')
 defineExpose({

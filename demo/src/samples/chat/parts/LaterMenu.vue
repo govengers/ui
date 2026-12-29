@@ -1,5 +1,6 @@
 <script setup lang="ts">
-// Later: when something comes back. The usual times, no time at all, or one you pick.
+// Later: when something comes back. The usual times, no time at all, or one you pick; what has a deadline comes
+// back before it.
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -13,8 +14,8 @@ import type { Moment } from '../types'
 import { useWords } from '../words'
 import PickTime from './PickTime.vue'
 
-/** `short`: only the icon, where there is no room for the word. `keys`: what opens it on this page. */
-defineProps<{ short?: boolean; size?: 'sm' | 'md'; keys?: Keys }>()
+/** `short`: only the icon, where there is no room for the word. `keys`: what opens it on this page. `due`: until when it wants an answer. */
+const props = defineProps<{ short?: boolean; size?: 'sm' | 'md'; keys?: Keys; due?: Moment | undefined }>()
 const emit = defineEmits<{ choose: [until: Moment | undefined] }>()
 
 const { t } = useI18n()
@@ -22,11 +23,11 @@ const words = useWords()
 const minute = useNow('minute')
 const menu = ref<InstanceType<typeof Menu>>()
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
-defineExpose({ open: () => menu.value?.toggle() })
+defineExpose({ open: () => menu.value?.open() })
 
 const items = computed<MenuItem[]>(() => [
-  ...laterTimes(momentOf(minute.value)).map(({ kind, at }) => ({ label: t(`chat.item.${kind}`, { time: words.clock(at) }), action: 'snoozeItem', run: () => emit('choose', at) })),
-  { label: t('chat.item.open'), action: 'snoozeItem', run: () => emit('choose', undefined) },
+  ...laterTimes(momentOf(minute.value), props.due).map(({ kind, at }) => ({ label: t(`chat.item.${kind}`, { time: kind === 'before' ? words.by(at) : words.clock(at) }), action: 'snoozeItem', run: () => emit('choose', at) })),
+  ...(props.due === undefined ? [{ label: t('chat.item.open'), action: 'snoozeItem', run: () => emit('choose', undefined) }] : []),
   { label: '-' },
   { label: t('chat.item.pick'), icon: 'calendar', run: () => time.value?.open() },
 ])
