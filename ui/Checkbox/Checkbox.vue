@@ -185,8 +185,8 @@ useReset(() => input.value?.form, () => { if (input.value) settle(input.value) }
 .ui-checkbox__box[data-drawn] > :checked:not(:indeterminate) + .ui-checkbox__mark > .ui-checkbox__tick { transition: stroke-dashoffset var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
 .ui-checkbox__box[data-drawn] > :indeterminate + .ui-checkbox__mark > .ui-checkbox__dash { transition: scale var(--ui-duration-move) var(--ui-ease-out), opacity calc((1 - var(--ui-moves)) * var(--ui-duration-fast)) var(--ui-ease); }
 
-/* With a width of its own the row is all label: a line to pick in a list. */
-.ui-checkbox__text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+/* With a width of its own the row is all label: a line to pick in a list. In a line with others, a figure in a row of a Table, its words stand on that line and not the foot of the box. */
+.ui-checkbox__text { display: flex; flex: 1 1 auto; align-self: first baseline; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .ui-checkbox__description { color: var(--ui-muted); text-wrap: pretty; }
 /* A link in the label: a finger that lands just beside it means the link, not the tick. */
 @media (pointer: coarse) {
