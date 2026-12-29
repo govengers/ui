@@ -2,6 +2,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
+import { sharedWith } from './about'
 import { following, keepOrder, others, putAside, waiting } from './catchup'
 import { findRooms, isIn, roomsOf } from './channels'
 import { byVersion, filesOf, findFiles, heldBack, validOf } from './files'
@@ -51,11 +52,30 @@ describe('catch up', () => {
     expect(laterTimes(on(19, '15:00')).map(({ kind }) => kind)).toEqual(['in1h', 'tomorrow', 'monday'])
     expect(laterTimes(on(24, '20:00')).map(({ kind }) => kind)).toEqual(['in1h', 'tomorrow'])
   })
+  test('what wants an answer by ten comes back in time for it, and keeps its reason and its place', () => {
+    expect(laterTimes(now, on(19, '10:00'))).toEqual([{ kind: 'before', at: on(19, '09:45') }])
+    expect(laterTimes(now, on(19, '17:00'))).toEqual([{ kind: 'in1h', at: on(19, '09:52') }, { kind: 'today', at: on(19, '16:00') }, { kind: 'before', at: on(19, '16:45') }])
+    // Too late to come back before it: the usual times.
+    expect(laterTimes(on(19, '09:50'), on(19, '10:00')).map(({ kind }) => kind)).toEqual(['in1h', 'today', 'tomorrow', 'monday'])
+    Object.assign(state.items['m7']!, { state: 'later', until: on(19, '09:45') })
+    expect(waiting(state, on(19, '09:40')).map(({ id }) => id)).not.toContain('m7')
+    expect(waiting(state, on(19, '09:45'))[0]).toMatchObject({ id: 'm7', reason: { kind: 'decide', until: on(19, '10:00') } })
+  })
   test('rows keep their place: one that comes back takes its old one, a new one goes where it belongs', () => {
     expect(keepOrder(['a', 'b', 'c'], ['b', 'a', 'c'])).toEqual(['a', 'b', 'c'])
     expect(keepOrder(['a', 'b', 'c'], ['a', 'x', 'c'])).toEqual(['a', 'b', 'x', 'c'])
     expect(keepOrder([], ['a', 'b'])).toEqual(['a', 'b'])
     expect(keepOrder(['a'], ['a', 'z'])).toEqual(['a', 'z'])
+  })
+  test('with a person: what they wait for first, then the threads both are in; a guest has none', () => {
+    const petra = sharedWith(state, 'petra', now)
+    expect(petra[0]).toMatchObject({ place: { conversation: 'harbour-museum', thread: 'm7' }, asks: { reason: { kind: 'decide' } } })
+    expect(petra.slice(1).every(({ asks }) => asks === undefined)).toBe(true)
+    expect(new Set(petra.map(({ place }) => place.thread)).size).toBe(petra.length)
+    expect(petra.slice(1).map(({ last }) => last.at)).toEqual(petra.slice(1).map(({ last }) => last.at).sort().reverse())
+    // What Seun wants in his own conversation stands in it.
+    expect(sharedWith(state, 'seun', now).some(({ place }) => place.conversation === 'seun')).toBe(false)
+    expect(sharedWith(state, 'wiebke', now)).toEqual([])
   })
   test('one waits in the other workspace', () => {
     expect(waiting(state, now, 'partners').map(({ id, reason }) => [id, reason])).toEqual([['opening-night', { kind: 'asks', question: 'Does the lighting stay on during the speeches?' }]])

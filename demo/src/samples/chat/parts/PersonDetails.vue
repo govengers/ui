@@ -29,12 +29,13 @@ const minute = useNow('minute')
 const facts = computed((): Description[] => {
   const { status, presence, hours, hoursAhead } = props.person
   return [
-    { key: 'now', label: t('chat.person.now'), value: [t(`ui.${presence}`), status].filter(Boolean).join('. ') },
+    { key: 'now', label: t('chat.person.now'), value: [t(`ui.${presence}`), props.here ? undefined : status].filter(Boolean).join('. ') },
     ...(hoursAhead === 0 || props.here ? [] : [{ key: 'time', label: t('chat.person.time'), value: words.clock(later(momentOf(minute.value), hoursAhead * 60)) }]),
     { key: 'hours', label: t('chat.person.hours'), value: t('chat.person.fromTo', { from: hours[0], to: hours[1] }) },
   ]
 })
-const together = computed(() => mine(state).filter((each) => each.kind === 'channel' && each.members.includes(props.person.id)))
+/** Beside the conversation only of a guest: it matters what somebody from outside can read. */
+const together = computed(() => (props.here && !props.person.guest ? [] : mine(state).filter((each) => each.kind === 'channel' && each.members.includes(props.person.id))))
 const messages = computed(() => searchMessages(state, '', { from: [props.person.id] }).length)
 const files = computed(() => filesOf(state).filter(({ from }) => from === props.person.id).length)
 const talking = useTalking()

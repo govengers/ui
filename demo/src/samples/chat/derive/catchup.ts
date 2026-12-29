@@ -39,11 +39,13 @@ const itemsIn = (state: State, workspace: Id): Item[] => Object.values(state.ite
 /** For you: what asks for an answer with a deadline first, then the newest. */
 export function waiting(state: State, now: Moment, workspace: Id = state.workspace, places: Places = messagesByPlace(state)): Entry[] {
   const entries = itemsIn(state, workspace).filter((item) => item.state === 'waiting' || isDue(item, now)).flatMap((item) => entryOf(state, item, places) ?? [])
-    // It came back because you wanted it to: that says more than what it was about.
-    .map((entry) => (entry.item.state === 'later' ? { ...entry, reason: { kind: 'returned' as const, at: entry.item.until! } } : entry))
-  const until = ({ reason }: Entry): Moment => (reason.kind === 'decide' ? reason.until : '9')
+    // It came back because you wanted it to: that says more than what it was about, unless an answer is due.
+    .map((entry) => (entry.item.state === 'later' && entry.reason.kind !== 'decide' ? { ...entry, reason: { kind: 'returned' as const, at: entry.item.until! } } : entry))
+  const until = (entry: Entry): Moment => dueOf(entry) ?? '9'
   return entries.sort((one, other) => (until(one) < until(other) ? -1 : until(one) > until(other) ? 1 : -byTime(one.message, other.message)))
 }
+/** Until when it wants an answer. */
+export const dueOf = ({ reason }: Pick<Entry, 'reason'>): Moment | undefined => (reason.kind === 'decide' ? reason.until : undefined)
 /** How many conversations need you: the count in the navigation. */
 export const waitingCount = (state: State, now: Moment, workspace: Id = state.workspace): number => waiting(state, now, workspace).length
 

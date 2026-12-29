@@ -25,6 +25,23 @@ describe('a direct conversation', () => {
     expect(side.querySelector('a[href$="/search?from=seun"]')).toBeTruthy()
   })
 
+  test('says first what they wait for elsewhere, and leads to the message that asks', async () => {
+    const { root, router } = await open('/d/petra')
+    const part = [...root.querySelectorAll('[data-pane=side] section')].find((each) => said(each.querySelector('h3')) === 'Threads with Petra')!
+    const first = part.querySelector<HTMLElement>('a')!
+    expect(said(first)).toBe('Showcase 7: side panel cracked in transitAsks you to approve 1,840.00 EUR by 10:00')
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    first.click()
+    await settle(12)
+    expect(router.currentRoute.value.path).toBe('/c/harbour-museum/t/m7')
+  })
+
+  test('says once whether somebody is there, and which channels only of a guest', async () => {
+    const side = async (path: string): Promise<string> => said((await open(path)).root.querySelector('[data-pane=side]'))
+    expect(await side('/d/seun')).not.toContain('Channels you share')
+    expect(await side('/d/wiebke')).toContain('Channels you share')
+  })
+
   test('with several people has a line for each', async () => {
     const group = async () => {
       const { root, router } = await open('/')

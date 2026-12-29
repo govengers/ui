@@ -1,9 +1,11 @@
-// What stands beside a channel: the questions that are open in it and what its threads led to, what
-// somebody pinned, and the files that were posted there. Pure functions of the state.
-import type { DecisionStatus, FileItem, Id, Message, Moment, State } from '../types'
+// What stands beside a conversation: the questions that are open in a channel and what its threads led to, what
+// somebody pinned, the files that were posted there, and what one has going on with a person elsewhere. Pure
+// functions of the state.
+import type { DecisionStatus, FileItem, Id, Message, Moment, Place, State } from '../types'
+import { waiting, type Entry } from './catchup'
 import { decisionsOf } from './decisions'
 import { replacedBy } from './files'
-import { byTime } from './places'
+import { byTime, isMine, messagesByPlace, placeId, threadOf } from './places'
 
 /** A question that waits for its answer, or something that was settled. */
 export interface Standing {
@@ -47,4 +49,22 @@ export function filesIn(state: State, conversation: Id): Posted[] {
     seen.add(id)
     return [{ file, message }]
   }))
+}
+
+/** A thread somebody and you are both in, or a place where they wait for you. */
+export interface Shared { place: Place; asks?: Entry | undefined; /** The newest message there. */ last: Message }
+/** What they wait for in the order of Catch up, then the threads the two of you are in, the newest first. */
+export function sharedWith(state: State, person: Id, now: Moment): Shared[] {
+  const places = messagesByPlace(state)
+  const asks = waiting(state, now, state.workspace, places).filter(({ message, place }) => message.from === person && state.conversations[place.conversation]?.kind === 'channel')
+    .map((entry): Shared => ({ place: entry.place, asks: entry, last: entry.message }))
+  const asked = new Set(asks.map(({ place }) => placeId(place)))
+  const threads = [...places].flatMap(([thread, messages]): Shared[] => {
+    const root = state.messages[thread]
+    const last = messages.filter(({ deletedAt }) => deletedAt === undefined).at(-1)
+    if (root === undefined || last === undefined || asked.has(thread) || !isMine(state, root.in) || state.conversations[root.in]?.workspace !== state.workspace) return []
+    const people = new Set([...threadOf(state, thread).followers, ...messages.map(({ from }) => from)])
+    return people.has(person) && people.has(state.me) ? [{ place: { conversation: root.in, thread }, last }] : []
+  })
+  return [...asks, ...threads.sort((one, other) => -byTime(one.last, other.last))]
 }
