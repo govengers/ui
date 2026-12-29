@@ -590,6 +590,23 @@ test('the round points at the order that is late, and says that it is paid once 
   await go(`/orders/${id}`)
   expect(paid!()).toBeNull()
   await press(pay!())
+  test('the imprint leads back to the forgotten password with the address somebody has put in, and so does the sign-in after it', async () => {
+    const { root, router } = await open('/login')
+    const field = (name: string): string | undefined => root.querySelector<HTMLInputElement>(`input[name="${name}"]`)?.value
+    // An empty field is an answer, too: nobody else is put in their place.
+    await write(root, 'input[name="identifier"]', '')
+    await press(link(root, 'Forgot password?'))
+    expect([router.currentRoute.value.path, field('email')]).toEqual(['/auth/forgot', ''])
+    await write(root, 'input[name="email"]', 'mirela@ostermoor.example')
+    await press(link(root, 'Imprint'))
+    await press(root.querySelector<HTMLElement>('.ui-page-header a'))
+    expect([router.currentRoute.value.fullPath, field('email')]).toEqual(['/auth/forgot', 'mirela@ostermoor.example'])
+    await press(link(root, 'Back to sign-in'))
+    expect([field('identifier'), field('password')]).toEqual(['mirela@ostermoor.example', ''])
+    // Nor does the page say that somebody else's account stands there.
+    expect(text(root, '.login-page')).not.toContain('is filled in')
+  })
+
   expect(paid!()?.textContent).toContain('Paid')
   document.documentElement.lang = 'de'
   expect((sample.story!.steps[0]!.say as () => string)()).toContain('Bestellungen')

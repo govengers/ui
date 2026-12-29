@@ -23,6 +23,7 @@ export const messages = {
         note: 'Cannot get in? Jonas in the office is there from 7:30, extension 12.',
         out: 'You are signed out.',
         how: 'This is a sample, so the account of {name} is filled in. {other} works as well. The password of everybody is “secret”.',
+        whoever: 'This is a sample: {one} and {other} work, and the password of everybody is “secret”.',
         noMail: 'This is a sample and sends no mail. The password of everybody here is “secret”.',
       },
       deleted: {
@@ -156,6 +157,7 @@ export const messages = {
         noMail: 'Dieses Beispiel verschickt keine Post. Das Passwort ist für alle hier „secret“.',
       },
       deleted: {
+        whoever: 'Das ist ein Beispiel: {one} und {other} gehen, und das Passwort ist für alle „secret“.',
         title: '{name} gibt es nicht mehr',
         text: 'Der Arbeitsbereich, seine Kunden und seine Bestellungen sind gelöscht. In diesem Beispiel nur, bis du von vorn beginnst.',
         again: 'Von vorn beginnen',

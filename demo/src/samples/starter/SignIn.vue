@@ -39,16 +39,18 @@ async function login(credentials: LoginCredentials): Promise<void> {
   enter(person)
   await router.replace(target.value)
 }
-async function reset(): Promise<void> {
+async function reset(email: string): Promise<void> {
+  rememberTyped(email)
   await new Promise((resolve) => setTimeout(resolve, 300)) // as long as a real server thinks
 }
 /** The account of the visitor stands in the fields with its password; somebody else, whom they have typed, without one. */
-const initial = computed(() => {
-  const before = props.state === 'forgotPassword' ? undefined : typedBefore()
+const initial = computed((): Partial<LoginCredentials> => {
+  void props.state // another screen: what was typed on the one before counts by now
+  const before = typedBefore()
   return before === undefined || before === person.email ? { identifier: person.email, password: 'secret' } : { identifier: before }
 })
 function onInput({ target: field }: Event): void {
-  if (field instanceof HTMLInputElement && field.name === 'identifier') rememberTyped(field.value.trim())
+  if (field instanceof HTMLInputElement && ['identifier', 'email'].includes(field.name)) rememberTyped(field.value.trim())
 }
 </script>
 
@@ -56,10 +58,10 @@ function onInput({ target: field }: Event): void {
   <LoginPage
     :state="state" :name="companyName" :login="login" :reset="reset" :initial="initial" @input="onInput"
     :next="next" :notice="next ? undefined : isSignedOut() ? t('starter.signIn.out') : undefined"
-    :forgot="{ name: 'auth.forgot', query: route.query }" :login-route="{ name: 'auth.login', query: route.query }" :imprint="{ name: 'imprint', query: route.query }" :version="version"
+    :forgot="{ name: 'auth.forgot', query: route.query }" :login-route="{ name: 'auth.login', query: route.query }" :imprint="{ name: 'imprint', query: { ...route.query, from: state === 'forgotPassword' ? 'forgot' : undefined } }" :version="version"
   >
     <template #after>
-      <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) }}</p>
+      <p class="how">{{ state === 'forgotPassword' ? t('starter.signIn.noMail') : initial.password ? t('starter.signIn.how', { name: person.name.split(' ')[0], other: colleague.email }) : t('starter.signIn.whoever', { one: person.email, other: colleague.email }) }}</p>
       <!-- Where the panel of the brand has no room, or the look has none, whoever cannot get in finds it here. -->
       <p class="how" :class="{ beside: look.pattern !== 'none' }">{{ t('starter.signIn.note') }}</p>
     </template>
