@@ -171,7 +171,7 @@
   --ui-muted: light-dark(var(--ui-gray-600), var(--ui-gray-400));
   --ui-placeholder: light-dark(var(--ui-gray-500), #8f8f98);
   /* Toward the raised ground, the lightest a look has at night: what is shut in a menu there can still be read. */
-  --ui-disabled-ink: color-mix(in srgb, var(--ui-muted) 58%, var(--ui-raised));
+  --ui-disabled-ink: color-mix(in srgb, var(--ui-muted) 70%, var(--ui-raised));
 
   /* ---- semantic: lines (border-strong is the 3:1 boundary of inputs and buttons, measured on bg, surface and surface-2) ---- */
   --ui-border: light-dark(var(--ui-gray-200), var(--ui-gray-700));
