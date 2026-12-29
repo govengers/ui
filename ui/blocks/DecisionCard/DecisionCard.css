@@ -18,6 +18,8 @@
 .ui-decision-card:not([data-state="open"], [data-past]) { align-content: space-between; }
 .ui-decision-card[data-bare] { padding: 0; border: 0; border-radius: 0; background: none; }
 .ui-decision-card > * { min-width: 0; }
+/* Nobody here can answer, and it is not said who can: no hole under the values. */
+.ui-decision-card__foot:empty { display: none; }
 /* As high as its pane, its foot at the foot of it and in sight while the rest goes by under it. */
 .ui-decision-card[data-stays] { flex: 1 0 auto; display: flex; flex-direction: column; }
 .ui-decision-card[data-stays] > .ui-decision-card__foot {
