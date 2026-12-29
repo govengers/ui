@@ -196,6 +196,9 @@ describe('notes', () => {
   test('N, a press on the page, a sentence: the focus ends on the new entry', async () => {
     const { root, engine } = await openView('/documents/DOC-0412')
     await key('n')
+    // Who types before the place is chosen writes nothing yet, and approves nothing either.
+    await key('a')
+    expect(engine.context.shown('documents', 'DOC-0412').waitingFor).toBe('Ines Kollmar')
     Range.prototype.getBoundingClientRect = () => page
     const sheet = root.querySelector<HTMLElement>('.ui-page-sheet')!
     sheet.getBoundingClientRect = () => page

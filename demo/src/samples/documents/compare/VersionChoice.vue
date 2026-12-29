@@ -14,7 +14,7 @@ const { t } = useI18n()
 const words = useWords()
 const day = ({ at }: ShownVersion): string => words.value.soon(dayOf(at))
 const options = computed(() => props.versions.filter(({ number }) => number !== props.other.number).map((version) => ({
-  value: version.number, label: t('documents.compare.label', { n: version.number, day: day(version), person: version.byName }), hint: [version.number === props.inForce && t('documents.document.versions.inForce'), version.note].filter(Boolean).join('. '),
+  value: version.number, label: t('documents.compare.label', { n: version.number, day: day(version), person: version.byName }), note: [version.number === props.inForce && t('documents.document.versions.inForce'), version.note].filter(Boolean).join('. '),
 })))
 </script>
 

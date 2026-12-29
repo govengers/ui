@@ -112,7 +112,8 @@ watch(draft, (now, was) => {
 const compare = (from: number, to: number): void => void router.push({ name: 'compare', params: { id: props.id }, query: { from, to } })
 const before = computed(() => data.value?.versions.find(({ number }) => number < version.value!.number)?.number)
 const missing = computed(() => (read.error.value as { status?: number } | undefined)?.status === 404)
-const free = computed(() => actions.open.value === undefined && !panel.value)
+/** While the place of a note is being chosen, whoever types already means the note: an A in it approves nothing. */
+const free = computed(() => actions.open.value === undefined && !panel.value && !placing.value)
 useShortcuts(() => t('documents.document.keys.group'), () => (data.value === undefined ? [] : [
   { keys: 'n', label: t('documents.document.keys.note'), run: () => { placing.value = true }, when: free.value && canNote.value },
   { keys: 'v', label: t('documents.document.keys.versions'), run: () => open('versions'), when: free.value },
