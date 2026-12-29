@@ -206,6 +206,8 @@ describe('at the machine', () => {
 
   test('another step shows what it needs and what is missing; the address keeps it', async () => {
     const { root, router } = await open('/production/MO-2207')
+    // What comes after the step that waits says the day it can begin, as the board does.
+    expect(read(root.querySelector('.steps'))).toContain('Not before 27 Jan, 4 h')
     await press([...root.querySelectorAll<HTMLElement>('.steps [data-id], .steps button')].find((row) => read(row).includes('Assembly')))
     expect(router.currentRoute.value.query['step']).toBe('assemble')
     expect(step(root)).toContain('10 of 16 pcs Lifting column, 650 mm are missing, expected on 26 Jan. The parts at hand are enough for 3 pieces.')

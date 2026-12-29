@@ -19,7 +19,7 @@ const shown = defineModel<string | null>({ required: true })
 defineEmits<{ open: [] }>()
 const { t, locale } = useI18n()
 const words = useWords()
-const { waits } = useHallWords()
+const { waits, held } = useHallWords()
 const n = (value: number): string => formatNumber(value, locale.value)
 const { used } = useStation(() => props.making, () => props.making?.steps.find((step) => step.op === props.making?.running?.op))
 /** What a step takes; of the one that is worked on, how much of it is used. */
@@ -35,7 +35,7 @@ const items = computed(() => {
     return {
       id: step.op, title: t(`erp.op.${step.op}`), state: step.state,
       end: step.state === 'done' ? t('erp.production.day.done') : step.made > 0 || step.state === 'running' || step.state === 'paused' ? of : words.value.day(step.planned),
-      text: wait ?? (step.state === 'paused' ? `${t('erp.making.paused')}, ${time(step)}` : time(step)),
+      text: wait ?? (step.state === 'paused' ? `${t('erp.making.paused')}, ${time(step)}` : [held.value(step), time(step)].filter(Boolean).join(', ')),
     }
   })
 })
