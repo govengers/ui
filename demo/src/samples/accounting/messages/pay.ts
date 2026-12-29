@@ -14,7 +14,7 @@ const en = {
     what: { wageTax: 'Wage tax for November', loan: 'Loan instalment', telephone: 'Internet and telephone', social: 'Social security', wages: 'Wages for December', rent: 'Workshop rent, January', vat: 'VAT for {month}', vatOpen: 'VAT for {month}, as the books stand now' },
   },
   cash: {
-    title: 'On the account until {date}', lowest: 'Lowest balance if invoices are paid on time', lowestSure: 'Lowest balance without open invoices', on: 'on {date}, when {what} go out', onDay: 'on {date}', today: 'today', wages: 'wages and rent', arrives: '; {amount} from customers come in the same day',
+    title: 'On the account until {date}', lowest: 'Lowest balance if invoices are paid on time', lowestSure: 'Lowest balance without open invoices', on: 'on {date}, when {what} go out', onDay: 'on {date}', today: 'today', wages: 'wages and rent', arrives: '; {amount} from customers come in the same day', arrivesShort: '; {amount} from customers come in the same day, and {short} are missing until they are there',
     count: 'Count open invoices when they are due', committed: 'Without open invoices', withInvoices: 'With open invoices', chart: 'Balance per day until {date}', by: 'Day',
     short: 'Unless invoices are paid, {amount} will be missing on {date}.',
     overdue: 'Overdue already: {amount}.', remind: 'Remind customers',
@@ -41,7 +41,7 @@ const de: typeof en = {
     what: { wageTax: 'Lohnsteuer November', loan: 'Rate des Darlehens', telephone: 'Internet und Telefon', social: 'Sozialversicherung', wages: 'Löhne Dezember', rent: 'Werkstattmiete Januar', vat: 'Umsatzsteuer {month}', vatOpen: 'Umsatzsteuer {month}, nach heutigem Stand' },
   },
   cash: {
-    title: 'Auf dem Konto bis {date}', lowest: 'Tiefster Stand bei pünktlicher Zahlung', lowestSure: 'Tiefster Stand ohne offene Rechnungen', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete', arrives: '; am selben Tag kommen {amount} von Kunden',
+    title: 'Auf dem Konto bis {date}', lowest: 'Tiefster Stand bei pünktlicher Zahlung', lowestSure: 'Tiefster Stand ohne offene Rechnungen', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete', arrives: '; am selben Tag kommen {amount} von Kunden', arrivesShort: '; am selben Tag kommen {amount} von Kunden, und bis sie da sind, fehlen {short}',
     count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Ohne offene Rechnungen', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
     short: 'Ohne bezahlte Rechnungen fehlen {amount} am {date}.',
     overdue: 'Schon überfällig: {amount}.', remind: 'Kunden erinnern',

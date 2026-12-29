@@ -1,23 +1,17 @@
 // What the visitor is about to pay: which bills are ticked, on which day each of them goes out, and
 // what that leaves on the account. Nothing of it is in the books before it is ordered.
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TableSort } from '../../../../../../ui/Table/Table.vue'
 import { useAddress } from '../../parts/address'
 import { useWords } from '../../parts/words'
 import { lowest, type CashDay, type Movement } from '../../rules/cash'
 import { percentOf, sum } from '../../rules/money'
-import { atReset, books, today } from '../../state/books'
-import { cashWith, direct, horizon } from '../../state/cash'
+import { books, today } from '../../state/books'
+import { cashWith, direct, horizon, tick, tickedOf } from '../../state/cash'
 import { paymentOf, supplierOf, toPay, unpaid } from '../../state/derived'
 
 export interface Row { id: string; supplier: string; number: string; due: string; late: boolean; on: string; amount: number; saved: number; discount?: { until: string; amount: number } }
-
-/** Every bill goes out until somebody changes a tick. From then on it is as they said, about the bills they saw: one that comes to them later is not paid because it is there. */
-const said = ref<{ among: readonly string[]; ticked: readonly string[] }>()
-/** Whether invoices are counted on the day they are due: somebody's own judgement, kept from visit to visit. */
-export const counted = ref(true)
-atReset(() => { said.value = undefined; counted.value = true })
 
 export function usePayments() {
   const { t } = useI18n()
@@ -42,13 +36,8 @@ export function usePayments() {
     })
   })
   const chosen = computed({
-    get: () => {
-      const all = rows.value.map(({ id }) => id)
-      const { among, ticked } = said.value ?? { among: [], ticked: [] }
-      // Of the bills it was said about none is left: the next ones begin anew.
-      return all.some((id) => among.includes(id)) ? all.filter((id) => ticked.includes(id)) : all
-    },
-    set: (ids: readonly string[]) => { said.value = { among: rows.value.map(({ id }) => id), ticked: [...ids] } },
+    get: () => tickedOf(rows.value.map(({ id }) => id)),
+    set: (ids: readonly string[]) => tick(rows.value.map(({ id }) => id), ids),
   })
   const payments = computed(() => rows.value.filter(({ id }) => chosen.value.includes(id)))
   const total = computed(() => sum(payments.value.map(({ amount }) => amount)))
@@ -64,7 +53,9 @@ export function usePayments() {
   /** The balance at the end of a day: where invoices are counted that come in on that very day, it says so. */
   const why = (day: CashDay, hoped: boolean): string => {
     const arrives = hoped ? sum(day.income.map(({ amount }) => amount)) : 0
-    return arrives === 0 ? reason(day) : `${reason(day)}${t('accounting.pay.cash.arrives', { amount: money(arrives) })}`
+    const without = day.withInvoices - arrives
+    // Which of the two the bank books first nobody knows: it says so where that decides whether there is enough.
+    return arrives === 0 ? reason(day) : `${reason(day)}${t(`accounting.pay.cash.${without < 0 ? 'arrivesShort' : 'arrives'}`, { amount: money(arrives), short: money(-without) })}`
   }
   /** What of it leaves today. */
   const todays = computed(() => sum(payments.value.filter(({ on }) => on <= today()).map(({ amount }) => amount)))

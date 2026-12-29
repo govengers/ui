@@ -17,7 +17,7 @@ import { billGross } from '../../rules/posting'
 import type { Bill, BillField } from '../../rules/types'
 import { placeOf } from '../../parts/places'
 import { books } from '../../state/books'
-import { bankingDay, billState, daysLate, notesOn, paymentOf, supplierOf } from '../../state/derived'
+import { bankingDay, billState, daysLate, entryFor, notesOn, paymentOf, reversalFor, supplierOf } from '../../state/derived'
 import { billHistory, type BillHappened } from '../../state/history'
 import PayDay from './PayDay.vue'
 
@@ -35,7 +35,7 @@ const late = computed(() => state.value === 'approved' && props.bill.via === und
 const stands = computed(() => {
   if (state.value === 'returned') return t('accounting.bills.returned.title', { time: time(notesOn('bills', props.bill.id).at(-1)?.at ?? '') })
   if (state.value === 'check') return t('accounting.bills.detail.check')
-  if (state.value === 'reversed') return t('accounting.bills.detail.reversed', { date: date(books.entries[`r-e-${props.bill.id}`]!.date) })
+  if (state.value === 'reversed') return t('accounting.bills.detail.reversed', { date: date(reversalFor(props.bill.id)!.date) })
   if (state.value === 'paid') return t('accounting.bills.detail.paid', { date: date(history.value.at(-1)!.on) })
   if (onStatement(props.bill.id)) return t('accounting.bills.detail.moved')
   if (order.value) return t('accounting.bills.detail.ordered', { date: date(order.value.on) })
@@ -55,7 +55,8 @@ const write = (field: BillField, value: string | number): string => (typeof valu
 const corrected = computed(() => (Object.entries(props.bill.read ?? {}) as [BillField, string | number][]).map(([field, was]) => ({
   field, label: t(`accounting.bills.field.${field === 'vat' ? 'vatShort' : field}`), now: write(field, props.bill[field]), was: field === 'due' && props.bill.reading?.noDue ? t('accounting.bills.detail.readNone') : t('accounting.bills.detail.read', { was: write(field, was) }),
 })))
-const entry = computed(() => books.entries[`e-${props.bill.id}`])
+/** What is booked for it now. Once its month was filed that may be another entry than the first one. */
+const entry = computed(() => entryFor(props.bill.id))
 </script>
 
 <template>
@@ -84,7 +85,10 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
       <h3>{{ t('accounting.bills.detail.facts') }}</h3>
       <dl class="history"><div v-for="each in corrected" :key="each.field"><dt class="day">{{ each.label }}</dt><dd>{{ each.now }}. {{ each.was }}.</dd></div></dl>
     </section>
-    <EntryTable v-if="entry" :postings="entry.postings" :title="t('accounting.bills.detail.entry')" />
+    <section v-if="entry" class="entry">
+      <EntryTable :postings="entry.postings" :title="t('accounting.bills.detail.entry')" />
+      <p v-if="entry.source === 'correction'">{{ t('accounting.bills.detail.replaced', { date: date(entry.date) }) }}</p>
+    </section>
     <PagePaper :page="pageOf(document)"><DocumentPaper :document="document" /></PagePaper>
   </div>
 </template>
@@ -98,6 +102,8 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
 .day-field { max-inline-size: 16rem; }
 .acts { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 h3 { margin: 0 0 var(--ui-space-2); font-family: var(--ui-font-sans); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); }
+.entry { display: grid; gap: var(--ui-space-2); }
+.entry p { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .history { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--ui-space-1); font-size: var(--ui-text-sm); }
 .history > * { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); }
 .history dd { margin: 0; }

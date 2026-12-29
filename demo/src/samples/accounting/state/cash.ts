@@ -1,10 +1,10 @@
 // The account of the coming weeks, put together from the books: what leaves by itself, what was
 // ordered, what the visitor is about to order, and the invoices that fall due.
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { cashDays, type CashDay, type Movement } from '../rules/cash'
 import { monthOf, sum } from '../rules/money'
 import { vatDueOf } from '../rules/vat'
-import { books, today } from './books'
+import { atReset, books, today } from './books'
 import { arrivalDay, bank, bankingDay, billRows, figuresOf, moved, openInvoices } from './derived'
 
 /** The day wages and rent are due: the picture ends there. */
@@ -30,5 +30,18 @@ export function cashWith(payments: readonly Movement[], until = horizon): CashDa
     .filter(({ date, amount }) => amount > 0 && date >= today())
   return cashDays(bank.value.statement, today(), until, [...direct.value, ...ordered.value, ...payments], income)
 }
-/** How much the overdue invoices would bring: they are in neither line. */
-export const overdueSum = computed(() => sum(openInvoices.value.filter(({ state }) => state === 'overdue').map(({ open }) => open)))
+/** How much the overdue invoices would bring, less what has come already: they are in neither line. */
+export const overdueSum = computed(() => sum(openInvoices.value.filter(({ state }) => state === 'overdue').map(({ open, arrived }) => open - arrived)))
+
+/** Every bill goes out until somebody changes a tick. From then on it is as they said, about the bills they saw: one that comes to them later is not paid because it is there. */
+const said = ref<{ among: readonly string[]; ticked: readonly string[] }>()
+/** Whether invoices are counted on the day they are due: somebody's own judgement, kept from visit to visit. */
+export const counted = ref(true)
+atReset(() => { said.value = undefined; counted.value = true })
+export const tick = (among: readonly string[], ids: readonly string[]): void => { said.value = { among, ticked: [...ids] } }
+/** Which of these go out. */
+export function tickedOf(all: readonly string[]): string[] {
+  const { among, ticked } = said.value ?? { among: [], ticked: [] }
+  // Of the bills it was said about none is left: the next ones begin anew.
+  return all.some((id) => among.includes(id)) ? all.filter((id) => ticked.includes(id)) : [...all]
+}

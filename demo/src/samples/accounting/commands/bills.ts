@@ -1,5 +1,5 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
-import { accountOf, billState, isBankingDay, notesOn, paymentOf, supplierOf, unpaid } from '../state/derived'
+import { billState, isBankingDay, notesOn, paymentOf, supplierOf, unpaid } from '../state/derived'
 import { books, freshId, inPageLanguage, isFiled, mustBeCents, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { addDays, daysBetween, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
@@ -124,8 +124,11 @@ export function setPayDate(id: string, date: string): Back {
   return write((to) => to.patch('bills', id, { payOn: date }))
 }
 
-/** Tells the bank to pay. Nothing is posted: that happens when the payment stands on the statement. */
-export function orderPayments(ids: readonly string[]): Back {
+/** The day and the amount somebody saw when they said yes. */
+export type Seen = ReadonlyMap<string, { on: string; amount: number }>
+
+/** Tells the bank to pay. Nothing is posted: that happens when the payment stands on the statement. With `seen` it refuses a payment that has become another one since. */
+export function orderPayments(ids: readonly string[], seen?: Seen): Back {
   if (ids.length === 0) throw new Refused('nothingChosen')
   return write((to) => {
     for (const id of ids) {
@@ -133,6 +136,8 @@ export function orderPayments(ids: readonly string[]): Back {
       if (billState(bill) !== 'approved') throw new Refused('orderedAlready', { number: bill.no })
       if (unpaid(bill) === 0) throw new Refused('leftAlready', { number: bill.no })
       const { on, amount, saved } = paymentOf(bill)
+      const yes = seen?.get(id)
+      if (yes && (yes.on !== on || yes.amount !== amount)) throw new Refused('paymentChanged', { number: bill.no })
       to.put('orders', { id, on, amount, saved, waived: saved === 0 ? [] : discountFrom(bill, saved), at: stamp() })
     }
   })

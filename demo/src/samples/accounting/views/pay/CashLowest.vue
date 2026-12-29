@@ -8,8 +8,8 @@ import Figure from '../../../../../../ui/Figure/Figure.vue'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import { useWords } from '../../parts/words'
 import { linkTo } from '../../routes'
-import { overdueSum } from '../../state/cash'
-import { counted, type Payments } from './payments'
+import { counted, overdueSum } from '../../state/cash'
+import type { Payments } from './payments'
 
 const props = defineProps<{ payments: Payments; loading: boolean }>()
 const { t } = useI18n()

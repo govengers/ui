@@ -7,7 +7,7 @@ import { amountOf, isClear } from '../rules/match'
 import { addDays, addMonths, daysBetween, lastDayOf, monthOf, percentOf, sum } from '../rules/money'
 import { billGross, invoiceTotals } from '../rules/posting'
 import { results } from '../rules/result'
-import type { Bill, Customer, Invoice, Line, Note } from '../rules/types'
+import type { Bill, Customer, Entry, Invoice, Line, Note } from '../rules/types'
 import { vatFigures, type Figures } from '../rules/vat'
 import { books, today } from './books'
 
@@ -115,11 +115,20 @@ export const moved = computed(() => {
 /** What there is still to pay: what we owe, less what has left the account already. */
 export const unpaid = (bill: Pick<Bill, 'id'>): number => Math.max(0, owedOn(bill) - (moved.value.get(bill.id) ?? 0))
 
+/** The entry that stands in the books for a document now: its own, or the one that was written in place of a reversed one. */
+export function entryFor(document: string): Entry | undefined {
+  let entry = books.entries[`e-${document}`]
+  while (entry && books.entries[`c-${entry.id}`]) entry = books.entries[`c-${entry.id}`]
+  return entry
+}
+/** What took that one back, where nothing was written in its place. */
+export const reversalFor = (document: string): Entry | undefined => books.entries[`r-${entryFor(document)?.id}`]
+
 export type BillState = 'check' | 'returned' | 'approved' | 'ordered' | 'paid' | 'reversed'
 export function billState(bill: Bill): BillState {
   if (bill.stage !== 'approved') return bill.stage
   // Its entry was taken back and none stands for it: nothing is owed, and nothing was paid.
-  if (books.entries[`r-e-${bill.id}`] && !books.entries[`c-e-${bill.id}`]) return 'reversed'
+  if (reversalFor(bill.id)) return 'reversed'
   if (owedOn(bill) === 0) return 'paid'
   return books.orders[bill.id] ? 'ordered' : 'approved'
 }
@@ -193,8 +202,9 @@ export const monthDue = computed(() => addMonths(monthOf(today()), -1))
 export const result = computed(() => results(entries.value))
 /** The fields of the VAT return as the books stand now. What was sent stands in the period. */
 export const figuresOf = (month: string): Figures => vatFigures(entries.value, month)
-/** The bills of a month that are not in the books yet, those a colleague was asked about included; a second copy of one is none. */
-export const outstandingIn = (month: string): Bill[] => Object.values(books.bills).filter(({ stage, duplicateOf, date }) => stage !== 'approved' && duplicateOf === undefined && monthOf(date) === month)
+/** The bills that are not in the books yet, those a colleague was asked about included; a second copy of one is none. */
+export const outstanding = computed(() => Object.values(books.bills).filter(({ stage, duplicateOf }) => stage !== 'approved' && duplicateOf === undefined).sort((a, b) => a.date.localeCompare(b.date)))
+export const outstandingIn = (month: string): Bill[] => outstanding.value.filter(({ date }) => monthOf(date) === month)
 /** What November (or any month) still misses before its figures are final. */
 export function missingIn(month: string): { lines: number; bills: number } {
   return {
@@ -206,7 +216,7 @@ export function missingIn(month: string): { lines: number; bills: number } {
 export function missingOn(no: string, { from, to }: { from: string; to: string }): { bills: Bill[]; lines: Line[] } {
   const inside = ({ date }: { date: string }): boolean => date >= from && date <= to
   return {
-    bills: toCheck.value.filter((bill) => bill.duplicateOf === undefined && bill.account === no && inside(bill)),
+    bills: outstanding.value.filter((bill) => bill.account === no && inside(bill)),
     lines: no === '1200' ? lines.value.filter((line) => !line.placed && inside(line)) : [],
   }
 }

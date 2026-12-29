@@ -3,10 +3,12 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
-import { unplaceLine } from './commands/bank'
-import { orderPayments } from './commands/bills'
-import { hear } from './commands/questions'
-import { books } from './state/books'
+import { toasts } from '../../../../ui/Toast/toast'
+import { hearAboutLine, unplaceLine } from './commands/bank'
+import { orderPayments, setPayDate } from './commands/bills'
+import { reverseEntry } from './commands/entries'
+import { askAboutLine, hear } from './commands/questions'
+import { books, write } from './state/books'
 import { cashWith, direct } from './state/cash'
 import { billState, missingIn, notesOn } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
@@ -394,9 +396,68 @@ describe('to pay', () => {
     await press(button(root, 'Cancel all'))
     expect(books.orders).toEqual({})
   })
+
+  // Undo in a toast, or a colleague: the bank got another day than the one somebody said yes to.
+  test('the bank gets what stood in the question, or nothing', async () => {
+    await open('/bills/pay')
+    await send()
+    const dialog = all(document, 'dialog').find((each) => words(each.querySelector('h2')).startsWith('Order'))!
+    setPayDate('b12', '2026-12-18')
+    await press(button(dialog, 'Order 4,899.31'))
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await settle(20)
+    expect([books.orders, words(dialog)]).toEqual([{}, expect.stringContaining('The payment of bill 1101 is another one by now. Cancel, and look at its day and amount again.')])
+  })
+
+  test('an order that is cancelled is named with what was ordered, not with the whole bill', async () => {
+    const { go } = await open('/bills')
+    await findAction('discardBill')!.run({ bill: 'b15' })
+    await findAction('approveBill')!.run({ bill: 'b14' })
+    await go('/bills/pay')
+    await findAction('orderPayments')!.run({ bills: 'b14' })
+    await findAction('cancelOrder')!.run({ bill: 'b14' })
+    expect(toasts.at(-1)!.message).toBe('Order cancelled: Farbwerk Lorenz GmbH, 597.56')
+  })
+
+  // Wages go out on the day the invoices come in, and nobody knows what the bank books first.
+  test('where the money comes in on the very day it is needed, it says how much is missing until then', async () => {
+    const { root } = await open('/bills/pay')
+    expect(words(root.querySelector('main .ui-figure'))).toContain('205.92')
+  })
+
+  test('what has come for an overdue invoice is not overdue any more, though its line has no place yet', async () => {
+    const { root } = await open('/bills/pay')
+    askAboutLine('t29', 'jonas', 'Who is it?')
+    hearAboutLine('t29')
+    await settle(8)
+    expect(words(root.querySelector('.lowest'))).toContain('Overdue already: 3,018.60.')
+  })
+
+  // On a phone the days are not in the list: the key did nothing, and nothing said why.
+  test('a refused day that is out of sight holds nothing back', async () => {
+    const { root } = await open('/bills/pay')
+    const refused = field(root, 'payOn-b12')
+    await fill(refused, '12.12.')
+    refused.checkVisibility = () => false
+    await send()
+    expect(words(document.querySelector('dialog[open]'))).toContain('Order 4 payments?')
+  })
 })
 
 describe('all', () => {
+  test('a bill that was booked again after its month was filed shows the entry that counts', async () => {
+    const { go } = await open('/bills/all?id=b10')
+    const drawer = (): string => words(document.querySelector('.ui-detail-drawer__panel .entry'))
+    expect(drawer()).toContain('4955')
+    write((to) => to.patch('periods', '2026-11', { state: 'filed' }))
+    reverseEntry('e-b10', { text: 'Bookkeeping support', postings: books.entries['e-b10']!.postings.map((each) => (each.no === '4955' ? { ...each, no: '4930' } : each)) })
+    await go('/bills/all')
+    await go('/bills/all?id=b10')
+    expect(drawer()).toContain('4930')
+    expect(drawer()).not.toContain('4955')
+    expect(drawer()).toContain('Written on 08.12.2026 in place of the first one')
+  })
+
   test('search and order stand in the address, a row opens the bill with what happened to it', async () => {
     const { root, router } = await open('/bills/all?q=lorenz&sort=-gross')
     expect(rows(root)).toHaveLength(3)

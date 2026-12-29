@@ -28,16 +28,16 @@ export function useBillActs() {
     discardBill: (id: string) => change(say('discarded', id), () => command.discardBill(id)),
     isAnotherBill: (id: string) => change(say('kept', id), () => command.isAnotherBill(id)),
     setPayDate: (id: string, day: string) => change(t('accounting.pay.done.moved', { party: senderOf(documentOf(id)!), date: date(day) }), () => command.setPayDate(id, day)),
-    /** Asks the bank first; its silence is a reason like any other. Taken back, the orders are cancelled, which it only allows until the money has left. */
-    async orderPayments(ids: readonly string[]): Promise<boolean> {
-      const amount = sum(ids.map((id) => paymentOf(need('bills', id)).amount))
+    /** Asks the bank first, for what was on the screen when somebody said yes; its silence is a reason like any other. Taken back, the orders are cancelled, which it only allows until the money has left. */
+    async orderPayments(ids: readonly string[], seen: command.Seen = new Map(ids.map((id) => [id, paymentOf(need('bills', id))]))): Promise<boolean> {
+      const amount = sum(ids.map((id) => seen.get(id)!.amount))
       await outside('bankSilent')
       return change(t('accounting.pay.done.ordered', { n: ids.length, amount: money(amount) }, ids.length), () => {
-        command.orderPayments(ids)
+        command.orderPayments(ids, seen)
         return () => { command.cancelOrders(ids) }
       }, 'throw')
     },
-    cancelOrders: (ids: readonly string[]) => change(ids.length === 1 ? say('orderCancelled', ids[0]!) : t('accounting.pay.done.cancelled', { n: ids.length }, ids.length), () => command.cancelOrders(ids)),
+    cancelOrders: (ids: readonly string[]) => change(ids.length === 1 ? t('accounting.bills.done.orderCancelled', { party: senderOf(documentOf(ids[0]!)!), amount: money(books.orders[ids[0]!]?.amount ?? 0) }) : t('accounting.pay.done.cancelled', { n: ids.length }, ids.length), () => command.cancelOrders(ids)),
     reopenBill: (id: string) => change(say('reopened', id), () => command.reopenBill(id)),
   }
 }

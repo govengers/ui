@@ -71,9 +71,9 @@ const byWhat = computed((): TableColumn[] => [
 
 const dialog = ref<InstanceType<typeof OrderDialog> | null>(null)
 const list = useTemplateRef<HTMLElement>('list')
-/** Not before the books are there, and not while a day that was typed is refused: the old one would go out in its place. */
+/** Not before the books are there, and not while a day that was typed is refused: the old one would go out in its place. In a window that has got narrow the column is gone, and the row says the day that counts. */
 function order(): void {
-  const wrong = list.value?.querySelector<HTMLElement>('.goes [aria-invalid="true"]')
+  const wrong = [...list.value?.querySelectorAll<HTMLElement>('.goes [aria-invalid="true"]') ?? []].find((field) => field.checkVisibility?.() !== false)
   if (wrong) wrong.focus()
   else if (!loading.value && payments.value.length > 0) dialog.value?.show(payments.value)
 }

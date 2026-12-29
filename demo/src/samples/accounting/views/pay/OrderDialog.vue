@@ -19,7 +19,7 @@ const { orderPayments } = useBillActs()
 const open = ref(false)
 const payments = ref<readonly Row[]>([])
 const { form, busy, error, clear } = useSubmit(async () => {
-  await orderPayments(payments.value.map(({ id }) => id))
+  await orderPayments(payments.value.map(({ id }) => id), new Map(payments.value.map(({ id, on, amount }) => [id, { on, amount }])))
   open.value = false
   emit('ordered')
 })

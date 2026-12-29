@@ -8,7 +8,8 @@ import Chart from '../../../../../../ui/Chart/Chart.vue'
 import Checkbox from '../../../../../../ui/Checkbox/Checkbox.vue'
 import { own } from '../../../../../../ui/changed'
 import { useWords } from '../../parts/words'
-import { counted, type Payments } from './payments'
+import { counted } from '../../state/cash'
+import type { Payments } from './payments'
 
 const props = defineProps<{ payments: Payments; loading: boolean }>()
 const { t } = useI18n()
