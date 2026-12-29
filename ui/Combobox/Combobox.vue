@@ -29,7 +29,8 @@ const props = withDefaults(defineProps<{
   placeholder?: string | undefined
   name?: string | undefined
   disabled?: boolean | undefined
-  size?: 'sm' | 'md' | 'lg' | undefined
+  /** `xl`: beside a NumberField of that size, for gloves. */
+  size?: 'sm' | 'md' | 'lg' | 'xl' | undefined
 }>(), { size: 'md' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: Value | null]; select: [option: ListOption] }>()
@@ -198,6 +199,8 @@ defineExpose({ focus: () => input.value?.focus() })
 <style scoped>
 .ui-combobox { display: flex; align-items: center; }
 .ui-combobox[data-size="sm"] { --ui-icon-md: var(--ui-icon-sm); }
+.ui-combobox[data-size="xl"] { --ui-icon-md: var(--ui-icon-lg); min-height: max(4rem, var(--ui-control-h-lg) * 4 / 3); font-size: var(--ui-text-lg); font-weight: var(--ui-weight-semibold); }
+.ui-combobox[data-size="xl"] .ui-combobox__hint { font-weight: var(--ui-weight-normal); }
 /* On its way is not wrong, nor is half a word. */
 .ui-combobox:is([data-waiting], [data-open]):not([data-invalid]):has(> :user-invalid) { --_line: var(--ui-border-strong); }
 .ui-combobox__face { margin-inline: var(--ui-control-px) calc(-1 * var(--ui-space-1)); cursor: text; }

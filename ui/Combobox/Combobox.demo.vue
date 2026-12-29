@@ -119,11 +119,12 @@ onMounted(() => {
     </div>
   </section>
   <section>
-    <h2>In three heights</h2>
+    <h2>In four heights, the last one for gloves</h2>
     <div class="row">
       <Combobox v-model="owner" size="sm" name="small" aria-label="Owner, small" :options="people" />
       <Combobox v-model="owner" name="middle" aria-label="Owner" :options="people" />
       <Combobox v-model="owner" size="lg" name="large" aria-label="Owner, large" :options="people" />
+      <Combobox v-model="owner" size="xl" name="largest" aria-label="Owner, for gloves" :options="people" />
     </div>
   </section>
   <section>

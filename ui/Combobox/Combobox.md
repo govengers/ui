@@ -77,7 +77,7 @@ Do not load:
 | `placeholder` | `string` | none | |
 | `name` | `string` | none | the agent's handle for the field (D23); always set it in forms |
 | `disabled` | `boolean` | `false` | |
-| `size` | `sm \| md \| lg` | `md` | |
+| `size` | `sm \| md \| lg \| xl` | `md` | `xl` is 64 px high, beside a [NumberField](../NumberField/NumberField.md) of that size, for gloves |
 
 `OptionSearch` and `OptionCreate` are types of `OptionList/options.ts`. Other attributes (`aria-label`, `required`, `data-*`) land on the
 `<input>`, `class` and `style` on the wrapper. With `readonly`, and in a disabled `<fieldset>`, the
