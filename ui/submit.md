@@ -79,7 +79,8 @@ No answer does not mean that nothing happened: the order may be there, and "try 
 `once(content, make)` prepares the call one time; the same content sent again after no answer gets the same
 `Idempotency-Key` and id, and the server answers with the first. That holds while the first one still runs there
 (`in_progress`), and when something else was sent and refused in between. After its own refusal, a change, a success or
-`clear()` it is another call. A change of something that exists needs none of it.
+`clear()` it is another call: changed and changed back it is the first one again, so begin a new entry with `clear()`. A change of something that exists needs none of it.
+`prepareCall` is from `@/api/runtime`, `calls` from `@/api/api`, `connection` is `useLiveConnection()` from `@/api/vue`; `supplier` and its call are yours.
 
 ```ts
 const { form, busy, error } = useSubmit(async (signal, once) => {
