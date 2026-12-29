@@ -142,10 +142,9 @@ function open(name: PaneName): void {
   if (caller instanceof HTMLElement && caller !== document.body && !root.value?.contains(caller)) callers.set(name, caller)
   else callers.delete(name)
   ask(name)
-  if (name !== 'main' && room.value !== 'narrow') {
-    if (room.value === 'medium') lies.value = name === props.over
-    if (places.value[name] === 'away') putAway(name, false)
-  }
+  // Also for the main one: a page whose model says `side` before and after hears of no change, and the list would stay over what was chosen in it.
+  if (room.value === 'medium') lies.value = name === props.over
+  if (name !== 'main' && room.value !== 'narrow' && places.value[name] === 'away') putAway(name, false)
   at.value = name
 }
 function close(name: PaneName): void {

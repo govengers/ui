@@ -119,7 +119,8 @@ Buttons or a field in the default slot; it stays at the bottom while the pane sc
 
 ## Functions
 
-`open(name)` and `close(name)` do what the buttons do; `room` is the one of the slots, for a page that shows less beside them;
+`open(name)` and `close(name)` do what the buttons do; `open('main')` also when a row was chosen in a list that lies over the main one
+and the model stays `side`: the list goes; `room` is the one of the slots, for a page that shows less beside them;
 `isSeen(name)` says whether a pane is on the screen, for what need not be said twice.
 
 ## Keys

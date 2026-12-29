@@ -176,6 +176,24 @@ test('a list over the main one: what is chosen in it is read next, closing it go
   expect((document.activeElement as HTMLElement).getAttribute('aria-label')).toBe('Show Jobs')
 })
 
+test('a list over the main one goes with open("main"), also where the page keeps its model on the side one', async () => {
+  const at = ref<PaneName>('side')
+  const view = ref<InstanceType<typeof Panes>>()
+  width = 800
+  const { root } = mount(defineComponent(() => () => h(Panes, {
+    'ref': view, 'over': 'list', 'list': { label: 'Jobs' }, 'main': { label: 'Job' }, 'side': { label: 'Paper', closes: true }, 'modelValue': at.value,
+  }, { list: () => h('button', { id: 'row', onClick: () => view.value!.open('main') }, 'One'), main: () => h(PaneHead, { title: 'One' }), side: () => h('p', 'Sheet') })))
+  measures = TestResizeObserver.last!
+  await settle()
+  const list = root.querySelector<HTMLElement>('[data-pane="list"]')!
+  expect(list.dataset['place']).toBe('away')
+  view.value!.open('list'); await settle()
+  expect(list.dataset['place']).toBe('over')
+  root.querySelector<HTMLElement>('#row')!.click(); await settle()
+  expect([list.dataset['place'], document.activeElement?.textContent?.trim()]).toEqual(['away', 'One'])
+  expect(document.activeElement?.closest('[data-pane]')).toBe(root.querySelector('[data-pane="main"]'))
+})
+
 test('the pane that holds the focus stays when the room gets smaller', async () => {
   const { seen, pane, now } = await panes({ at: 'main' })
   pane('side').focus()
