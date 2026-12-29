@@ -66,11 +66,13 @@ const line = computed(() => {
   const later = overloads.length > 0 || crowded === undefined ? [] : [words.value.say('erp.production.crowded', { op: crowded.op, day: crowded.day, over: n(crowded.over) }, formOf(crowded.over))]
   return [waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting, total: orders }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.'), ...later].join(' ')
 })
+/** About as long as the sentence on its way: the lines it will take are held, and nothing moves when it comes. */
+const expected = computed(() => [t('erp.production.waiting', { n: 2, total: 10 }, 2), `${words.value.list([0, 1].map((n) => words.value.say(n === 0 ? 'erp.production.over' : 'erp.production.lower', { op: 'assemble', day: '2027-01-15', over: '2.5' }, 2)))}.`].join(' '))
 </script>
 
 <template>
   <Page width="full" data-page="production.board" class="plan">
-    <PageHeader :title="t('erp.production.title')" :subtitle="empty ? undefined : line" :loading="!line && !hall.failed.value && 'subtitle'">
+    <PageHeader :title="t('erp.production.title')" :subtitle="empty ? undefined : line" :loading="!line && !hall.failed.value && 'subtitle'" :expected="expected">
       <template #actions><SegmentedControl v-model="view" class="views" name="view" :label="t('erp.production.view')" :options="views" /></template>
     </PageHeader>
     <Banner v-if="view === 'board'" :open="hall.failed.value && board !== undefined" variant="danger">{{ t('erp.production.failed') }}<template #action><Button size="sm" @click="hall.retry">{{ t('ui.retry') }}</Button></template></Banner>

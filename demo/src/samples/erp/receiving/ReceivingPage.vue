@@ -34,6 +34,8 @@ const line = computed(() => {
   const of = (stage: Stage): number => all.value.filter((each) => each.stage === stage).length
   return [t('erp.receive.line.gate', of('gate')), ...(['today', 'overdue'] as const).filter((stage) => of(stage) > 0).map((stage) => t(`erp.receive.line.${stage}`, of(stage)))].join(' ')
 })
+/** About as long as the sentence on its way: the lines it will take are held, and nothing moves when it comes. */
+const expected = computed(() => [t('erp.receive.line.gate', 1), t('erp.receive.line.today', 2), t('erp.receive.line.overdue', 1)].join(' '))
 
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const asked = computed(() => String(route.params['id'] ?? '') || undefined)
@@ -73,7 +75,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKey, true))
 
 <template>
   <Page width="fill" data-page="receiving">
-    <PageHeader :title="t('erp.receive.title')" :subtitle="loading ? undefined : line" :loading="loading && !failed && 'subtitle'" />
+    <PageHeader :title="t('erp.receive.title')" :subtitle="loading ? undefined : line" :loading="loading && !failed && 'subtitle'" :expected="expected" />
     <EmptyState v-if="failed" kind="failed" :title="t('erp.receive.failed')" :description="t('erp.receive.failedText')">
       <template #action><Button @click="again">{{ t('ui.retry') }}</Button></template>
     </EmptyState>

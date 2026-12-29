@@ -49,6 +49,8 @@ const line = computed(() => {
   const { orders, total } = state.late
   return orders === 0 ? t('erp.shortages.onTime') : words.value.say('erp.shortages.late', { total }, orders)
 })
+/** About as long as the sentence on its way: the lines it will take are held, and nothing moves when it comes. */
+const expected = computed(() => [words.value.say('erp.shortages.late', { total: 10000 }, 5), t('erp.shortages.planned', { time: '05:30' })].join(' '))
 /** Nothing runs out, and nobody looks at a part that did. */
 const empty = computed(() => list.data.value !== undefined && rows.value.length === 0 && part.value === undefined)
 function again(): void {
@@ -60,7 +62,7 @@ function again(): void {
 
 <template>
   <Page width="fill" data-page="shortages">
-    <PageHeader :title="t('erp.shortages.title')" :loading="!line && !broken && 'subtitle'">
+    <PageHeader :title="t('erp.shortages.title')" :loading="!line && !broken && 'subtitle'" :expected="expected">
       <template v-if="line" #subtitle><strong>{{ line }}</strong> {{ t('erp.shortages.planned', { time: planned }) }}</template>
     </PageHeader>
     <Banner v-if="broken && list.data.value" variant="danger">{{ t('erp.shortages.failed', { time: planned }) }}<template #action><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></template></Banner>

@@ -68,6 +68,8 @@ const line = computed(() => {
   // How many there are stands on the tabs, and that there is none under them.
   return open.orders === 0 ? '' : [words.value.say('erp.order.worth', { total: open.total }), late.orders === 0 ? t('erp.order.onTime') : words.value.say('erp.order.lateOfIt', { total: late.total })].join(' ')
 })
+/** About as long as the sentence on its way: the lines it will take are held, and nothing moves when it comes. */
+const expected = computed(() => [words.value.say('erp.order.worth', { total: 100000 }), words.value.say('erp.order.lateOfIt', { total: 10000 })].join(' '))
 
 /** Of an order that leaves in parts the one the row is about, late or packed; else the day of each that is still to leave. */
 const inParts = ({ trucks, daysLate, state }: SalesRow): boolean => trucks.length > 1 && (daysLate > 0 || state === 'ready')
@@ -134,7 +136,7 @@ useShortcuts(() => t('erp.order.title'), () => [
 
 <template>
   <Page data-page="sales.list">
-    <PageHeader :title="t('erp.order.title')" :subtitle="line" :loading="line === undefined && !overview.error.value && 'subtitle'" :actions="[{ label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
+    <PageHeader :title="t('erp.order.title')" :subtitle="line" :loading="line === undefined && !overview.error.value && 'subtitle'" :expected="expected" :actions="[{ label: t('erp.order.export'), icon: 'download', folded: true, run: () => void exportRows() }]">
       <!-- With an order open its own next step is the main one. -->
       <template #actions><Button :variant="open === null ? 'primary' : 'secondary'" :to="fresh"><template #icon><Icon name="plus" /></template>{{ t('erp.draft.title') }}</Button></template>
       <template #tabs><Tabs :items="items" :model-value="tab" :label="t('erp.order.title')" /></template>
