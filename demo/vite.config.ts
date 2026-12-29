@@ -18,6 +18,18 @@ const spaFallback: Plugin = {
   },
 }
 
+/**
+ * What many pages share goes together (D205): one file per piece was 156 requests for the start page and 473 for the list of
+ * components. From the bottom up: what runs while a file loads is at the bottom, so that files which import each other in a
+ * circle still start. `minShareCount` counts pages and examples. After a change open the site: a wrong order is a white page.
+ */
+const chunks = [
+  { name: 'vendor', test: /node_modules|export-helper|preload-helper|rolldown.runtime/, priority: 9 },
+  { name: 'modules', test: /\/ui\/[a-zA-Z-]+\.ts/, priority: 8, minShareCount: 3 },
+  { name: 'pieces', test: /\/ui\/.*\.(vue|ts|css)/, priority: 7, minShareCount: 40 },
+  { name: 'more', test: /\/ui\/.*\.(vue|ts|css)/, priority: 6, minShareCount: 6, maxSize: 60_000 },
+]
+
 // The demonstrator (D14). `@` is demo/src so blocks resolve `@/api/*` here exactly as in a target.
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
@@ -28,5 +40,8 @@ export default defineConfig({
   },
   server: { fs: { allow: [root] } },
   // Without it the build takes light-dark() apart for older browsers, at the root: see templates/project/vite.config.ts.
-  build: { outDir: 'dist', emptyOutDir: true, cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5', 'ios17.5'] },
+  build: {
+    outDir: 'dist', emptyOutDir: true, cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5', 'ios17.5'],
+    rolldownOptions: { output: { codeSplitting: { groups: chunks } } },
+  },
 })

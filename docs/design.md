@@ -1745,3 +1745,10 @@ switchable style presets.
   its `:active` rule, and `background: none` when a part inside shows it (Switch, Tabs, AvatarGroup).
   A rule that gives a button its ground at rest and is stronger than one class writes
   `background-color`, or it takes the shade away. Extends D104.
+
+- **D205 The published site is few files.** GitHub Pages turns a whole network away, for a quarter of an hour, when it
+  asks for some thousands of files in a minute: that happened to the first check of the published site.
+  The build had one file per piece, 156 requests for the start page. What many pages share now goes
+  together in four groups (`demo/vite.config.ts`): 71 requests, and a walk through seven pages takes
+  294 instead of 447 and weighs less. `copy.mjs` waits when it is refused, three times, and then says
+  what to do. Whoever checks the published site opens it once; long series run on a local build.

@@ -14,10 +14,16 @@ const at = process.argv.indexOf('--from')
 const published = '${home}'
 const home = at > 0 ? process.argv[at + 1].replace(/\\/?$/, '/') : published
 
-async function get(address) {
+// GitHub Pages turns an address away that asked for very much, for some minutes: what is short is waited for, in seconds.
+async function get(address, pauses = [1, 4, 15]) {
   const answer = await fetch(address)
-  if (!answer.ok && answer.status !== 404) throw new Error(\`\${address} answered \${answer.status}\`)
-  return answer.ok ? answer : undefined
+  if (answer.ok || answer.status === 404) return answer.ok ? answer : undefined
+  const [pause, ...later] = pauses
+  if ((answer.status !== 429 && answer.status < 500) || pause === undefined) {
+    throw new Error(\`\${address} answered \${answer.status}\${answer.status === 429 ? ', because too much was asked for from this network. Run the same command again in a quarter of an hour, or in a clone of ${repository}: just copy <names> --to <this folder>' : ''}\`)
+  }
+  await new Promise(done => setTimeout(done, pause * 1000))
+  return get(address, later)
 }
 
 const source = {
