@@ -220,7 +220,8 @@ defineExpose({
         </template>
       </template>
       <template #extras="{ message }"><MessageExtras :message="message" :changing="editing === message.id" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
-      <template #actions="{ message }"><MessageActions :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
+      <!-- What is being changed has its own Buttons. -->
+      <template #actions="{ message }"><MessageActions v-if="editing !== message.id" :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
       <template #empty><Beginning v-if="channel" :channel="channel" :known="known" :closed="talk.closed.value !== undefined" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
       <template v-if="offered" #end><div class="offered" /></template>
     </MessageList>

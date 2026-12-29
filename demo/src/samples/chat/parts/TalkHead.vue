@@ -61,7 +61,7 @@ const about = computed(() => {
     <template v-if="named" #title><ThreadTitle ref="naming" :key="named" :thread="named" :title="title" @end="renaming = false" /></template>
     <template #subtitle>
       <span class="under">
-        <button v-if="open" type="button" class="news asked" @click="emit('asked', open.id)">{{ words.wanted(open.decision) }}</button>
+        <button v-if="open" type="button" class="news asked" @click="emit('asked', open.id)"><span>{{ words.wanted(open.decision) }}</span></button>
         <span v-else class="line"><template v-if="outcome"><Icon name="flag" size="sm" :label="t('chat.outcome.label')" />{{ words.settled(outcome) }}</template>
         <template v-else-if="beside && place.thread !== undefined">{{ t('chat.talk.threadBeside', talk.count.value) }}</template>
         <RouterLink v-else-if="brief && place.thread !== undefined" :to="addressOf({ conversation: place.conversation }, place.thread)">{{ words.where(place.conversation) }}</RouterLink>
@@ -83,10 +83,12 @@ const about = computed(() => {
 .line { min-width: 0; margin-block-end: -0.2em; padding-block-end: 0.2em; overflow: hidden; text-overflow: ellipsis; }
 .line :deep(.ui-icon) { margin-inline-end: var(--ui-space-1); vertical-align: -0.2em; }
 .under :deep(a) { color: inherit; text-underline-offset: 0.2em; }
-.asked { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .news { position: relative; flex: none; padding: 0; border: 0; background: none; color: var(--ui-link); font: inherit; font-weight: var(--ui-weight-medium); cursor: pointer; }
+/* What is too long is cut inside of it, so that a finger still finds it beyond its letters. */
+.news.asked { flex: 0 1 auto; min-width: 0; }
+.asked span { display: block; overflow: hidden; text-overflow: ellipsis; }
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* The line above cuts for itself, so that a finger finds "8 new" beyond its letters. */
 .head :deep(.ui-pane-head__subtitle) { overflow: visible; }
-@media (pointer: coarse) { .news::after { content: ""; position: absolute; inset: calc(var(--ui-space-3) * -1); } }
+@media (pointer: coarse) { .news::after { content: ""; position: absolute; inset: calc((100% - var(--ui-touch-min)) / 2) calc(var(--ui-space-3) * -1); } }
 </style>
