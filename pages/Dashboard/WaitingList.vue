@@ -86,6 +86,7 @@ b { text-align: end; font-size: var(--ui-text-lg); font-weight: var(--ui-weight-
 @media (pointer: coarse) { .waiting__late { margin-block-start: 0; } }
 /* The drawing, not its box, ends on the edge. */
 .ui-icon { grid-column: 3; align-self: center; margin-inline-end: calc(-0.25 * var(--ui-icon-sm)); color: var(--ui-muted); }
+@media print { .ui-icon { display: none; } }
 .waiting__shape { grid-column: 1 / -1; margin-block: var(--_pad); }
 @media (pointer: coarse) { .waiting__shape { margin-block: calc((var(--ui-touch-min) - 1lh) / 2); } }
 .waiting__unread { color: var(--ui-muted); font-size: var(--ui-text-sm); }

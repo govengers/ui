@@ -242,6 +242,13 @@ test('on paper a row is whole, and the body of a Card with its title beside it g
   expect(readFileSync(join(root, 'ui', 'Card', 'Card.vue'), 'utf8')).toContain('@media print { > .ui-card__main { display: block; } }')
 })
 
+test('on paper nothing is printed at the first moment of an animation, and what is one thing stands on one sheet', () => {
+  const printed = (...file: string[]): string => readFileSync(join(root, ...file), 'utf8').split('@media print').slice(1).join('')
+  expect(printed('ui', 'base.css')).toContain('animation: none !important')
+  expect(printed('pages', 'MosaicDashboard', 'MosaicDashboard.vue')).toContain('.mosaic__grid > * { break-inside: avoid; }')
+  expect(printed('pages', 'Directory', 'Directory.css')).toContain('.directory__cards > li { break-inside: avoid; }')
+})
+
 test('the three stylesheets are imported in their order, everywhere', () => {
   for (const [file, up] of [['demo/src/main.ts', '../../ui'], ['templates/project/main.ts', './ui']]) {
     const source = readFileSync(join(root, file!), 'utf8')

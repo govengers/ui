@@ -376,6 +376,8 @@
 /* ---- on paper stands the page, without the frame around it ---- */
 @media print {
   .ui-app-shell { display: block; min-height: 0; }
+  /* The head of a page beside it would take a third of the sheet, and of every sheet after it. */
+  .ui-app-shell[data-margin] { --ui-page-head: above; }
   /* As strong as the strongest rule that lays the frame out as a column, or that column is a sheet of its own. */
   .ui-app-shell[data-layout][data-size] > :not(.ui-app-shell__body) { display: none; }
 }

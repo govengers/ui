@@ -193,5 +193,6 @@ function find({ id }: DayEvent): void {
 .watch__name { margin-inline-end: var(--ui-space-1); font-weight: var(--ui-weight-medium); }
 .watch__number { display: inline-block; color: var(--ui-muted); font-family: var(--ui-font-figures); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 .watch__owner { display: none; }
-@container (min-width: 34.01rem) and (max-width: 44.99rem) { .watch__owner { display: block; margin-block-start: var(--ui-space-1); font-weight: var(--ui-weight-normal); } }
+/* Where the table has no room for the column of the owners. */
+.watch:not(:has(th[data-column="owner"])) .watch__owner { display: block; margin-block-start: var(--ui-space-1); font-weight: var(--ui-weight-normal); }
 </style>

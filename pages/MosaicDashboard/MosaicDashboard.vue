@@ -115,4 +115,6 @@ useAgentAction(shipOrders, (params) => connection.value.call(calls.shipOrders, {
 }
 /* Before the first order there are the lead and who is new, at most. */
 @container (min-width: 40rem) and (max-width: 55.99rem) { .mosaic__grid > .mosaic__lead + :last-child { grid-column: 1 / -1; } }
+/* A tile stands on one sheet: of one that is torn, the browser prints the rest over the next tile. */
+@media print { .mosaic__grid > * { break-inside: avoid; } }
 </style>

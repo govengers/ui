@@ -94,3 +94,4 @@
 }
 /* A finger has no Enter to press before it has the card. */
 @media (pointer: coarse) { .directory__opens { display: none; } }
+@media print { .directory__tools { display: none; } .directory__cards > li { break-inside: avoid; } }

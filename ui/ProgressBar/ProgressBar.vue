@@ -67,4 +67,5 @@ const percent = computed(() => (share.value === undefined ? undefined : Math.flo
   .ui-progress-bar { border: 1px solid CanvasText; }
   .ui-progress-bar__fill { forced-color-adjust: none; background: Highlight; }
 }
+@media print { .ui-progress-bar { print-color-adjust: exact; } }
 </style>

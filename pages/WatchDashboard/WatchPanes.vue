@@ -113,4 +113,5 @@ time { display: inline-block; min-width: 4.75rem; text-align: end; }
   .pane { min-height: 0; }
   .pane :deep(.ui-card__body) { --ui-sticky-top: 0px; --ui-sticky-bottom: 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 }
+@media print { .panes { display: block; } .pane :deep(.ui-item__action) { display: none; } }
 </style>

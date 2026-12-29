@@ -210,5 +210,5 @@ watch(hits, (all) => {
 /* As many hours as have room beside each other, also when the letters are twice the size. */
 @container (max-width: 42rem) { .day__hours > [data-minor] { display: none; } }
 @container (max-width: 16rem) { .day__hours > :not(.day__now) { display: none; } }
-@media print { .day { position: static; } }
+@media print { .day { --_ground: transparent; position: static; break-inside: avoid; print-color-adjust: exact; } }
 </style>

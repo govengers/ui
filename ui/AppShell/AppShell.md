@@ -186,4 +186,4 @@ layout `top` from 78rem on, while there is neither a `navList` nor a `dock` (`da
 - A page that is no area counts as one of the `navList`: on a phone More is current for it.
 - The current area is the one whose path is that of the page or the longest above it. A page that marks none: put its path under the area's, or name it in the entry's
   `match` (a path or several). `match` only adds; a wrong one marked means that another path is longer.
-- On paper only the page is left: sidebar, bars, tabs and dock are not printed.
+- On paper only the page is left: sidebar, bars, tabs and dock are not printed, and the head of a page stands over it in every look.
