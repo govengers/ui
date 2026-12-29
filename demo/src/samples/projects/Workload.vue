@@ -135,7 +135,9 @@ const said = computed(() => {
   return say(withChanges(load.value, changes.map(({ id, to: place }) => ({ issue: id, person: place?.row ?? null, week: place?.period ?? null }))))
 })
 const actions = computed((): PageAction[] => {
-  if (load.value && issues.value.size === 0) return [{ label: t('projects.frame.newIssue'), icon: 'plus', action: 'createIssue', primary: true, run: () => create() }]
+  // Nothing could be read: there is nothing to suggest moves in.
+  if (!load.value) return []
+  if (issues.value.size === 0) return [{ label: t('projects.frame.newIssue'), icon: 'plus', action: 'createIssue', primary: true, run: () => create() }]
   // One that could not be read is tried again where it would stand.
   return (moves.value.length > 0 || suggestion.error.value) && !looks.value ? [{ label: t('projects.workload.suggest'), icon: 'arrow-left-right', action: 'suggestion', primary: true, run: () => write({ suggest: all }) }] : []
 })

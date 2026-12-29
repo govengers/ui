@@ -213,4 +213,6 @@ test('one team has its own heading; nothing planned yet has a way on; a failure 
   expect([heading(empty.root)[0], empty.root.querySelector('[data-load-tray]'), said(empty.root.querySelector('main [data-action="createIssue"]'))]).toEqual(['Nothing is planned yet', null, 'New issue'])
   const failed = await open('', { show: 'error' })
   expect(button('Retry', failed.root.querySelector('main')!)).toBeTruthy()
+  // Nothing was read, so there is nothing to move: a second button would lead nowhere.
+  expect(button('Suggest moves', failed.root)).toBeUndefined()
 })
