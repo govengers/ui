@@ -35,22 +35,27 @@ const single = ref<Repair>({ id: 'R-1178', bike: 'Tandem', owner: 'Henrike Aldag
 /** The form for one of them: what is typed, and the call that keeps it. */
 function useOrder(first: Repair, saved = (): void => undefined) {
   const draft = reactive<Repair>({ ...first })
+  /** The outcome in words: the tick in the button is gone in a moment, and the list shows only part of an order. */
+  const said = ref('')
   const job = useSubmit(async () => {
+    said.value = ''
     await wait(700)
     const kept = [single.value, ...repairs.value].find(({ id }) => id === draft.id)
     if (!kept) throw Object.assign(new Error('Somebody closed this order in the meantime.'), { status: 410 })
     Object.assign(kept, draft)
+    said.value = `Repair ${draft.id} is saved, ready on ${day(draft.ready!)}.`
     saved()
   })
   function take(repair: Repair) {
     Object.assign(draft, repair)
+    said.value = ''
     job.clear()
   }
-  return { draft, job, take }
+  return { draft, job, said, take }
 }
 const shown = useOrder(single.value)
 const open = ref(false)
-const { draft, job: order, take } = useOrder(repairs.value[0]!, () => { open.value = false })
+const { draft, job: order, said, take } = useOrder(repairs.value[0]!, () => { open.value = false })
 function edit(repair: Repair) {
   take(repair)
   open.value = true
@@ -69,11 +74,12 @@ async function giveBack() {
   })) {
     open.value = false
     repairs.value = repairs.value.filter((repair) => repair.id !== id)
+    said.value = `${id} goes back to ${owner}, unrepaired.`
   }
 }
 
 // Ines was faster: her version first, then one's own change once more.
-const { draft: mine, job: late, take: takeLate } = useOrder(repairs.value[1]!)
+const { draft: mine, job: late, said: agreed, take: takeLate } = useOrder(repairs.value[1]!)
 const clash = ref(true)
 function takeHers() {
   takeLate({ ...mine, ready: '2027-01-07' })
@@ -133,6 +139,7 @@ const size = ref<keyof typeof sizes>()
         <Button type="submit" variant="primary" :loading="shown.job.busy.value" :done="shown.job.done.value">Save repair</Button>
       </template>
     </Sheet>
+    <p class="muted said" role="status">{{ shown.said.value }}</p>
   </section>
 
   <section>
@@ -145,6 +152,7 @@ const size = ref<keyof typeof sizes>()
         <Icon name="chevron-right" size="sm" class="muted" />
       </li>
     </ul>
+    <p class="muted said" role="status">{{ said }}</p>
     <Sheet v-model="open" :title="`Repair ${draft.id}`" :description="`${draft.bike}, ${draft.owner}`" :form="order.form" :busy="order.busy.value" :error="order.error.value">
       <div class="fields">
         <Field label="What is to be done" :error="order.errors['work']" required><Textarea v-model="draft.work" name="work" :rows="3" /></Field>
@@ -222,6 +230,7 @@ const size = ref<keyof typeof sizes>()
         <template #actions><Button disabled>Cancel</Button><Button variant="primary" loading>Save repair</Button></template>
       </Sheet>
     </div>
+    <p class="muted said" role="status">{{ agreed }}</p>
   </section>
 
   <section>
@@ -253,6 +262,8 @@ const size = ref<keyof typeof sizes>()
 .id { white-space: nowrap; }
 .open strong { font-weight: var(--ui-weight-medium); }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.said { margin: 0; }
+.said:not(:empty) { margin-block-start: var(--ui-space-3); }
 .price { text-align: end; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); }
 .steps { display: grid; gap: var(--ui-space-4); margin: 0; padding: 0; list-style: none; }

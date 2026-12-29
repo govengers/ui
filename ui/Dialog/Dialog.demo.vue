@@ -27,17 +27,22 @@ const other = reactive<Supplier>({ name: 'Nordlicht Maschinenservice', holder: '
 /** The form for one of them: what is typed, and the call that keeps it. */
 function useAccount(supplier: Supplier, saved = (): void => undefined) {
   const draft = reactive({ holder: supplier.holder, iban: supplier.iban })
+  /** The outcome in words: the tick in the button is gone in a moment, and nobody hears it. */
+  const said = ref('')
   const job = useSubmit(async () => {
+    said.value = ''
     await wait(900)
     if (!/^DE\d{20}$/.test(draft.iban.replaceAll(' ', ''))) throw Object.assign(new Error('the request is not valid'), { status: 400, fields: { iban: 'A German IBAN has DE and 20 digits' } })
     Object.assign(supplier, draft)
+    said.value = `Saved. Payments go to ${supplier.iban} from ${day('2027-01-02')}.`
     saved()
   })
   function reset() {
     Object.assign(draft, { holder: supplier.holder, iban: supplier.iban })
+    said.value = ''
     job.clear()
   }
-  return { draft, job, reset }
+  return { draft, job, said, reset }
 }
 const shown = useAccount(other)
 const editing = ref(false)
@@ -53,6 +58,7 @@ const invoices = ref([
   { number: '2026-0422', customer: 'Bo Li', amount: 96.5, paid: 0 },
   { number: '2026-0431', customer: 'Kita Regenbogenland e.V.', amount: 3910.15, paid: 1000 },
 ])
+const paidAlready = (paid: number) => `They paid ${formatCurrency(paid, locale.value, 'EUR')} already. Refund it first.`
 const confirm = useConfirm()
 const voidInvoice = ({ number, customer, paid }: (typeof invoices.value)[number]) => confirm({
   title: `Void invoice ${number}?`,
@@ -62,10 +68,22 @@ const voidInvoice = ({ number, customer, paid }: (typeof invoices.value)[number]
   call: 'voidInvoice',
   run: async () => {
     await wait(700)
-    if (paid > 0) throw refusal(`They paid ${formatCurrency(paid, locale.value, 'EUR')} already. Refund it first.`)
+    if (paid > 0) throw refusal(paidAlready(paid))
     invoices.value = invoices.value.filter((invoice) => invoice.number !== number)
   },
 })
+
+// The same question once more, refused before the page was opened. The money is still there, so another try is refused, too.
+const refused = ref(true)
+const { busy: voiding, error: reason, submit: voidAgain, clear: settle } = useSubmit(async () => {
+  refused.value = false
+  await wait(700)
+  throw refusal(paidAlready(1000))
+})
+function leaveIt() {
+  refused.value = false
+  settle()
+}
 
 const years = ref(['2014', '2015'])
 const destroyYear = (year: string) => confirm({
@@ -100,6 +118,7 @@ const clauses = computed(() => [
 
 // Somebody new, in two steps.
 const inviting = ref(false)
+const invited = ref('')
 /** Each time a Stepper of its own: what the last person was invited with is no step of this one. */
 const round = ref(0)
 const step = ref('who')
@@ -117,7 +136,12 @@ function invite() {
   Object.assign(guest, { mail: '', role: 'receipts' })
   step.value = 'who'
   round.value += 1
+  invited.value = ''
   inviting.value = true
+}
+function sent() {
+  inviting.value = false
+  invited.value = `The invitation is on its way to ${guest.mail}.`
 }
 const sizes = { sm: 'a question', md: 'a short form', lg: 'a text to read', xl: 'something to choose from' } as const
 const size = ref<keyof typeof sizes>()
@@ -136,6 +160,7 @@ const size = ref<keyof typeof sizes>()
         <Button type="submit" variant="primary" :loading="shown.job.busy.value" :done="shown.job.done.value">Save account</Button>
       </template>
     </Dialog>
+    <p class="muted said" role="status">{{ shown.said.value }}</p>
   </section>
 
   <section>
@@ -206,13 +231,14 @@ const size = ref<keyof typeof sizes>()
     <h2>One step after the other</h2>
     <Button @click="invite"><template #icon><Icon name="plus" /></template>Invite somebody</Button>
     <Dialog v-model="inviting" title="Invite to the books" :dirty="guest.mail !== ''" :busy="stepper?.busy">
-      <Stepper ref="stepper" :key="round" v-model="step" label="Invite to the books" :steps="steps" @finish="inviting = false">
+      <Stepper ref="stepper" :key="round" v-model="step" label="Invite to the books" :steps="steps" @finish="sent">
         <template #default="{ step: { key }, errors }">
           <Field v-if="key === 'who'" label="Mail address" hint="The invitation goes there and is good for a week" :error="errors['mail']" required><Input v-model="guest.mail" name="mail" type="email" autocomplete="off" /></Field>
           <Field v-else label="Access" group><RadioGroup v-model="guest.role" name="role" :options="roles" /></Field>
         </template>
       </Stepper>
     </Dialog>
+    <p class="muted said" role="status">{{ invited }}</p>
   </section>
 
   <section>
@@ -225,12 +251,12 @@ const size = ref<keyof typeof sizes>()
 
   <section>
     <h2>Refused, and waiting for an answer</h2>
-    <!-- Pictures of two moments: nothing in them can be pressed. -->
-    <div class="pair" inert>
-      <Dialog inline size="sm" variant="danger" title="Void invoice 2026-0431?" description="Kita Regenbogenland e.V. gets a cancellation by mail. The number stays used." error="They paid €1,000.00 already. Refund it first.">
-        <template #actions><Button>Cancel</Button><Button variant="danger">Void invoice</Button></template>
+    <div class="pair">
+      <Dialog inline size="sm" variant="danger" title="Void invoice 2026-0431?" description="Kita Regenbogenland e.V. gets a cancellation by mail. The number stays used." :busy="voiding" :error="refused ? paidAlready(1000) : reason">
+        <template #actions><Button :disabled="voiding" @click="leaveIt">Cancel</Button><Button variant="danger" :loading="voiding" @click="voidAgain">Void invoice</Button></template>
       </Dialog>
-      <Dialog inline size="sm" busy variant="danger" title="Void invoice 2026-0417?" description="Praxis Dr. Lindqvist gets a cancellation by mail. The number stays used.">
+      <!-- The picture of a moment: nothing in it can be pressed. -->
+      <Dialog inline size="sm" busy variant="danger" title="Void invoice 2026-0417?" description="Praxis Dr. Lindqvist gets a cancellation by mail. The number stays used." inert>
         <template #actions><Button disabled>Cancel</Button><Button variant="danger" loading>Void invoice</Button></template>
       </Dialog>
     </div>
@@ -256,6 +282,8 @@ const size = ref<keyof typeof sizes>()
 .rows li + li { border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .what { flex: 1 1 8rem; display: grid; min-width: 0; }
 .muted { color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.said { margin: 0; }
+.said:not(:empty) { margin-block-start: var(--ui-space-3); }
 .clauses { display: grid; gap: var(--ui-space-5); max-width: var(--ui-measure); }
 .clauses h3 { margin-block-end: var(--ui-space-1); font-size: var(--ui-text-md); }
 .clauses p { color: var(--ui-ink-2); }
