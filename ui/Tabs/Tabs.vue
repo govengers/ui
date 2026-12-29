@@ -84,7 +84,8 @@ function reveal(smooth: boolean, tab = activeTab()): void {
 
 // Measured against the whole row, so that the menu, which takes some of it, does not decide about itself.
 const overflows = ref(false)
-/** Several screens of tabs: a finger has the menu, too. */
+/** More than half as many tabs again as there is room for: a finger has the menu, too. A swipe would find them, but nothing
+    says how many there are. */
 const far = ref(false)
 /** Under each other instead of side by side (`--ui-tabs-flow`): then nothing scrolls, and the keys go up and down. */
 const column = ref(false)
@@ -95,7 +96,7 @@ function measure(): void {
   // The strip hangs out of the row at its start.
   const out = -parseFloat(getComputedStyle(strip.value).marginInlineStart) || 0
   overflows.value = strip.value.scrollWidth > row.value.clientWidth + out + 1
-  far.value = strip.value.scrollWidth > 2 * row.value.clientWidth
+  far.value = strip.value.scrollWidth > 1.5 * row.value.clientWidth
 }
 
 // The mark under the words of the active tab is one line, placed by measure so it can slide from tab to tab (D119).

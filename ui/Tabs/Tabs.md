@@ -17,7 +17,7 @@ The line slides to a newly chosen tab, what the tab shows is there at once (D119
 list for the keyboard, with a `TabPanel` under it; items with `to` make a nav of router links, the counted
 views of a list page. More tabs than there is room for fade at the end where they go on, the active one is
 scrolled in with a piece of its neighbour, and a menu of all of them stands at the end: for a mouse always, for a
-finger where the strip is longer than two of its boxes.
+finger where the strip is longer than one and a half of its boxes.
 
 ## When to use it
 
