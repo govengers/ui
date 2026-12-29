@@ -24,7 +24,7 @@ test('the title names what is open', async () => {
     await new Promise((resolve) => setTimeout(resolve, 0))
     names.push(document.title)
   }
-  expect(names).toEqual(['All documents', 'Leases', 'Lease Ostertor cold hall', 'What changed: Lease Ostertor cold hall', 'Approvals'].map((name) => `${name} - Velbrink Cold Storage GmbH`))
+  expect(names).toEqual(['All documents', 'Leases', 'Lease Ostertor cold hall', 'Lease Ostertor cold hall: what changed', 'Approvals'].map((name) => `${name} - Velbrink Cold Storage GmbH`))
 })
 
 test('the bell speaks the language of whoever reads it', async () => {

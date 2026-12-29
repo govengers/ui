@@ -2,7 +2,7 @@
 // what goes back begins with the change that is open.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, key, openView, press, said, submit, text, wide } from '../acting'
+import { all, button, key, openView, press, said, submit, text, wide } from '../acting'
 
 let narrow: () => void
 beforeEach(() => { sessionStorage.clear(); narrow = wide() })
@@ -18,7 +18,33 @@ test('the clauses that differ, with what each comes to', async () => {
   for (const comesTo of ['€736.00 more a month (+4.0%)', '2 years later', '6 months shorter']) expect(list).toContain(comesTo)
   // It opens at the first of them.
   expect(text(root.querySelector('.ui-diff__change[data-current]'))).toMatch(/18,400.*19,136/)
-  expect(text(root.querySelector('.ui-diff'))).toContain('1 of 5 seen')
+  expect(text(root.querySelector('.ui-diff-steps'))).toBe('1 of 5')
+})
+
+test('of a clause that went or came the list says what it says', async () => {
+  const { root } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  const change = (title: string): string => text(all('.ui-diff-list__change', root).find((each) => text(each).startsWith(title)))
+  expect(change('5 Option to extend')).toMatch(/Removed.*The tenant may/)
+  expect(change('7 Roof')).toMatch(/Added.*\w+/)
+})
+
+test('it opens at the first change, so the line that stays at the top says of what, and has both answers', async () => {
+  const { root } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  const bar = root.querySelector('.ui-page-bar')!
+  expect(text(bar.querySelector('.ui-page-bar__title'))).toBe('Lease Ostertor cold hall: what changed')
+  await press(button('Send back', bar))
+  expect(text(dialog())).toContain('Send back Lease Ostertor cold hall')
+})
+
+test('on a phone both answers stand at the thumb, and the areas make room for them', async () => {
+  narrow()
+  narrow = wide(390)
+  const { root } = await openView('/documents/DOC-0412/compare?from=3&to=4')
+  expect(all('[data-action="approveDocument"]', root)).toHaveLength(1)
+  expect(all('.ui-action-bar .ui-button', root).map(text)).toEqual(['Send back', 'Approve version 4'])
+  expect(root.querySelector('.ui-app-shell__tabs')).toBeNull()
+  await press(button('Approve version 4', root))
+  expect(said()).toContain('Lease Ostertor cold hall approved')
 })
 
 test('without versions in the address: the current one against the one before', async () => {
@@ -47,7 +73,7 @@ test('a comparison that could not be read offers to try again', async () => {
 test('what was seen stays seen, also after another page', async () => {
   const { root, go } = await openView('/documents/DOC-0412/compare?from=3&to=4')
   await key('n')
-  expect(text(root.querySelector('.ui-diff'))).toContain('2 of 5 seen')
+  expect(text(root.querySelector('.ui-diff-steps'))).toBe('2 of 5')
   await go('/desk')
   await go('/documents/DOC-0412/compare?from=3&to=4')
   expect(text(root.querySelector('.ui-diff'))).toContain('2 of 5 seen')

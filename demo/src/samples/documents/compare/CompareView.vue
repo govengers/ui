@@ -2,9 +2,10 @@
 // What somebody changed in a document: both versions clause by clause, and the list of the changes
 // with what each comes to. Whoever has to decide does so here, and what goes back quotes the change
 // that is open.
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
+import ActionBar from '../../../../../ui/ActionBar/ActionBar.vue'
 import Banner from '../../../../../ui/Banner/Banner.vue'
 import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import type { DiffChange } from '../../../../../ui/blocks/Diff/diff'
@@ -21,8 +22,10 @@ import { useDecisions } from '../desk/useDecisions'
 import { documentAt } from '../document/address'
 import type { Id } from '../model/types'
 import { sheetsOf } from '../papers'
+import AnswerButtons from '../parts/AnswerButtons.vue'
+import { useWidth } from '../parts/panes'
 import { liveryOf } from '../sheets/livery'
-import { useHome } from '../shell/frame'
+import { covered, useHome } from '../shell/frame'
 import '../sheets/faces.css'
 import { useSeen } from './seen'
 import { useComparison } from './useComparison'
@@ -41,6 +44,10 @@ watch(() => data.value !== undefined && before.value !== null && after.value !==
   if (!ready || seen.value.length > 0) return
   await nextTick()
   diff.value?.show(0)
+  // The typeface of the paper comes later and moves the lines: who has not gone on meanwhile still sees the change.
+  await new Promise(requestAnimationFrame)
+  await document.fonts?.ready
+  if (diff.value?.current() !== undefined && seen.value.length === 1) diff.value.show(0)
 }, { immediate: true, flush: 'post' })
 
 /** What it is printed in. */
@@ -71,8 +78,15 @@ function sendBack(): void {
   quote.value = change && `${said(change)} `
   sendingBack.value = true
 }
-const actions = computed((): PageAction[] => (task.value === null ? [] : [
-  { label: t('documents.desk.approveVersion', { n: to.value!.number }), primary: true, action: 'approveDocument', loading: approval.busy.value, run: () => void approval.submit() },
+/** One text on a phone: the way through it and the answer are where the thumb is, in place of the areas. */
+const page = useTemplateRef<InstanceType<typeof Page>>('page')
+const width = useWidth(computed(() => (page.value?.$el as HTMLElement | undefined) ?? null))
+const narrow = computed(() => width.value > 0 && width.value < 40)
+watchEffect(() => { covered.value = narrow.value })
+onBeforeUnmount(() => { covered.value = false })
+const approve = computed(() => t('documents.desk.approveVersion', { n: to.value?.number }))
+const actions = computed((): PageAction[] => (task.value === null || narrow.value ? [] : [
+  { label: approve.value, primary: true, action: 'approveDocument', loading: approval.busy.value, run: () => void approval.submit() },
   { label: t('documents.desk.sendBack'), run: sendBack },
 ]))
 const free = computed(() => task.value !== null && !sendingBack.value)
@@ -80,14 +94,16 @@ useShortcuts(() => t('documents.document.keys.group'), () => [
   { keys: 'a', label: t('documents.document.keys.approve'), run: () => void approval.submit(), when: free.value },
   { keys: 'r', label: t('documents.document.keys.sendBack'), run: sendBack, when: free.value },
 ])
+/** The line that stays at the top once the page is scrolled, as it is from the start, says of what. */
+const title = computed(() => (data.value ? t('documents.compare.of', { title: data.value.document.title }) : t('documents.compare.title')))
 const missing = computed(() => (read.error.value as { status?: number } | undefined)?.status === 404)
 </script>
 
 <template>
-  <Page width="full" data-page="compare" :data-title="data && `${t('documents.compare.title')}: ${data.document.title}`">
+  <Page ref="page" width="full" data-page="compare" :data-title="data && title" :class="{ answered: narrow && task }">
     <EmptyState v-if="missing" kind="not-found" page :title="t('documents.document.notFound', { id })" :description="t('documents.document.notFoundText')"><template #action><Button :to="{ name: 'desk' }">{{ t('documents.document.toDesk') }}</Button></template></EmptyState>
     <template v-else>
-      <PageHeader :title="t('documents.compare.title')" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions" />
+      <PageHeader :title="title" :back="documentAt(id)" :back-label="data?.document.title ?? id" :actions="actions"><template #title>{{ t('documents.compare.title') }}</template></PageHeader>
       <!-- On paper there is no way back that would name it. -->
       <p v-if="data" class="of" aria-hidden="true">{{ data.document.title }}</p>
       <Banner v-if="approval.error.value" variant="danger">{{ approval.error.value }}</Banner>
@@ -106,6 +122,7 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
         </template>
         <template v-if="from && to" #same>{{ t('documents.compare.same', { a: from.number, b: to.number }) }} {{ from.size === to.size ? '' : t('documents.compare.sizes', { a: formatBytes(from.size, locale), b: formatBytes(to.size, locale) }) }} <template v-if="to.note">{{ t('documents.compare.why', { person: to.byName, text: to.note }) }}</template></template>
       </Diff>
+      <ActionBar v-if="narrow && task" class="answers"><AnswerButtons :approve="approve" :busy="approval.busy.value" @approve="approval.submit" @send-back="sendBack" /></ActionBar>
       <SendBackDialog v-if="task?.route" v-model="sendingBack" :item="task" :send-back="decisions.sendBack" :quote="quote" />
     </template>
   </Page>
@@ -113,4 +130,9 @@ const missing = computed(() => (read.error.value as { status?: number } | undefi
 
 <style scoped>
 @media not print { .of { display: none; } }
+/* The way from change to change stands on the bar with the answers. */
+.answered > :deep(.ui-diff) { --ui-sticky-bottom: calc(var(--ui-control-h) + 2 * var(--ui-space-3) + env(safe-area-inset-bottom, 0px)); }
+/* Both bars go from edge to edge. */
+.answered > :deep(.ui-diff .ui-diff__bar) { margin-inline: calc(-1 * var(--ui-page-p)); padding-inline: var(--ui-page-p); }
+.answers { padding-block-end: calc(var(--ui-space-3) + env(safe-area-inset-bottom, 0px)); }
 </style>

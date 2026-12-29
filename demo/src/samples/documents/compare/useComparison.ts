@@ -22,6 +22,12 @@ export interface Comparison {
   after: ComputedRef<DiffBlock[] | null>
 }
 
+/** The first sentence, or as much of it as two lines hold. */
+function begin(text: string): string {
+  const sentence = /^.*?[.;:](?=\s|$)/.exec(text)?.[0] ?? text
+  return sentence.length > 72 ? `${sentence.slice(0, 70).trimEnd()}…` : sentence
+}
+
 export function useComparison(id: () => Id): Comparison {
   const { query, write } = useAddress()
   const words = useWords()
@@ -33,8 +39,11 @@ export function useComparison(id: () => Id): Comparison {
   const from = computed(() => asked('from') ?? data.value?.versions.find(({ number }) => number < (to.value?.number ?? 0)) ?? to.value)
 
   const changes = computed(() => (from.value?.paper && to.value?.paper ? changesBetween(from.value.paper, to.value.paper) : []))
-  /** What each change comes to, by the block it stands at. */
-  const notes = computed(() => new Map(changes.value.flatMap(({ block, effect }): [string, string][] => (effect === null ? [] : [[block, words.value.effect(effect)]]))))
+  /** What each change comes to, by the block it stands at; of a clause that came or went what it says. */
+  const notes = computed(() => new Map(changes.value.flatMap(({ block, effect, kind, places: [place] }): [string, string][] => {
+    if (effect !== null) return [[block, words.value.effect(effect)]]
+    return kind === 'changed' || place === undefined ? [] : [[block, begin(place.before || place.after)]]
+  })))
   /** Clauses that went. The page keeps their number with "Left out" beside it: that is no other wording of them. */
   const gone = computed(() => new Set(changes.value.filter(({ kind }) => kind === 'removed').map(({ id: clause }) => clause)))
   const blocksOf = (version: ShownVersion | undefined): DiffBlock[] | null => (version?.paper
