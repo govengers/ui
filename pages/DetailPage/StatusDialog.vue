@@ -37,7 +37,7 @@ watch(open, (now) => {
   <Dialog v-model="open" size="sm" :title="t(`customers.detail.ask.${to}`, { name })" :description="text" :form="form" :busy="busy" :error="error">
     <Field :label="t('customers.detail.ask.why')" :hint="t('customers.detail.ask.whyHint')" :error="errors['reason']" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
     <template #actions="{ close }">
-      <Button @click="close">{{ t('ui.cancel') }}</Button>
+      <Button :disabled="busy" @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="updateCustomer" :loading="busy">{{ t(`customers.detail.to.${to}`) }}</Button>
     </template>
   </Dialog>

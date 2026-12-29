@@ -52,7 +52,7 @@ watch(open, (now) => {
       </Field>
     </div>
     <template #actions="{ close }">
-      <Button @click="close">{{ t('ui.cancel') }}</Button>
+      <Button :disabled="busy" @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="createCustomer" :loading="busy">{{ t('customers.list.createSubmit') }}</Button>
     </template>
   </Dialog>

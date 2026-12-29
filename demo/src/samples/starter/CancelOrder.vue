@@ -44,7 +44,7 @@ watch(open, (now) => {
   <Dialog v-model="open" size="sm" variant="danger" :title="t('starter.order.cancelTitle', { number: order.number })" :description="text" :form="form" :busy="busy" :error="error">
     <Field :label="t('starter.order.reason')" :error="errors['reason'] && t('starter.order.reasonRequired')" required><Textarea v-model="reason" name="reason" :rows="3" /></Field>
     <template #actions="{ close }">
-      <Button @click="close">{{ t('starter.order.keep') }}</Button>
+      <Button :disabled="busy" @click="close">{{ t('starter.order.keep') }}</Button>
       <Button type="submit" variant="danger" data-action="cancelOrder" :loading="busy">{{ t('starter.order.cancel') }}</Button>
     </template>
   </Dialog>

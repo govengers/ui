@@ -62,7 +62,7 @@ useAgentAction(createCustomer, params => connection.value.call(calls.createCusto
       <Field :label="t('customers.directory.fields.email')" :hint="t('customers.directory.emailHint')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="off" /></Field>
     </div>
     <template #actions="{ close }">
-      <Button @click="close">{{ t('ui.cancel') }}</Button>
+      <Button :disabled="busy" @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="createCustomer" :loading="busy">{{ t('customers.directory.add') }}</Button>
     </template>
   </Dialog>
