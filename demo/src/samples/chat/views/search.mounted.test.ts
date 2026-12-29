@@ -107,6 +107,35 @@ describe('the search', () => {
     expect(state.searches[0]).toBe('glass')
   })
 
+  test('Down before the answer is there waits for it, and leads to what was typed', async () => {
+    const { root } = await open('?q=glass')
+    field(root).focus()
+    await type(root, 'glass offcuts')
+    key(field(root), 'ArrowDown')
+    await settle(4)
+    expect(document.activeElement).toBe(field(root))
+    await answer()
+    expect(rows(root)).toHaveLength(1)
+    expect(rows(root)[0]!.contains(document.activeElement)).toBe(true)
+  })
+
+  test('where the words find nothing together each is offered by itself', async () => {
+    const { root } = await open('?q=rail%20glass')
+    const offers = [...root.querySelectorAll<HTMLElement>('main .ui-empty-state button')]
+    expect(offers.map(said)).toEqual(['Show 2 with “rail”', 'Show 4 with “glass”'])
+    offers[1]!.click()
+    await answer()
+    expect(rows(root)).toHaveLength(4)
+  })
+
+  test('the valid version of a replaced file is shown although the words do not find it', async () => {
+    const { root } = await open('?q=was%20moved&kind=files')
+    expect(rows(root)).toHaveLength(1)
+    ;[...root.querySelectorAll<HTMLElement>('.file button')].find((each) => said(each) === 'Show rev D')!.click()
+    await settle(12)
+    expect(root.querySelector<HTMLElement>('.file')!.dataset['file']).toBe('f1')
+  })
+
   test('before a letter is typed the last searches and your name are there', async () => {
     const { root } = await open()
     expect(rows(root).map((row) => said(row.querySelector('.ui-item__title')))).toEqual([...state.searches, 'Petra HalloranThread in #harbour-museum', 'Matteo BriskThread in #drawings'])

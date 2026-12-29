@@ -1,6 +1,6 @@
 // Search over everything you can read: messages, files, people, channels.
 import type { Channel, FileItem, Id, Message, Moment, Person, State } from '../types'
-import { filesOfMessage, findFiles, replacedBy } from './files'
+import { filesOfMessage, findFiles, replacedBy, type FileFilters } from './files'
 import { byTime, isChannel, isMine, nameOf } from './places'
 import { allows, fold, hasWord, holds, mentioned, sentencesOf } from './text'
 
@@ -57,20 +57,26 @@ export function searchMessages(state: State, query = '', filters: Filters = {}, 
 /** Messages that name you, the newest first. */
 export const naming = (state: State): Message[] => searchMessages(state, '', { has: ['mention'] })
 
-/** Where the words stand in it: the sentence, the line of a question, or the name of its thread. */
+/** The rows of the tables in a text, each with its cells side by side: "Standard, Tue 26.01., 1,335.00 EUR". */
+const rowsIn = (text: string): string[] => text.split('\n').filter((line) => line.trimStart().startsWith('|')).map((line) => line.replace(/[*_`]/g, '').split('|').map((cell) => cell.trim()).filter(Boolean).join(', '))
+
+/** Where the words stand in it: the sentence, the row of a table, the line of a question, or the name of its thread. */
 export function passageOf(state: State, message: Message, query: string): string {
   const { text, decision, call } = message
   const given = nameGiven(state, message)
   const sentences = sentencesOf([text, call?.notes ?? ''].join(' '))
   const line = decision?.values.map(({ value }) => `${decision.title}: ${value}`).find((each) => holds(query, each)) ?? decision?.title
-  return sentences.find((sentence) => holds(query, sentence)) ?? (given !== '' && holds(query, given) ? given : undefined) ?? line ?? sentences[0] ?? ''
+  return sentences.find((sentence) => holds(query, sentence)) ?? rowsIn(text).find((row) => holds(query, row)) ?? (given !== '' && holds(query, given) ? given : undefined) ?? line ?? sentences[0] ?? ''
 }
 
-/** Valid files before those that were replaced, then the newest. */
-export const searchFiles = (state: State, query: string): FileItem[] =>
-  findFiles(state, { text: query }).sort((one, other) => Number(replacedBy(state, one.id) !== undefined) - Number(replacedBy(state, other.id) !== undefined))
+/** Those that are called so before those that were sent by somebody of that name or show it, valid ones before those that were replaced, then the newest. */
+export function searchFiles(state: State, query: string, filters: Omit<FileFilters, 'text'> = {}): FileItem[] {
+  const rank = ({ id, name }: FileItem): number => (query.trim() === '' || holds(query, name) ? 0 : 2) + (replacedBy(state, id) === undefined ? 0 : 1)
+  return findFiles(state, { ...filters, text: query }).sort((one, other) => rank(one) - rank(other))
+}
 
-export const searchPeople = (state: State, query: string): Person[] => peopleOf(state).filter((person) => holds(query, person.name, person.role))
+/** Colleagues: nobody looks for themselves. */
+export const searchPeople = (state: State, query: string): Person[] => peopleOf(state).filter((person) => person.id !== state.me && holds(query, person.name, person.role))
 
 /** Channels you may open, by name first, then by purpose. */
 export function searchChannels(state: State, query: string): Channel[] {
@@ -96,6 +102,12 @@ export function costliestFilter(state: State, query: string, filters: Filters): 
   ]
   const [best] = without.map(([filter, rest]) => ({ filter, found: searchMessages(state, query, rest).length })).filter(({ found }) => found > 0).sort((one, other) => other.found - one.found)
   return best
+}
+
+/** Nothing holds all of the words: what each of them finds by itself. */
+export function eachWord(state: State, query: string, filters: Filters): { word: string; found: number }[] {
+  const words = [...new Set(query.trim().split(/\s+/))]
+  return words.length < 2 ? [] : words.map((word) => ({ word, found: searchMessages(state, word, filters).length })).filter(({ found }) => found > 0)
 }
 
 /** The messages around one, `count` on each side, as they stand at its place. */

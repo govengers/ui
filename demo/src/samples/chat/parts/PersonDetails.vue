@@ -2,7 +2,7 @@
 // A colleague: whether they are there, what time it is for them, when they work, and what one shares with them.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterLink, useRouter } from 'vue-router'
+import { RouterLink } from 'vue-router'
 import Avatar from '../../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import DescriptionList, { type Description } from '../../../../../ui/DescriptionList/DescriptionList.vue'
@@ -13,16 +13,17 @@ import { filesOf } from '../derive/files'
 import { mine } from '../derive/places'
 import { searchMessages } from '../derive/search'
 import { placeIcon } from '../marks'
+import { useAct } from '../act'
 import { addressOf } from '../places'
 import { state } from '../state'
 import { useTalking } from '../talking'
 import { later, momentOf } from '../time'
 import type { Person } from '../types'
 import { useWords } from '../words'
+import { useDirect } from './direct'
 
 const props = defineProps<{ person: Person; /** The conversation with them is on the screen: who that is stands at its head. */ here?: boolean }>()
 const { t } = useI18n()
-const router = useRouter()
 const words = useWords()
 const minute = useNow('minute')
 
@@ -39,16 +40,17 @@ const together = computed(() => (props.here && !props.person.guest ? [] : mine(s
 const messages = computed(() => searchMessages(state, '', { from: [props.person.id] }).length)
 const files = computed(() => filesOf(state).filter(({ from }) => from === props.person.id).length)
 const talking = useTalking()
+const { quietly } = useAct()
 /** The conversation comes with the call. */
-const call = (): void => void talking.start(openDirect({ people: [props.person.id] }).id)
-const write = (): void => void router.push(addressOf({ conversation: openDirect({ people: [props.person.id] }).id }))
+const call = (): void => void quietly(() => talking.start(openDirect({ people: [props.person.id] }).id))
+const write = useDirect()
 </script>
 
 <template>
   <div class="person">
     <template v-if="!here">
       <div class="who"><Avatar :name="person.name" :status="person.presence" size="lg" aria-hidden="true" /><p>{{ person.role }}<span v-if="person.guest" class="guest">{{ t('chat.person.guest') }}</span></p></div>
-      <div class="acts"><Button variant="primary" data-action="openDirect" @click="write"><template #icon><Icon name="message-square" /></template>{{ t('chat.person.write') }}</Button><Button data-action="startHuddle" @click="call"><template #icon><Icon name="headphones" /></template>{{ t('chat.huddle.start') }}</Button></div>
+      <div class="acts"><Button variant="primary" data-action="openDirect" @click="write(person.id)"><template #icon><Icon name="message-square" /></template>{{ t('chat.person.write') }}</Button><Button data-action="startHuddle" @click="call"><template #icon><Icon name="headphones" /></template>{{ t('chat.huddle.start') }}</Button></div>
     </template>
     <DescriptionList :items="facts" stacked />
     <ul v-if="messages + files > 0">

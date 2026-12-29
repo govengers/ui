@@ -27,7 +27,7 @@ const queryOf = (q: string, place?: Id): string => new URLSearchParams({ q, ...(
 export function findGroups(t: (key: string, named?: Record<string, unknown>) => string, words: Words, here?: Id): PaletteGroup[] {
   const group = (key: Found, find: (text: string) => PaletteResult[]): PaletteGroup => ({ key, label: t(`chat.search.${key}`), search: async (_, text) => find(text).slice(0, key === 'messages' ? 6 : 4) })
   return [
-    group('conversations', (text) => begunBy(text, [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id))).map((each) => ({ id: each.id, label: words.named(each.id), hint: each.kind !== 'channel' ? personIn(state, each.id)?.role : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) })))),
+    group('conversations', (text) => begunBy(text, [...mine(state), ...others()].filter(({ id }) => holds(text, labelOf(state, id), personIn(state, id)?.role)).map((each) => ({ id: each.id, label: words.named(each.id), hint: each.kind !== 'channel' ? personIn(state, each.id)?.role : isMine(state, each.id) ? each.purpose : t('chat.search.notJoined', { purpose: each.purpose }) })))),
     // Whom you write with already stands above, as the conversation it leads to.
     group('people', (text) => begunBy(text, searchPeople(state, text).filter(({ id }) => id !== state.me && directWith(state, [id]) === undefined).map((person) => ({ id: person.id, label: person.name, hint: person.role })))),
     group('files', (text) => searchFiles(state, text).map((file) => ({ id: file.id, label: file.name, hint: [words.standing(file), words.short(file.from), words.after(file.at)].filter(Boolean).join(', ') }))),
@@ -43,12 +43,11 @@ export function findGroups(t: (key: string, named?: Record<string, unknown>) => 
   ]
 }
 
-/** Where a result stands: the conversation it opens in, and the message to show there. */
-export function placeFound(group: Found, id: string): { place: Place; message?: string } | undefined {
-  if (group === 'conversations') return { place: { conversation: id } }
-  if (group === 'people' || group === 'all') return undefined // openDirect answers with the conversation; the search is a view of its own.
+/** Where a result stands: the conversation it opens in, and the message to show there. Nowhere, when it is gone: one that was chosen before is offered again. */
+export function placeFound(group: 'conversations' | 'files' | 'messages', id: string): { place: Place; message?: string } | undefined {
+  if (group === 'conversations') return state.conversations[id] && { place: { conversation: id } }
   const message = group === 'files' ? postedIn(state, id).at(-1) : state.messages[id]
-  if (message === undefined) return undefined
+  if (message === undefined || message.deletedAt !== undefined) return undefined
   return { place: { conversation: message.in, ...(message.thread === undefined ? {} : { thread: message.thread }) }, message: message.id }
 }
 

@@ -22,10 +22,10 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import FacetFilter from '../../../../../ui/blocks/FacetFilter/FacetFilter.vue'
 import { chipText } from '../../../../../ui/blocks/FacetFilter/facets'
 import { useAct } from '../act'
-import { joinChannel, openDirect } from '../commands/channels'
+import { joinChannel } from '../commands/channels'
 import { rememberSearch } from '../commands/search'
 import { isMine, placeOf } from '../derive/places'
-import { costliestFilter } from '../derive/search'
+import { costliestFilter, eachWord } from '../derive/search'
 import Excerpt from '../parts/Excerpt.vue'
 import FileDetails from '../parts/FileDetails.vue'
 import FileDialogs from '../parts/FileDialogs.vue'
@@ -33,6 +33,7 @@ import FilePicture from '../parts/FilePicture.vue'
 import FilesLarge from '../parts/FilesLarge.vue'
 import Marked from '../parts/Marked.vue'
 import PersonDetails from '../parts/PersonDetails.vue'
+import { useDirect } from '../parts/direct'
 import { useFileWork } from '../parts/fileWork'
 import { addressOf } from '../places'
 import { state } from '../state'
@@ -50,6 +51,7 @@ const looking = useLooking()
 const { text, best, clauses, facets, answer, looks, found, offered, kind, current, waits, failed, busy, error } = looking
 const rowsOf = useRows(t, words)
 const work = useFileWork()
+const write = useDirect()
 
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 /** No room for what stands around a result: a press leads there. */
@@ -73,8 +75,10 @@ const tabs = computed(() => offered.value.map((value) => ({ value, label: t(`cha
 const list = useTemplateRef<{ focus(id?: string): Promise<void> | void }>('list')
 const query = computed(() => answer.value.text)
 
+/** A file one came to from another one, its valid version, stands beside the list although the words do not find it. */
+const elsewhere = computed(() => { const file = kind.value === 'files' && current.value !== undefined ? state.files[current.value] : undefined; return file && rowsOf.ofFile(file) })
 /** The row beside which its surroundings stand: the address says which, else the first one that has any. */
-const marked = computed(() => rows.value.find(({ id }) => id === current.value) ?? rows.value.find((row) => row.kind !== 'recent'))
+const marked = computed(() => rows.value.find(({ id }) => id === current.value) ?? elsewhere.value ?? rows.value.find((row) => row.kind !== 'recent'))
 /** A past search has nothing around it: what stood there stays. */
 const beside = ref<Row>()
 watch(marked, (row) => { if (row?.kind !== 'recent') beside.value = row }, { immediate: true })
@@ -88,13 +92,14 @@ const place = computed<Place | undefined>(() => {
 // ---- where a result leads ----
 const leadsTo = (row: Row): RouteLocationRaw => {
   if (row.kind === 'message') return addressOf(placeOf(state.messages[row.id]!), row.id)
-  return addressOf({ conversation: row.kind === 'person' ? openDirect({ people: [row.id] }).id : row.id })
+  return addressOf({ conversation: row.id })
 }
 const large = ref<Id>()
 function open(row: Row): void {
   if (row.kind === 'recent') return void (text.value = row.title)
   if (looks.value) void quietly(() => rememberSearch({ text: answer.value.text }))
   if (row.kind === 'file') large.value = row.id
+  else if (row.kind === 'person') void write(row.id)
   else void router.push(leadsTo(row))
 }
 /** The first press marks a row, and what is around it stands beside; another one, or Enter, leads there. */
@@ -116,6 +121,8 @@ const costly = computed(() => {
   const chip = most && chips.value.find(({ key }) => key === (most.filter === 'time' ? 'at' : most.filter))
   return most && chip && { key: chip.key, words: chip.words, found: most.found }
 })
+/** Without a filter to blame it is the words: no message has all of them. */
+const single = computed(() => (nothing.value && kind.value === 'messages' && costly.value === undefined ? eachWord(state, answer.value.text, answer.value.filters) : []))
 const without = (key: string): void => { clauses.value = clauses.value.filter((clause) => clause.key !== key) }
 
 // ---- keys ----
@@ -127,13 +134,15 @@ onMounted(async () => {
   if (current.value !== undefined && rows.value.some(({ id }) => id === current.value)) void list.value?.focus(current.value)
   else if (!phone.value) field()?.focus()
 })
-/** From the words into what they found. */
-function enter(event: KeyboardEvent): void {
+/** From the words into what they found; whoever is faster than the answer gets there with it, unless they write on. */
+async function enter(event: KeyboardEvent): Promise<void> {
   if (event.isComposing || event.target !== field()) return
-  if (event.key === 'Enter' && looks.value) void quietly(() => rememberSearch({ text: text.value }))
-  if (rows.value.length === 0) return
   event.preventDefault()
-  list.value?.focus()
+  const typed = text.value
+  await looking.settled()
+  if (text.value !== typed || document.activeElement !== field()) return
+  if (event.key === 'Enter' && looks.value) void quietly(() => rememberSearch({ text: typed }))
+  if (rows.value.length > 0) list.value?.focus()
 }
 function leave(event: KeyboardEvent): void {
   if (event.target !== field()) return
@@ -165,6 +174,7 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
           <div v-else-if="nothing && !error" class="none">
             <EmptyState :query="query || undefined" :filters="chips.map((chip) => chip.words)">
               <template v-if="costly" #action><Button @click="without(costly.key)">{{ t('chat.results.without', { filter: costly.words, n: costly.found }, costly.found) }}</Button></template>
+              <template v-else-if="single.length > 0" #action><Button v-for="{ word, found: n } in single" :key="word" @click="text = word">{{ t('chat.results.only', { word, n }, n) }}</Button></template>
               <template v-else-if="chips.length > 0" #action><Button @click="clauses = []">{{ t('chat.results.withoutAll') }}</Button></template>
             </EmptyState>
           </div>
@@ -183,7 +193,7 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
         <FileDialogs :work="work" @added="current = $event" />
       </template>
       <template v-if="!alone" #side>
-        <template v-if="!beside || nothing || waits || failed"><PaneHead :title="t('chat.results.around')" /><Skeleton v-if="waits" shape="row" :count="4" /><p v-else class="hint">{{ t('chat.results.aroundText') }}</p></template>
+        <template v-if="!beside || nothing || waits || failed"><PaneHead :title="t('chat.results.around')" /><Skeleton v-if="waits" shape="row" :count="4" /><p v-else class="hint">{{ nothing ? t('chat.results.count', 0) : t('chat.results.aroundText') }}</p></template>
         <Excerpt v-else-if="place" :place="place" :message="beside.kind === 'message' ? beside.id : undefined">
           <template #actions>
             <Button v-if="beside.kind === 'channel' && !isMine(state, beside.id)" size="sm" data-action="joinChannel" @click="join(beside.id)">{{ t('chat.channels.join') }}</Button>

@@ -1,6 +1,7 @@
 // All channels as a person uses them: found by name and by what was said, joined, made, left, put away,
 // and in one's own order in the list beside every view.
 import { describe, expect, test } from 'bun:test'
+import { toasts } from '../../../../../ui/Toast/toast'
 import { joinChannel } from '../commands/channels'
 import { sendMessage } from '../commands/write'
 import { sectionsOf } from '../derive/list'
@@ -114,6 +115,26 @@ test('the search over everything finds an open channel one is not in, and says s
   await new Promise((resolve) => setTimeout(resolve, 300))
   await answered()
   expect([...document.querySelectorAll('dialog[open] [role="option"]')].map(said)[0]).toBe('glass-and-lightNot joined. Anti-reflective glass, seals, lamps, lux levels')
+})
+
+test('it finds a person by what they do, and says when what it leads to is gone', async () => {
+  const { root, router } = await open('/catch-up')
+  const look = async (text: string): Promise<HTMLElement[]> => {
+    await press([...root.querySelectorAll<HTMLElement>('header button, .ui-app-shell__side button')].find((button) => said(button).startsWith('Search')))
+    await type(document.querySelector<HTMLInputElement>('dialog[open] input')!, text)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    await answered()
+    return [...document.querySelectorAll<HTMLElement>('dialog[open] [role="option"]')]
+  }
+  expect(said((await look('site lead'))[0])).toContain('Seun Adeyi')
+  await key('Escape', document.querySelector('dialog[open] input')!)
+  await key('Escape', document.querySelector('dialog[open] input') ?? document.body)
+  const [message] = (await look('offcuts')).filter((each) => said(each).includes('offcuts behind bench 1'))
+  const id = Object.values(state.messages).find(({ text }) => text.includes('offcuts behind bench 1'))!.id
+  state.messages[id] = { ...state.messages[id]!, deletedAt: '2027-01-19T08:52:00.000' }
+  await press(message)
+  expect(router.currentRoute.value.path).toBe('/catch-up')
+  expect(toasts.at(-1)?.message).toBe('This is not here any more.')
 })
 
 test('it names a person once, with the face they have in the list, and what begins with the letters first', async () => {

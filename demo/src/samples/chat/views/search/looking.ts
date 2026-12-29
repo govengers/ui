@@ -4,9 +4,8 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../../ui/address'
 import { fromQuery, type FacetClause, type FacetDefinition } from '../../../../../../ui/blocks/FacetFilter/facets'
-import { findFiles } from '../../derive/files'
 import { mine } from '../../derive/places'
-import { hasKinds, narrows, searchChannels, searchMessages, searchPeople, type Filters, type HasKind } from '../../derive/search'
+import { hasKinds, narrows, searchChannels, searchFiles, searchMessages, searchPeople, type Filters, type HasKind } from '../../derive/search'
 import { answered, Refused, useLoading } from '../../server'
 import { state } from '../../state'
 import type { FileItem, Message, Person, Channel } from '../../types'
@@ -58,6 +57,8 @@ export function useLooking() {
   const answer = shallowRef<Asked>(asked.value)
   const busy = ref(false)
   const failure = ref<string>()
+  /** What the last refusal was about. */
+  const refused = shallowRef<Asked>()
   let timer: ReturnType<typeof setTimeout> | undefined
   let turn = 0
   async function ask(): Promise<void> {
@@ -71,6 +72,7 @@ export function useLooking() {
       failure.value = undefined
     } catch (refusal) {
       if (mine !== turn) return
+      refused.value = what
       failure.value = refusal instanceof Refused && refusal.reason === 'offline' ? t('chat.results.offline') : t('chat.results.failed')
     }
     busy.value = false
@@ -82,6 +84,11 @@ export function useLooking() {
   })
   onScopeDispose(() => { turn += 1; clearTimeout(timer) })
 
+  /** Ends when what stands in the field has its answer, or none will come. */
+  const settled = (): Promise<void> => new Promise((resolve) => {
+    const stop = watch(() => answer.value === asked.value || refused.value === asked.value, (is) => { if (is) { resolve(); queueMicrotask(() => stop()) } }, { immediate: true, flush: 'post' })
+  })
+
   /** Something is looked for: before that, the last searches stand here. */
   const looks = computed(() => narrows(answer.value.text, answer.value.filters))
   const found = computed<Found>(() => {
@@ -89,7 +96,7 @@ export function useLooking() {
     if (!looks.value) return { messages: [], files: [], people: [], channels: [] }
     return {
       messages: searchMessages(state, what, filters, best.value ? 'best' : 'newest'),
-      files: filters.has?.length || filters.except?.has?.length ? [] : findFiles(state, { ...filters, text: what }),
+      files: filters.has?.length || filters.except?.has?.length ? [] : searchFiles(state, what, filters),
       people: what === '' ? [] : searchPeople(state, what),
       channels: what === '' ? [] : searchChannels(state, what),
     }
@@ -109,7 +116,7 @@ export function useLooking() {
     write({ q: undefined, kind: undefined, row: undefined })
   }
   return {
-    text, best, clauses, facets, answer, looks, found, offered, kind, current, clear,
+    text, best, clauses, facets, answer, looks, found, offered, kind, current, clear, settled,
     waits: computed(() => loading.state.value === 'loading'),
     /** Nothing has come yet, and nothing will. */
     failed: computed(() => loading.state.value === 'failed'),

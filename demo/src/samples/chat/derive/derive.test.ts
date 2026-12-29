@@ -10,7 +10,7 @@ import { laterTimes } from './later'
 import { beforeAt, sectionsOf, spotOf, spotsFor } from './list'
 import { preview } from './notify'
 import { nameOf, threadTitle } from './places'
-import { around, costliestFilter, naming, narrows, passageOf, search, searchMessages } from './search'
+import { around, costliestFilter, eachWord, naming, narrows, passageOf, search, searchFiles, searchMessages, searchPeople } from './search'
 import { firstSentence, hasWord, mentioned, questionIn, sentencesOf } from './text'
 import { moveChannel } from '../commands/channels'
 import { rememberSearch } from '../commands/search'
@@ -240,6 +240,27 @@ describe('files', () => {
     expect(totals('f9')).toEqual([184_000, 133_500])
     expect(totals('f12')).toEqual([4_826_000])
     expect(Object.values(state.messages).find(({ files }) => files?.includes('f12'))!.text).toContain('48,260')
+  })
+})
+
+describe('what a search shows', () => {
+  test('words in a table: its row, with the cells side by side', () => {
+    const [found] = searchMessages(state, '1,335.00')
+    expect(passageOf(state, found!, '1,335.00')).toBe('Standard, Tue 26.01., 1,335.00 EUR')
+  })
+  test('files that are called so come before those of somebody whose name has the letters', () => {
+    const names = searchFiles(state, 'HM').map(({ name }) => name)
+    expect(names.at(-1)).toBe('climate-log_01-06.csv') // Wiebke Ohm sent it.
+    expect(names[0]).toStartWith('HM-')
+  })
+  test('nobody finds themselves among the colleagues', () => {
+    expect(searchPeople(state, 'Ines')).toEqual([])
+    expect(searchPeople(state, 'Seun')).toHaveLength(1)
+  })
+  test('where no message has all the words, what each finds by itself', () => {
+    expect(searchMessages(state, 'rail glass')).toEqual([])
+    expect(eachWord(state, 'rail glass', {})).toEqual([{ word: 'rail', found: searchMessages(state, 'rail').length }, { word: 'glass', found: 4 }])
+    expect(eachWord(state, 'glass', {})).toEqual([])
   })
 })
 

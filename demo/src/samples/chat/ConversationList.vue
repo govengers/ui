@@ -10,6 +10,7 @@ import ContextMenu from '../../../../ui/Menu/ContextMenu.vue'
 import NavList from '../../../../ui/NavList/NavList.vue'
 import type { NavGroup, NavItem, NavMark } from '../../../../ui/NavList/nav'
 import { sections } from './data/channels'
+import { personIn } from './derive/places'
 import { listIcons } from './marks'
 import NewSection from './parts/NewSection.vue'
 import PlaceSign from './parts/PlaceSign.vue'
@@ -28,9 +29,14 @@ function signOf({ talking, draft, muted }: Line): NavMark | undefined {
   const sign = talking ? 'talking' : draft ? 'draft' : muted ? 'muted' : undefined
   return sign && { icon: listIcons[sign], label: t(`chat.list.${sign}`) }
 }
+/** What the face, the lock and the number say to the eye. */
+function aloud({ conversation, count }: Line): string {
+  const person = personIn(state, conversation.id)
+  return [person && t(`ui.${person.presence}`), conversation.kind === 'channel' && conversation.private && t('chat.list.closed'), count > 0 && t('chat.list.forYou', { n: count })].filter(Boolean).join(', ')
+}
 const itemOf = (line: Line): NavItem => {
   const { conversation, count, unread } = line
-  return { id: conversation.id, label: words.named(conversation.id), to: addressOf({ conversation: conversation.id }), count, unread, mark: count > 0 ? undefined : signOf(line) }
+  return { id: conversation.id, label: words.named(conversation.id), to: addressOf({ conversation: conversation.id }), count, aloud: aloud(line), unread, mark: count > 0 ? undefined : signOf(line) }
 }
 const groups = computed<NavGroup[]>(() => {
   const own = [...new Set(lines.value.flatMap(({ conversation }) => state.seats[conversation.id]?.section ?? []))]

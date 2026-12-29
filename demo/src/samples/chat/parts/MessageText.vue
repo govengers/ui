@@ -4,13 +4,14 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import { directWith } from '../derive/places'
-import { openDirect } from '../commands/channels'
 import { addressOf } from '../places'
 import { state } from '../state'
+import { useDirect } from './direct'
 import { markNames, type Name } from './names'
 
 const props = defineProps<{ text: string }>()
 const router = useRouter()
+const write = useDirect()
 const root = ref<HTMLElement | null>(null)
 
 function make(name: Name, word: string): HTMLElement {
@@ -36,7 +37,7 @@ function follow(event: MouseEvent): void {
   if (link === null || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return
   event.preventDefault()
   const id = link.dataset['name']!
-  void router.push(addressOf({ conversation: link.dataset['kind'] === 'channel' ? id : openDirect({ people: [id] }).id }))
+  void (link.dataset['kind'] === 'channel' ? router.push(addressOf({ conversation: id })) : write(id))
 }
 </script>
 

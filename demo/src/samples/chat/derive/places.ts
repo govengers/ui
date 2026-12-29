@@ -40,6 +40,12 @@ export const channelNamed = (state: State, name: string): Channel | undefined =>
   Object.values(state.conversations).find((each): each is Channel => isChannel(each) && each.workspace === state.workspace && each.name === name)
 export const memberCount = (channel: Channel): number => channel.members.length + channel.others
 
+/** You may write there, and call: not in what is archived, nor where one person posts. */
+export function mayWrite(state: State, conversation: Id): boolean {
+  const at = state.conversations[conversation]
+  return isMine(state, conversation) && !(isChannel(at) && (at.archivedAt !== undefined || at.postOnly?.includes(state.me) === false))
+}
+
 export function nameOf(state: State, conversation: Id): string {
   const found = state.conversations[conversation]
   if (found === undefined) return conversation

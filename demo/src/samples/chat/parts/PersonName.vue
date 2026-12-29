@@ -3,29 +3,26 @@
 // what time it is for them, and the way to write to them.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import Avatar from '../../../../../ui/Avatar/Avatar.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import HoverCard from '../../../../../ui/HoverCard/HoverCard.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import { useNow } from '../../../../../ui/now'
-import { openDirect } from '../commands/channels'
 import { personOf } from '../derive/places'
-import { addressOf } from '../places'
 import { state } from '../state'
 import { later, momentOf } from '../time'
 import type { Id } from '../types'
 import { useWords } from '../words'
+import { useDirect } from './direct'
 
 const props = defineProps<{ id: Id }>()
 const { t } = useI18n()
-const router = useRouter()
 const words = useWords()
 const minute = useNow('minute')
 
 const person = computed(() => personOf(state, props.id))
 const now = computed(() => [person.value.status ?? t(`ui.${person.value.presence}`), person.value.hoursAhead === 0 ? '' : t('chat.person.theirTime', { time: words.clock(later(momentOf(minute.value), person.value.hoursAhead * 60)) })].filter(Boolean).join('. '))
-const write = (): void => void router.push(addressOf({ conversation: openDirect({ people: [props.id] }).id }))
+const write = useDirect()
 </script>
 
 <template>
@@ -41,7 +38,7 @@ const write = (): void => void router.push(addressOf({ conversation: openDirect(
           <p>{{ now }}</p>
         </div>
       </div>
-      <Button size="sm" data-action="openDirect" @click="close(); write()"><template #icon><Icon name="message-square" size="sm" /></template>{{ t('chat.person.write') }}</Button>
+      <Button size="sm" data-action="openDirect" @click="close(); write(id)"><template #icon><Icon name="message-square" size="sm" /></template>{{ t('chat.person.write') }}</Button>
     </template>
   </HoverCard>
 </template>

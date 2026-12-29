@@ -16,21 +16,23 @@ import { ariaKeys, useShortcuts } from '../../../../ui/shortcuts'
 import { commandsIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import { begin } from './begin'
-import { openDirect } from './commands/channels'
 import { openWorkspace } from './commands/settings'
 import ConversationList from './ConversationList.vue'
 import { findGroups, placeFound, type Found } from './find'
 import { useNotices } from './notices'
+import { useDirect } from './parts/direct'
 import { addressOf } from './places'
 import { useRegions } from './regions'
 import { useWidth } from './room'
 import FoundSign from './parts/FoundSign.vue'
 import HuddleBar from './parts/HuddleBar.vue'
-import { isMine } from './derive/places'
+import { isMine, mayWrite } from './derive/places'
+import { Refused } from './server'
 import { state } from './state'
 import { inColumn, useTalking } from './talking'
 import { useWaiting } from './store'
 import { useAccount } from './account'
+import { useAct } from './act'
 import WorkspaceMenu from './WorkspaceMenu.vue'
 import { useWords } from './words'
 
@@ -51,7 +53,7 @@ const account = useAccount()
 const phone = usePhone()
 
 const areas = computed<NavEntry[]>(() => {
-  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value } : {}) }))
+  const all = props.nav.map(({ name, label, icon, to }) => ({ name, label, icon, to: to ?? { name }, ...(name === 'catchUp' ? { count: waiting.here.value, aloud: waiting.here.value > 0 ? t('chat.catchUp.waiting', waiting.here.value) : undefined } : {}) }))
   if (!phone.value) return all
   // Four tabs: all channels are behind the list of one's own.
   const [first, ...rest] = all.filter(({ name }) => name !== 'channels')
@@ -63,19 +65,27 @@ const areas = computed<NavEntry[]>(() => {
   ]
 })
 
-/** The conversation on the screen: the search offers to look in it, and a huddle would begin there. */
+/** The conversation on the screen: the search offers to look in it. */
 const here = computed(() => { const id = route.params['id']; return typeof id === 'string' && isMine(state, id) ? id : undefined })
+/** Where a huddle may begin: where one may write. */
+const callable = computed(() => (here.value !== undefined && mayWrite(state, here.value) ? here.value : undefined))
 
 /** Back, a link or the bar of a huddle can lead into a conversation of the other workspace: then that is where one is. */
-watch(() => state.conversations[String(route.params['id'] ?? '')]?.workspace, (id) => { if (id !== undefined && id !== state.workspace) openWorkspace({ id }) }, { immediate: true })
+const placed = computed(() => state.items[String(route.query['open'] ?? '')]?.conversation ?? String(route.params['id'] ?? ''))
+watch(() => state.conversations[placed.value]?.workspace ?? state.files[String(route.query['file'] ?? '')]?.workspace, (id) => { if (id !== undefined && id !== state.workspace) openWorkspace({ id }) }, { immediate: true })
 
+const write = useDirect()
+const { quietly } = useAct()
 const searching = ref(false)
 const groups = computed(() => findGroups(t, words, here.value))
 function go({ group, id }: { group: string; id: string }): void {
   if (group === 'all') return void router.push({ name: 'search', query: Object.fromEntries(new URLSearchParams(id)) })
-  const found = placeFound(group as Found, id)
-  const place = found?.place ?? { conversation: openDirect({ people: [id] }).id }
-  void router.push(addressOf(place, found?.message))
+  if (group === 'people') return void write(id)
+  void quietly(async () => {
+    const found = placeFound(group as Exclude<Found, 'people' | 'all'>, id)
+    if (found === undefined) throw new Refused('gone')
+    await router.push(addressOf(found.place, found.message))
+  })
 }
 // ---- the talk that runs ----
 const talking = useTalking()
@@ -90,12 +100,12 @@ const over = computed(() => rings.value && !inColumn.value && !talking.opened.va
 /** The same as the Button of the conversation on the screen, which asks before it leaves a talk elsewhere; where that talk runs, or none can begin, it ends it. */
 function startOrLeave(): void {
   const running = talking.talk.value?.state === 'unanswered' ? undefined : talking.talk.value
-  if (here.value !== undefined && here.value !== running?.id) void talking.start(here.value)
+  if (callable.value !== undefined && callable.value !== running?.id) void talking.start(callable.value)
   else if (running !== undefined) void talking.leave()
 }
 useShortcuts(() => t('chat.keys.everywhere'), () => [
   { keys: '/', label: t('chat.keys.filters'), run: () => void router.push({ name: 'search' }) },
-  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: startOrLeave, when: talking.talk.value !== undefined || here.value !== undefined, inFields: true },
+  { keys: 'ctrl+shift+h', label: t('chat.huddle.keyStart'), run: startOrLeave, when: talking.talk.value !== undefined || callable.value !== undefined, inFields: true },
   { keys: 'ctrl+shift+space', label: t('chat.huddle.keyMute'), run: () => { talking.muted.value = !talking.muted.value }, when: talking.runs.value, inFields: true },
 ])
 </script>
