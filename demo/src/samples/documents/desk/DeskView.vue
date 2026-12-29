@@ -141,7 +141,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
     >
       <template v-if="room !== 'medium'" #list><DeskList ref="list" v-model="row" :items="items" :of="half" :alone="narrow" :loading="waiting" /></template>
       <template #main>
-        <PaneHead v-if="narrow && current" :level="1" :title="current.document.title" :subtitle="current.document.from" />
+        <!-- Whom it is from stands on the paper under it: both lines are for the name. -->
+        <PaneHead v-if="narrow && current" :level="1" :title="current.document.title" />
         <!-- Without the pile beside it a line of its own: name and way to the next one do not share the line of the tools. -->
         <PaneHead v-else-if="room === 'medium' && current" :title="current.document.title" :subtitle="current.document.from">
           <template #title><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></template>
