@@ -55,12 +55,12 @@ useAgentAction(createCustomer, params => connection.value.call(calls.createCusto
       <Field :label="t('customers.directory.fields.name')" :error="errors['name']" required><Input v-model="draft.name" name="name" autocomplete="off" /></Field>
       <div class="fields__pair">
         <Field :label="t('customers.directory.fields.city')" :error="errors['city']"><Input v-model="draft.city" name="city" autocomplete="off" /></Field>
-        <Field :label="t('customers.directory.fields.country')" :error="errors['country']" required>
+        <Field :label="t('customers.directory.fields.country')" :hint="t('customers.directory.countryHint')" :error="errors['country']" required>
           <Select :model-value="draft.country || null" name="country" autocomplete="off" :options="countries" :placeholder="t('customers.directory.chooseCountry')" @update:model-value="value => { draft.country = String(value ?? '') }" />
         </Field>
       </div>
       <Field :label="t('customers.directory.fields.contact')" :error="errors['contact']"><Input v-model="draft.contact" name="contact" autocomplete="off" /></Field>
-      <Field :label="t('customers.directory.fields.email')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="off" /></Field>
+      <Field :label="t('customers.directory.fields.email')" :hint="t('customers.directory.emailHint')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="off" /></Field>
     </div>
     <template #actions="{ close }">
       <Button @click="close">{{ t('ui.cancel') }}</Button>

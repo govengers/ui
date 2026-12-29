@@ -19,7 +19,7 @@ export const messages = {
     create: 'New customer',
     add: 'Add customer',
     fields: { name: 'Company', city: 'Town', country: 'Country', contact: 'Who to ask for', email: 'Email' },
-    chooseCountry: 'Choose a country',
+    chooseCountry: 'Choose a country', countryHint: 'Decides the VAT of their orders.', emailHint: 'Confirmations and reminders go here.',
   } } },
   de: { customers: { directory: {
     title: 'Kunden',
@@ -40,6 +40,6 @@ export const messages = {
     create: 'Neuer Kunde',
     add: 'Kunden anlegen',
     fields: { name: 'Firma', city: 'Ort', country: 'Land', contact: 'Kontakt', email: 'E-Mail' },
-    chooseCountry: 'Land auswählen',
+    chooseCountry: 'Land auswählen', countryHint: 'Danach richtet sich die USt. ihrer Bestellungen.', emailHint: 'Hierhin gehen Bestätigungen und Erinnerungen.',
   } } },
 }

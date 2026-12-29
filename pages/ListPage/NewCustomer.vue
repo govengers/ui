@@ -46,8 +46,8 @@ watch(open, (now) => {
     <div class="fields">
       <Field :label="t('customers.list.fields.company')" :error="errors['name']" required><Input v-model="draft.name" name="name" autocomplete="off" /></Field>
       <Field :label="t('customers.list.fields.contact')" :error="errors['contact']"><Input v-model="draft.contact" name="contact" autocomplete="off" /></Field>
-      <Field :label="t('customers.list.fields.email')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="off" /></Field>
-      <Field :label="t('customers.list.fields.country')" :error="errors['country']" required>
+      <Field :label="t('customers.list.fields.email')" :hint="t('customers.list.emailHint')" :error="errors['email']" required><Input v-model="draft.email" type="email" name="email" autocomplete="off" /></Field>
+      <Field :label="t('customers.list.fields.country')" :hint="t('customers.list.countryHint')" :error="errors['country']" required>
         <Select :model-value="draft.country || null" name="country" :options="countries" :placeholder="t('customers.list.chooseCountry')" @update:model-value="value => { draft.country = String(value ?? '') }" />
       </Field>
     </div>

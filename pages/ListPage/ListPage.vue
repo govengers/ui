@@ -100,6 +100,8 @@ const list = useTemplateRef<ComponentPublicInstance & { walk: Walk<Customer> }>(
 const listElement = (): HTMLElement | undefined => list.value?.$el
 const customers = shallowRef<Customer[]>([])
 const ids = computed(() => customers.value.map(row => row.id))
+// It came back: what was refused with it is asked for again, or the numbers would stay away.
+watch(customers, () => { for (const read of [counts, fresh, sums]) if (read.error.value) read.retry() })
 const open = ref<TableKey | null>(null)
 const save = (id: string, key: string, value: string) => connection.value.call(calls.updateCustomer, { id }, { [key]: value })
 const selected = ref<TableKey[]>([])
