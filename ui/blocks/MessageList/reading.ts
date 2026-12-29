@@ -310,13 +310,13 @@ export function useReading({ box, content, rows, room, whole, settled }: Reading
   }, { flush: 'post', immediate: true })
   onBeforeUnmount(stop)
 
-  /** Puts a row `share` of the box below its upper edge; the list stays there. */
-  function toRow(row: Element, share = 0.2): void {
+  /** Puts a row so many px below the upper edge of the box, a fifth of it without a number; the list stays there. */
+  function toRow(row: Element, below?: number): void {
     const element = box.value
     if (!element) return
     stop()
     sent = false
-    const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top - element.clientHeight * share
+    const offset = row.getBoundingClientRect().top - element.getBoundingClientRect().top - (below ?? element.clientHeight * 0.2)
     element.scrollTop += offset
     lastTop = element.scrollTop
     atEnd.value = nearEnd(element.scrollTop, element.scrollHeight, element.clientHeight, 1)

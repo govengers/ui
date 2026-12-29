@@ -37,7 +37,7 @@ const region = (view: Mounted) => view.root.querySelector('[aria-live="polite"]'
 const jump = (view: Mounted) => view.root.querySelector<HTMLButtonElement>('.ui-messages__jump')
 
 /** Every row is 100 high in a box of 400; `above` puts height before a row. */
-function layout(view: Mounted) {
+function layout(view: Mounted, high = 400) {
   const element = box(view)
   let top = 0
   const above = new Map<string, number>()
@@ -54,12 +54,12 @@ function layout(view: Mounted) {
   }
   const rect = (from: number, high: number) => ({ top: from, bottom: from + high, height: high, left: 0, right: 0, width: 0, x: 0, y: from, toJSON: () => '' }) as DOMRect
   measured = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-    return this.getAttribute('data-message') === null ? rect(0, this === element ? 400 : 0) : rect(offset(this) - top, 100)
+    return this.getAttribute('data-message') === null ? rect(0, this === element ? high : 0) : rect(offset(this) - top, 100)
   })
   Object.defineProperties(element, {
-    clientHeight: { get: () => 400 },
-    scrollHeight: { get: () => Math.max(400, height()) },
-    scrollTop: { get: () => top, set: (to: number) => { top = Math.max(0, Math.min(to, Math.max(400, height()) - 400)) } },
+    clientHeight: { get: () => high },
+    scrollHeight: { get: () => Math.max(high, height()) },
+    scrollTop: { get: () => top, set: (to: number) => { top = Math.max(0, Math.min(to, Math.max(high, height()) - high)) } },
   })
   const place = (id: string) => offset(row(view, id)) - top
   return {
@@ -659,14 +659,15 @@ test('a conversation that is opened again stands where the reader left it, and a
   screen.scroll(730) // m27 stands 30 above the edge
   first.view.unmount()
   measured?.mockRestore()
-  const open = async (now: ListMessage[]) => {
+  const open = async (now: ListMessage[], height?: number) => {
     const { view, list } = await mountList([], { placeKey: 'round' })
-    const screen = layout(view)
+    const screen = layout(view, height)
     list.value = now
     await settle()
     return { view, screen }
   }
-  const second = await open(messages)
+  // The field under the list is higher only a moment later: the place is that of the line, not a share of the room.
+  const second = await open(messages, 440)
   expect(second.screen.place('m27')).toBe(-30)
   second.view.unmount()
   measured?.mockRestore()

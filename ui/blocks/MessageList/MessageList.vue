@@ -128,10 +128,10 @@ async function open(): Promise<void> {
   await nextTick()
   const left = placeLeft(props.placeKey, last.value)
   const there = left && row(left.id)
-  if (there) return toRow(there, left.share)
+  if (there) return toRow(there, left.below)
   toEnd()
   const line = content.value?.querySelector('[data-news]')
-  if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, 0.1)
+  if (line && box.value && line.getBoundingClientRect().top < box.value.getBoundingClientRect().top + 16) toRow(line, box.value.clientHeight * 0.1)
 }
 
 /** Another conversation comes: whatever its messages are called, it is opened and not read out. */

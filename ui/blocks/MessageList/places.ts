@@ -4,9 +4,9 @@
 interface Place {
   /** The newest message then: once there is another one, it is read from the end again. */
   last: string
-  /** The message at the upper edge, and how far below the edge it stood, as a share of the box. */
+  /** The message at the upper edge, and how far below the edge it stood, in px: a field under the list that grows after it was opened moves nobody. */
   id: string
-  share: number
+  below: number
 }
 const places = new Map<string, Place>()
 
@@ -15,11 +15,11 @@ export function leavePlace(key: string | undefined, box: HTMLElement | null, las
   if (key === undefined || !box || last === undefined) return
   const { top, height } = box.getBoundingClientRect()
   const first = atEnd ? undefined : [...box.querySelectorAll<HTMLElement>('[data-message]')].find((one) => one.getBoundingClientRect().bottom > top)
-  if (first && height > 0) places.set(key, { last, id: first.dataset['message']!, share: (first.getBoundingClientRect().top - top) / height })
+  if (first && height > 0) places.set(key, { last, id: first.dataset['message']!, below: first.getBoundingClientRect().top - top })
   else places.delete(key)
 }
 
-export function placeLeft(key: string | undefined, last: string | undefined): Pick<Place, 'id' | 'share'> | undefined {
+export function placeLeft(key: string | undefined, last: string | undefined): Pick<Place, 'id' | 'below'> | undefined {
   const place = key === undefined ? undefined : places.get(key)
   return place?.last === last ? place : undefined
 }
