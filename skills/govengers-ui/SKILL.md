@@ -9,7 +9,7 @@ Source in TypeScript for Vue 3.5.44 or later that is copied into a project and b
 component library beside it. How things look comes only from CSS custom properties `--ui-*`; a project keeps one look.
 
 **The project has `docs/ui/workbooks/` already:** read its `AGENTS.md` and follow the workbook it names for the task (`copy-piece`,
-`build-page`, `review-ui`, `design-direction` for another look) instead of this page.
+`build-page`, `review-ui`, `work-through-feedback` for what somebody spoke into the application, `design-direction` for another look) instead of this page.
 
 Everything stands under https://govengers.github.io/ui/ as plain files:
 

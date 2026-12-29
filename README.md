@@ -46,6 +46,18 @@ Every page of the site is also a Markdown file, every piece a JSON file with its
 rest with it: `DESIGN.md`, the contract of its look; a script that checks it; step-by-step workbooks for a new page and for judging one.
 More, and the skill to install: [for agents](https://govengers.github.io/ui/agents).
 
+## Say what is wrong with it
+
+A project that was started this way takes feedback in two ways from its first day:
+
+- **Developers speak it.** On a development system a microphone waits at the side of the window
+  ([Commentary](https://govengers.github.io/ui/ui/blocks/Commentary)). Walk through the application, talk, and point: "this button is too small".
+  The dev server puts the voice, written down, and what you pointed at into `.feedback/`; your agent does the quick fixes at once and lists what is
+  larger. The words need a key in `OPENROUTER_API_KEY`, or a server of your own. In production it is off, or there for administrators.
+- **The people who use it write it**, with "Send feedback" in the menu of their account, and administrators read it in the application.
+
+The same microphone is on every page of `just demo`, for feedback on this collection.
+
 ## In this repository
 
 | | |
