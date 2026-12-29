@@ -9,7 +9,11 @@ import Composer from './Composer.vue'
 import type { ComposerChip, ComposerMessage, ComposerTrigger } from './composer'
 
 const timers = new Set<ReturnType<typeof setTimeout>>()
-const later = (ms: number, act: () => void) => void timers.add(setTimeout(act, ms))
+const later = (ms: number, act: () => void) => {
+  const timer = setTimeout(act, ms)
+  timers.add(timer)
+  return timer
+}
 onBeforeUnmount(() => timers.forEach(clearTimeout))
 // In place of your server: what takes `ms` here is the call there, what rejects here is its refusal.
 const answer = (ms: number, failure?: Error) => new Promise<void>((resolve, reject) => later(ms, () => (failure ? reject(failure) : resolve())))
@@ -56,6 +60,7 @@ async function join() {
   await nextTick()
   night.value?.focus()
 }
+const reply = ref('')
 
 // An agent: Send turns into Stop, what is asked meanwhile waits.
 const answering = ref(false)
@@ -68,8 +73,15 @@ async function ask(message: ComposerMessage) {
   answering.value = true
   asked.value = message.text
   how.value = String(message.stamp)
-  end = setTimeout(() => { answering.value = false }, 9000)
-  timers.add(end)
+  write()
+}
+/** The answer of your server, as it streams in. */
+const words = 'This answer is played, one word after the other, so that you can stop it in the middle or ask the next thing while it is being written. What is there when you stop stays there.'.split(' ')
+const said = ref('')
+function write(count = 1) {
+  said.value = words.slice(0, count).join(' ')
+  if (count < words.length) end = later(220, () => write(count + 1))
+  else answering.value = false
 }
 const asked = ref('')
 const stopped = ref(false)
@@ -83,7 +95,7 @@ async function halt() {
 }
 const about = ref<readonly ComposerChip[]>([{ id: 'customer', label: 'Café Morgenrot', icon: 'users', hint: '14 orders' }])
 const commands: ComposerTrigger[] = [{ sign: '/', label: 'Commands', first: true, icon: 'command', options: [
-  { value: 'new', label: 'New conversation', icon: 'plus', run: () => { asked.value = '' } },
+  { value: 'new', label: 'New conversation', icon: 'plus', run: () => { asked.value = said.value = '' } },
   { value: 'orders', label: 'Open orders of this customer', icon: 'package', insert: 'Which orders of Café Morgenrot are still open?' },
   { value: 'month', label: 'Compare with last month', icon: 'chart-column', insert: 'Compare what Café Morgenrot ordered with last month.' },
 ] }]
@@ -122,7 +134,8 @@ const modeItems = computed(() => [
   <section>
     <h2>To an agent: Stop while it answers, and the next question waits</h2>
     <div class="place narrow">
-      <p class="state" role="status">{{ answering ? `${how}, working on "${asked}"` : asked ? (stopped ? 'Stopped. What it had written stays.' : 'Done.') : 'Type / for commands.' }}</p>
+      <p class="state" role="status">{{ answering ? `${how}, working on "${asked}"` : asked ? (stopped ? 'Stopped.' : 'Done.') : 'Type / for commands.' }}</p>
+      <p v-if="said">{{ said }}</p>
       <Composer v-model="question" v-model:chips="about" label="Ask the order assistant" :send="ask" :stamp="mode" require-text :unfolded="mode !== 'Answers'" action="askAgent" :answering="answering" :stop="halt" stop-action="cancelAnswer" :triggers="commands">
         <template #tools>
           <Menu :items="modeItems" align="start" label="What the assistant does"><template #trigger="{ toggle, expanded }"><Button size="sm" variant="ghost" v-bind="expanded" @click="toggle">{{ mode }}<template #trailing><Icon name="chevron-down" /></template></Button></template></Menu>
@@ -133,7 +146,10 @@ const modeItems = computed(() => [
 
   <section>
     <h2>One line, and nothing else</h2>
-    <div class="place narrow"><Composer label="Reply to Leyla Sandkamp" :send="send" draft-key="demo-reply" /></div>
+    <div class="place narrow">
+      <Composer label="Reply to Leyla Sandkamp" :send="({ text }) => { reply = text }" draft-key="demo-reply" />
+      <p class="state" role="status">{{ reply ? `Leyla has your reply: ${reply}` : '' }}</p>
+    </div>
   </section>
 
   <section>

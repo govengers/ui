@@ -125,6 +125,28 @@ The tools are one stop of the Tab key; Left and Right walk through them.
 
 `ui.composer*`, `ui.send`, `ui.stop`, `ui.save`, `ui.cancel`, `ui.retryFile`, and the names of the formats from Markdown.
 
+## With a server
+
+Three things that end at different times: the message has arrived, the file is up, the answer is complete.
+
+```ts
+// Accepted is enough: the promise is answered and the field is empty. One that rejects keeps the words and shows its `message`.
+const send = ({ text, chips }: ComposerMessage) => call('askAgent', { conversation, text, files: chips.map((chip) => chip.id) })
+const stop = () => call('cancelAnswer', { conversation })
+
+// A file is a chip from the first moment. Its id is yours, and the server files it under the same one.
+async function upload(files: File[]) {
+  for (const file of files) {
+    const id = crypto.randomUUID()
+    const change = (more: Partial<ComposerChip>) => { chips.value = chips.value.map((chip) => (chip.id === id ? { ...chip, ...more } : chip)) }
+    chips.value = [...chips.value, { id, label: file.name, icon: 'file', progress: 0 }]
+    await put(`/api/uploads/${id}`, file, (progress) => change({ progress })).catch((error: Error) => change({ progress: undefined, error: error.message }))
+  }
+}
+```
+
+The answer comes another way, over a subscription or a stream, and with it whether one is being written: `:answering="answer.running" :stop="stop"`.
+
 ## Agent
 
 The field has the `name` and the `label`, Send and Stop are one Button with the `data-action` of the call it makes. The list is a
