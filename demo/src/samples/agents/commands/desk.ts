@@ -2,8 +2,8 @@
 // goes on; what follows is put in line as cues (play/cues.ts).
 import type { Id, Moment, Request, RequestState, Run, State } from '../model'
 import { plan, wake } from '../play/plan'
-import { agreed, invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
-import { fareOf, kept, sumOf } from '../rules/fares'
+import { invoiced, isPending, openLines, optionOf, still, waitingOf } from '../rules/desk'
+import { kept, sumOf } from '../rules/fares'
 import { lastStep, planTo, turn, you } from '../rules/runs'
 import { find, get, set } from '../rules/tables'
 import { second } from '../rules/time'

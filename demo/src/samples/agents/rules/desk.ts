@@ -1,6 +1,6 @@
 // The Desk: whose turn it is. One list in three groups, worked out from the runs and the requests.
 import type { Agent, Cents, Id, Moment, RefundLine, Request, Run, State } from '../model'
-import { fareOf, kept, sumOf } from './fares'
+import { kept, sumOf } from './fares'
 import { isOver, isWorking } from './runs'
 import { get } from './tables'
 import { day, startOfDay } from './time'
