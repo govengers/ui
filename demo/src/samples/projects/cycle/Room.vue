@@ -27,7 +27,7 @@ const shown = computed(() => teams.map((team: Team) => ({ team, rows: rows.value
 /** One length for all bars, so that the limits can be compared. */
 const reach = computed(() => Math.max(1.1, ...rows.value.filter(({ free }) => free > 0).map(({ days, free }) => days / free)))
 const free = computed(() => props.report.capacity - props.report.scope)
-const text = computed(() => (free.value === 0 ? t('projects.cycle.roomNone') : t(free.value > 0 ? 'projects.cycle.roomText' : 'projects.cycle.roomOver', { days: words.days(Math.abs(free.value)) })))
+const text = computed(() => (free.value === 0 ? t('projects.cycle.roomNone') : t(free.value > 0 ? 'projects.cycle.roomText' : 'projects.cycle.roomOver', { days: words.days(Math.abs(free.value)) }, free.value === 1 ? 1 : 2)))
 const without = (person: string, days: number): number => days - daysOf(props.ticked.filter((issue) => issue.assignee === person))
 </script>
 

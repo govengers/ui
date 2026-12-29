@@ -39,14 +39,13 @@ const view = computed((): { title: string; text?: string | undefined; rows: Row[
   }
   const more = report.scope - report.planned
   return {
-    title: t(more > 0 ? 'projects.cycle.more' : more < 0 ? 'projects.cycle.less' : 'projects.cycle.same', { days: words.days(Math.abs(more)) }),
-    text: t('projects.cycle.began', { days: words.ofDays(report.planned) }),
+    title: t(more > 0 ? 'projects.cycle.more' : more < 0 ? 'projects.cycle.less' : 'projects.cycle.same', { days: words.days(more === 0 ? report.planned : Math.abs(more)), start: formatNumber(report.planned, locale.value) }),
     rows: report.changes.map(({ issue, title, at, days }) => ({ id: issue, title: `${issue} ${title}`, person: '', at: words.day(at), days: signed(days) })),
   }
 })
 shows({ ids: () => view.value.rows.map(({ id }) => id), beside: true })
 const columns = computed((): TableColumn[] => [
-  { key: 'title', label: t('projects.fields.title'), wrap: true },
+  { key: 'title', label: t('projects.fields.issue'), wrap: true },
   ...(day.value === null ? [{ key: 'at', label: t('projects.cycle.when'), width: '7rem' }] : [{ key: 'person', label: t('projects.fields.person'), width: '7rem' }]),
   { key: 'days', label: t('projects.fields.days'), align: 'end', width: '5rem' },
 ])

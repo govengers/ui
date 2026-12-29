@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Closing a cycle writes its figures down and sends what is open on: ticked to the next cycle, the
-// rest to the backlog. All of them are ticked, and the bar says whether the next cycle can take them.
+// rest to the backlog. All of them are ticked, and the bar says whether the next cycle can take them, and
+// for whom of the team it cannot: a cycle with a day to spare can still have three people with too much.
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useLive } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
@@ -10,10 +12,13 @@ import Meter from '../../../../../ui/Meter/Meter.vue'
 import { formatNumber } from '../../../../../ui/format'
 import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
+import { useDirectory } from '../directory'
 import type { Issue } from '../model'
 import { daysOf } from '../rules/issues'
+import { roomIn, withChanges } from '../rules/load'
 import type { CyclePage } from '../server/reads'
 import { useWords } from '../words'
+import { live } from '../world'
 import { useIssueItems } from './rows'
 
 const props = defineProps<{ page: CyclePage }>()
@@ -23,14 +28,26 @@ const { t, locale } = useI18n()
 const words = useWords()
 const { closeCycle } = useCommands()
 const itemOf = useIssueItems()
+const { firstNameOf } = useDirectory()
+const load = useLive(live.workload)
 
 const goes = ref<string[]>([])
 watch(open, (now) => { if (now) goes.value = props.page.open.map(({ id }) => id) }, { immediate: true })
 const report = computed(() => props.page.report)
-const next = computed(() => props.page.next ?? { number: report.value.number + 1, scope: 0, capacity: report.value.capacity })
+const next = computed(() => props.page.next ?? { number: report.value.number + 1, scope: 0, capacity: report.value.capacity, week: undefined })
 const days = computed(() => daysOf(props.page.open.filter(({ id }) => goes.value.includes(id))))
 const spare = computed(() => next.value.capacity - next.value.scope - days.value)
-const note = computed(() => (spare.value < 0 ? undefined : spare.value === 0 ? t('projects.cycle.exact') : t('projects.cycle.spare', { days: words.days(spare.value) })))
+/** Who has more than fits in the next cycle once these are in it. */
+const crowded = computed(() => {
+  const { week, number } = next.value
+  if (load.data.value === undefined || week === undefined) return []
+  return roomIn(withChanges(load.data.value, props.page.open.map(({ id, assignee }) => ({ issue: id, person: assignee, week: goes.value.includes(id) ? week : null }))), number).filter(({ days, free }) => days > free)
+})
+const note = computed(() => {
+  const fits = spare.value < 0 ? [] : [spare.value === 0 ? t('projects.cycle.exact') : t('projects.cycle.spare', { days: words.days(spare.value) }, spare.value === 1 ? 1 : 2)]
+  const names = crowded.value.map(({ person, days, free }) => t('projects.cycle.of', { name: firstNameOf(person.id), days: formatNumber(days, locale.value), free: formatNumber(free, locale.value) }))
+  return [...fits, ...(names.length === 0 ? [] : [t('projects.cycle.tooMuch', { names: new Intl.ListFormat(locale.value).format(names) })])].join(' ') || undefined
+})
 const title = computed(() => {
   const n = props.page.open.length
   return n === 0 ? t('projects.cycle.closeAskDone', { number: report.value.number }) : t('projects.cycle.closeAsk', { number: report.value.number, issues: t('projects.issues', { n }, n) }, n)

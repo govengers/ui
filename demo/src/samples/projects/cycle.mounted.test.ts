@@ -27,7 +27,7 @@ describe('the running cycle', () => {
     expect(headline(app)).toBe('At this pace 54 of 70 days will be done on Friday')
     expect(said(app.root.querySelector('main'))).toMatch(/Cycle 29, Feb 1 .{1,4}12, 3 working days left/)
     expect(said(app.root.querySelector('.wish'))).toBe('16 days have to go for the rest to be done on Friday. Cycle 30 has room for 33 days.')
-    expect(said(app.root.querySelector('.changes'))).toContain('6 days more than at the start')
+    expect(said(app.root.querySelector('.changes'))).toContain('6 days more than the 64 at the start')
   })
 
   test('what is ticked changes only the forecast, until it is moved; and that can be taken back', async () => {
@@ -89,7 +89,8 @@ test('closing sends the ticked issues on and the rest to the backlog, and undo o
   await press(button('Close cycle', app.root))
   const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')!
   expect(said(dialog.querySelector('h2'))).toBe('Close cycle 29 with 19 issues open?')
-  expect(said(dialog)).toContain('Fits with 1 day to spare.')
+  // It fits as a whole, and three people would have too much all the same.
+  expect(said(dialog)).toContain('Fits with 1 day to spare. Too much for Tomasz (10 of 8), Leyla (9 of 4), and Daniel (9 of 8).')
   await press(dialog.querySelector<HTMLElement>('[data-row="HW-90"] input[type="checkbox"]'))
   await press(button('Close cycle', dialog))
   expect([app.router.currentRoute.value.path, headline(app)]).toEqual(['/cycles/30', '65 of 67 days are planned'])
