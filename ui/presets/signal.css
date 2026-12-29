@@ -37,7 +37,8 @@
   --ui-surface-3: light-dark(#c0c5c4, #52575b);
   --ui-sunk: light-dark(#c9cdcc, #1b1d1e);
   --ui-raised: light-dark(#ffffff, #3b4043);
-  --ui-raised-line: var(--ui-border-strong);
+  /* The strong line is that of a Button: what was opened has a grey one. */
+  --ui-raised-line: light-dark(#858c8f, #8d9599);
   /* A head is black: that of a table, and that of what was opened over the page. */
   --ui-modal-head: var(--ui-chrome);
   --ui-modal-head-scheme: dark;
