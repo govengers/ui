@@ -24,7 +24,7 @@ import { calls, live } from '../world'
 import BrandMark from './BrandMark.vue'
 import { covered, home } from './frame'
 import FoundPage from './FoundPage.vue'
-import { documentGroup, placeIn } from './search'
+import { documentGroup, liesOnDesk, placeIn } from './search'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
 const { t, locale } = useI18n()
@@ -38,18 +38,18 @@ const areas = computed(() => props.nav.map((area) => (area.name === home.value ?
 const waiting = useLive(live.counts)
 const counts = computed(() => ({ desk: waiting.data.value?.desk }))
 
+const connection = useLiveConnection()
 const searching = ref(false)
 const groups = computed(() => [documentGroup(words.value, t)])
-function go(pick: RecentPick): void {
+async function go(pick: RecentPick): Promise<void> {
   const { place, onDesk } = placeIn(pick)
-  void router.push(onDesk ? { name: 'desk', query: { doc: pick.id } } : documentAt(pick.id, place))
+  void router.push(onDesk && await liesOnDesk(connection.value, pick.id) ? { name: 'desk', query: { doc: pick.id } } : documentAt(pick.id, place))
 }
 
 /** From anywhere; the search itself has the key for its field. */
 useShortcuts(() => t('documents.search.keys.group'), () => (route.name === 'search' ? [] : [{ keys: '/', label: t('documents.search.keys.open'), run: () => void router.push({ name: 'search' }) }]))
 
 // The archive writes the news in the language of whoever reads them.
-const connection = useLiveConnection()
 watch(locale, (language) => { connection.value.call(calls.saveLanguage, {}, { language: language === 'de' ? 'de' : 'en' }).catch(() => undefined) }, { immediate: true })
 
 answerOtherTabs()

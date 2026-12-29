@@ -29,6 +29,8 @@ export async function recall(connection: LiveConnection, id: Id): Promise<void> 
   if (data) known.set(id, data.document)
 }
 export const placeIn = (pick: RecentPick): { place: DocumentPlace; onDesk: boolean } => ({ place: (pick as Partial<Found>).place ?? {}, onDesk: (pick as Partial<Found>).onDesk ?? false })
+/** One that was picked before may have been decided since: then its own page is the place for it. */
+export const liesOnDesk = (connection: LiveConnection, id: Id): Promise<boolean> => connection.query(live.desk, {}).then(({ items }) => items.some(({ document }) => document.id === id), () => false)
 const waits = ({ document }: SearchHit): boolean => document.folder === null || (document.state === 'inApproval' && (document.waitingFor ?? '').includes(personOf(me).name))
 
 export function documentGroup(words: Words, t: Say): PaletteGroup {

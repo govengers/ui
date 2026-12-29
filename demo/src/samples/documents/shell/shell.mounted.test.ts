@@ -48,6 +48,27 @@ test('the search over everything tells two of the same name apart by where they 
   expect(found.join()).toContain('Decide on the desk')
 })
 
+test('what was picked on the desk and is decided since opens on its own page', async () => {
+  const { root, router, engine, go } = await openView('/library')
+  const pick = async (): Promise<void> => {
+    await key('k', { ctrlKey: true })
+    const field = document.querySelector<HTMLInputElement>('.ui-command-palette [role="combobox"]')!
+    field.value = 'lease ostertor'
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    engine.context.update('routes', engine.context.tables.routes.find(({ document }) => document === 'DOC-0412')!.id, { state: decided ? 'done' : 'open' })
+    await press(all('.ui-command-palette [role="option"]').find((row) => text(row).includes('Lease Ostertor cold hall')))
+  }
+  let decided = false
+  await pick()
+  expect(router.currentRoute.value.fullPath).toBe('/desk?doc=DOC-0412')
+  await go('/library')
+  decided = true
+  await pick()
+  expect(router.currentRoute.value.path).toBe('/documents/DOC-0412')
+  expect(root).toBeTruthy()
+})
+
 test('in the search the slash has one meaning in the list of keys, and the guided minute starts from the menu of the person', async () => {
   const { root } = await openView('/search')
   await key('?')
