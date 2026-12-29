@@ -80,6 +80,13 @@ describe('the order of the list', () => {
     expect(listOf(offer({ recent })).sections[0]!.rows[0]).toMatchObject({ icon: 'user', detail: 'Customers' })
   })
 
+  test('a recent pick has the name it has today, and goes when there is nothing left to open', () => {
+    const known = (id: string) => (id === '1' ? { id, label: 'Gasthof Zur Linde', hint: 'Bremen' } : undefined)
+    const recent = [{ group: 'customers', id: '2', label: 'Gone' }, { group: 'customers', id: '1', label: 'Zur Linde', hint: 'Jever' }, { group: 'files', id: '7', label: 'Offer.pdf' }]
+    const { rows } = listOf(offer({ recent, groups: [{ ...groups[0]!, known }, groups[1]!] })).sections[0]!
+    expect(rows.map(({ label, hint, pick }) => [label, hint, pick?.label])).toEqual([['Gasthof Zur Linde', 'Bremen', 'Gasthof Zur Linde'], ['Offer.pdf', undefined, 'Offer.pdf']])
+  })
+
   test('typed: a place that is named stands above the records, the rest below them, and what comes late at the very end', () => {
     expect(shown({ text: 'ord', found: [found('customers', 'Ordner GmbH')] })).toEqual(['Commands: Orders, New order', 'Customers: Ordner GmbH'])
     expect(shown({ text: 'send', found: [found('customers', 'Sendlinger Hof'), found('files', 'Sending.pdf', true)] })).toEqual(['Customers: Sendlinger Hof', 'Commands: Send reminders', 'Files: Sending.pdf'])

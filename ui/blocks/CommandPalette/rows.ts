@@ -89,7 +89,7 @@ export function listOf(offer: Offer): PaletteList {
   if (answered !== '') return list([...records(false), does(answered, most.below), ...records(true)], answered)
   const headings = [...new Set(commands.map(({ group }) => group))]
   return list([
-    { key: 'recent', label: words.recent, rows: recent.map((pick) => recentRow(pick, groups)) },
+    { key: 'recent', label: words.recent, rows: recent.flatMap((pick) => recentRow(pick, groups)) },
     ...headings.map((group, index) => ({ key: `commands:${index}`, label: group ?? words.commands, rows: commands.filter((command) => command.group === group).map(rowOf) })),
   ], '')
 }
@@ -118,9 +118,12 @@ function recordSection({ key, results, total }: FoundGroup, groups: readonly Pal
 }
 
 /** Among the recent ones no heading says what a row is. */
-function recentRow(pick: RecentPick, groups: readonly PaletteGroup[]): PaletteRow {
+function recentRow(pick: RecentPick, groups: readonly PaletteGroup[]): PaletteRow[] {
   const group = groups.find(({ key }) => key === pick.group)
-  return { id: `recent:${pick.group}:${pick.id}`, label: pick.label, icon: pick.icon ?? group?.icon, hint: pick.hint, detail: group?.label, pick }
+  const now = group?.known === undefined ? pick : group.known(pick.id)
+  if (now === undefined) return []
+  const { label, hint, icon } = now
+  return [{ id: `recent:${pick.group}:${pick.id}`, label, icon: icon ?? group?.icon, hint, detail: group?.label, pick: { group: pick.group, id: pick.id, label, hint, icon } }]
 }
 
 /**

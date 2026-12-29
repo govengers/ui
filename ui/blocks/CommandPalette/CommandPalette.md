@@ -81,6 +81,8 @@ const commands = computed<PaletteCommand[]>(() => [
 - `hint` stands behind the name and tells records apart; `detail` stands at the end of the row: an amount, what is set.
 - `also` is what else the server looks in, the email or the contact. Where a record was found by one of these, that one stands in
   place of the hint; without it a row says nothing about why it is there. Quotation marks around a phrase are left out of that.
+- `known` says what a recent pick is today, where the records are in memory: its name may have changed, or it is done and nothing
+  opens any more, then it returns nothing and the row goes. Without it a recent pick stands there as it was chosen.
 - `searchGroup` asks for five times as many rows as it shows and puts the nearest on top: the whole name, then a whole word of it,
   then its beginning, then the beginning of a word. The server's own order decides between equals.
 - A command has `to`, `run` or `items` (one level down). `mutating`: a stray Enter does not start it. `danger`: it asks for a second

@@ -42,6 +42,8 @@ export interface PaletteGroup {
   search: (connection: LiveConnection, text: string, signal: AbortSignal) => Answer | Promise<Answer>
   /** Milliseconds after the last key before it is asked. A server gets 150 (`searchGroup` sets it), memory none. */
   wait?: number | undefined
+  /** What one of the recent picks is today, where that is in memory: it may have another name, or be done. undefined: it is not offered any more. Without it a recent pick stands there as it was chosen. */
+  known?: ((id: string) => PaletteResult | undefined) | undefined
   /** The list with all of them, for the row behind the first few. */
   all?: ((text: string) => RouteLocationRaw) | undefined
 }
