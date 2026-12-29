@@ -158,8 +158,9 @@ function once(event: KeyboardEvent): void {
 /* An icon beside the words is as high as they are; alone it has the middle size, in a small Button the small one. */
 .ui-button:is([data-size="sm"], :has(> .ui-button__label)):not([data-size="lg"]) { --ui-icon-md: var(--ui-icon-sm); }
 
-/* A plain Badge in it (a number) is written in its ink where the ground is not the page's. */
-.ui-button[data-variant="primary"] { --ui-badge-neutral-ink: var(--ui-on-primary); background: var(--ui-primary); color: var(--ui-on-primary); }
+/* A plain Badge in it (a number) is written in its ink where the ground is not the page's, and lays no tint over that ground:
+   at night it made it paler than its white words bear. */
+.ui-button[data-variant="primary"] { --ui-badge-neutral-ink: var(--ui-on-primary); --ui-badge-tint: 0%; background: var(--ui-primary); color: var(--ui-on-primary); }
 .ui-button[data-variant="secondary"] { background: var(--ui-button-ground); color: var(--ui-ink); border-color: var(--ui-button-line); }
 /* A surrounding that changes the ground (AppShell's top bar) sets the ghost ink at rest (D102). */
 .ui-button[data-variant="ghost"] { background: transparent; color: var(--ui-button-ghost-ink, var(--ui-ink-2)); }
@@ -185,8 +186,8 @@ function once(event: KeyboardEvent): void {
 }
 @media (hover: hover) {
   .ui-button[data-variant="primary"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-primary-hover); }
-  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"]) { background: var(--ui-button-hover); color: var(--_touched, var(--ui-ink)); }
-  .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-current) 94%, var(--ui-ink)); }
+  .ui-button:is([data-variant="secondary"], [data-variant="ghost"]):hover:not(:disabled, [aria-disabled], [aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) { background: var(--ui-button-hover); color: var(--_touched, var(--ui-ink)); }
+  .ui-button[aria-pressed="true"]:not([data-variant="primary"]):hover:not(:disabled, [aria-disabled]) { background: color-mix(in srgb, var(--ui-current) 90%, var(--ui-on-current)); }
   .ui-button[data-variant="danger"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-fill-hover); }
   .ui-button[data-variant="danger-quiet"]:hover:not(:disabled, [aria-disabled]) { background: var(--ui-danger-soft); color: var(--ui-on-danger-soft); }
 }
@@ -212,7 +213,7 @@ function once(event: KeyboardEvent): void {
 .ui-button[aria-disabled]:focus-visible:not([data-state]) { opacity: 1; }
 .ui-button[aria-disabled]:focus-visible:not([data-state], [data-variant="primary"], [data-variant="danger"]) > :deep(:not(.ui-tooltip)) { opacity: var(--ui-disabled-opacity); }
 .ui-button[data-variant="primary"][aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-primary) calc(var(--ui-disabled-opacity) * 100%), transparent); }
-.ui-button:is([data-variant="secondary"], [data-variant="danger-quiet"])[aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-button-ground) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-button-line) calc(var(--ui-disabled-opacity) * 100%), transparent); }
+.ui-button:is([data-variant="secondary"], [data-variant="danger-quiet"])[aria-disabled]:focus-visible:not([data-state], [aria-pressed="true"]) { background: color-mix(in srgb, var(--ui-button-ground) calc(var(--ui-disabled-opacity) * 100%), transparent); border-color: color-mix(in srgb, var(--ui-button-line) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 .ui-button[data-variant="danger"][aria-disabled]:focus-visible:not([data-state]) { background: color-mix(in srgb, var(--ui-danger-fill) calc(var(--ui-disabled-opacity) * 100%), transparent); }
 /* A contrast theme has a colour for what is off. The browser gives it to native disabled only, and half of it is no contrast. */
 @media (forced-colors: active) {
