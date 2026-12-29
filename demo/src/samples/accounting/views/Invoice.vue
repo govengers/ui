@@ -117,8 +117,12 @@ const print = (): void => window.print()
 useShortcuts(() => t('accounting.invoice.title'), () => (issued.value || unknown.value || loading.value ? [] : [{ keys: 'mod+enter', label: t('accounting.invoice.issue.send'), run: () => void ask('send'), inFields: true }]))
 
 const { actions: doings } = useInvoiceDoings(() => issued.value)
-/** An issued one has its number in the address: nothing to wait for. */
-const title = computed(() => (id.value === 'new' || id.value.startsWith('draft') ? t('accounting.invoice.title') : id.value))
+/** An issued one has its number in the address: nothing to wait for. A draft is told from another one by whom it is for, on the page and in the tab of the browser. */
+const title = computed(() => {
+  if (id.value !== 'new' && !id.value.startsWith('draft')) return id.value
+  const customer = loading.value || unknown.value ? undefined : customerOf(draft.row.value.customer)?.name
+  return customer ? t('accounting.invoice.titleFor', { customer }) : t('accounting.invoice.title')
+})
 const actions = computed((): PageAction[] => (loading.value || unknown.value || !issued.value ? [] : [...(calls.value ? [{ label: t('accounting.invoice.panes.paper'), icon: 'file-text' as const, run: callPaper }] : []), ...doings.value]))
 const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accounting.invoice.notSaved', { why: draft.failed.value }) : draft.savedAt.value ? t('accounting.invoice.saved', { time: time(draft.savedAt.value) }) : t('accounting.state.invoice.draft')))
 </script>

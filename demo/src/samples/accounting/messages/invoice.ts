@@ -1,6 +1,6 @@
 // One invoice on a page of its own: written, issued, looked up again.
 const en = {
-  title: 'New invoice',
+  title: 'New invoice', titleFor: 'Invoice for {customer}',
   lines: 'Lines of the invoice',
   total: 'Total, EUR',
   panes: { form: 'Invoice', paper: 'Paper' },
@@ -29,7 +29,7 @@ const en = {
 }
 
 const de: typeof en = {
-  title: 'Neue Rechnung',
+  title: 'Neue Rechnung', titleFor: 'Rechnung an {customer}',
   lines: 'Positionen der Rechnung',
   total: 'Gesamt, EUR',
   panes: { form: 'Rechnung', paper: 'Papier' },

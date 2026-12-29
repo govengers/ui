@@ -59,6 +59,7 @@ describe('a blank one', () => {
     await saved()
     const { id } = page.router.currentRoute.value.params as { id: string }
     expect(id).toMatch(/^draft-\d+$/)
+    expect([words(root.querySelector('h1')), document.title]).toEqual(['Invoice for Kulturhaus Kranspeicher e.V.', 'Invoice for Kulturhaus Kranspeicher e.V. - Strazze'])
     expect(words(root.querySelector('.saved'))).toMatch(/^Draft, saved \d\d:\d\d$/)
     expect(books.invoices[id]).toMatchObject({ no: '', lines: [{ text: 'Programme spring 2027, 64 pages', qty: 1500, price: 184, tax: 'U19', unit: 'pcs' }] })
   })
