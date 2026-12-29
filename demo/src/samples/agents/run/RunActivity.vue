@@ -10,11 +10,12 @@ import Panes from '../../../../../ui/Panes/Panes.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Activity from '../../../../../ui/blocks/Activity/Activity.vue'
 import type { Run } from '../model'
-import { goesOnIn, isWorking, isYours } from '../rules/runs'
+import { goesOnIn, hears, isWorking, isYours } from '../rules/runs'
 import { isKept, stepsOf } from '../rules/trace'
 import { useStore } from '../store'
 import FileLines from './FileLines.vue'
 import OutputLines from './OutputLines.vue'
+import RunAct from './RunAct.vue'
 import RunFiles from './RunFiles.vue'
 import RunPlan from './RunPlan.vue'
 import TellBox from './TellBox.vue'
@@ -41,6 +42,12 @@ const lastFailure = computed(() => {
 })
 const refused = ref('')
 async function retry(step: string): Promise<void> { refused.value = (await tryFrom(props.run.id, step))?.text ?? '' }
+
+/** A word to it, as long as it reads one. When it is over while somebody writes, their words stay, and sending says why it cannot. */
+const listens = computed(() => hears(state.value, props.run))
+const words = ref('')
+const kept = ref(false)
+watch(listens, (now) => { kept.value = !now && words.value.trim() !== '' })
 
 const pane = ref<'main' | 'side'>('main')
 const counted = computed(() => props.run.plan.filter((step) => step.state !== 'dropped'))
@@ -103,11 +110,13 @@ useShortcuts(() => t('agents.run.activity'), () => [
         </Activity>
         <p v-if="!loading && !isKept(state, run)" class="gone">{{ t('agents.trace.gone') }}</p>
       </div>
-      <PaneFoot v-if="(works || run.told) && !loading"><TellBox v-if="works" ref="tell" :run="run" /><ToldLine v-else :run="run" /></PaneFoot>
+      <PaneFoot v-if="(listens || kept || run.told) && !loading"><TellBox v-if="listens || kept" ref="tell" v-model="words" :run="run" /><ToldLine v-else :run="run" /></PaneFoot>
     </template>
     <template v-if="hasSide" #side="{ room }">
-      <PaneHead v-if="room === 'narrow'" :title="run.title" />
+      <!-- It covers the header: what one can do about the run comes along. -->
+      <PaneHead v-if="room === 'narrow'" :title="run.title"><template #actions><RunAct v-if="!loading" :run="run" @refused="(why) => { refused = why }" /></template></PaneHead>
       <div class="side">
+        <p v-if="room === 'narrow' && refused" class="refused" role="alert">{{ refused }}</p>
         <RunPlan v-if="run.plan.length > 0" :run="run" :loading="loading" />
         <RunFiles v-if="run.files.length > 0 && !loading" :files="run.files" :title="run.title" />
       </div>

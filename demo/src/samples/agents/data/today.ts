@@ -57,8 +57,8 @@ export const runsOnScreen: Run[] = [
   run({ id: 'R-2415', agent: 'site', title: 'Weekly updates, 6 packages', start: today('02:00'), since: today('02:47'), line: 'Merged, all tests passed', cost: 412, results: 1 }),
   run({ id: 'R-2416', agent: 'freight', title: '07:05 to Tarnholm: 9 declarations', start: today('06:20'), since: today('06:24'), line: 'All 9 complete', cost: 31, results: 9 }),
   run({
-    id: 'R-2417', agent: 'freight', title: '13:20 to Tarnholm: 12 declarations', start: today('08:40'), state: 'stuck', since: today('08:46'), line: '11 complete, the scan of trailer TN 4471 is cut', cost: 44, results: 11,
-    plan: ['Read the list', 'Check 12 declarations', 'Report to the quay'], at: 1,
+    id: 'R-2417', agent: 'freight', title: '13:20 to Tarnholm: 12 declarations', start: today('08:40'), state: 'stuck', since: today('08:46'), line: 'The scan of TN 4471 is cut, 11 of 12 complete', cost: 44, results: 11,
+    plan: ['Read the list', 'Check 12 declarations', ['Report to the quay', 'The quay loads only what it has heard of.']], at: 1,
   }),
   run({
     id: 'R-2418', agent: 'refunds', title: '15:10 to Tarnholm cancelled: 14 bookings', start: today('09:00'), state: 'yours', since: today('09:04'), line: 'Waits for your yes to 14 refunds', cost: 19, from: 'event',
@@ -66,7 +66,7 @@ export const runsOnScreen: Run[] = [
   }),
   run({
     id: 'R-2419', agent: 'site', title: 'Update the payment library to 8.3', start: today('09:18'), state: 'working', since: today('09:18'), line: 'Running the checkout tests', progress: { done: 131, of: 218 }, cost: 193, from: 'person', by: 'jonas',
-    plan: ['Read what changed', 'Find where it is used', 'Change the renamed calls', 'Run the unit tests', ['Run the checkout tests', 'It asks for a review only when all tests have passed.'], 'Try a payment on the test site', 'Write the change note', ['Ask for a review', 'It never merges its own changes.']], at: 4,
+    plan: ['Read what changed', 'Find where it is used', 'Change the renamed calls', 'Run the unit tests', ['Run the checkout tests', 'It asks for a review only when all tests have passed.'], 'Try a payment on the test site', 'Write the change note', ['Ask for a review', 'By itself it merges only the weekly updates.']], at: 4,
     files: changedFiles(),
   }),
   run({

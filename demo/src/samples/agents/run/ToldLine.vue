@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import { useAct } from '../act'
 import type { Run } from '../model'
-import { canContinue, isWorking } from '../rules/runs'
+import { hears, isWorking } from '../rules/runs'
 import { useStore } from '../store'
 
 const props = defineProps<{ run: Run }>()
@@ -15,7 +15,7 @@ const { state } = useStore()
 const { act, busy } = useAct()
 const error = ref('')
 async function takeBack(): Promise<void> { error.value = (await act('takeBackMessage', { run: props.run.id }))?.text ?? '' }
-const when = computed(() => t(`agents.run.tell.${isWorking(props.run) ? 'waits' : canContinue(state.value, props.run) ? 'waitsOn' : 'unread'}`))
+const when = computed(() => t(`agents.run.tell.${isWorking(props.run) ? 'waits' : hears(state.value, props.run) ? 'waitsOn' : 'unread'}`))
 </script>
 
 <template>

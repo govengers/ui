@@ -51,10 +51,11 @@ export function stage(state: State, { at, run: id, given }: Cue): State {
   const run = get(state, 'runs', id!)
   const { startedAt, by, plan: before } = run
   const { stages, line, results } = programmes[schedule]!({ state, at: startedAt, byHand: by !== null })
-  const of = (text: string | undefined) => stages.find((each) => each.text === text)
-  const heard = hear(endStep(state, id!, at, { back: of(before.find((step) => step.state === 'doing')?.text)?.back ?? '' }), id!, at)
+  /** What somebody has put in is done in its own words, whatever it is called. */
+  const of = (step: PlanStep | undefined) => (step?.byYou ? undefined : stages.find((each) => each.text === step?.text))
+  const heard = hear(endStep(state, id!, at, { back: of(before.find((step) => step.state === 'doing'))?.back ?? '' }), id!, at)
   // What it may never do is left out, whatever its programme says.
-  const steps = get(heard, 'runs', id!).plan.map((step) => (step.state === 'open' && rightTo(state, run, of(step.text)?.needs)?.mode === 'never' ? { ...step, state: 'dropped' as const } : step))
+  const steps = get(heard, 'runs', id!).plan.map((step) => (step.state === 'open' && rightTo(state, run, of(step)?.needs)?.mode === 'never' ? { ...step, state: 'dropped' as const } : step))
   const known = set(heard, 'runs', id!, { plan: steps })
   const next = steps.find((step) => step.state === 'open')
   if (next === undefined) {
@@ -62,7 +63,7 @@ export function stage(state: State, { at, run: id, given }: Cue): State {
     const left = steps.filter((step) => step.state === 'dropped').map(({ text }) => `"${text}"`)
     return left.length === 0 ? finish(known, id!, line, at, results) : finish(known, id!, `Done without ${left.join(' and ')}`, at)
   }
-  const { doing, done, cents, share, needs, amounts } = of(next.text) ?? { doing: next.text, done: next.text, cents: addedStep, share: 0.2 }
+  const { doing, done, cents, share, needs, amounts } = of(next) ?? { doing: next.text, done: next.text, cents: addedStep, share: 0.2 }
   // It comes back to this step with the answer.
   const asks = mayNot(known, id!, at, { step: next, cents, needs, amounts })
   if (asks !== undefined) return plan(asks, at, 'stage', id, given)

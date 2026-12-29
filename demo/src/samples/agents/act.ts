@@ -6,8 +6,6 @@ import { errorText } from '../../../../ui/submit'
 import { useUndo } from '../../../../ui/undo'
 import { useSample } from '../sample'
 import { commands, perform, type CommandName, type InputOf, type Performed, type Refusal, type Said, type TakeBack } from './commands'
-import type { State } from './model'
-import { advance } from './play/advance'
 import { useStore } from './store'
 import { useWords } from './parts/words'
 
@@ -26,7 +24,7 @@ export function useAct() {
   const { t } = useI18n()
   const { change } = useUndo()
   const { show } = useSample()
-  const { state, commit, now, lostSince, heldSince } = useStore()
+  const { state, commit, catchUp, now, lostSince } = useStore()
   const { time, when } = useWords()
   const busy = ref(false)
   /** What the server is asked last while it takes its time. */
@@ -39,8 +37,8 @@ export function useAct() {
   function goBack(way: TakeBack): void {
     reach()
     // While live updates are held the runs have gone on all the same: money that has left does not come back because nobody has looked.
-    const isLate = heldSince.value !== null && way(advance(state.value, now()), now()) === undefined
-    const before = isLate ? undefined : way(state.value, now())
+    catchUp()
+    const before = way(state.value, now())
     if (before === undefined) throw sentence(t('agents.refused.tooLate'))
     commit(before)
   }
@@ -67,12 +65,9 @@ export function useAct() {
     // The connection may have gone while the server took its time.
     if (lostSince.value !== null) return { text: t('agents.refused.offline', { time: time(lostSince.value) }) }
     if (show.value === 'refuse') return { text: t('agents.refused.server') }
-    const on = (state: State): Performed => perform<InputOf<Name>>(commands[name] as never, state, input, now())
-    // While live updates are held somebody else may have been faster: what is decided counts, though it is not shown yet.
-    const run = (): Performed => {
-      const meanwhile = heldSince.value === null ? undefined : on(advance(state.value, now()))
-      return meanwhile !== undefined && 'refused' in meanwhile ? meanwhile : on(state.value)
-    }
+    // While live updates are held somebody else may have been faster: what is decided counts, and one acts on what is there now.
+    catchUp()
+    const run = (): Performed => perform<InputOf<Name>>(commands[name] as never, state.value, input, now())
     const outcome = run()
     if ('refused' in outcome) return say(outcome.refused)
     if (outcome.said === undefined) {

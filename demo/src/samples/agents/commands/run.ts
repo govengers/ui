@@ -2,7 +2,7 @@
 import type { Cue, Id, Moment, PlanStep, Run, State } from '../model'
 import { delay, plan as cue, wake } from '../play/plan'
 import { answerToTask } from '../rules/reply'
-import { canContinue, endStep, isWorking, lastStep, nameOf, nextStep, ofTask, turn, you } from '../rules/runs'
+import { canContinue, endStep, hears, isWorking, lastStep, nameOf, nextStep, ofTask, turn, you } from '../rules/runs'
 import { add, drop, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
 import { titleOf } from '../rules/words'
@@ -13,24 +13,29 @@ const running = (state: State, id: Id): Run | undefined => {
   return run !== undefined && isWorking(run) ? run : undefined
 }
 
+const listening = (state: State, id: Id): Run | undefined => {
+  const run = find(state, 'runs', id)
+  return run !== undefined && hears(state, run) ? run : undefined
+}
+
 /** How the line about a message begins; the activity of a run shows the message itself instead. */
 export const toldIt = 'Told it: '
-/** A message to a running run: after its present step, or at once, which ends that step. */
+/** A message to a run: read after its present step, or at once, which ends that step. One that waits for somebody or was stopped reads it when it goes on. */
 export const steerRun: Command<{ run: Id; text: string; now?: boolean }> = (state, { run: id, text, now = false }, at) => {
   if (text.trim() === '') return refuse('empty', undefined, 'message')
-  const run = running(state, id)
-  if (run === undefined) return refuse('over')
+  const run = listening(state, id)
+  if (run === undefined) return refuse('overTold')
   // What it has not read yet goes along: it reads both at once.
   const words = run.told === null ? text.trim() : `${run.told.text}\n${text.trim()}`
   const told = log(set(state, 'runs', id, { told: { text: words, by: you(state), at } }), at, `${toldIt}${text.trim()}`, { run: id })
   // Read as soon as a step ends (rules/runs.ts, hear). Until then it stands over the field with its own way back: no toast.
-  if (!now) return done(told)
+  if (!now || !isWorking(run)) return done(told)
   const step = lastStep(state, id)
   const cut = step?.state === 'running' ? step : undefined
   const ended = cut === undefined ? told : endStep(told, id, at, { state: 'stopped', done: run.progress === null ? `${cut.done}: interrupted` : `${cut.done}: interrupted at ${run.progress.done} of ${run.progress.of}` })
-  // Two seconds to read it; everything else of this run comes that much later.
-  const reads = set(delay(ended, (each) => (each === id ? reading : 0)), 'runs', id, { line: 'Reads your message', progress: null })
-  return done(cue(reads, at + reading, 'resume', id, { line: run.line, ...(cut === undefined ? {} : { doing: cut.doing, done: cut.done, asked: cut.asked }) }), 'interrupted')
+  // Two seconds to read it; everything else of this run comes that much later. How far it was stands there meanwhile.
+  const reads = set(delay(ended, (each) => (each === id ? reading : 0)), 'runs', id, { line: 'Reads your message' })
+  return done(cue(reads, at + reading, 'resume', id, { line: run.line, ...(cut === undefined ? {} : { doing: cut.doing, done: cut.done, asked: cut.asked, after: run.progress?.done ?? 0 }) }), 'interrupted')
 }
 const reading = 2 * second
 export const takeBackMessage: Command<{ run: Id }> = (state, { run: id }) => {
@@ -61,14 +66,15 @@ export const discardChanges: Command<{ run: Id }> = (state, { run: id }, at) => 
   return done(log(cleared, at, `Discarded ${run.files.length} changed files`, { run: id }), 'discarded', { n: run.files.length })
 }
 
-/** Goes on from a step in a new run that knows the old one. */
+/** Goes on from a step that failed, in a new run that knows the old one. From one that went well there is nothing to try. */
 export const retryFrom: Command<{ run: Id; step: Id }> = (state, { run: id, step }, at) => {
   const run = get(state, 'runs', id)
   const from = get(state, 'steps', step)
+  if (from.state !== 'failed') return refuse('wentWell')
   const next = nextId(state, 'runs', 'R-')
   const old: Pick<PlanStep, 'text' | 'state'>[] = run.plan.length > 0 ? run.plan.filter(({ state: was }) => was !== 'dropped') : [{ text: from.doing, state: 'open' }, { text: 'Check the result', state: 'open' }]
-  // What had been done before the step that failed stays done; from any other step on the plan begins again.
-  const first = from.state === 'failed' ? Math.max(0, old.findIndex(({ state: was }) => was !== 'done')) : 0
+  // What had been done before it stays done.
+  const first = Math.max(0, old.findIndex(({ state: was }) => was !== 'done'))
   const plan = old.map(({ text }, index): PlanStep => ({ id: `${next}/${index + 1}`, text, state: index < first ? 'done' : index === first ? 'doing' : 'open' }))
   const { limit: _, asks: __, may: ___, ...rest } = run
   const begun = begin(state, { ...rest, id: next, from: 'person', by: you(state), continues: id, files: [], plan }, at, { doing: from.doing, done: from.done, asked: from.asked }, 'tried', { step, line: 'Done, what it did stands in its steps' })
@@ -108,7 +114,7 @@ export const startTask: Command<{ agent: Id; text: string }> = (state, { agent: 
 export type PlanEdit = { run: Id } & ({ add: string } | { drop: Id } | { take: Id } | { move: Id; by: -1 | 1 })
 /** Only what has not begun can be changed. */
 export const editPlan: Command<PlanEdit> = (state, edit, at) => {
-  const run = running(state, edit.run)
+  const run = listening(state, edit.run)
   if (run === undefined) return refuse('over')
   const change = (plan: PlanStep[], text: string) => done(log(set(state, 'runs', run.id, { plan }), at, text, { run: run.id }), 'plan')
   if ('add' in edit) {

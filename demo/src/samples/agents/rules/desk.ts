@@ -37,6 +37,8 @@ export const isPending = (request: Request): boolean => request.state === 'pendi
 /** How many questions of a run are still open, and the sentence about them behind what it has just done. */
 export const waitingOf = (state: State, run: Id): number => state.requests.filter((request) => request.run === run && isPending(request)).length
 export const still = (line: string, waits: number): string => `${line.replace(/\.$/, '')}, ${waits} still ${waits === 1 ? 'waits' : 'wait'} for you`
+/** The most urgent of what a run waits for; the next ones follow on the Desk. */
+export const toDecide = (state: State, run: Id): Request | undefined => state.requests.filter((request) => request.run === run && isPending(request)).sort(byDue)[0]
 /** By the time it is due; what has no time comes last, the oldest first. */
 export const byDue = (left: Request, right: Request): number => (left.due ?? Infinity) - (right.due ?? Infinity) || left.askedAt - right.askedAt
 

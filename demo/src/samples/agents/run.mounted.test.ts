@@ -109,7 +109,9 @@ describe('a run', () => {
     const { root } = await openSample('agents', '/runs/R-2419')
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
     expect(head(root)).toContain('Stopped by you, 3 changed files are kept')
-    expect(root.querySelector('.tell')).toBeNull()
+    // It can be told something before it goes on, but there is nothing to interrupt.
+    expect(root.querySelector('.tell textarea')).toBeTruthy()
+    expect(root.querySelector('.tell [aria-haspopup="menu"]')).toBeNull()
     // How far it was is what one wants to know before it goes on.
     expect(text(root.querySelector('.story'))).toContain('131 of 218')
     expect(text(root.querySelector('.plan [data-state="open"]'))).toContain('Stopped')
@@ -119,6 +121,33 @@ describe('a run', () => {
     await new Promise((resolve) => setTimeout(resolve, 520))
     await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="continueRun"]'))
     expect(head(root)).toContain('131 of 218')
+  })
+
+  test('while live updates rest one acts on what is there now, and sees why it is refused', async () => {
+    const { root, context } = await openSample('agents', '/runs/R-2419')
+    await press(root.querySelector<HTMLElement>('[data-action="hold"]'))
+    context.clock.set(context.clock.now() + 120_000)
+    await settle(8)
+    expect(head(root)).toContain('Running the checkout tests')
+    // It was over with its tests long ago: there is nothing left to stop, and it stays with the review.
+    await press(root.querySelector<HTMLElement>('.ui-page-header [data-action="stopRun"]'))
+    expect(head(root)).toContain('Tested, waits for a review')
+    expect(head(root)).toContain('This run is over.')
+    expect(text(root)).toContain('Live updates rest since 09:44')
+  })
+
+  test('what somebody writes stays when the run is over meanwhile, and says why it cannot be sent', async () => {
+    const { root, context } = await openSample('agents', '/runs/R-2420')
+    const field = (): HTMLTextAreaElement | null => root.querySelector<HTMLTextAreaElement>('textarea[name="message"]')
+    field()!.value = 'Look at 88502 again'
+    field()!.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(4)
+    context.clock.set(context.clock.now() + 60_000)
+    await settle(8)
+    expect(head(root)).toContain('31 of 31 matched and released')
+    expect(field()?.value).toBe('Look at 88502 again')
+    await press(root.querySelector<HTMLElement>('.tell [data-action="steerRun"]'))
+    expect(text(root.querySelector('.tell'))).toContain('This run is over and reads nothing more.')
   })
 
   test('without its changes there is nothing to go on with, and nothing offers it', async () => {
@@ -131,6 +160,7 @@ describe('a run', () => {
     await press(document.querySelector<HTMLElement>('dialog[open] [data-action="discardChanges"]'))
     expect(head(root)).toContain('Stopped by you, the changes are gone')
     expect(root.querySelector('[data-action="continueRun"]')).toBeNull()
+    expect(root.querySelector('.tell')).toBeNull()
     const loop = await openSample('agents', '/runs/R-2334')
     expect(loop.root.querySelector('[data-action="continueRun"]')).toBeNull()
   })

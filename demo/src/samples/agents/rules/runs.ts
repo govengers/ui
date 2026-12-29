@@ -1,7 +1,7 @@
 // How a run changes: its state with the sentence that says it, its steps, its plan, its cost. Commands and
 // the simulation both go through here, so a run always has one running step at most and costs what its steps cost.
 import { stepsFor } from '../data/steps'
-import type { Cents, Entry, Id, Moment, Run, RunState, State, Step } from '../model'
+import type { Cents, Entry, Id, Moment, PlanStep, Run, RunState, State, Step } from '../model'
 import { setupOfRun } from './rights'
 import { understand } from './steer'
 import { add, find, get, nextId, set } from './tables'
@@ -15,6 +15,8 @@ export const isOver = (run: Run): boolean => !isYours(run) && !isWorking(run)
 export const restsSince = (run: Run | undefined): Moment | undefined => (run !== undefined && (run.state === 'stopped' || run.limit === 'asked' || run.asks !== undefined) ? run.since : undefined)
 /** A run that was stopped and has something left to do; without its changes there is nothing it could go on with. */
 export const canContinue = (state: State, run: Run): boolean => run.state === 'stopped' && state.cues.some((cue) => cue.run === run.id)
+/** Whether it still reads what it is told and does what its plan says: until it is over for good, also while it waits for somebody or was stopped. */
+export const hears = (state: State, run: Run): boolean => !isOver(run) || canContinue(state, run)
 /** The runs that somebody began from this one, in their order. */
 export const goesOnIn = (state: State, id: Id): Run[] => state.runs.filter((run) => run.continues === id)
 
@@ -60,10 +62,12 @@ export function charge(state: State, run: Id, cents: Cents): State {
   return set(charged, 'steps', step.id, spend(costOf(step) * 100 + cents, model))
 }
 
+/** A step of the plan the run came with, by its text; what a person has put in may be called the same. */
+export const ownStep = (plan: readonly PlanStep[], text: string): PlanStep | undefined => plan.find((step) => step.text === text && !step.byYou && step.state !== 'dropped')
 /** The plan at a step, by its id or its text: what it was at is done. Without one it is at none. What it has passed over is still to do. */
 export function planTo(state: State, id: Id, to?: string): State {
   const { plan } = get(state, 'runs', id)
-  const next = plan.find((step) => step.state !== 'dropped' && (step.id === to || step.text === to))
+  const next = to === undefined ? undefined : plan.find((step) => step.state !== 'dropped' && step.id === to) ?? ownStep(plan, to)
   return set(state, 'runs', id, { plan: plan.map((step) => (step === next ? { ...step, state: 'doing' } : step.state === 'doing' ? { ...step, state: 'done' } : step)) })
 }
 

@@ -136,6 +136,8 @@ export interface Step {
   seconds: number | null
   /** How long it stood still in the middle, in milliseconds: its run was stopped, or the fleet rested. */
   rested?: number
+  /** It takes up again what somebody had interrupted: how much of it was done by then. */
+  after?: number
   /** The model that wrote or decided something here; null for a tool. */
   model: Model | null
   /** Tokens: read anew, read from the store, written. */

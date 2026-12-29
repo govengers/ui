@@ -18,12 +18,13 @@ interface Given {
   model?: Model
   by?: Id
   parent?: Id
+  after?: number
   tokens?: Pick<Step, 'model' | 'read' | 'cached' | 'written'>
 }
 /** Steps in their order; `R-2419.3` is the third of its run. */
 export function stepsFor(run: Id, model: Model, given: readonly Given[], from = 1): Step[] {
-  return given.map(({ at, doing, done = doing, seconds = 1, cents = 0, asked = '', back = '', kind = 'action', state = seconds === null ? 'running' : 'done', by = null, parent = null, tokens, model: own = model }, index) => ({
-    id: `${run}.${from + index}`, run, parent, kind, doing, done, state, at, seconds, asked, back, by, ...(tokens ?? (cents === 0 ? nothing : spend(cents, own))),
+  return given.map(({ at, doing, done = doing, seconds = 1, cents = 0, asked = '', back = '', kind = 'action', state = seconds === null ? 'running' : 'done', by = null, parent = null, after, tokens, model: own = model }, index) => ({
+    id: `${run}.${from + index}`, run, parent, kind, doing, done, state, at, seconds, asked, back, by, ...(after ? { after } : {}), ...(tokens ?? (cents === 0 ? nothing : spend(cents, own))),
   }))
 }
 
@@ -72,11 +73,11 @@ export const steps: Step[] = [
     { at: at('05:52'), seconds: 480, cents: 38, kind: 'answer', doing: 'Writing the report of the night', done: 'Wrote the report of the night', back: '23 alerts, 2 causes. Nobody had to be woken.' },
   ]),
   ...stepsFor('R-2415', 'Large', [
-    { at: at('02:00'), seconds: 35, cents: 22, doing: 'Looking for packages that are behind', done: 'Found 6 packages that are behind', asked: '84 packages of site/', back: 'maplib, maillib, datelib, formlib, iconlib and testlib.' },
-    { at: at('02:00:35'), seconds: 610, cents: 138, doing: 'Reading what changed in them', done: 'Read what changed in them', back: 'One change concerns us: maillib wants name and address of the sender apart.' },
-    { at: at('02:10:45'), seconds: 540, cents: 164, doing: 'Updating 6 packages', done: 'Updated 6 packages', back: 'package.json, and one line in mail/send.ts.' },
+    { at: at('02:00'), seconds: 35, cents: 22, doing: 'Looking for packages that are behind', done: 'Found 6 packages that are behind', asked: '84 packages of site/', back: 'chartroom, postbag, almanac, formwork, pictogram and testbench.' },
+    { at: at('02:00:35'), seconds: 610, cents: 138, doing: 'Reading what changed in them', done: 'Read what changed in them', back: 'Fixes only. Nothing changes how we use them.' },
+    { at: at('02:10:45'), seconds: 540, cents: 164, doing: 'Updating 6 packages', done: 'Updated 6 packages', back: 'package.json and the lockfile, nothing of ours.' },
     { at: at('02:19:45'), seconds: 1560, doing: 'Running the checkout tests', done: 'Ran the checkout tests', asked: 'bun test checkout', back: '218 of 218 passed.' },
-    { at: at('02:45:45'), seconds: 75, cents: 88, doing: 'Merging the update', done: 'Merged the update', back: 'Goes live with the release on Tuesday, 24 Nov.' },
+    { at: at('02:45:45'), seconds: 75, cents: 88, doing: 'Merging the update', done: 'Merged the update', back: 'Only versions changed and all tests passed, so it needs no yes. Live with the release on Tuesday, 24 Nov.' },
   ]),
   ...stepsFor('R-2416', 'Small', [
     { at: at('06:20'), seconds: 8, cents: 4, doing: 'Reading the list for the 07:05', done: 'Read the list for the 07:05', back: '7 trailers, 2 vans.' },

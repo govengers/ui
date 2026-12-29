@@ -11,7 +11,7 @@ import type { Cents, Cue, Id, Moment, RefundLine, Request, State, Step } from '.
 import { still, waitingOf } from '../rules/desk'
 import { kept, sumOf } from '../rules/fares'
 import { changeOf } from '../rules/lines'
-import { charge, endStep, finish, hear, lastStep, nameOf, nextStep, planTo, turn, type ofTask } from '../rules/runs'
+import { charge, endStep, finish, hear, lastStep, nameOf, nextStep, ownStep, planTo, turn, type ofTask } from '../rules/runs'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { minute, second } from '../rules/time'
 import { clock, count, euros, refunds } from '../rules/words'
@@ -36,14 +36,14 @@ const does = (step: { doing: string; done: string; seconds: number; cents: Cents
   return plan(working, at + seconds * second, 'stepEnds', run, { ...given, ...end, ...(back === '' ? {} : { back }) })
 }, { cents: step.cents })
 /** A step somebody has put in, or one of a task: in its own words. */
-const ownStep = 6
-const inItsWords: Script = (state, run, at, given, text) => does({ doing: text, done: text, seconds: Number(given['seconds'] ?? 8), cents: ownStep })(state, run, at, given, text)
+const ownCents = 6
+const inItsWords: Script = (state, run, at, given, text) => does({ doing: text, done: text, seconds: Number(given['seconds'] ?? 8), cents: ownCents })(state, run, at, given, text)
 /** The steps of a task: `looked` and `answer` came with it. */
 const task: Record<(typeof ofTask)[number], Script> = {
-  'Look for what it asks': (state, run, at, given) => does({ doing: 'Looking for what it asks', done: 'Looked for what it asks', back: String(given['looked']), seconds: 12, cents: ownStep })(state, run, at, given, ''),
+  'Look for what it asks': (state, run, at, given) => does({ doing: 'Looking for what it asks', done: 'Looked for what it asks', back: String(given['looked']), seconds: 12, cents: ownCents })(state, run, at, given, ''),
   Answer: (state, run, at, given) => {
     const person = nameOf(state, get(state, 'runs', run).by)
-    return does({ doing: `Answering ${person}`, done: `Answered ${person}`, back: String(given['answer']), kind: 'answer', seconds: 12, cents: ownStep })(state, run, at, given, '')
+    return does({ doing: `Answering ${person}`, done: `Answered ${person}`, back: String(given['answer']), kind: 'answer', seconds: 12, cents: ownCents })(state, run, at, given, '')
   },
 }
 const paidLine = (lines: readonly RefundLine[], told: string): string => (lines.length === 0 ? 'Nothing was paid' : `${lines.length} paid, ${euros(sumOf(lines))}, ${told}`)
@@ -63,8 +63,9 @@ const scripts: Record<string, Script> = {
   'R-2419: Try a payment on the test site': does({ doing: 'Trying a payment on the test site', done: 'Tried a payment on the test site', asked: '€76.10 with the test card', back: 'Paid, and €14.80 of it refunded.', seconds: 14, cents: 19 }),
   'R-2419: Write the change note': does({ doing: 'Writing the change note', done: 'Wrote the change note', back: '"Payment library 8.3. A refund pays back at most what was paid."', seconds: 6, cents: 3 }),
   'R-2419: Ask for a review': (state, run, at) => {
-    const steps = get(state, 'runs', run).plan.filter((step) => step.state === 'done')
-    const tried = steps.some(({ text }) => text === 'Try a payment on the test site')
+    const { plan: whole } = get(state, 'runs', run)
+    const steps = whole.filter((step) => step.state === 'done')
+    const tried = ownStep(whole, 'Try a payment on the test site')?.state === 'done'
     const asked = nextStep(state, run, { at, seconds: 4, cents: 21, kind: 'question', doing: 'Asking for a review', done: 'Asked for a review' })
     const review = paymentReview(nextId(state, 'requests', 'A-'), at, tried, steps.filter(({ byYou }) => byYou).map(({ text }) => text))
     return turn(add(asked, 'requests', review), run, 'yours', 'Tested, waits for a review', at)
@@ -92,8 +93,8 @@ export const handlers: Record<string, Handler> = {
   /** The next step of its plan. */
   step(state, { at, run, given }) {
     const next = get(state, 'runs', run!).plan.find((step) => step.state === 'open')!
-    const script = scripts[`${run}: ${next.text}`] ?? (given['answer'] === undefined ? undefined : task[next.text as keyof typeof task]) ?? inItsWords
-    const asks = mayNot(state, run!, at, { step: next, cents: script.cents ?? ownStep })
+    const script = (next.byYou ? undefined : scripts[`${run}: ${next.text}`] ?? (given['answer'] === undefined ? undefined : task[next.text as keyof typeof task])) ?? inItsWords
+    const asks = mayNot(state, run!, at, { step: next, cents: script.cents ?? ownCents })
     if (asks !== undefined) return plan(asks, at, 'step', run, given)
     return script(planTo(state, run!, next.id), run!, at, given, next.text)
   },
@@ -146,7 +147,7 @@ export const handlers: Record<string, Handler> = {
     const line = lines[request.body.paid]
     const rest = { request: request.id }
     // Whoever is not paid is not written to.
-    if (lines.length === 0) return onward(set(asked, 'runs', run!, { plan: get(asked, 'runs', run!).plan.map((step) => (step.text === 'Write to the guests' ? { ...step, state: 'dropped' } : step)) }), run!, at, { ...rest, line: paidLine([], '') })
+    if (lines.length === 0) return onward(set(asked, 'runs', run!, { plan: get(asked, 'runs', run!).plan.map((step) => (step.text === 'Write to the guests' && !step.byYou ? { ...step, state: 'dropped' } : step)) }), run!, at, { ...rest, line: paidLine([], '') })
     const all = { ...rest, line: paidLine(lines, 'no guest was written to'), results: lines.length }
     if (line === undefined) return onward(asked, run!, at, all)
     // The one it was unsure about, paid all the same.
@@ -168,7 +169,7 @@ export const handlers: Record<string, Handler> = {
     const lines = request.body.lines.map((each) => (each.id === given['account'] ? { ...each, choice: 'pay' as const, doubt: null } : each))
     const line = lines.find(({ id }) => id === given['account'])!
     const known = set(state, 'requests', request.id, { body: { ...request.body, lines, paid: request.body.paid + 1 } })
-    const told = get(state, 'runs', run!).plan.some((step) => step.text === 'Write to the guests' && step.state === 'done')
+    const told = ownStep(get(state, 'runs', run!).plan, 'Write to the guests')?.state === 'done'
     return does({ doing: `Paying ${line.id} to the new account`, done: `Paid ${line.id} to the new account`, asked: `1 booking, ${euros(sumOf([line]))}`, back: `${line.guest} has named an account.`, seconds: 4, cents: 3 }, { line: paidLine(kept(lines), told ? 'all guests written to' : 'to the new account'), results: 1 })(known, run!, at, {}, '')
   },
 
@@ -207,12 +208,11 @@ export const handlers: Record<string, Handler> = {
     const doing = get(state, 'runs', run!).plan.find((step) => step.state === 'doing')?.id
     const heard = hear(set(state, 'runs', run!, { line: String(given['line']) }), run!, at, true)
     if (get(heard, 'runs', run!).plan.some((step) => step.id === doing && step.state === 'dropped')) return { ...heard, cues: heard.cues.map((cue) => (cue.run === run ? { ...cue, at } : cue)) }
-    return given['doing'] === undefined ? heard : nextStep(heard, run!, { at, seconds: null, doing: String(given['doing']), done: String(given['done']), asked: String(given['asked']) })
+    return given['doing'] === undefined ? heard : nextStep(heard, run!, { at, seconds: null, doing: String(given['doing']), done: String(given['done']), asked: String(given['asked']), after: Number(given['after']) })
   },
-  /** What somebody tried again from: a step that had failed passes where its cause is gone, else it fails once more. */
+  /** The step somebody tried again passes where the cause of its failure is gone, else it fails once more. */
   tried(state, { at, run, given: { step, ...end } }) {
     const from = get(state, 'steps', String(step))
-    if (from.state !== 'failed') return onward(state, run!, at, end, { back: from.back })
     const now = passesNow[from.asked]
     if (now !== undefined) return onward(state, run!, at, end, { back: now })
     return turn(endStep(state, run!, at, { state: 'failed', kind: 'error', done: from.done, back: from.back }), run!, 'failed', `Failed again: ${from.done}`, at)

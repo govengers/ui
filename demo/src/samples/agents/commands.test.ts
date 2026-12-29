@@ -154,7 +154,7 @@ describe('steering a run', () => {
     expect(run(state, 'takeBackMessage', { run: 'R-2419' }).state.cues).toHaveLength(start.cues.length)
     const cut = run(start, 'steerRun', { run: 'R-2419', text: 'Wait', now: true }).state
     expect(cut.steps.filter((step) => step.run === 'R-2419').at(-1)).toMatchObject({ state: 'stopped', done: 'Ran the checkout tests: interrupted at 131 of 218' })
-    expect(refused(start, 'steerRun', { run: 'R-2414', text: 'Too late' })).toMatchObject({ key: 'agents.refused.over' })
+    expect(refused(start, 'steerRun', { run: 'R-2414', text: 'Too late' })).toMatchObject({ key: 'agents.refused.overTold' })
   })
   test('it is read when the step ends, and an interrupted step is taken up again', () => {
     const kinds = (state: State): string[] => state.steps.filter((step) => step.run === 'R-2419').slice(5).map((step) => `${step.kind}: ${step.state === 'running' ? step.doing : step.done}`)
@@ -208,7 +208,8 @@ test('a line of the history that was taken back leaves no number that is given t
 
 describe('the fleet', () => {
   test('a pause says what it does, holds everything, and nothing is lost', () => {
-    expect(effectOfPause(start, opening)).toEqual({ runs: 5, planned: 5 })
+    const { runs, planned } = effectOfPause(start, opening)
+    expect([runs, planned.length, planned[0]!.schedule.id]).toEqual([5, 5, 'S-4'])
     const paused = run(start, 'pauseFleet', {}).state
     // Of the agents, not of a colleague who answers a request meanwhile.
     const agents = (state: State) => state.runs.filter(({ id }) => id !== 'R-2410')
@@ -303,12 +304,24 @@ describe('the fleet', () => {
   })
   test('two runs of one rule are never put on one time, where one of them would be lost', () => {
     expect(refused(start, 'moveRun', { schedule: 'S-4', from: nov(20, '06:20'), to: nov(20, '08:40') })).toMatchObject({ key: 'agents.refused.occupied', at: 'time' })
+    // Nor on the way back to where one of them stood.
+    const at = nov(19, '15:10')
+    const away = run(run(start, 'moveRun', { schedule: 'S-4', from: at, to: nov(19, '17:00') }).state, 'moveRun', { schedule: 'S-4', from: nov(20, '06:20'), to: at }).state
+    expect(refused(away, 'moveRun', { schedule: 'S-4', from: at, to: at })).toMatchObject({ key: 'agents.refused.occupied' })
+    const left = run(run(start, 'skipOnce', { schedule: 'S-4', at }).state, 'moveRun', { schedule: 'S-4', from: nov(20, '06:20'), to: at }).state
+    expect(refused(left, 'skipOnce', { schedule: 'S-4', at, skip: false })).toMatchObject({ key: 'agents.refused.occupied' })
   })
   test('the pause counts what is planned as it stands, not as the rule says', () => {
     const at = nov(19, '15:10')
     const later = run(start, 'moveRun', { schedule: 'S-4', from: at, to: nov(21, '15:00') }).state
-    expect(effectOfPause(later, opening).planned).toBe(4)
-    expect(effectOfPause(run(start, 'pauseAgent', { agent: 'night', paused: true }).state, opening).planned).toBe(4)
+    expect(effectOfPause(later, opening).planned).toHaveLength(4)
+    expect(effectOfPause(run(start, 'pauseAgent', { agent: 'night', paused: true }).state, opening).planned).toHaveLength(4)
+  })
+  test('a watch that is at work watches on when its rule is turned off', () => {
+    const at = nov(19, '21:00')
+    const off = run(advance(start, at), 'updateSchedule', { schedule: 'S-2', on: false }, at).state
+    expect(glanceOf(off, at).tonight).toMatchObject({ agent: 'night', watched: { from: nov(19, '20:00'), to: nov(20, '06:00') } })
+    expect(glanceOf(off, at).tonight!.gap).toBeUndefined()
   })
   test('the night is covered by the watch, not by what happens to run; what it leaves open is named', () => {
     const [evening, morning] = [nov(19, '20:00'), nov(20, '06:00')]
@@ -454,7 +467,7 @@ test('taking everything back restores the start, whatever was done in between', 
   // With the notice to the guests written, which is the only document that can be sent.
   const start = wait(run(startState(opening), 'sendMessage', { thread: 'T-1', text: 'Write to the guests' }).state, 12)
   const at = (step: number): Moment => opening + 12 * second + step
-  const loop = start.steps.find((step) => step.run === 'R-2334')!.id
+  const loop = start.steps.find((step) => step.run === 'R-2334' && step.state === 'failed')!.id
   const inputs: { [Name in CommandName]?: InputOf<Name>[] } = {
     setRefundLine: [{ request: 'A-322', line: '58213', pay: false }, { request: 'A-322', line: '58201', pay: false }], decideRequest: [{ request: 'A-322', answer: 'approve' }, { request: 'A-317', answer: 'ask', text: 'Why?' }, { request: 'A-320', answer: 'decline', reason: 'later' }],
     steerRun: [{ run: 'R-2419', text: 'Hurry', now: true }], takeBackMessage: [{ run: 'R-2419' }], editPlan: [{ run: 'R-2419', add: 'Tell Oskar' }], stopRun: [{ run: 'R-2419' }], continueRun: [{ run: 'R-2419' }], discardChanges: [{ run: 'R-2419' }],

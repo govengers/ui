@@ -78,11 +78,12 @@ export const agents: Agent[] = [
   agent({
     id: 'site', name: 'Site mechanic', icon: 'wrench', owner: 'jonas', live: 22, model: 'Large', budget: 16000, makes: ['change', 'changes'],
     job: 'You keep the booking site working and up to date.',
-    does: ['Work in a branch of your own. Run all tests before you ask for a review.', 'Say in one sentence what was wrong and what you changed.', 'Never put anything live yourself.'],
+    does: ['Work in a branch of your own. Run all tests before you ask for a review.', 'Say in one sentence what was wrong and what you changed.', 'Merge the weekly updates yourself when only versions change and all tests pass. Ask before you merge anything else.', 'Never put anything live yourself.'],
     tools: [
       tool('code', 'Change files in a branch', 'alone', 96),
       tool('tests', 'Run the tests', 'alone', 141),
       tool('merge', 'Merge a change', 'asks', 17, asked(15, 2, 0)),
+      tool('updates', 'Merge the weekly updates', 'alone', 6, { note: 'Only new versions, and only when all tests pass' }),
       tool('live', 'Put a version live', 'never', 0),
     ],
     perRun: null, sameStep: null, minutes: null, reads: [],

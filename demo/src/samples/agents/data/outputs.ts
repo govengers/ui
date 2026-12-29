@@ -13,15 +13,28 @@ export const checkoutTests: string[] = [
   ...pairs(['the receipt in English', 'the receipt in German', 'the receipt in Norwegian', 'the list of the day', 'the list of the month'], ['adds up', 'names the sailing', 'names the tax', 'names the booking', 'counts a refund', 'fits on one page']),
   'the day closes without an open payment',
 ]
-/** 164 of the parts alone, which take six minutes. */
-export const unitTests: string[] = pairs(['fare', 'timetable', 'calendar', 'voucher', 'receipt', 'address', 'deck plan', 'tax'], [
-  'takes an empty input', 'takes the smallest input', 'takes the largest input', 'refuses a negative number', 'refuses a date in the past', 'rounds to whole cents', 'keeps the order', 'sorts by time', 'finds by number',
-  'finds by name', 'compares two of a kind', 'copies without a trace', 'writes a date', 'writes an amount', 'reads what it wrote', 'reads an old version', 'survives midnight', 'survives the clocks going back', 'survives a leap year', 'says what is wrong', 'has no two of one number',
-]).slice(0, 164)
+/** The 164 of the parts alone: what each part is asked, and of what. */
+export const unitTests: string[] = [
+  ...pairs(['fare of an adult', 'fare of a child', 'fare of a car', 'fare of a van', 'fare of a bicycle', 'fare of a dog', 'fare of a group of 20'], ['one way', 'both ways', 'on a holiday']),
+  ...pairs(['timetable of a weekday', 'timetable of a Sunday', 'timetable of a holiday'], ['lists every sailing once', 'is in the order of departure', 'leaves out what is cancelled', 'keeps a sailing after midnight on its day', 'names the quay', 'names the ship', 'says when it is full']),
+  ...pairs(['calendar of a leap year', 'calendar of a common year', 'calendar of a month that begins on a Sunday', 'calendar of October', 'calendar of March'], ['has every day once', 'begins the week on Monday', 'marks today']),
+  ...pairs(['voucher that is new', 'voucher that was used in part', 'voucher that was used up', 'voucher that is too old', 'voucher of another line'], ['shows what is left', 'says how long it is valid', 'is found with and without its hyphens', 'is taken or refused with a reason']),
+  ...pairs(['receipt of a card payment', 'receipt of a voucher', 'receipt of a refund'], ['adds up', 'names the tax', 'names the booking', 'names the day of payment', 'is written in English', 'is written in German', 'is written in Norwegian']),
+  ...pairs(['address in Norway', 'address in Germany', 'address in Denmark', 'address without a street'], ['is written as the post wants it', 'has a postcode of the right length', 'keeps its accents', 'is read back as it was written']),
+  ...pairs(['deck plan with cars only', 'deck plan with a van', 'deck plan with a trailer', 'deck plan of a full sailing'], ['has room for every length', 'keeps vans off the ramp', 'keeps dangerous goods on the open deck', 'counts what is left', 'is the same after a reload']),
+  ...pairs(['tax of a fare', 'tax of a meal', 'tax of a cabin', 'tax of a voucher', 'tax of a refund'], ['has the rate of the country', 'is rounded to a cent', 'is the same as on the receipt', 'is nothing outside of the country']),
+  ...pairs(['booking number'], ['has five digits', 'is given once', 'is found after a year', 'is refused with a letter in it']),
+  ...pairs(['guest of an old booking'], ['is found by e-mail', 'is found by phone', 'is shown once', 'is forgotten after three years', 'can ask what is kept', 'can change the address']),
+]
 /** What Site mechanic wrote for the days with 23 and 25 hours (data/files.ts, calendar.test.ts). */
 export const calendarTests: string[] = ['the clocks go back', 'the clocks go forward', 'a leap year', 'a common year', 'a short month', 'the turn of the year'].map((month) => `every day once: ${month}`)
 /** The 54 around the voucher that Site mechanic ran 38 times on 12 Nov. */
-export const voucherTests: string[] = pairs(['pays with', 'counts the rest of', 'shows', 'refuses an old', 'refuses a second use of', 'takes back', 'prints', 'gives a receipt for', 'finds by number'], ['a voucher', 'a gift card', 'a voucher and a card', 'two vouchers', 'a voucher worth more', 'a voucher for a car'])
+export const voucherTests: string[] = [
+  ...pairs(['pays with'], ['a voucher', 'a gift card', 'a voucher and a card', 'two vouchers', 'a voucher worth more than the fare', 'a voucher for a car']),
+  ...pairs(['a voucher', 'a gift card', 'a voucher worth more than the fare', 'a voucher for a car'], ['is found by its number', 'shows what is left on it', 'shows until when it is valid', 'is on the receipt', 'comes back with a refund', 'counts for the return trip too']),
+  ...pairs(['a voucher that is too old', 'a voucher that was used up', 'a voucher of another line', 'a voucher with a wrong number', 'a gift card that was blocked', 'the same voucher twice'], ['is refused with a reason', 'leaves the booking open', 'is not charged']),
+  ...pairs(['the field "Voucher"'], ['takes the number with and without hyphens', 'takes a number that is pasted', 'can be reached by keyboard', 'says what is wrong in its own line', 'is empty after a reload', 'is there on the phone']),
+]
 
 export interface OutputLine { text: string; result?: 'passed' | 'failed' }
 export const passed = (tests: readonly string[], count = tests.length): OutputLine[] => tests.slice(0, count).map((text) => ({ text, result: 'passed' }))

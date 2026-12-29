@@ -50,8 +50,9 @@ export function understand({ id, plan, line, progress }: Run, text: string, cut 
   if (kept !== undefined) return kept
   if (outs > 1 && !isKept) return { plan, done: 'Changed nothing in the plan', back: `It is not sure which step is meant to go. ${next}` }
   if (outs === 0 || isKept) {
-    // Next, before what it would have done anyway.
-    const at = plan.reduce((last, step, index) => (step.state === 'doing' || step.state === 'done' ? index + 1 : last), 0)
+    // Next, before what it would have done anyway, and behind what it was told before.
+    let at = plan.reduce((last, step, index) => (step.state === 'doing' || step.state === 'done' ? index + 1 : last), 0)
+    while (plan[at]?.byYou && plan[at]!.state === 'open') at++
     const step: PlanStep = { id: `${id}/${plan.length + 1}`, text: titleOf(text, 90), state: 'open', byYou: true }
     return { plan: [...plan.slice(0, at), step, ...plan.slice(at)], done: `Put into the plan: ${step.text}`, back: '' }
   }

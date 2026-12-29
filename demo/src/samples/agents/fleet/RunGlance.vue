@@ -15,7 +15,7 @@ import AgentMark from '../parts/AgentMark.vue'
 import StateMark from '../parts/StateMark.vue'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
-import { isPending } from '../rules/desk'
+import { toDecide } from '../rules/desk'
 import { isWorking, isYours } from '../rules/runs'
 import { get } from '../rules/tables'
 import { useTimes } from '../run/times'
@@ -30,7 +30,7 @@ const words = useWords()
 const times = useTimes()
 
 const agent = computed(() => get(state.value, 'agents', props.run.agent))
-const request = computed(() => state.value.requests.find((each) => each.run === props.run.id && isPending(each)))
+const request = computed(() => toDecide(state.value, props.run.id))
 const decide = computed(() => (request.value && isYours(props.run) ? linkTo('desk', {}, { item: request.value.id }) : undefined))
 const entries = useEntries(() => props.run)
 /** What it did, in sentences alone; what is behind them stands on its page, and what it is doing now stands over them. */

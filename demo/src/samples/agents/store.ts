@@ -15,6 +15,8 @@ export interface Store {
   /** Since when live updates rest because somebody wants to read in peace; null while they come. Nothing is missed. */
   readonly heldSince: Readonly<Ref<Moment | null>>
   hold(rest: boolean): void
+  /** Whoever does something while live updates rest does it to what is there now: the picture comes to this moment, and rests again from it. */
+  catchUp(): void
   /** Since when there is no connection; null while there is one. */
   readonly lostSince: ComputedRef<Moment | null>
   /** The model provider is behind: what it says about today is not here yet. */
@@ -70,6 +72,13 @@ function createStore({ clock, show }: Pick<SampleContext, 'clock' | 'show'>): St
       heldSince.value = rest ? clock.now() : null
       // The agents went on meanwhile: what they did arrives at once, as after a lost connection.
       commit(state.value)
+    },
+    catchUp() {
+      if (!isHeld()) return
+      heldSince.value = null
+      commit(state.value)
+      heldSince.value = clock.now()
+      arm()
     },
   }
 }

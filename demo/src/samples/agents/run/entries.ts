@@ -45,14 +45,15 @@ function entryOf(state: State, run: Run, step: Step, texts: Texts): RunEntry {
   const behind = files.length > 0 ? texts.changed : output?.length ? step.asked || texts.whole : undefined
   const entry: RunEntry = { ...base, output, files, ...(behind === undefined ? {} : { detail: { label: behind } }) }
   if (step.state === 'running') {
-    // Stopped in the middle, or no news of it: then nothing turns.
-    const goesOn = isWorking(run)
+    // Stopped in the middle, by itself or with the whole fleet, or no news of it: then nothing turns.
+    const goesOn = isWorking(run) && state.fleet[0]!.paused === null
     const seen = goesOn ? texts.lastSeen : undefined
     // How far it was is what one wants to know before it goes on.
-    const count = (goesOn || run.state === 'stopped') && run.progress ? texts.of(run.progress.done, run.progress.of) : undefined
+    const count = (isWorking(run) || run.state === 'stopped') && run.progress ? texts.of(run.progress.done, run.progress.of) : undefined
     const newest = output?.at(-1)
     return {
-      ...entry, what: step.doing, running: goesOn && seen === undefined, text: newest ? texts.line(newest) : step.back || undefined, result: [count, seen].filter(Boolean).join(', ') || undefined,
+      // Its time counts from here: how long it stood still is not how long it takes.
+      ...entry, at: new Date(step.at + (step.rested ?? 0)).toISOString(), what: step.doing, running: goesOn && seen === undefined, text: newest ? texts.line(newest) : step.back || undefined, result: [count, seen].filter(Boolean).join(', ') || undefined,
       ...(goesOn && seen === undefined ? {} : { icon: goesOn ? 'wifi-off' : 'circle-stop' }),
     }
   }

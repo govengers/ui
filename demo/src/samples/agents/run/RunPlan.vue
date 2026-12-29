@@ -6,7 +6,8 @@ const useStep = draftsOf(() => ({ open: false, text: '' }))
 </script>
 
 <script setup lang="ts">
-// The plan of a run. What has not begun can be moved, taken out and put back, and a step can be added.
+// The plan of a run. What has not begun can be moved, taken out and put back, and a step can be added,
+// as long as the run is not over: also while it waits for somebody or was stopped.
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -19,27 +20,28 @@ import { useAct, type Refused } from '../act'
 import type { PlanEdit } from '../commands/run'
 import { runMarks } from '../marks'
 import type { PlanStep, Run } from '../model'
-import { isWorking } from '../rules/runs'
+import { hears, isWorking } from '../rules/runs'
 import { useStore } from '../store'
 
 const props = defineProps<{ run: Run; loading: boolean }>()
 const { t } = useI18n()
 const { act, busy } = useAct()
-const { lostSince } = useStore()
+const { state, lostSince } = useStore()
 const works = computed(() => isWorking(props.run))
+const changes = computed(() => hears(state.value, props.run))
 /** No turning mark without news. */
 const turns = computed(() => works.value && lostSince.value === null)
 const refused = ref<Refused | null>(null)
 const edit = async (what: PlanEdit): Promise<boolean> => (refused.value = await act('editPlan', what)) === null
 
 /** Where a run stands that does not work: its state in a word, no turning mark. */
-const checks = computed(() => props.run.plan.map(({ id, text, state }): Check => ({
-  key: id, label: text, state: state === 'doing' ? (turns.value ? 'running' : props.run.state === 'failed' ? 'failed' : 'open') : state === 'dropped' ? 'skipped' : state,
-  ...(state === 'doing' && !turns.value ? { text: t(runMarks[props.run.state].word) } : state === 'dropped' ? { text: t('agents.run.plan.dropped') } : {}),
+const checks = computed(() => props.run.plan.map(({ id, text, state: is }): Check => ({
+  key: id, label: text, state: is === 'doing' ? (turns.value ? 'running' : props.run.state === 'failed' ? 'failed' : 'open') : is === 'dropped' ? 'skipped' : is,
+  ...(is === 'doing' && !turns.value ? { text: t(runMarks[props.run.state].word) } : is === 'dropped' ? { text: t('agents.run.plan.dropped') } : {}),
 })))
 
 /** What it cannot do without stays in its place, and nothing goes past it. */
-const isFree = (step: PlanStep | undefined): boolean => works.value && step !== undefined && step.needed === undefined && (step.state === 'open' || step.state === 'dropped')
+const isFree = (step: PlanStep | undefined): boolean => changes.value && step !== undefined && step.needed === undefined && (step.state === 'open' || step.state === 'dropped')
 function itemsFor(key: string): MenuItem[] {
   const { id, plan } = props.run
   const place = plan.findIndex((step) => step.id === key)
@@ -53,6 +55,8 @@ function itemsFor(key: string): MenuItem[] {
 }
 
 const draft = useStep(() => props.run.id)
+/** The run may be over while somebody writes: their words stay, and adding them says why it cannot. */
+const takes = computed(() => changes.value || (draft.value.open && draft.value.text.trim() !== ''))
 const field = useTemplateRef<InstanceType<typeof Input>>('field')
 const opener = useTemplateRef<InstanceType<typeof Button>>('opener')
 async function open(): Promise<void> {
@@ -76,9 +80,9 @@ async function add(): Promise<void> {
 <template>
   <section class="plan">
     <Checklist plan :title="t('agents.desk.run.plan')" :checks="checks" :loading="loading">
-      <template v-if="works" #end="{ check }"><Menu v-if="itemsFor(check.key).length > 0" :items="itemsFor(check.key)" :label="t('agents.run.plan.change', { step: check.label })" /></template>
+      <template v-if="changes" #end="{ check }"><Menu v-if="itemsFor(check.key).length > 0" :items="itemsFor(check.key)" :label="t('agents.run.plan.change', { step: check.label })" /></template>
     </Checklist>
-    <template v-if="works && !loading">
+    <template v-if="takes && !loading">
       <form v-if="draft.open" novalidate @submit.prevent="add" @keydown.esc.stop="close">
         <Input ref="field" v-model="draft.text" name="step" size="sm" autocomplete="off" :aria-label="t('agents.run.plan.new')" :placeholder="t('agents.run.plan.new')" />
         <Button type="submit" size="sm" data-action="editPlan" :loading="busy">{{ t('agents.run.plan.add') }}</Button>

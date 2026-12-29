@@ -73,7 +73,7 @@ export const requests: Request[] = [
     id: 'A-320', run: 'R-2413', askedAt: nov(18, '17:31'), tool: 'merge',
     short: 'Review: calendar shows a day twice', title: 'Review the fix for the calendar that shows 31 Oct 2027 twice',
     lead: 'Three files changed. Nothing is live before the next version, Tuesday 02:00.',
-    rule: 'It never merges its own changes.',
+    rule: 'By itself it merges only the weekly updates.',
     did: 'Found the cause, changed the calendar, added 6 tests for days with 23 and 25 hours.',
     body: { kind: 'review', cause: 'The calendar added 24 hours. On 31 Oct 2027 the clocks go back and the day has 25.', checks: '224 of 224 tests passed', files: calendarFiles, comments: [] },
   }),
@@ -155,7 +155,7 @@ export const paymentReview = (id: string, at: number, tried: boolean, asked: rea
   id, run: 'R-2419', askedAt: at, tool: 'merge',
   short: 'Review: payment library 8.3', title: 'Review the update of the payment library to 8.3',
   lead: `Three files changed. ${tried ? 'A payment on the test site went through and was refunded.' : 'No payment was tried on the test site.'}`,
-  rule: 'It never merges its own changes.',
+  rule: 'By itself it merges only the weekly updates.',
   did: ['Renamed three calls, replaced the one that is gone, and corrected the refund of a partly paid order after a test had failed.', ...asked.map((text) => `As you told it: "${text}".`)].join(' '),
   body: { kind: 'review', cause: 'Version 8.3 counts a refund against what was paid, not against the order. One test caught it.', checks: '218 of 218 tests passed', files: paymentFiles, comments: [] },
 })

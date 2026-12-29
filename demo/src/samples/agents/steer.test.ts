@@ -6,6 +6,7 @@ import { startState } from './data/start'
 import type { Moment, Request, Run, State } from './model'
 import { advance } from './play/advance'
 import { canContinue } from './rules/runs'
+import { outputOf } from './rules/outputs'
 import { understand } from './rules/steer'
 import { find, get } from './rules/tables'
 import { opening, second } from './rules/time'
@@ -82,7 +83,7 @@ describe('a word to a run', () => {
     expect(said('Skip the change note, please').plan).toContain('dropped: Write the change note')
   })
   test('is told where that cannot be', () => {
-    expect(said('Don\'t ask for a review yet')).toMatchObject({ done: 'Kept "Ask for a review"', back: 'It never merges its own changes.' })
+    expect(said('Don\'t ask for a review yet')).toMatchObject({ done: 'Kept "Ask for a review"', back: 'By itself it merges only the weekly updates.' })
     expect(said('Leave out the unit tests')).toMatchObject({ done: 'Too late to leave out "Run the unit tests"', back: 'It is done.' })
     expect(said('Do not wake Oskar')).toMatchObject({ done: 'Found no step to leave out', back: 'Still to do: "Try a payment on the test site", "Write the change note", "Ask for a review".' })
     expect(said('Stop')).toMatchObject({ done: 'Goes on' })
@@ -102,6 +103,40 @@ describe('a word to a run', () => {
   })
   test('that asks gets an answer and changes nothing', () => {
     expect(said('How far are you?')).toEqual({ done: 'Answered', back: 'Running the checkout tests, 131 of 218. Still to do: "Try a payment on the test site", "Write the change note", "Ask for a review".', plan: planOf(start, 'R-2419') })
+  })
+  test('comes behind what it was told before, in the order it was said', () => {
+    const two = run(run(start, 'steerRun', { run: 'R-2419', text: 'Tell Oskar' }), 'steerRun', { run: 'R-2419', text: 'Tell Priya' }, 1)
+    expect(did(after(two, 140), 'R-2419').filter((step) => step.startsWith('Tell'))).toEqual(['Tell Oskar\nTell Priya', 'Tell Oskar', 'Tell Priya'])
+  })
+  test('that is called like a step of its plan is done in its own words, and the step itself once', () => {
+    const over = after(run(start, 'editPlan', { run: 'R-2419', add: 'Ask for a review' }), 160)
+    expect(over.requests.filter((request) => request.run === 'R-2419')).toHaveLength(1)
+    expect(did(over, 'R-2419').slice(-2)).toEqual(['Ask for a review', 'Asked for a review'])
+  })
+  test('to one that waits for a person is read when it goes on, and its plan can be changed meanwhile', () => {
+    const told = run(start, 'steerRun', { run: 'R-2418', text: 'Do not write to the guests' })
+    expect(get(told, 'runs', 'R-2418')).toMatchObject({ state: 'yours', told: { text: 'Do not write to the guests' } })
+    let on = run(told, 'setRefundLine', { request: 'A-322', line: '58213', pay: false }, 1)
+    on = run(on, 'editPlan', { run: 'R-2418', add: 'Tell the quay' }, 2)
+    const over = after(run(on, 'decideRequest', { request: 'A-322', answer: 'approve' }, 3), 90)
+    expect(planOf(over, 'R-2418').slice(-2)).toEqual(['dropped: Write to the guests', 'done: Tell the quay'])
+    expect(get(over, 'runs', 'R-2418')).toMatchObject({ state: 'done', line: '13 paid, €702.60, no guest was written to' })
+  })
+  test('to one that was stopped is read when it goes on; one that is over reads nothing', () => {
+    const stopped = run(run(start, 'stopRun', { run: 'R-2419' }), 'steerRun', { run: 'R-2419', text: 'Skip the change note' }, 1)
+    expect(get(stopped, 'runs', 'R-2419')).toMatchObject({ state: 'stopped', told: { text: 'Skip the change note' } })
+    expect(planOf(after(run(stopped, 'continueRun', { run: 'R-2419' }, 2), 120), 'R-2419')).toContain('dropped: Write the change note')
+    expect(refused(start, 'steerRun', { run: 'R-2416', text: 'Check once more' })).toBe('overTold')
+  })
+  test('that comes at once costs no test: it goes on behind the last one that had passed', () => {
+    const told = run(start, 'steerRun', { run: 'R-2419', text: 'Tell Oskar', now: true }, 1)
+    expect(get(told, 'runs', 'R-2419')).toMatchObject({ line: 'Reads your message', progress: { done: 131, of: 218 } })
+    const lines = (state: State, nth: number): number => { const of = get(state, 'runs', 'R-2419'); return outputOf(state, of, stepsOf(state, of).filter((step) => step.asked === 'bun test checkout')[nth]!)!.filter(({ result }) => result !== undefined).length }
+    const on = after(told, 9)
+    expect(get(on, 'runs', 'R-2419').progress!.done).toBeGreaterThan(131)
+    expect(lines(on, 0) + lines(on, 1)).toBe(get(on, 'runs', 'R-2419').progress!.done)
+    // The first round breaks off at the 187th.
+    expect(lines(after(told, 40), 0) + lines(after(told, 40), 1)).toBe(187)
   })
   test('is read at the end of the step and then done; the review names it', () => {
     const over = after(run(start, 'steerRun', { run: 'R-2419', text: 'Tell Oskar about the refunds' }), 140)
@@ -225,6 +260,11 @@ describe('a limit', () => {
     expect(runOf(after(rested, 3640))).toMatchObject({ state: 'working' })
     expect(runOf(after(minutes, 90)).limit).toBe('asked')
   })
+  test('counts no words to a run and no thoughts about them', () => {
+    let state = run(start, 'setLimit', { agent: 'site', sameStep: 2 })
+    for (let word = 0; word < 4; word++) state = run(state, 'steerRun', { run: 'R-2419', text: `How far are you, ${word}?` }, word)
+    expect(runOf(after(state, 200))).toMatchObject({ line: 'Tested, waits for a review' })
+  })
   test('counts the same step', () => {
     const twice = after(run(start, 'setLimit', { agent: 'site', sameStep: 1 }), 60)
     expect(asks(twice, 'R-2419').lead).toBe('It has begun "Running the checkout tests" 2 times, its limit is 1.')
@@ -259,6 +299,10 @@ describe('trying again', () => {
     const over = after(state, 60)
     expect(stepsOf(over, find(over, 'runs', fresh.id)!)[0]).toMatchObject({ done: 'Ran the checkout tests', state: 'done', back: '54 of 54 passed.' })
     expect(get(over, 'runs', fresh.id).state).toBe('done')
+  })
+  test('from a step that went well is no way: nothing of it would be solved', () => {
+    const well = start.steps.find((step) => step.run === 'R-2334' && step.state === 'done')!
+    expect(refused(start, 'retryFrom', { run: 'R-2334', step: well.id })).toBe('wentWell')
   })
   test('from a scan that is cut: it is still cut, and the run has failed', () => {
     const failed = start.steps.find((step) => step.run === 'R-2417' && step.state === 'failed')!

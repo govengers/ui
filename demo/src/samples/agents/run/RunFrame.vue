@@ -22,7 +22,7 @@ import type { Run } from '../model'
 import { useWide } from '../parts/media'
 import StateMark from '../parts/StateMark.vue'
 import { linkTo } from '../routes'
-import { byDue, isPending } from '../rules/desk'
+import { toDecide } from '../rules/desk'
 import { canContinue, isWorking } from '../rules/runs'
 import { find } from '../rules/tables'
 import { useReading, useStore } from '../store'
@@ -78,9 +78,8 @@ async function copy(): Promise<void> {
   const copied = await Promise.resolve().then(() => navigator.clipboard.writeText(location.href)).then(() => true, () => false)
   toast({ message: t(copied ? 'agents.run.copied' : 'ui.copyFailedShort') })
 }
-/** The most urgent of what this run waits for; the next ones follow on the Desk. */
 const decide = computed(() => {
-  const first = state.value.requests.filter((request) => request.run === id.value && isPending(request)).sort(byDue)[0]
+  const first = toDecide(state.value, id.value)
   return first && linkTo('desk', {}, { item: first.id })
 })
 const actions = computed<PageAction[]>(() => {
