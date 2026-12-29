@@ -59,7 +59,7 @@
   --ui-on-accent: light-dark(#ffffff, #0f2017);
   --ui-accent-soft: light-dark(#c6dfbf, #326542);
   --ui-on-accent-soft: light-dark(#134a30, #dcedd0);
-  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 26%, transparent), color-mix(in srgb, var(--ui-accent) 13%, transparent));
+  --ui-text-selection: light-dark(color-mix(in srgb, var(--ui-accent) 26%, var(--ui-surface)), color-mix(in srgb, var(--ui-accent) 13%, var(--ui-surface)));
   --ui-focus: light-dark(#1b6140, #aed39a);
   --ui-selected: light-dark(#cbe3b3, #1a492d);
   /* At night the one Button is a slip of paper on the desk. */
@@ -92,7 +92,6 @@
   --ui-chart-5: light-dark(#822c47, #e08fa4);
   --ui-chart-6: light-dark(#4c7b7c, #aadcde);
 
-  --ui-weight-display: 600;
   --ui-text-lg: 1.1875rem;
   --ui-text-2xl: 2.125rem;
   /* On a phone, too, the title is larger than the sections under it. */
@@ -103,7 +102,6 @@
   --ui-radius-sm: 0px;
   --ui-radius-control: 0px;
   --ui-radius-card: 0px;
-  --ui-radius-badge: 0px;
 
   --ui-shadow-sm: none;
   --ui-shadow-md: 0 3px 0 rgb(18 38 27 / 0.16);
@@ -122,7 +120,6 @@
   --ui-table-frame: 0px;
   --ui-table-edge: 2px;
   --ui-table-group: var(--ui-bg);
-  --ui-table-rule: var(--ui-divider);
   --ui-table-figure-rule: 3px double var(--ui-border);
   --ui-table-figure-part: var(--ui-border-width) solid var(--ui-divider);
   --ui-table-figure-size: 1.09em;
