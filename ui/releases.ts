@@ -154,8 +154,11 @@ export function parseChangelog(file: string, text: string): ReleaseLine {
       }
       return
     }
+    // Indented, a heading and a bullet would end as words of the bullet above, and a release with them.
+    if (/^\s*#{1,6}(\s|$)/.test(text)) fail('a heading is "## " or "### ", at the very start of its line')
+    if (list !== undefined && /^\s{2,}[-*+]\s/.test(raw)) fail('a bullet stands at the start of its line; one below another is not shown')
     const item = bullet.exec(text.trim())
-    if (item && list !== undefined && !/^\s{2,}/.test(raw)) {
+    if (item && list !== undefined) {
       list.items.push(item[1]!.trim())
       return
     }

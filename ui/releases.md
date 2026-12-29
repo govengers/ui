@@ -64,7 +64,7 @@ One optional sentence about the line.
 
 - `# M.m - Title` once, first; `## M.m.p - YYYY-MM-DD` per patch of that line; `### Features`,
   `### Fixes`, `### Changes` or `### Security` (any case) under a release; `-` or `*` bullets, a
-  wrapped bullet is indented. The dash may be a hyphen, an en dash or an em dash.
+  wrapped bullet is indented. A heading or a bullet that is indented is refused. The dash may be a hyphen, an en dash or an em dash.
 - A markdown link at the end of a bullet is where the item leads: an address in the application or one that begins with
   `http`. It is taken out of the words and stands in the list's `leads`, by the words. A bullet that is nothing but a link has the words of the link.
 - Bold words with a colon at the start of a bullet say whom it is for (`**Administrators:** `). They are taken out of the

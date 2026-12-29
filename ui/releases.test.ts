@@ -63,6 +63,13 @@ describe('parseChangelog', () => {
     expect(() => parseChangelog('x.md', text)).toThrow(problem)
   })
 
+  test('refuses a heading and a bullet that are indented: they would be words of the bullet above', () => {
+    const file = (between: string): string => `# 2.4 - Notes\n## 2.4.1 - 2026-12-19\n### Fixes\n- One.\n${between}\n### Features\n- Two.\n`
+    expect(parseChangelog('2.4.md', file('## 2.4.0 - 2026-12-18')).releases.map(({ version, groups }) => [version, groups.map(({ group }) => group)])).toEqual([['2.4.1', ['Fixes']], ['2.4.0', ['Features']]])
+    for (const line of ['  ## 2.4.0 - 2026-12-18', ' ## 2.4.0 - 2026-12-18', '\t### Security', '  - Another.', '#### More']) expect(() => parseChangelog('2.4.md', file(line))).toThrow('2.4.md:5')
+    // What only looks a bit like one is text: the number of an issue, a dash inside a sentence.
+    expect(parseChangelog('2.4.md', file('  See #12,\n  #13 - and others.')).releases[0]!.groups.find(({ group }) => group === 'Fixes')!.items).toEqual(['One. See #12, #13 - and others.'])
+  })
   test('refuses a file named for another line and a comment that never ends; skips a multi-line one', () => {
     expect(() => parseChangelog('changelog/2.5.md', '# 2.4 - T\n## 2.4.0 - 2026-11-03\n### Features\n- a')).toThrow('changelog/2.5.md:1: the file is named for 2.5, the heading says 2.4')
     expect(() => parseChangelog('2.4.md', '# 2.4 - T\n<!--\nnote\n')).toThrow('2.4.md:2: an HTML comment that never ends')
