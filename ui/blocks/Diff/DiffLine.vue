@@ -80,8 +80,8 @@ p.ui-diff-line__text { text-wrap: pretty; }
 /* A clause that came or went: one calm ground under all of it, as wide as the frame of a change, its text
    in line with the others. The line around it is seen in forced colours only. */
 .ui-diff-line__cell[data-whole] { margin-inline: calc(-1 * var(--ui-space-2)); padding-inline: calc(var(--ui-space-2) - var(--ui-border-width)); border: solid transparent; border-width: 0 var(--ui-border-width); }
-.ui-diff-line__cell[data-whole][data-mark="removed"] { --_kind: var(--ui-danger); background: var(--ui-danger-soft); }
-.ui-diff-line__cell[data-whole][data-mark="added"] { --_kind: var(--ui-success-ink); background: var(--ui-success-soft); }
+.ui-diff-line__cell[data-whole][data-mark="removed"] { --_kind: var(--ui-on-danger-soft); background: var(--ui-danger-soft); }
+.ui-diff-line__cell[data-whole][data-mark="added"] { --_kind: var(--ui-on-success-soft); background: var(--ui-success-soft); }
 .ui-diff-line:not([data-kind="removed"] + [data-kind="removed"], [data-kind="added"] + [data-kind="added"]) > [data-whole] { border-block-start-width: var(--ui-border-width); border-start-start-radius: var(--ui-radius-control); border-start-end-radius: var(--ui-radius-control); }
 .ui-diff-line:not([data-kind="removed"]:has(+ [data-kind="removed"]), [data-kind="added"]:has(+ [data-kind="added"])) > [data-whole] { padding-block-end: var(--ui-space-3); border-block-end-width: var(--ui-border-width); border-end-start-radius: var(--ui-radius-control); border-end-end-radius: var(--ui-radius-control); }
 .ui-diff-line:not([data-split]) > [data-whole] { max-width: calc(var(--ui-measure) + 2 * var(--ui-space-2)); }
