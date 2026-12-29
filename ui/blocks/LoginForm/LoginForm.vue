@@ -213,11 +213,12 @@ const heading = computed(() => (step.value === 'code' ? t('ui.loginCode') : prop
         <!-- post: what is typed never ends up in the address, also when no script runs. -->
         <form v-if="passwordShown" ref="formElement" class="ui-login-form__form" method="post" v-bind="form">
           <template v-if="step === 'credentials'">
+            <!-- Whoever is signed in is the one whose name stands there: it waits with the Button. -->
             <Field :label="t('ui.identifier')" :error="shown.identifier">
-              <Input ref="identifierInput" v-model="identifier" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" />
+              <Input ref="identifierInput" v-model="identifier" name="identifier" required autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" :readonly="busy" />
             </Field>
             <Field class="ui-login-form__password" :label="t('ui.password')" :error="shown.password">
-              <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" />
+              <Input ref="passwordInput" v-model="password" type="password" name="password" required autocomplete="current-password" enterkeyhint="go" :readonly="busy" />
               <template v-if="forgot" #aside>
                 <a v-if="typeof forgot === 'string'" :href="forgot">{{ t('ui.loginForgot') }}</a>
                 <RouterLink v-else :to="forgotten">{{ t('ui.loginForgot') }}</RouterLink>

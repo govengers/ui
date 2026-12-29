@@ -148,6 +148,7 @@ each provider button is `data-action="loginSso"` with `data-provider="<name>"`. 
   in: `return { ...answer, digits: 8 }`.
 - The second step belongs to the name and password that were sent, not to what stands in the fields by then.
   While a code is checked, "Not you?", the way over a backup code and another code wait.
+- While a password is checked, name and password can be read and not changed: whoever is signed in then is the one who stands there.
 - One way in at a time: the providers wait while a password is checked, "Sign in" while a provider opens.
 - "Last chosen" is one key in `localStorage`, `ui.login-last`, with the provider's `name`; a sign-in
   with the password removes it. It shows only where there is more than one way in.

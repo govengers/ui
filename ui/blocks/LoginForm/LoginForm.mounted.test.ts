@@ -48,6 +48,18 @@ test('wrong credentials: said at the password, which is selected, and only once'
   expect(view!.root.textContent).not.toContain('the reason of the server')
 })
 
+test('whose name stands there is who is signed in: neither field is changed while the answer is on its way', async () => {
+  let answer = (): void => {}
+  show(() => new Promise((_, reject) => { answer = () => reject(refused('invalid_credentials')) }))
+  fill('identifier', 'ada')
+  fill('password', 'wrong')
+  await send()
+  expect([field('identifier').readOnly, field('password').readOnly]).toEqual([true, true])
+  answer()
+  await settle(5)
+  expect([field('identifier').readOnly, field('password').readOnly]).toEqual([false, false])
+})
+
 test('a second try moves nothing: the refusal stands until the next answer, and the same one is read out again', async () => {
   let answer = (): void => {}
   show(() => new Promise((_, reject) => { answer = () => reject(refused('invalid_credentials')) }))
