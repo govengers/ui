@@ -90,4 +90,6 @@ const moved = computed(() => (before.value === undefined ? undefined : step.valu
   }
 }
 @container proof (max-width: 26rem) { [data-stays] > .equation { column-gap: var(--ui-space-2); .value { font-size: var(--ui-text-lg); } .sign { font-size: var(--ui-text-lg); } } }
+/* A sheet does not scroll: there is room for a second line, and none for a figure that is cut. */
+@media print { .proof > .equation { flex-wrap: wrap; row-gap: var(--ui-space-2); .name { white-space: normal; } } }
 </style>

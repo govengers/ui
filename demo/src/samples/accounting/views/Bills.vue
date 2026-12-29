@@ -213,4 +213,6 @@ useShortcuts(() => t('accounting.bills.keys.group'), () => (main.value?.keyed &&
 @container ui-pane (max-width: 30rem) { .foot .main { flex: 1; } }
 .talk { margin-block-end: var(--ui-space-4); }
 .with { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
+/* On a sheet the whole paper is there, and the fields begin where it ends. */
+@media print { .work, .side { overflow: visible; } .paper { position: static; block-size: auto; border: 0; } }
 </style>
