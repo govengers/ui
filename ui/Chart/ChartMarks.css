@@ -22,7 +22,7 @@
 /* A part of the stack is not known: more would stand here, nobody can say how much. */
 .ui-chart-marks__open { position: absolute; inset-inline: 0; height: 0.625rem; margin-block-end: 2px; border: 1px dashed var(--ui-ink-2); border-bottom: 0; }
 
-/* Shown when the widest text fits its band; else only the highest and the last. Without a script: the
+/* Shown when the widest text fits its band; else only the highest, the lowest below zero and the last. Without a script: the
    room left over, times a lot, is either nothing or more than any text needs. */
 .ui-chart-marks__value { position: absolute; padding-bottom: var(--ui-space-1); max-width: max(0px, (100cqi / var(--ui-chart-count) - var(--ui-chart-chars) * 0.6em - 0.25rem) * 999); overflow: clip; color: var(--ui-ink); font-weight: var(--ui-weight-medium); white-space: nowrap; transform: translateX(-50%); }
 .ui-chart-marks__value[data-under] { padding-block: var(--ui-space-1) 0; transform: translate(-50%, 100%); }

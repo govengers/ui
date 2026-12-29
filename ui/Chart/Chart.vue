@@ -225,7 +225,11 @@ const texts = computed(() => {
     return [{ index: at, lane: position, value, text: props.format(value), under: value < 0, place: value < 0 ? Math.min(...tops) : Math.max(...tops) }]
   }))
   const top = all.reduce<(typeof all)[number] | undefined>((most, each) => (!most || each.value > most.value ? each : most), undefined)
-  return all.map(each => ({ ...each, read: open.value && each.index === index.value, key: each === top || (lanes.length === 1 && each === all.at(-1) && each.index - top!.index > 2) }))
+  // What stands at every width: the highest, the lowest below zero, the last. Never two side by side on one side of the line.
+  const keys: typeof all = []
+  const least = all.reduce<(typeof all)[number] | undefined>((most, each) => (each.under && (!most || each.value < most.value) ? each : most), undefined)
+  for (const each of lanes.length === 1 ? [top, least, all.at(-1)] : [top]) if (each && !keys.some(other => other.under === each.under && Math.abs(other.index - each.index) <= 2)) keys.push(each)
+  return all.map(each => ({ ...each, read: open.value && each.index === index.value, key: keys.includes(each) }))
 })
 const steps = computed(() => (props.values ? [] : scale.value))
 /** What the plot shows beside its values: the lines they are held against, and that a press chooses. */

@@ -104,6 +104,8 @@ const read = computed(() => props.reading === undefined ? [] : lines.value.flatM
   const value = valueAt(series, props.reading!)
   return value === null ? [] : [{ series, index: props.reading!, value }]
 }))
+/** All values stand or none: each by its own width left out the longest, which are the worst months. */
+const widest = computed(() => Math.max(0, ...(props.values ?? []).map(({ text }) => text.length)))
 const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(point.index)}%`, bottom: `${place(series, point.index)}%` })
 </script>
 
@@ -121,7 +123,7 @@ const at = (series: DrawnSeries, point: ChartPoint) => ({ left: `${props.across(
       </div>
       <span
         v-for="value in values" :key="`${categories[value.index]!.key}-${value.lane}`" class="ui-chart-marks__value" :data-under="value.under || undefined" :data-key="value.key || undefined" :data-read="value.read || undefined"
-        :style="{ left: laneAt(value.index, value.lane), bottom: `${value.place}%`, '--ui-chart-count': lanes.length > 1 ? categories.length * lanes.length / 0.72 : categories.length, '--ui-chart-chars': value.text.length }"
+        :style="{ left: laneAt(value.index, value.lane), bottom: `${value.place}%`, '--ui-chart-count': lanes.length > 1 ? categories.length * lanes.length / 0.72 : categories.length, '--ui-chart-chars': widest }"
       >{{ value.text }}</span>
     </template>
 

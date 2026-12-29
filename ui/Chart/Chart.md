@@ -77,7 +77,7 @@ Do not load:
 | `highlight` | `string` | none | the key of the one category that counts: it has `--ui-chart-mark` and its name on the axis at every width, the other bars turn grey |
 | `picked` | `string \| null` | none | `v-model:picked`: a press or Enter chooses a category, `null` for none yet; the reading rests on it, the other bars turn grey, and among lines its place stays marked |
 | `grouped` | `boolean` | `false` | bars of several series side by side; without it they stack and the reading adds a total, "Incomplete" where one of them is missing (before its first number a series has not begun and is not); the stack is open at the top there, with a dashed edge. No total where a series is drawn as a line and is not the `compare` one: leave `values` off then |
-| `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where they do not fit, the highest and the last do |
+| `values` | `boolean` | `false` | bars: each says its value and the axis goes; up to about twelve. Where one of them does not fit, only the highest, the lowest below zero and the last do |
 | `whole` | `boolean` | `false` | counts: no axis step below 1 |
 | `fit` | `boolean` | `false` | lines: the scale runs from the lowest to the highest value instead of from 0, for a price or a temperature |
 | `by` | `string` | `ui.chartCategory` | the kind of category, "Day": the head of the table's first column |

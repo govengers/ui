@@ -416,6 +416,19 @@ test('values: each bar says its own, and the axis and the line above go', () => 
   expect(root.querySelector('.ui-chart__reading')).toBeNull()
 })
 
+// Twelve results in a narrow chart named 873 and -859 and left out -1,625 and -2,805: each asked for its own width only.
+test('values: they fit together or not at all, and then the highest, the lowest below zero and the last still stand', async () => {
+  const { all, set } = chart({ type: 'bar', values: true, categories: days(1, 7), series: [{ ...paid, values: [8, -8, 27, 52, -28, -1, 34] }] })
+  const texts = () => all('.ui-chart-marks__value')
+  expect(new Set(texts().map(({ style }) => style.getPropertyValue('--ui-chart-chars')))).toEqual(new Set(['7']))
+  const stay = () => texts().filter((value) => value.hasAttribute('data-key')).map((value) => value.textContent)
+  expect(stay()).toEqual(['52 pcs', '-28 pcs', '34 pcs'])
+  await set({ series: [{ ...paid, values: [8, 9, 27, 52, 51, 34, null] }] })
+  expect(stay()).toEqual(['52 pcs'])
+  await set({ series: [{ ...paid, values: [-3, -9, -7, -8, -5, -6, -4] }] })
+  expect(stay()).toEqual(['-3 pcs', '-4 pcs'])
+})
+
 test('the table holds the same numbers and is named after the chart', async () => {
   const { root, set } = chart({ by: 'Day of June' })
   expect(root.querySelector('summary')?.textContent?.trim()).toBe('Values as a table: Orders per day')
