@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useConfirm } from '../../../../../ui/Dialog/confirm'
 import type { MenuEntry, MenuItem } from '../../../../../ui/Menu/Menu.vue'
+import { toast } from '../../../../../ui/Toast/toast'
 import { useAct } from '../act'
 import { archiveChannel, followChannel, joinChannel, leaveChannel, moveChannel } from '../commands/channels'
 import { muteChannel, rulesOf } from '../commands/settings'
@@ -29,7 +30,9 @@ export function useRoomActs() {
   /** Out of an open one one can come back; into a private one somebody has to invite you. */
   async function leave({ id, name, private: closed }: Channel): Promise<void> {
     if (!closed) return void act(t('chat.channels.wasLeft', { name: words.where(id) }), () => leaveChannel({ id }))
-    await confirm({ title: t('chat.channels.leaveTitle', { name }), text: t('chat.channels.leaveText'), action: t('chat.channels.leaveAction'), danger: true, call: 'leaveChannel', run: () => ask(() => leaveChannel({ id })) })
+    const left = t('chat.channels.wasLeft', { name: words.where(id) })
+    // Nobody can take it back, so it is only said.
+    if (await confirm({ title: t('chat.channels.leaveTitle', { name }), text: t('chat.channels.leaveText'), action: t('chat.channels.leaveAction'), danger: true, call: 'leaveChannel', run: () => ask(() => leaveChannel({ id })) })) toast({ message: left })
   }
   const mute = (id: Id, muted: boolean): void => void act(t(muted ? 'chat.channels.wasMuted' : 'chat.channels.wasUnmuted', { name: words.where(id) }), () => muteChannel({ id, muted }))
   const follow = (id: Id, on: boolean): void => void act(t(on ? 'chat.channels.wasFollowed' : 'chat.channels.wasUnfollowed', { name: words.where(id) }), () => followChannel({ id, follow: on }))

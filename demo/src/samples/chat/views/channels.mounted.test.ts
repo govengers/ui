@@ -272,6 +272,7 @@ describe('the menu of a channel', () => {
     expect(state.seats['quotes']).toBeUndefined()
     // Nobody who is not in it sees that it exists.
     expect(rows(root)).not.toContain('quotes')
+    expect(said([...document.querySelectorAll('.ui-toast')].at(-1))).toEndWith('You left #quotes')
   })
 
   test('archives what one made oneself: it is out of the list and can be opened again', async () => {
