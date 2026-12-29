@@ -9,7 +9,7 @@ export interface Waiting {
   text: string
   to: RouteLocationRaw
   /** What of it is past its time, with a way to these alone. */
-  late?: { text: string; to: RouteLocationRaw }
+  late?: { text: string; to: RouteLocationRaw } | undefined
 }
 </script>
 
