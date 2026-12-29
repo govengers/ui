@@ -96,7 +96,7 @@ defineExpose({ focus })
 
 /* ---- the bar: a segment is an outline while one is there, and the strongest of all, and full once it is behind one: nothing
    of it is done yet, and the last one is not over either. With a tone it says more than "here", and is full. ---- */
-.ui-steps__bar { position: relative; display: block; overflow: hidden; width: 100%; height: var(--ui-space-1); border-radius: var(--ui-radius-pill); background: var(--ui-track); }
+.ui-steps__bar { position: relative; display: block; overflow: hidden; width: 100%; height: var(--ui-space-1); border-radius: var(--ui-radius-sm); background: var(--ui-track); }
 .ui-steps__bar[data-state="current"] { height: calc(var(--ui-space-1) * 2); margin-block: calc(var(--ui-space-1) / -2); }
 .ui-steps__bar[data-state="current"]:not([data-tone]) { background: none; box-shadow: inset 0 0 0 0.125rem var(--ui-ink); }
 .ui-steps__bar::after {
