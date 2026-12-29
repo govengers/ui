@@ -1,7 +1,6 @@
 <script setup lang="ts">
 // The customer orders that wait for this part, each on the days of the chart above it: from the day that
 // was promised to the day it ships. What a ticked fix wins back is left as an outline.
-import { useI18n } from 'vue-i18n'
 import RecordLink from '../RecordLink.vue'
 import ShipDate from '../ShipDate.vue'
 import { useWords } from '../words'
@@ -14,7 +13,6 @@ const props = defineProps<{
   /** Where a day stands in it, in percent. */
   across: (index: number) => number
 }>()
-const { t } = useI18n()
 const words = useWords()
 /** A day before the first one or after the last stands at the edge. */
 function placeOf(day: string): number {
