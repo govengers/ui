@@ -139,6 +139,8 @@ span.ui-lanes__title { cursor: default; }
 .ui-lanes[data-tall] .ui-lanes__title > .ui-lanes__quiet { order: 1; flex: 1 0 100%; margin-inline-start: 0; }
 /* Under the two lines, not through them. */
 .ui-lanes[data-tall] .ui-lanes__progress { inset-block-start: auto; block-size: 0.1875rem; background: var(--_line); border-inline-end: 0; border-start-start-radius: 0; }
+.ui-lanes[data-tall] .ui-lanes__progress + .ui-lanes__text[data-two] { align-self: start; }
+.ui-lanes[data-tall] .ui-lanes__progress + .ui-lanes__text[data-two] > :is(.ui-lanes__label, .ui-lanes__detail) { line-height: 1.2; }
 /* As much of it as is done: a stronger ground, and its end is a line. */
 .ui-lanes__progress { position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: calc(var(--progress) * 100%); background: color-mix(in srgb, var(--_line) 26%, transparent); border-inline-end: var(--ui-border-width) solid var(--_line); border-start-start-radius: inherit; border-end-start-radius: inherit; }
 .ui-lanes__edge { position: absolute; inset-block: -1px; inline-size: min(0.5rem, 25%); cursor: ew-resize; }
