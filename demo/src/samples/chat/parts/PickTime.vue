@@ -6,13 +6,14 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
 import { useSubmit } from '../../../../../ui/submit'
+import { laterTimes } from '../derive/later'
 import { dayAt } from '../time'
 import type { Moment } from '../types'
 import { useWords } from '../words'
 import DayAndTime from './DayAndTime.vue'
 import { useMoment } from './moment'
 
-defineProps<{ title: string; /** The Button that takes it. */ go: string; action: string }>()
+const props = defineProps<{ title: string; /** The Button that takes it. */ go: string; action: string; /** An answer is due then: only a time before it helps. */ due?: Moment | undefined }>()
 const emit = defineEmits<{ choose: [at: Moment] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -21,13 +22,14 @@ const picking = ref(false)
 const { day, time, set, take } = useMoment()
 const { form, errors, clear } = useSubmit(async () => {
   const at = take()
+  if (props.due !== undefined && props.due > words.now() && at >= props.due) throw Object.assign(new Error('late'), { fields: { time: t('chat.refused.late', { time: words.by(props.due) }) } })
   picking.value = false
   emit('choose', at)
 })
 defineExpose({
   open(): void {
     clear()
-    set(dayAt(words.now(), 1, '08:00'))
+    set((props.due && laterTimes(words.now(), props.due).find(({ kind }) => kind === 'before')?.at) ?? dayAt(words.now(), 1, '08:00'))
     picking.value = true
   },
 })

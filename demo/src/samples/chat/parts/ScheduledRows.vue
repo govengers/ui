@@ -29,7 +29,7 @@ function change(row: Scheduled): void {
   <ul v-if="rows.length > 0">
     <li v-for="row in rows" :key="row.id">
       <Icon name="clock" size="sm" />
-      <p><strong>{{ t('chat.send.goesOut', { when: words.at(row.at) }) }}</strong> {{ textOf(row) }}</p>
+      <p><strong>{{ t('chat.send.goesOut', { when: words.at(row.at) }) }}</strong> {{ textOf(row) }}<template v-if="row.alsoInChannel"> ({{ t('chat.send.wasAlso', { name: words.where(place.conversation) }) }})</template></p>
       <Button size="sm" variant="ghost" @click="change(row)">{{ t('chat.send.change') }}</Button>
       <Button size="sm" variant="ghost" :label="t('chat.send.cancel')" data-action="cancelScheduled" @click="act(t('chat.send.cancelled'), () => cancelScheduled({ id: row.id }))"><template #icon><Icon name="x" /></template></Button>
     </li>

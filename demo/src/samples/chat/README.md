@@ -23,7 +23,7 @@ one file your change is about; `../chat.md` says which view shows which pattern.
 | Frame, list of conversations, search over everything, Ctrl F6 | `ChatShell.vue`, `ConversationList.vue` (dragged by `parts/listOrder.ts`), `find.ts`, `regions.ts` |
 | What one does with a channel, the same menu wherever one stands | `parts/roomActs.ts` |
 | A notice on the screen, quiet for a while | `notices.ts` (follows `derive/notify.ts`), `pause.ts` |
-| What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
+| What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin; read once the newest one was in sight) |
 | A phone or not, and how much room a conversation has | `usePhone` of `ui/media.ts`; `room.ts`: `useAlone`, `useWidth`, `useCovers`; an open conversation covers the frame of a phone by `covers="opened"` of Panes |
 | The guided story, by hand and as a test | `story.ts`, its sentences in `messages/story.ts` |
 | Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList`, whose rows a finger pulls aside on a phone), `Conversation.vue` (channel, direct, thread beside it, else what there is to know in `about/`: `derive/about.ts` says what was settled in a channel and what somebody waits for elsewhere; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row). `Channels.vue` with `channels/` (`rows.ts`: the two groups, search and order in the address; `NewChannel.vue`, open at `?new=<name>`). `Notifications.vue` with `notifications/` (`rules.ts`: every change; `aloud.ts`: the settings as sentences; `WouldHave.vue`: what they would have done) |
@@ -74,6 +74,10 @@ the message under the keys. What it is made of:
   `ask(command)` only turns a refusal into a sentence, for what stands on a card or in a form.
 - A command that must not happen throws `Refused('reason')`; the sentence is `chat.refused.<reason>`.
 - Money waits for the server and is not undone from a toast: the decision has its own Take back.
+- A question for the visitor is done with its answer: until then there is no Done and no Later beyond its time, and
+  after its time (`day.ts`) or once the offer has changed it cannot be approved any more.
+- An answer counts once it has arrived. What failed or waits for the line has answered nobody, and nobody reacts to it.
+- What is kept about a thread is changed with `changeThread`, field by field, so that Undo leaves what others did since.
 - Times are the office's wall clock as text ("2027-01-19T08:52:00.000"): they compare as they stand. `Date`
   is the sample's clock; what somebody else does later is planned with `clock.after`.
 - Unread is worked out from how far you have read. A thread's replies count for the thread, not its channel.

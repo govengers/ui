@@ -55,8 +55,10 @@ describe('catch up', () => {
   test('what wants an answer by ten comes back in time for it, and keeps its reason and its place', () => {
     expect(laterTimes(now, on(19, '10:00'))).toEqual([{ kind: 'before', at: on(19, '09:45') }])
     expect(laterTimes(now, on(19, '17:00'))).toEqual([{ kind: 'in1h', at: on(19, '09:52') }, { kind: 'today', at: on(19, '16:00') }, { kind: 'before', at: on(19, '16:45') }])
-    // Too late to come back before it: the usual times.
-    expect(laterTimes(on(19, '09:50'), on(19, '10:00')).map(({ kind }) => kind)).toEqual(['in1h', 'today', 'tomorrow', 'monday'])
+    // Close to the end a little before it, in the last minutes nothing; what is late already takes any time.
+    expect(laterTimes(on(19, '09:50'), on(19, '10:00'))).toEqual([{ kind: 'before', at: on(19, '09:55') }])
+    expect(laterTimes(on(19, '09:57'), on(19, '10:00'))).toEqual([])
+    expect(laterTimes(on(19, '10:05'), on(19, '10:00')).map(({ kind }) => kind)).toEqual(['in1h', 'today', 'tomorrow', 'monday'])
     Object.assign(state.items['m7']!, { state: 'later', until: on(19, '09:45') })
     expect(waiting(state, on(19, '09:40')).map(({ id }) => id)).not.toContain('m7')
     expect(waiting(state, on(19, '09:45'))[0]).toMatchObject({ id: 'm7', reason: { kind: 'decide', until: on(19, '10:00') } })

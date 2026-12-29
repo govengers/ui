@@ -55,7 +55,7 @@ test('it says what stands there, and the morning is settled at its end', async (
   expect(seen['replies']).toBe('9 replies')
   expect(seen['outcome']).toContain('Express pane ordered, arrives Wed 14:00')
 
-  expect(contingencyLeft(state, state.messages['r8']!.decision!.project!)).toBe(74_500)
+  expect(contingencyLeft(state, state.messages['r8']!.decision!.project!)).toBe(74_463)
   expect(state.items['m7']?.state).toBe('done')
   expect(messagesAt(state, { conversation: 'drawings', thread: 'p1' }).slice(-2).map(({ from, text }) => [from, text])).toEqual([['ines', '1,050 mm, please.'], ['kofi', '1,050 it is. 7 to 14 are cut by 11:00.']])
   expect(huddle()).toBeUndefined()

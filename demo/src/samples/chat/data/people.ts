@@ -30,8 +30,8 @@ export const people: readonly Person[] = [
   person('deliveries-app', 'Deliveries', 'App', 'offline', { app: true }),
 ]
 
-/** 6,500.00 EUR for what nobody planned, 3,915.00 of it gone before this morning. */
-export const projects: readonly Project[] = [{ id: 'harbour-museum', name: 'Harbour Museum', contingency: 650_000, spent: 391_500 }]
+/** 6,500.00 EUR for what nobody planned, 3,915.37 of it gone before this morning. */
+export const projects: readonly Project[] = [{ id: 'harbour-museum', name: 'Harbour Museum', contingency: 650_000, spent: 391_537 }]
 
 export const rules: Rules = {
   id: me,

@@ -1,9 +1,11 @@
 // What the reader does with what waits: read it, be done with it, keep it for later.
 import { change, state, type Inverse, type Writer } from '../state'
-import { messagesAt, placeId } from '../derive/places'
+import { openAt } from '../derive/decisions'
+import { messagesAt, personOf, placeId } from '../derive/places'
 import { placeOfItem } from '../derive/catchup'
+import { firstName } from '../derive/text'
 import { mayChange, Refused } from '../server'
-import { momentOf } from '../time'
+import { momentOf, timeOf } from '../time'
 import type { Id, Item, Moment, Place } from '../types'
 
 export const now = (): Moment => momentOf(Date.now())
@@ -37,9 +39,12 @@ const itemOf = (id: Id): Item => {
   return item
 }
 
+/** What asks for your answer is done with the answer; until then it can only be put off. */
 export function finishItem({ id }: { id: Id }): Inverse {
   mayChange()
   const item = itemOf(id)
+  const asks = item.message === undefined ? openAt(state, placeOfItem(item)) : undefined
+  if (asks !== undefined) throw new Refused('unanswered', { name: firstName(personOf(state, asks.from)) })
   return change((rows) => {
     const { until: _, ...rest } = item
     rows.put('items', { ...rest, state: 'done', since: now() })
@@ -54,7 +59,9 @@ export function snoozeItem({ id, message, until }: { id?: Id; message?: Id; unti
   const about = message === undefined ? undefined : state.messages[message]
   // The first message of a thread that waits stands for the thread.
   const thread = about && state.items[about.id]?.thread
-  const item: Item = about === undefined || thread !== undefined ? itemOf(about?.id ?? id!) : { id: about.id, conversation: about.in, message: about.id, state: 'later' }
+  const item: Item = about === undefined || thread !== undefined ? itemOf(about?.id ?? id!) : { id: about.id, ...placeOfItem({ conversation: about.in, thread: about.thread }), message: about.id, state: 'later' }
+  const due = item.message === undefined ? openAt(state, placeOfItem(item))?.decision.until : undefined
+  if (due !== undefined && due > now() && until !== undefined && until >= due) throw new Refused('late', { time: timeOf(due) })
   return change((rows) => {
     const { until: _, ...rest } = item
     rows.put('items', { ...rest, state: 'later', since: now(), ...(until === undefined ? {} : { until }) })

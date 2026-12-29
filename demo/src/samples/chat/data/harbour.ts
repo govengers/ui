@@ -11,7 +11,7 @@ export const harbour: readonly Message[] = [
   say('m2', 18, '15:32', 'kofi', 'Labels for 1 to 6 are cut and mounted. 7 to 14 go on the router tomorrow morning, once the height is settled.'),
   say('m3', 18, '16:47', 'seun', '11 of 14 showcases stand and are levelled. 12 and 13 follow tomorrow, 7 comes with the morning truck.'),
   say('m4', 18, '17:20', 'ines', 'Good. Wiebke\'s team brings the first objects on Thursday at 09:00, so everything has to be closed and clean on Wednesday evening.', { pinned: { by: 'seun', at: on(18, '17:26') } }),
-  say('m5', 19, '07:05', 'deliveries-app', '3 crates arrived at Harbour Museum, ramp 2. Signed by Seun Adeyi.'),
+  say('m5', 19, '07:05', 'deliveries-app', '3 crates arrived at Harbour Museum, ramp\u00a02. Signed by Seun Adeyi.'),
   say('m6', 19, '07:19', 'seun', 'Crate 2 took a hit on one corner. Opening it now.', { files: ['f4'] }),
   say('m7', 19, '07:31', 'seun', 'Showcase 7: side panel cracked in transit. The frame and the other three sides are fine.', { files: ['f5', 'f6'] }),
   say('m8', 19, '07:58', 'jonas', '12 and 13 are going up now. We leave the space for 7 open.', { reactions: [marked('onIt', 'seun'), marked('agree', 'tobias', 'luc')] }),
@@ -26,7 +26,8 @@ export const standard = [124_000, 9_500] as const
 
 const order: Decision = {
   title: 'Order the pane for showcase 7, express',
-  values: [{ label: 'Supplier', value: 'Brenholm Glass' }, { label: 'Arrives', value: 'Wed 20.01.2027, 14:00, ramp\u00a02' }],
+  // What a no leads to stands beside what the yes costs: the opening is on Friday.
+  values: [{ label: 'Supplier', value: 'Brenholm Glass' }, { label: 'Arrives', value: 'Wed 20.01.2027, 14:00, ramp\u00a02' }, { label: 'Standard instead', value: '1,335.00 EUR, Tue\u00a026.01.2027' }],
   amount: express.reduce((sum, cents) => sum + cents, 0),
   project: 'harbour-museum',
   of: 'ines',
@@ -49,7 +50,7 @@ export const pane: readonly Message[] = [
     '',
     'Express is 1,240.00 for the pane, 380.00 for the cut today and 220.00 for the courier.',
   ].join('\n'), { files: ['f9'] }),
-  reply('r5', '08:15', 'hanne', 'The project has 2,585.00 EUR of contingency left. Express leaves 745.00.'),
+  reply('r5', '08:15', 'hanne', 'The project has 2,584.63 EUR of contingency left. Express leaves 744.63.'),
   reply('r6', '08:27', 'seun', 'Standard is four days after the opening. With express we have Wednesday afternoon and evening to fit it.'),
   reply('r7', '08:36', 'tobias', 'I can be on site on Wednesday from 15:00 with the lifter.'),
   reply('r8', '08:41', 'petra', '@Ines, they hold the cutting slot until 10:00. Approve the express order?', { decision: order }),

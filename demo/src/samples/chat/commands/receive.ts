@@ -1,7 +1,8 @@
 // What comes from others: a message at its place, and a place in Catch up when it is meant for you.
 import { change, state, type Inverse } from '../state'
-import { addresses, placeOf, placeId, threadOf } from '../derive/places'
+import { addresses, placeOf, placeId } from '../derive/places'
 import type { Id, Message } from '../types'
+import { changeThread } from './thread'
 import { now } from './triage'
 
 /** Something has come from a colleague: a message, or the answer to a question of yours. */
@@ -23,10 +24,7 @@ export function receive(given: Omit<Message, 'id' | 'at'> & Partial<Pick<Message
   const message: Message = { id: newId(), at: now(), ...given }
   const back = change((rows) => {
     rows.put('messages', message)
-    if (message.thread !== undefined) {
-      const thread = threadOf(state, message.thread)
-      rows.put('threads', { ...thread, followers: [...new Set([...thread.followers, message.from])] })
-    }
+    if (message.thread !== undefined) changeThread(rows, message.thread, ({ followers }) => ({ followers: [...new Set([...followers, message.from])] }))
     if (!addresses(state, message)) return
     const place = placeOf(message)
     const id = placeId(place)

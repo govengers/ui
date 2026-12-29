@@ -60,7 +60,8 @@ export interface Seat {
 export type Mark = 'agree' | 'onIt' | 'done' | 'looking' | 'thanks' | 'question' | 'wellDone' | 'no'
 export interface Reaction { mark: Mark | { word: string }; by: readonly Id[] }
 
-export type DecisionStatus = 'open' | 'approved' | 'declined'
+/** expired: nobody answered in time. withdrawn: whoever asked takes it back, because something has changed. */
+export type DecisionStatus = 'open' | 'approved' | 'declined' | 'expired' | 'withdrawn'
 export interface Decision {
   title: string
   values: readonly { label: string; value: string }[]
@@ -100,7 +101,7 @@ export interface Message {
   /** Kept in view for everybody: it stands beside the channel. */
   pinned?: { by: Id; at: Moment } | undefined
   /** A talk that ended. */
-  call?: { seconds: number; people: readonly Id[]; notes: string } | undefined
+  call?: { seconds: number; people: readonly Id[]; notes: string; /** What was shown last. */ file?: Id | undefined } | undefined
 }
 
 /** What a thread led to. With `status` it is the answer to a decision that nobody has carried out yet. */
@@ -149,7 +150,7 @@ export interface Item {
 }
 
 export interface Draft { id: Id; text: string; files: readonly Id[] }
-export interface Scheduled { id: Id; place: Place; text: string; files?: readonly Id[] | undefined; at: Moment }
+export interface Scheduled { id: Id; place: Place; text: string; files?: readonly Id[] | undefined; alsoInChannel?: true | undefined; at: Moment }
 
 export interface Huddle {
   /** The conversation it belongs to. */
@@ -190,7 +191,7 @@ export interface Rules {
 }
 
 export interface Project { id: Id; name: string; /** Cents. */ contingency: number; spent: number }
-/** What you wrote down during a talk, or before the next one. */
+/** What you write down during a talk; it goes into the conversation when you leave. */
 export interface Note { id: Id; text: string }
 
 /** Where a message stands or goes: a conversation, or a thread in it. */

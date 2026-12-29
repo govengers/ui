@@ -1,7 +1,7 @@
 // What stands beside a conversation: the questions that are open in a channel and what its threads led to, what
 // somebody pinned, the files that were posted there, and what one has going on with a person elsewhere. Pure
 // functions of the state.
-import type { DecisionStatus, FileItem, Id, Message, Moment, Place, State } from '../types'
+import type { FileItem, Id, Message, Moment, Place, State } from '../types'
 import { waiting, type Entry } from './catchup'
 import { decisionsOf } from './decisions'
 import { replacedBy } from './files'
@@ -13,7 +13,7 @@ export interface Standing {
   id: Id
   thread?: Id | undefined
   text: string
-  status: DecisionStatus | 'told'
+  status: 'open' | 'approved' | 'declined' | 'told'
   /** Who has to answer, or who settled it. */
   by: Id
   /** Until when, or since when. */
@@ -29,8 +29,8 @@ export function standingIn(state: State, conversation: Id): Standing[] {
     .map(({ message, decision }): Standing => ({ id: message.id, thread: message.thread, text: decision.title, status: 'open', by: decision.of, at: decision.until, amount: decision.amount }))
   const led = Object.values(state.threads).flatMap(({ id, outcome }): Standing[] => (outcome === undefined || state.messages[id]?.in !== conversation ? [] : [{ id: outcome.message, thread: id, text: outcome.text, status: outcome.status ?? 'told', by: outcome.by, at: outcome.at }]))
   // Asked in the channel itself: no thread holds what it led to.
-  const answered = decisions.filter(({ message, decision }) => message.thread === undefined && decision.status !== 'open')
-    .map(({ message, decision }): Standing => ({ id: message.id, text: decision.title, status: decision.status, by: decision.of, at: decision.decidedAt ?? message.at }))
+  const answered = decisions.flatMap(({ message, decision: { status, title, of, decidedAt } }): Standing[] =>
+    (message.thread !== undefined || (status !== 'approved' && status !== 'declined') ? [] : [{ id: message.id, text: title, status, by: of, at: decidedAt ?? message.at }]))
   return [...open.sort(byTime), ...[...led, ...answered].sort((one, other) => -byTime(one, other))]
 }
 

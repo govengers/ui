@@ -25,8 +25,10 @@ const menu = ref<InstanceType<typeof Menu>>()
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
 defineExpose({ open: () => menu.value?.open() })
 
+/** In the last minutes before an answer is due nothing can be put off any more. */
+const times = computed(() => laterTimes(momentOf(minute.value), props.due))
 const items = computed<MenuItem[]>(() => [
-  ...laterTimes(momentOf(minute.value), props.due).map(({ kind, at }) => ({ label: t(`chat.item.${kind}`, { time: kind === 'before' ? words.by(at) : words.clock(at) }), action: 'snoozeItem', run: () => emit('choose', at) })),
+  ...times.value.map(({ kind, at }) => ({ label: t(`chat.item.${kind}`, { time: kind === 'before' ? words.by(at) : words.clock(at) }), action: 'snoozeItem', run: () => emit('choose', at) })),
   ...(props.due === undefined ? [{ label: t('chat.item.open'), action: 'snoozeItem', run: () => emit('choose', undefined) }] : []),
   { label: '-' },
   { label: t('chat.item.pick'), icon: 'calendar', run: () => time.value?.open() },
@@ -34,12 +36,12 @@ const items = computed<MenuItem[]>(() => [
 </script>
 
 <template>
-  <Menu ref="menu" :items="items" :label="t('chat.item.later')">
+  <Menu v-if="times.length > 0" ref="menu" :items="items" :label="t('chat.item.later')">
     <template #trigger="{ toggle, expanded }">
       <Button v-bind="expanded" :size="size" :variant="short ? 'ghost' : 'secondary'" :label="short ? t('chat.item.later') : undefined" :keys="keys" @click="toggle">
         <template #icon><Icon name="clock" /></template><template v-if="!short" #default>{{ t('chat.item.later') }}</template>
       </Button>
     </template>
   </Menu>
-  <PickTime ref="time" :title="t('chat.item.pickTitle')" :go="t('chat.item.pickAction')" action="snoozeItem" @choose="emit('choose', $event)" />
+  <PickTime ref="time" :title="t('chat.item.pickTitle')" :go="t('chat.item.pickAction')" action="snoozeItem" :due="due" @choose="emit('choose', $event)" />
 </template>

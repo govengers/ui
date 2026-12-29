@@ -49,27 +49,29 @@ export function shareInHuddle({ file }: { file: Id | null }): Inverse {
   mayChange()
   return change((rows) => rows.patch('huddles', running().id, { file: file ?? undefined, fileBy: file === null ? undefined : state.me }))
 }
-/** The line is cut, or is there again: the time in between is not part of the talk. */
+/** The line is cut, or is there again: the time in between is not part of the talk, and nobody picks up in it. */
 export function holdHuddle({ lost }: { lost: boolean }): Inverse {
   const talk = huddle()
-  if (talk?.startedAt === undefined || (talk.lostAt !== undefined) === lost) return () => undefined
+  if (talk === undefined || talk.state === 'unanswered' || (talk.lostAt !== undefined) === lost) return () => undefined
   const { id, startedAt, lostAt } = talk
+  if (lost) return change((rows) => rows.patch('huddles', id, { lostAt: now() }))
   const gap = lostAt === undefined ? 0 : dateOf(now()).getTime() - dateOf(lostAt).getTime()
-  return change((rows) => rows.patch('huddles', id, lost ? { lostAt: now() } : { lostAt: undefined, startedAt: momentOf(dateOf(startedAt).getTime() + gap) }))
+  // While it still rang there was no clock that stood.
+  return change((rows) => rows.patch('huddles', id, { lostAt: undefined, ...(startedAt === undefined ? {} : { startedAt: momentOf(dateOf(startedAt).getTime() + gap) }) }))
 }
-/** Notes belong to the conversation and stay after the talk. */
+/** Notes are taken while a talk runs. They belong to its conversation and go into it with the end of the talk. */
 export function saveHuddleNotes({ conversation, text }: { conversation: Id; text: string }): Inverse {
   return change((rows) => rows.put('notes', { id: conversation, text }))
 }
 /** Ends it for two, leaves it for more. The conversation keeps how long it was, who was there and the notes. */
 export function leaveHuddle(): Inverse {
-  const { id, startedAt, people, lostAt } = running()
+  const { id, startedAt, people, lostAt, file } = running()
   callOff(id)
   return change((rows) => {
     rows.drop('huddles', id)
     if (startedAt === undefined || people.length < 2) return
     const at = now()
-    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '' } })
+    rows.put('messages', { id: newId(), in: id, from: state.me, at, text: '', call: { seconds: Math.round((dateOf(lostAt ?? at).getTime() - dateOf(startedAt).getTime()) / 1000), people, notes: state.notes[id]?.text.trim() ?? '', ...(file === undefined ? {} : { file }) } })
     if (state.notes[id]) rows.drop('notes', id)
   })
 }

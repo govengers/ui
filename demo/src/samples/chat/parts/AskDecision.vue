@@ -13,14 +13,15 @@ import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
 import { useSubmit } from '../../../../../ui/submit'
 import { useAct } from '../act'
 import { requestDecision } from '../commands/decide'
+import { deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
 import { state } from '../state'
 import { dayAt, later, momentOf } from '../time'
-import type { Id, Place } from '../types'
+import type { Id, Message, Place } from '../types'
 import DayAndTime from './DayAndTime.vue'
 import { useMoment } from './moment'
 
-const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string; /** They go along with it. */ files: readonly Id[] }>()
+const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string; /** They go along with it. */ files: readonly Id[]; /** One that was refused: it is asked again with what stood in it, and goes when it does. */ again?: Message | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { ask } = useAct()
@@ -28,6 +29,7 @@ const { ask } = useAct()
 /** More than this nobody reads before they answer. */
 const most = 3
 interface Detail { key: number; label: string; value: string }
+const isEmpty = ({ label, value }: Pick<Detail, 'label' | 'value'>): boolean => label.trim() === '' && value.trim() === ''
 const title = ref('')
 const of = ref<Id | null>(null)
 const { day, time, set, take } = useMoment()
@@ -42,27 +44,33 @@ function usual(now: string): string {
   return later(now, 60) < noon ? noon : dayAt(now, 1, '12:00')
 }
 const { form, busy, error, errors, clear } = useSubmit(async () => {
+  // Half a detail says nothing: what is missing is asked for, not left out without a word.
+  const half = details.value.flatMap((detail) => (isEmpty(detail) ? [] : [...(detail.label.trim() === '' ? [`label${detail.key}`] : []), ...(detail.value.trim() === '' ? [`value${detail.key}`] : [])]))
+  if (half.length > 0) throw Object.assign(new Error('half a detail'), { fields: Object.fromEntries(half.map((name) => [name, t('ui.fieldMissing')])) })
   const until = take()
   await ask(() => requestDecision({
     place: props.place,
-    files: props.files,
+    files: props.again?.files ?? props.files,
+    text: props.again?.text ?? '',
     decision: {
       title: title.value.trim(), of: of.value!, until,
-      values: details.value.filter(({ label, value }) => label.trim() !== '' && value.trim() !== '').map(({ label, value }) => ({ label: label.trim(), value: value.trim() })),
+      values: details.value.filter((detail) => !isEmpty(detail)).map(({ label, value }) => ({ label: label.trim(), value: value.trim() })),
       ...(amount.value === null ? {} : { amount: amount.value, ...(state.projects[props.place.conversation] ? { project: props.place.conversation } : {}) }),
     },
   }))
+  if (props.again) deleteMessage({ id: props.again.id })
   open.value = false
 })
 watch(open, (now) => {
   if (!now) return
   clear()
   const moment = momentOf(Date.now())
-  title.value = props.draft.trim()
-  of.value = people.value.length === 1 ? people.value[0]!.value : null
-  amount.value = null
-  details.value = []
-  set(usual(moment))
+  const asked = props.again?.decision
+  title.value = asked?.title ?? props.draft.trim()
+  of.value = asked?.of ?? (people.value.length === 1 ? people.value[0]!.value : null)
+  amount.value = asked?.amount ?? null
+  details.value = (asked?.values ?? []).map((detail) => ({ key: ++count, ...detail }))
+  set(asked !== undefined && asked.until > moment ? asked.until : usual(moment))
 })
 /** Whoever reads here can be asked. */
 const people = computed(() => {
@@ -80,9 +88,9 @@ const people = computed(() => {
       <DayAndTime v-model:day="day" v-model:time="time" :label="t('chat.ask.until')" :errors="errors" />
       <Field class="amount" :label="t('chat.decision.amount')" :error="errors['amount']"><MoneyInput v-model="amount" name="amount" align="start" :min="1" /></Field>
       <div v-if="details.length > 0" class="details" role="group" :aria-label="t('chat.ask.details')">
-        <div v-for="(detail, index) in details" :key="detail.key" class="detail">
-          <Input v-model="detail.label" :name="`label${index}`" :aria-label="t('chat.ask.detail')" :placeholder="t('chat.ask.detailExample')" />
-          <Input v-model="detail.value" :name="`value${index}`" :aria-label="t('chat.ask.value')" :placeholder="t('chat.ask.valueExample')" />
+        <div v-for="detail in details" :key="detail.key" class="detail">
+          <Field :label="t('chat.ask.detail')" hide-label :error="errors[`label${detail.key}`]"><Input v-model="detail.label" :name="`label${detail.key}`" :placeholder="t('chat.ask.detailExample')" /></Field>
+          <Field :label="t('chat.ask.value')" hide-label :error="errors[`value${detail.key}`]"><Input v-model="detail.value" :name="`value${detail.key}`" :placeholder="t('chat.ask.valueExample')" /></Field>
           <Button variant="ghost" :label="t('chat.ask.removeDetail')" @click="details = details.filter((each) => each !== detail)"><template #icon><Icon name="x" /></template></Button>
         </div>
       </div>

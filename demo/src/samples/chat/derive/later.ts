@@ -6,14 +6,15 @@ import type { Moment } from '../types'
 /** The words are in messages.ts (chat.item.*). */
 export interface LaterTime { kind: 'in1h' | 'today' | 'tomorrow' | 'monday' | 'before'; at: Moment }
 
-/** Minutes it takes to read a question again and to answer it. */
-const early = 15
+/** Minutes it takes to read a question again and to answer it; close to the end fewer have to do. */
+const early = [15, 5]
 
-/** `due`: until when it wants an answer. Then nothing later is offered than a moment before that. */
+/** `due`: until when it wants an answer. Until then nothing is offered that would come back after it, in the last minutes nothing at all. */
 export function laterTimes(now: Moment, due?: Moment): LaterTime[] {
   const times = usualTimes(now)
-  const before = due && later(due, -early)
-  return before === undefined || before <= now ? times : [...times.filter(({ at }) => at < before), { kind: 'before', at: before }]
+  if (due === undefined || due <= now) return times
+  const before = early.map((minutes) => later(due, -minutes)).find((at) => at > now)
+  return before === undefined ? [] : [...times.filter(({ at }) => at < before), { kind: 'before', at: before }]
 }
 
 function usualTimes(now: Moment): LaterTime[] {

@@ -29,9 +29,12 @@ const values = computed<DecisionValue[]>(() => {
     ...(left === undefined || project === undefined ? [] : [{ label: t('chat.decision.left'), value: words.money(left), was: status === 'open' ? words.money(contingencyLeft(state, project)) : undefined }]),
   ]
 })
-const answer = computed(() => (decision.value.status === 'open' ? undefined : {
-  by: mine.value ? t('chat.person.youBy') : personOf(state, decision.value.of).name, at: decision.value.decidedAt, reason: decision.value.note,
-}))
+const answer = computed(() => {
+  const { status, of, decidedAt, note } = decision.value
+  if (status === 'open' || status === 'expired') return undefined
+  if (status === 'withdrawn') return { by: words.who(props.message.from), reason: t('chat.decision.changed', { name: words.short(props.message.from) }) }
+  return { by: mine.value ? t('chat.person.youBy') : personOf(state, of).name, at: decidedAt, reason: note }
+})
 const id = (): string => props.message.id
 const decide = ({ approved, reason }: Answer): Promise<unknown> => ask(() => decideRequest({ id: id(), status: approved ? 'approved' : 'declined', note: reason }))
 const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }))
@@ -41,7 +44,7 @@ const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }
   <DecisionCard
     class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
     :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')"
-    :decide="mine ? decide : undefined" :waits-for="mine ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
+    :decide="mine ? decide : undefined" :waits-for="mine || message.state !== undefined ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
   />
 </template>
 

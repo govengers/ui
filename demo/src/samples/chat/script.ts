@@ -2,12 +2,13 @@
 // and the tests see the same page. Whoever is not named here does not answer. Silence is normal.
 // What happens without the visitor (who comes when, news from outside) is in day.ts.
 import { useSample } from '../sample'
+import { isOffline } from './server'
 import { state, type Inverse } from './state'
 import { receive, told } from './commands/receive'
 import { arrivalOf } from './day'
 import { mentioned } from './derive/text'
-import { threadOf } from './derive/places'
-import { momentOf } from './time'
+import { messagesAt, threadOf } from './derive/places'
+import { momentOf, timeOf } from './time'
 import type { Decision, Id, Mark, Message, Place, Presence } from './types'
 
 /** What a refused answer is refused for, by the message that asks (`?show=refuse`). */
@@ -26,7 +27,7 @@ export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called' | 
   if (!plans.has(cause)) plans.set(cause, [])
   const plan = (cancel: Inverse): void => void plans.get(cause)!.push(cancel)
   const after: After = (seconds, run) => plan(useSample().clock.after(seconds * 1000, run))
-  const writes: Writes = (from, place, typing, at, text, then) => {
+  const writes: Writes = (from, place, typing, at, text, then, decision) => {
     const key = place.thread ?? place.conversation
     const stop = (): void => {
       const rest = (state.typing[key] ?? []).filter((id) => id !== from)
@@ -36,7 +37,7 @@ export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called' | 
     after(typing, () => { state.typing[key] = [...(state.typing[key] ?? []), from] })
     after(at, () => {
       stop()
-      receive({ in: place.conversation, ...(place.thread === undefined ? {} : { thread: place.thread }), from, text })
+      receive({ in: place.conversation, ...(place.thread === undefined ? {} : { thread: place.thread }), from, text, ...(decision === undefined ? {} : { decision }) })
       then?.()
     })
     plan(stop)
@@ -50,7 +51,7 @@ export function colleaguesHear(cause: Id, what: 'sent' | 'decided' | 'called' | 
 
 type After = (seconds: number, run: () => void) => void
 /** Types after `typing` seconds and has written after `at`. */
-type Writes = (from: Id, place: Place, typing: number, at: number, text: string, then?: () => void) => void
+type Writes = (from: Id, place: Place, typing: number, at: number, text: string, then?: () => void, decision?: Decision) => void
 
 // ---- who is there ----
 
@@ -72,8 +73,9 @@ const wroteToday = (person: Id, place: Id): Message | undefined =>
 // ---- what they do ----
 
 function afterDecision(message: Message, { status, outcome }: Decision, writes: Writes): void {
-  if (message.id !== 'r8') return
+  if (message.from !== 'petra' || message.thread !== 'm7') return
   const place: Place = { conversation: message.in, thread: message.thread }
+  if (status === 'withdrawn') return writes('petra', place, 2, 5, `Brenholm wants 1,910.00 now, the laminate went up this morning. They still hold the slot until ${timeOf(message.decision!.until)}. Is that all right?`, undefined, { ...message.decision!, amount: 191_000, status: 'open' })
   if (status === 'declined') return writes('petra', place, 3, 6, 'Understood. I ask for standard and tell the museum that showcase 7 opens later. All right?')
   writes('petra', place, 3, 6, 'Ordered. Confirmation 20871, tomorrow 14:00 at ramp 2.', () => {
     const thread = state.threads[message.thread!]
@@ -85,6 +87,10 @@ function afterDecision(message: Message, { status, outcome }: Decision, writes: 
 
 /** "No problem" is a yes. */
 const refuses = /\b(?:no|nein|not|nicht|cannot|can['’]t|won['’]t|kein\w*)\b(?! problem)/i
+const agrees = /\b(?:yes|yeah|ok|okay|fine|good|sure|works?|agreed|perfect|problem|go ahead|call|ja|gut|passt|gern|klar|einverstanden)\b/i
+/** The tour, its day and its hour; thanks for the photograph is no answer to it. */
+const tour = /\b(?:tour|press|presse\w*|thursday|donnerstag|16)\b/i
+const photo = /\b(?:photos?|pictures?|fotos?|bild(?:er)?)\b/i
 
 function afterMessage(message: Message, after: After, writes: Writes): void {
   const { decision, text } = message
@@ -102,11 +108,14 @@ function afterMessage(message: Message, after: After, writes: Writes): void {
     return writes('kofi', place, 2, 4, `1,${height}50 it is. 7 to 14 are cut by 11:00.`)
   }
   // Petra asked "All right?" after a no.
-  if (message.thread === 'm7' && state.messages['r8']?.decision?.status === 'declined' && wroteToday('petra', 'm7')) return nods('petra')
+  if (message.thread === 'm7' && messagesAt(state, place).filter(({ decision: asked }) => asked !== undefined).at(-1)?.decision?.status === 'declined' && wroteToday('petra', 'm7')) return nods('petra')
 
   if (message.in === 'seun') {
     if (wroteToday('seun', 'seun')) return nods('seun')
     if (text.includes('?')) return nods('seun', 'onIt')
+    if (!tour.test(text) && (photo.test(text) || !(refuses.test(text) || agrees.test(text)))) return nods('seun')
+    // Whoever corrects themselves before he has written is answered once, to what they said last.
+    for (const { id, from, in: at } of Object.values(state.messages)) if (id !== message.id && from === state.me && at === 'seun') callOff(id)
     return writes('seun', place, 2, 5, refuses.test(text) ? 'Understood. I ask them for another time.' : 'Good. Thursday 16:00 then, I tell them.')
   }
   // Whoever is named says that it is seen, as soon as they are at the keyboard.
@@ -139,19 +148,22 @@ function react(id: Id, by: Id, mark: Mark): void {
   state.messages[id] = { ...message, reactions: [...others, { mark, by: [...(there?.by ?? []), by] }] }
 }
 
+/** Nobody picks up and nobody shows anything while the line is cut: it happens when it is back. */
+const whenConnected = (after: After, seconds: number, run: () => void): void => after(seconds, () => (isOffline() ? whenConnected(after, 1, run) : run()))
+
 /** Whoever is at the keyboard joins at once; a call that nobody takes rings a little longer. */
 function called(id: Id, after: After): void {
   const conversation = state.conversations[id]
   if (conversation?.kind !== 'direct') return
   const there = (): Id[] => conversation.people.filter((person) => state.people[person]?.presence === 'online')
-  after(there().length > 0 ? 2 : 5, () => {
+  whenConnected(after, there().length > 0 ? 2 : 5, () => {
     const call = state.huddles[id]
     if (call?.state !== 'calling') return
     state.huddles[id] = there().length === 0 ? { ...call, state: 'unanswered' } : { ...call, state: 'running', startedAt: momentOf(Date.now()), people: [state.me, ...there()] }
     // Seun stands in the gallery with the plan in his hand.
-    if (id === 'seun') after(14, () => {
+    if (id === 'seun') whenConnected(after, 14, () => {
       const talk = state.huddles[id]
-      if (talk?.state === 'running' && talk.file === undefined && talk.lostAt === undefined) state.huddles[id] = { ...talk, file: 'f1', fileBy: 'seun' }
+      if (talk?.state === 'running' && talk.file === undefined) state.huddles[id] = { ...talk, file: 'f1', fileBy: 'seun' }
     })
   })
 }
@@ -159,7 +171,7 @@ function called(id: Id, after: After): void {
 function invited(id: Id, after: After): void {
   for (const person of state.huddles[id]?.invited ?? []) {
     const comes = state.people[person]?.presence === 'online'
-    after(comes ? 2 : 5, () => {
+    whenConnected(after, comes ? 2 : 5, () => {
       const talk = state.huddles[id]
       if (!talk?.invited?.includes(person)) return
       const rest = { ...talk, invited: talk.invited.filter((each) => each !== person) }
