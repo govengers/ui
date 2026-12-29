@@ -102,8 +102,10 @@ With [Markdown](../Markdown/Markdown.md) (`node copy.mjs Activity Markdown`) in 
 
 ## Motion
 
-A new entry fades in at its place and the others slide by the shared `ui-list` movement. When a running one is
-done, its words and its mark change in place. Nothing moves on the first paint.
+By the shared `ui-list` movement. The days and the entries in them make room, and the new one fades in when its place
+is free; below the last one it comes at once. The first one of a day comes with the name of the day, and the last one
+takes it along. When a running one is done, its words and its mark change in place. Nothing moves on the first paint,
+nor when the entries of another record come.
 
 New ones and a reader:
 

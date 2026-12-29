@@ -1,7 +1,7 @@
 // Activity mounted: the older ones behind one press, a new one that never moves a reader, the
 // person's own at once, and a focus that goes on when its Button is gone.
 import { beforeEach, expect, test } from 'bun:test'
-import { reactive, ref, type Component } from 'vue'
+import { nextTick, reactive, ref, type Component } from 'vue'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
 import { isOwn, own } from '../../changed'
 import Activity from './Activity.vue'
@@ -313,4 +313,34 @@ test('newest first the line stands under what is new; without anything new, or o
 test('the time ends every row at one edge, also beside a Button', async () => {
   const css = await Bun.file(new URL('ActivityRow.vue', import.meta.url)).text()
   expect(css).toMatch(/\n\.ui-activity-row__time \{ order: 1;/)
+})
+
+test('the first one of a day comes in with the name of its day, after the older ones have made room; another record is simply there', async () => {
+  const { view, entries } = show(many(2), { order: 'newest' })
+  const days = () => [...view.root.querySelectorAll<HTMLElement>('.ui-activity__day')].map((day) => [day.querySelector('[data-entry]')?.getAttribute('data-entry'), day.classList.contains('ui-list-enter-active'), 'follows' in day.dataset])
+  await settle()
+  expect(days()).toEqual([['e2', false, false]])
+  entries.value = [...entries.value, entry(3, { at: new Date().toISOString() })]
+  await nextTick()
+  expect(days()).toEqual([['e3', true, true], ['e2', false, false]])
+  // Its way in is over a frame or two later.
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  // The next one of that day comes in alone.
+  entries.value = [...entries.value, entry(4, { at: new Date().toISOString() })]
+  await nextTick()
+  expect(days()).toEqual([['e4', false, false], ['e2', false, false]])
+  const row = (id: string) => view.root.querySelector<HTMLElement>(`[data-entry="${id}"]`)!
+  expect(['e4', 'e3'].map((id) => [row(id).classList.contains('ui-list-enter-active'), 'follows' in row(id).dataset])).toEqual([[true, true], [false, false]])
+  await settle()
+  entries.value = [entry(8), entry(9, { at: new Date().toISOString() })]
+  await nextTick()
+  expect(days()).toEqual([['e9', false, false], ['e8', false, false]])
+})
+
+test('below the last one a new one waits for nobody', async () => {
+  const { view, entries } = show(many(2))
+  await settle()
+  entries.value = [...entries.value, entry(3)]
+  await nextTick()
+  expect(view.root.querySelector<HTMLElement>('[data-entry="e3"]')!.dataset['follows']).toBeUndefined()
 })

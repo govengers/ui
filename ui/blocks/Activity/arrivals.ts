@@ -8,6 +8,8 @@ import { inOrder, newSince, personOf, type ActivityEntry, type ActivityOrder } f
 const few = 2
 
 export interface Arrivals {
+  /** Counts the records: the entries of another one are another list. */
+  record: Readonly<Ref<number>>
   /** When the reader was last here, as it was when the record was opened. */
   since: Readonly<Ref<string | undefined>>
   /** The first one, in the order of the page, on the other side of that visit. */
@@ -37,6 +39,7 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
   /** The oldest one that stands on the page; from there on the list only grows. */
   const first = ref<string>()
   const since = ref<string>()
+  const record = ref(0)
   /** Whether there is something on both sides of the last visit. */
   const parted = ref(false)
   // By the time: what comes, or is said, while one is here moves no mark, and what arrives late stands on its side of it.
@@ -50,6 +53,7 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
   const running = (): Set<string> => new Set(sorted.value.filter((entry) => entry.running).map(({ id }) => id))
 
   function start(): void {
+    record.value += 1
     known = new Set(sorted.value.map(({ id }) => id))
     held.value = new Set()
     arrived.value = told.value = []
@@ -107,6 +111,7 @@ export function useArrivals(entries: () => readonly ActivityEntry[], order: () =
     return order() === 'newest' ? open.reverse() : open
   })
   return {
+    record,
     shown,
     since,
     visit,

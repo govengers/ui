@@ -2,7 +2,7 @@
 // Activity: who did what when on a record, by day, with what people said about it in between. The
 // older ones wait behind a Button; what somebody else adds never moves the row one is reading: above
 // a reader it waits, below one it says so. A line shows where one was last here.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Banner from '../../Banner/Banner.vue'
 import Button from '../../Button/Button.vue'
@@ -65,8 +65,16 @@ const covered = (side: 'top' | 'bottom') => (): number => (head.value ? parseFlo
 const above = useBeyond(head, 'top', covered('top'))
 const below = useBeyond(foot, 'bottom', covered('bottom'))
 const reading = (): boolean => hovered.value || above.value || (root.value?.contains(document.activeElement) ?? false)
-const { shown, since, visit, folded, waiting, arrived, told, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, () => props.me, reading)
+const { record, shown, since, visit, folded, waiting, arrived, told, unfold, letIn } = useArrivals(() => props.entries, () => props.order, () => props.limit, () => props.seen, () => props.me, reading)
 const days = computed(() => daysOf(shown.value, visit.value).map((day) => ({ ...day, again: againOf(day) })))
+/** Those that came in over one that stood there: they wait until it is off their place (ui/motion.css). */
+const over = shallowRef<ReadonlySet<string>>(new Set())
+watch(shown, (now, was) => {
+  const stood = new Set(was.map(({ id }) => id))
+  const last = now.map(({ id }) => stood.has(id)).lastIndexOf(true)
+  over.value = new Set(now.slice(0, last + 1).map(({ id }) => id).filter((id) => !stood.has(id)))
+})
+const follows = (entry: ActivityEntry | undefined): '' | undefined => (entry && over.value.has(entry.id) ? '' : undefined)
 const more = computed(() => folded.value + props.older)
 const visited = computed(() => (since.value ? t('ui.activitySeen', { when: dueIn(since.value, locale.value, now.value).text }) : ''))
 
@@ -86,7 +94,7 @@ const reached = computed(() => (inSight.value && looking.value ? newest.value?.a
 watch(reached, (at) => { if (at !== undefined) emit('update:seen', at) }, { immediate: true })
 const heard = computed(() => told.value.map((entry) => sentence(entry, t)).join('. '))
 
-const rowOf = (entry: string | undefined): HTMLElement | undefined => [...root.value?.querySelectorAll<HTMLElement>('[data-entry]:not([inert])') ?? []].find((row) => row.dataset['entry'] === entry)
+const rowOf = (entry: string | undefined): HTMLElement | undefined => [...root.value?.querySelectorAll<HTMLElement>('[data-entry]:not([inert], [inert] *)') ?? []].find((row) => row.dataset['entry'] === entry)
 /** To the row, for the eye and for the keys; the Button that led there may be gone. */
 async function goTo(entry: string | undefined): Promise<void> {
   await nextTick()
@@ -147,23 +155,26 @@ function showNew(): void {
     <template v-else>
       <div v-if="news > 0 && order === 'newest'" class="ui-activity__news"><Button size="sm" :label="t('ui.activityNew', { n: news }, news)" @click="showNew"><template #icon><Icon name="arrow-up" /></template>{{ t('ui.activityNewShort', { n: news }) }}</Button></div>
       <div v-if="more > 0 && order === 'oldest'" class="ui-activity__more"><Button size="sm" variant="ghost" :loading="asked !== undefined" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
-      <div v-for="day in days" :key="day.key" class="ui-activity__day">
-        <p :id="`${id}-${day.key}`" class="ui-activity__date"><time :datetime="day.key">{{ dayName(day.at, now, locale, t) }}</time></p>
-        <TransitionGroup tag="ol" name="ui-list" class="ui-activity__entries" :aria-labelledby="`${id}-${day.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
-          <template v-for="(entry, n) in day.entries" :key="entry.id">
-            <li v-if="day.visit === n" class="ui-activity__visit">{{ visited }}</li>
-            <li class="ui-activity__entry" :data-entry="entry.id" tabindex="-1">
-              <ActivityRow :entry="entry" :again="day.again.has(entry.id)">
-                <template v-if="$slots.mark" #mark><slot name="mark" :entry="entry" /></template>
-                <template v-if="$slots.text" #text><slot name="text" :entry="entry" /></template>
-                <template v-if="$slots.detail" #detail><slot name="detail" :entry="entry" /></template>
-                <template v-if="$slots.end" #end><slot name="end" :entry="entry" /></template>
-              </ActivityRow>
-            </li>
-          </template>
-          <li v-if="day.visit === day.entries.length" key="visit" class="ui-activity__visit">{{ visited }}</li>
-        </TransitionGroup>
-      </div>
+      <!-- A day comes, goes and makes room as a whole, its name with it; another record is simply there. -->
+      <TransitionGroup :key="record" tag="div" name="ui-list" class="ui-activity__days" @before-leave="(day) => day.setAttribute('inert', '')">
+        <div v-for="day in days" :key="day.key" class="ui-activity__day" :data-follows="follows(day.entries.at(-1))">
+          <p :id="`${id}-${day.key}`" class="ui-activity__date"><time :datetime="day.key">{{ dayName(day.at, now, locale, t) }}</time></p>
+          <TransitionGroup tag="ol" name="ui-list" class="ui-activity__entries" :aria-labelledby="`${id}-${day.key}`" @before-leave="(row) => row.setAttribute('inert', '')">
+            <template v-for="(entry, n) in day.entries" :key="entry.id">
+              <li v-if="day.visit === n" class="ui-activity__visit">{{ visited }}</li>
+              <li class="ui-activity__entry" :data-entry="entry.id" :data-follows="follows(entry)" tabindex="-1">
+                <ActivityRow :entry="entry" :again="day.again.has(entry.id)">
+                  <template v-if="$slots.mark" #mark><slot name="mark" :entry="entry" /></template>
+                  <template v-if="$slots.text" #text><slot name="text" :entry="entry" /></template>
+                  <template v-if="$slots.detail" #detail><slot name="detail" :entry="entry" /></template>
+                  <template v-if="$slots.end" #end><slot name="end" :entry="entry" /></template>
+                </ActivityRow>
+              </li>
+            </template>
+            <li v-if="day.visit === day.entries.length" key="visit" class="ui-activity__visit">{{ visited }}</li>
+          </TransitionGroup>
+        </div>
+      </TransitionGroup>
       <div v-if="more > 0 && order === 'newest'" class="ui-activity__more"><Button size="sm" variant="ghost" :loading="asked !== undefined" @click="showOlder">{{ t('ui.activityOlder', { n: more }, more) }}</Button></div>
       <div v-if="news > 0 && order === 'oldest'" class="ui-activity__news" data-end><Button size="sm" :label="t('ui.activityNew', { n: news }, news)" @click="showNew"><template #icon><Icon name="arrow-down" /></template>{{ t('ui.activityNewShort', { n: news }) }}</Button></div>
     </template>
@@ -176,10 +187,14 @@ function showNew(): void {
 .ui-activity { --ui-activity-gutter: 1.75rem; container-type: inline-size; display: flex; flex-direction: column; min-width: 0; max-width: var(--ui-content-max); }
 /* It stands where it is: `top` and `bottom` only say in pixels what the bars of the application cover. */
 .ui-activity__edge { height: 0; inset-block: max(0px, var(--ui-sticky-top, 0px)) max(0px, var(--ui-sticky-bottom, 0px)); }
-.ui-activity__day + .ui-activity__day { margin-block-start: var(--ui-space-6); }
+.ui-activity__days { position: relative; }
+.ui-activity__day { width: 100%; }
+/* Under one that is on its way out there is no room to leave. */
+.ui-activity__day:not(.ui-list-leave-active) ~ .ui-activity__day { margin-block-start: var(--ui-space-6); }
 .ui-activity__date { margin-block-end: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-medium); }
 .ui-activity__entries { position: relative; margin: 0; padding: 0; list-style: none; }
-.ui-activity__entry { position: relative; width: 100%; padding-block-end: var(--ui-space-4); border-radius: var(--ui-radius-sm); scroll-margin-block-start: var(--ui-space-10); }
+.ui-activity__entry:not(.ui-list-leave-active) { position: relative; }
+.ui-activity__entry { width: 100%; padding-block-end: var(--ui-space-4); border-radius: var(--ui-radius-sm); scroll-margin-block-start: var(--ui-space-10); }
 .ui-activity__entry:last-child { padding-block-end: 0; }
 .ui-activity__entry:focus-visible { outline-offset: var(--ui-space-1); }
 /* From one mark to the next, so it needs no ground to hide behind. */
