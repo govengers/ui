@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
 import Avatar from '../../Avatar/Avatar.vue'
 import Disclosure from '../../Disclosure/Disclosure.vue'
 import Icon from '../../Icon/Icon.vue'
-import { formatDate, formatDateTime, formatSpan, formatTime } from '../../format'
+import { aroundNumbers, formatDate, formatDateTime, formatSpan, formatTime } from '../../format'
 import { useNow } from '../../now'
 import { around, isDay, personOf, type ActivityEntry } from './activity'
 
@@ -46,7 +46,7 @@ const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.
     <p class="ui-activity-row__line">
       <strong v-if="person" class="ui-activity-row__name">{{ person.name }}</strong>
       <template v-if="words">
-        {{ ' ' + words[0] }}<template v-if="entry.object">
+        {{ ' ' }}<template v-for="(part, at) in aroundNumbers(words[0])" :key="at"><span v-if="at % 2" class="ui-activity-row__number">{{ part }}</span><template v-else>{{ part }}</template></template><template v-if="entry.object">
           <RouterLink v-if="entry.object.to" class="ui-activity-row__object" :to="entry.object.to">{{ entry.object.label }}</RouterLink>
           <a v-else-if="entry.object.href" class="ui-activity-row__object" :href="entry.object.href">{{ entry.object.label }}</a>
           <span v-else class="ui-activity-row__object">{{ entry.object.label }}</span>
@@ -100,6 +100,8 @@ const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.
 .ui-activity-row[data-again] .ui-activity-row__name { color: inherit; font-weight: inherit; }
 .ui-activity-row[data-running] .ui-activity-row__line { color: var(--ui-ink); }
 .ui-activity-row__object { color: var(--ui-ink); font-weight: var(--ui-weight-medium); }
+/* The number of a record is not torn apart at the end of a line. */
+.ui-activity-row__number { white-space: nowrap; }
 a.ui-activity-row__object { text-decoration-color: var(--ui-border-strong); }
 @media (hover: hover) { a.ui-activity-row__object:hover { color: var(--ui-link); text-decoration-color: currentColor; } }
 

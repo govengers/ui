@@ -29,3 +29,8 @@ const entries = computed(() => history.items.value.map((entry): ActivityEntry =>
 <template>
   <Activity :entries="entries" order="newest" :limit="limit" :label="t('erp.historyOf', { id })" :loading="history.loading.value" :error="history.error.value && t('erp.historyFailed')" @retry="history.retry" />
 </template>
+
+<style scoped>
+/* It is always a number: it stays in one line. */
+:deep(.ui-activity-row__object) { white-space: nowrap; }
+</style>

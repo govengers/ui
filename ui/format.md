@@ -44,6 +44,8 @@ Do not load:
 ## Gotchas
 
 - `inSentence(text, locale)`: words that stood alone go on in a sentence, "This month" as "this month"; "A to Z" and "Q3 2026" stay.
+- `aroundNumbers(text)`: a sentence in parts, every second one a record's number ("SO-4121", "2026-0118"). With `white-space: nowrap` on
+  those no line ends inside a number. Toast, Activity and Spotlight do it with what they are given.
 - Always pass the app locale; never format with a hard-coded one in a component.
 - `formatAge` says "now" under a minute, never more than has passed (100 minutes are "1 hour ago"), from 24 hours on
   days by the calendar ("yesterday" is the day before, not 47 hours ago), from a week on the date. It changes only when its third argument does: on a page that stays open

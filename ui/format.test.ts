@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatDate, formatDateTime, formatSpan, formatTime, inSentence, phoneHref } from './format'
+import { aroundNumbers, countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatDate, formatDateTime, formatSpan, formatTime, inSentence, phoneHref } from './format'
 
 describe('format', () => {
   test('a time of the day never ends a line before its AM', () => {
@@ -66,6 +66,13 @@ test('formatAge counts days by the calendar: what happened on Sunday evening is 
 test('inSentence: a word that began a line goes on small, a letter, a code and a name in capitals stay', () => {
   expect(['This month', 'Newest first', 'A to Z', 'Q3 2026', 'CSV', '14.12.2026', ''].map((text) => inSentence(text, 'en'))).toEqual(['this month', 'newest first', 'A to Z', 'Q3 2026', 'CSV', '14.12.2026', ''])
   expect(inSentence('Ältestes zuerst', 'de')).toBe('ältestes zuerst')
+})
+
+test('the number of a record is a part of its own, so that a line cannot end at its hyphen', () => {
+  const numbers = (text: string): string[] => aroundNumbers(text).filter((_, at) => at % 2 === 1)
+  expect(aroundNumbers('One delivery of SO-4141 shipped.')).toEqual(['One delivery of ', 'SO-4141', ' shipped.'])
+  expect(numbers('SO-4121, V6-1118 und A-03-2, dazu die Rechnung 2026-0118.')).toEqual(['SO-4121', 'V6-1118', 'A-03-2', '2026-0118'])
+  expect(aroundNumbers('Shut-off valve of the E-class, half-10, LF-M10')).toHaveLength(1)
 })
 
 test('a phone number calls what was meant: no trunk zero behind a country code, an extension of its own', () => {

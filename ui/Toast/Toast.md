@@ -4,7 +4,7 @@ tier: primitive
 group: Messages
 line: Short message after an action, with Undo where it helps
 intent: [snackbar, notification, flash message, undo, toast, saved message, transient feedback, export progress, background job]
-uses: [Button, Icon, focus, modal, shortcuts, swipe]
+uses: [Button, Icon, focus, format, modal, shortcuts, swipe]
 livewire: false
 status: ready
 laws: [peak-end-rule, selective-attention]

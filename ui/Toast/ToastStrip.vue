@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
+import { aroundNumbers } from '../format'
 import type { ToastItem } from './toast'
 
 const props = defineProps<{ item: ToastItem; /** For the name of the group. */ id: string }>()
@@ -34,7 +35,7 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
     </span>
     <div class="ui-toast__body">
       <div :key="item.turn" class="ui-toast__text" :data-again="item.again || undefined">
-        <p :id="id" class="ui-toast__message">{{ parts.before }}<RouterLink v-if="parts.link" :to="parts.link.to">{{ parts.link.text }}</RouterLink>{{ parts.after }}</p>
+        <p :id="id" class="ui-toast__message"><template v-for="(part, at) in aroundNumbers(parts.before)" :key="at"><span v-if="at % 2" class="ui-toast__number">{{ part }}</span><template v-else>{{ part }}</template></template><RouterLink v-if="parts.link" :to="parts.link.to">{{ parts.link.text }}</RouterLink>{{ parts.after }}</p>
         <p v-if="item.detail" class="ui-toast__detail">{{ item.detail }}</p>
         <p v-if="often" class="ui-toast__detail">{{ t('ui.toastTimes', { n: item.times }) }}</p>
       </div>
@@ -56,6 +57,8 @@ const often = computed(() => props.item.times > 1 && (props.item.variant === 'da
   touch-action: pan-y pinch-zoom;
   overflow-wrap: anywhere;
 }
+/* The number of a record is not torn apart at the end of a line. */
+.ui-toast__number { white-space: nowrap; }
 /* It fades as a finger pushes it out. */
 .ui-toast__item[data-swiping] { opacity: calc(1 - 0.75 * var(--ui-swiped, 0)); }
 .ui-toast__item[data-variant="success"] { --_tone: var(--ui-success); }

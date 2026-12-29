@@ -14,6 +14,7 @@ import Button from '../Button/Button.vue'
 import Icon from '../Icon/Icon.vue'
 import { openDialog, type DriveTarget } from '../agent/types'
 import { controlsIn, goOnAt } from '../focus'
+import { aroundNumbers } from '../format'
 import type { Side } from './spotlight'
 import { timing, useStage } from './stage'
 
@@ -320,7 +321,7 @@ defineExpose({ focus, press, arrived: stage.arrived })
         :role="acting ? 'group' : 'dialog'" :aria-labelledby="textId"
       >
         <div class="ui-spotlight__words">
-          <p :id="textId" class="ui-spotlight__text" aria-live="polite">{{ words.text }}</p>
+          <p :id="textId" class="ui-spotlight__text" aria-live="polite"><template v-for="(part, at) in aroundNumbers(words.text)" :key="at"><span v-if="at % 2" class="ui-spotlight__number">{{ part }}</span><template v-else>{{ part }}</template></template></p>
           <slot />
         </div>
         <div class="ui-spotlight__foot">
@@ -392,6 +393,8 @@ dialog > .ui-spotlight[data-dim] .ui-spotlight__light { box-shadow: none; }
 .ui-spotlight__bubble:focus:not([data-keys]) { outline: none; }
 .ui-spotlight__text { font-size: var(--ui-text-sm); text-wrap: pretty; }
 .ui-spotlight__text:empty { display: none; }
+/* The number of a record is not torn apart at the end of a line. */
+.ui-spotlight__number { white-space: nowrap; }
 .ui-spotlight__words { display: grid; gap: var(--ui-space-3); }
 .ui-spotlight__bubble[data-closable] .ui-spotlight__words { padding-inline-end: var(--ui-space-8); }
 .ui-spotlight__foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ui-space-2); margin-block-start: var(--ui-space-4); }

@@ -70,6 +70,9 @@ export function formatBytes(bytes: number, locale: string, of: number = bytes): 
 /** Words that go on in a sentence begin small: "This month", "Newest first". "A to Z" and "Q3 2026" stay as they are. */
 export const inSentence = (text: string, locale: string): string => (/^\p{Lu}\p{Ll}/u.test(text) ? text.charAt(0).toLocaleLowerCase(locale) + text.slice(1) : text)
 
+/** A text in parts, every second one the number of a record: "SO-4121", "2026-0118", "A-03-2". A browser breaks such a number at its hyphen, unless its part has `white-space: nowrap`. */
+export const aroundNumbers = (text: string): string[] => text.split(/(?<![\p{L}\p{N}-])((?:\p{Lu}[\p{Lu}\d]{0,3}|\d{1,6})(?:-\d{1,8}){1,3})(?![\p{L}\p{N}-])/u)
+
 export function formatNumber(value: number, locale: string, options: Intl.NumberFormatOptions = {}): string {
   return new Intl.NumberFormat(locale, options).format(value)
 }
