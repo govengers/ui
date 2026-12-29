@@ -16,13 +16,21 @@ const head = computed(() => headOf(axis.value, measure.px.value, locale.value, p
 const here = computed(() => (props.showNow && !head.value.ticks.some((tick) => tick.now) ? axis.value.at(props.now) : undefined))
 const hours = computed(() => axis.value.scale === 'hours')
 const nowText = computed(() => (hours.value ? words.clock(props.now) : t('ui.lanesToday')))
+const half = computed(() => measure.textWidth(nowText.value) / 2 + 8)
+const width = computed(() => axis.value.units * measure.px.value)
+/** Its middle in px: at the ends of the time it stands beside its line, where all of it can be read. */
+const nowAt = computed(() => (here.value === undefined ? undefined : Math.max(Math.min(here.value * measure.px.value, width.value - half.value), half.value)))
+/** All of the time is in sight: there is nowhere to go back from. */
+const fits = computed(() => {
+  const { box, name, ends } = measure.size.value
+  return box > 0 && width.value <= box - name - ends + 1
+})
 /** A label with too little room to the end, or under the one that says now, is left out: half a word says nothing. */
 function labelOf(tick: Tick): string {
   const start = tick.at * measure.px.value + 8
   const end = start + measure.textWidth(tick.label)
-  const now = here.value === undefined ? undefined : here.value * measure.px.value
-  const half = measure.textWidth(nowText.value) / 2 + 8
-  return end > axis.value.units * measure.px.value || (now !== undefined && start < now + half && end > now - half) ? '' : tick.label
+  const now = nowAt.value
+  return end > width.value || (now !== undefined && start < now + half.value && end > now - half.value) ? '' : tick.label
 }
 const brief = computed(() => new Intl.DateTimeFormat(locale.value, hours.value ? { weekday: 'short', day: 'numeric' } : { month: 'short' }))
 /** The name of a month, or in hours of a day, that comes into sight at the end: whole, or short, or not yet. */
@@ -40,7 +48,7 @@ const range = computed(() => words.range())
   <div class="ui-lanes__head" role="row" aria-rowindex="1" :data-flat="axis.scale === 'elapsed' || undefined">
     <div class="ui-lanes__corner" role="columnheader" data-lanes-part="name">
       <span class="ui-lanes__tools">
-        <Button v-if="showNow" class="ui-lanes__today" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
+        <Button v-if="showNow && !fits" class="ui-lanes__today" size="sm" variant="ghost" @click="$emit('now')">{{ hours ? t('ui.lanesNow') : t('ui.lanesToday') }}</Button>
         <Button size="sm" variant="ghost" :label="t('ui.lanesZoomOut')" :disabled="!out" @click="$emit('zoom', -1)"><template #icon><Icon name="zoom-out" /></template></Button>
         <Button size="sm" variant="ghost" :label="t('ui.lanesZoomIn')" :disabled="!props.in" @click="$emit('zoom', 1)"><template #icon><Icon name="zoom-in" /></template></Button>
         <Button v-if="asTable" size="sm" variant="ghost" :label="t('ui.lanesAsTable')" data-lanes-swap @click="$emit('table')"><template #icon><Icon name="list" /></template></Button>
@@ -50,7 +58,7 @@ const range = computed(() => words.range())
     <div class="ui-lanes__scale" role="columnheader" :aria-label="`${label}, ${range}`" :data-groups="head.groups.length > 0 || undefined">
       <span v-for="group in head.groups" :key="group.key" class="ui-lanes__group" :style="{ '--at': group.at, '--size': group.size }"><span>{{ groupOf(group) }}</span></span>
       <span v-for="tick in head.ticks" :key="tick.key" class="ui-lanes__tick" :data-now="tick.now || undefined" :data-point="axis.scale === 'hours' || axis.scale === 'elapsed' || undefined" :style="{ '--at': tick.at, '--size': tick.size }">{{ labelOf(tick) }}</span>
-      <span v-if="here !== undefined" class="ui-lanes__now-label" :style="{ '--at': here }">{{ nowText }}</span>
+      <span v-if="nowAt !== undefined" class="ui-lanes__now-label" :style="{ '--at': nowAt / measure.px.value }">{{ nowText }}</span>
     </div>
     <div v-if="lanes.columns().length > 0" class="ui-lanes__heads" data-lanes-part="ends">
       <div v-for="column in lanes.columns()" :key="column.key" class="ui-lanes__col" role="columnheader">{{ column.label }}</div>

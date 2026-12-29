@@ -253,6 +253,23 @@ describe('the other view, and what is not there', () => {
     const { bar } = show({ scale: 'hours', from: '2027-03-01T08:00', to: '2027-03-01T18:00', working: undefined, rows: [{ id: 'gate', label: 'Gate', bars: [{ id: 'v1', label: 'Unload', start: '2027-03-01T09:00:00', end: '2027-03-01T09:42:01' }] }] })
     expect(bar('v1').getAttribute('aria-label')).toContain('42m, ')
   })
+  test('the word at the line of now stands whole at both ends of the time', () => {
+    const now = Date.now()
+    /** From the start of the axis to the middle of the word, and to its end, in px: an hour has 44, a letter 7. */
+    const room = (from: number, to: number): [number, number] => {
+      const { root } = show({ scale: 'hours', from: new Date(from).toISOString(), to: new Date(to).toISOString(), working: undefined, rows: [{ id: 'gate', label: 'Gate', bars: [] }] })
+      const label = root.querySelector<HTMLElement>('.ui-lanes__now-label')!
+      const middle = Number(label.style.getPropertyValue('--at')) * 44
+      const half = label.textContent!.length * 7 / 2
+      const hours = Number(root.querySelector<HTMLElement>('.ui-lanes [style*="--units"], .ui-lanes[style*="--units"]')!.style.getPropertyValue('--units'))
+      view!.unmount()
+      return [middle - half, hours * 44 - middle - half]
+    }
+    for (const [from, to] of [[now, now + 8 * 3_600_000], [now - 8 * 3_600_000, now]] as const) {
+      const [before, after] = room(from, to)
+      expect([before >= 0, after >= 0]).toEqual([true, true])
+    }
+  })
   test('one row fails alone and offers another try', async () => {
     const tried: unknown[] = []
     const { root } = show({ rows: [...plan(), { id: 'roof', label: 'Roof', bars: [], error: 'Could not be read.' }], onRetry: (row?: string) => tried.push(row) })

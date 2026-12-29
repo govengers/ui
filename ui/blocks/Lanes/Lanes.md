@@ -216,6 +216,7 @@ in an assertive live region.
 - A finger lifts a bar after resting on it; moving before that scrolls. The ends and the foot have no handle for a
   finger: the menu and the dialog do that. Every line of bars and every sum is 44 px high for it, and the free room beside
   a short bar belongs to it.
+- With all of the time in sight there is no "Today": there is nowhere to come back from.
 - On a phone, and for a finger where bars have two lines, "Today" stands in the head in place of `heading`.
 - While a pointer holds a bar over another row, the bar itself stays in its own, dashed, and a copy without a name
   (`[data-lane-comes]`) stands where it would go.
