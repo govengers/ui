@@ -310,7 +310,7 @@ test('when another search takes the list away from it, it says so, and the next 
   const other = sorted().at(-1)!
   search.value = other
   await settle(8)
-  expect([name(), place()]).toEqual([before, 'Not on this page of the list'])
+  expect([name(), place()]).toEqual([before, 'Not among those shown'])
   button('Next one').click()
   await settle(4)
   expect([name(), place()]).toEqual([other, '1 of 1'])
@@ -432,11 +432,16 @@ test('closed from the start it says nothing; with nothing to do there is no foot
 test('walkOf: the steps for a page that has only ids', () => {
   const to: TableKey[] = []
   const at = (id: TableKey | null) => walkOf([4, 5, 6], id, (next) => to.push(next))
-  expect([at(4).previous, at(6).next, at(null).next, at(9).at]).toEqual([undefined, undefined, undefined, undefined])
+  expect([at(4).previous, at(6).next, at(null).next]).toEqual([undefined, undefined, undefined])
   // An address has texts only.
   at('5').next!()
   at(5).previous!()
   expect([to, at(5).at, at(5).of]).toEqual([[6, 4], 1, 3])
+  // One that a filter leaves out is none of them: it says so, and goes on to the first.
+  expect(at(9)).toMatchObject({ at: undefined, elsewhere: true, previous: undefined })
+  at(9).next!()
+  expect(to.at(-1)).toBe(4)
+  expect(walkOf([], 9, () => undefined).elsewhere).toBeUndefined()
 })
 
 test('the focus goes with the steps: on the name, from a control of the record to the name, and from row to row', async () => {

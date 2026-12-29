@@ -23,6 +23,8 @@ export interface Walk {
 
 export function walkOf(ids: readonly TableKey[], open: TableKey | null, go: (id: TableKey) => void): Walk {
   const at = ids.findIndex((id) => String(id) === String(open))
+  // A filter leaves it out, or a link led here: the next one is the first of those that are there.
+  if (at < 0 && open !== null && ids.length > 0) return { at: undefined, of: ids.length, elsewhere: true, previous: undefined, next: () => go(ids[0]!) }
   const to = (index: number): (() => void) | undefined => (at < 0 || ids[index] === undefined ? undefined : () => go(ids[index]!))
   return { at: at < 0 ? undefined : at, of: ids.length, previous: to(at - 1), next: to(at + 1) }
 }

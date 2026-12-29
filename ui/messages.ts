@@ -1254,7 +1254,7 @@ export const messages = {
       recordAfter: 'Next one',
       openAsPage: 'Open as a page',
       leftList: 'No longer in the list',
-      notInRows: 'Not on this page of the list',
+      notInRows: 'Not among those shown',
       stepFailed: 'The next page of the list did not come.',
       // Tree
       treeNew: 'Name of the new one',
@@ -2539,7 +2539,7 @@ export const messages = {
       recordAfter: 'Nächster Eintrag',
       openAsPage: 'Als Seite öffnen',
       leftList: 'Nicht mehr in der Liste',
-      notInRows: 'Nicht auf dieser Seite der Liste',
+      notInRows: 'Nicht unter den gezeigten',
       stepFailed: 'Die nächste Seite der Liste kam nicht an.',
       // Tree
       treeNew: 'Name des Neuen',
