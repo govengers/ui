@@ -1,10 +1,8 @@
-// How much room there is. Panes decides for itself what stands beside what; this file tells the rest of the
-// application: where the list of conversations stands, and when a row can be pulled aside.
+// How much room there is. What stands beside what Panes decides and says itself (`room`); this file has the
+// widths it does not know: of a column, of a view whose panes are not there yet, of a conversation over a phone.
 import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import { usePhone } from '../../../../ui/media'
 
-/** A list and a conversation beside it, in rem: the sizes that CatchUp.vue gives to Panes. */
-export const sizes = { list: 22, talk: 26 } as const
 /** Below this, words on the Buttons of a conversation leave its title no room, in rem. */
 export const tight = 34
 
@@ -38,8 +36,6 @@ export function useNarrower(view: () => Element | null | undefined, least: numbe
   watch(width, (rem) => { if (rem > 0) narrower.value = rem < least })
   return narrower
 }
-/** Whether Catch up has room for one pane at a time only. */
-export const useAlone = (view: () => Element | null | undefined): Ref<boolean> => useNarrower(view, sizes.list + sizes.talk)
 
 /** Whether an element is as wide as the screen of a phone: an open conversation covers the frame there, with all that stands in it. */
 export function useCovers(element: () => Element | null | undefined): Readonly<Ref<boolean>> {

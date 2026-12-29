@@ -12,6 +12,7 @@ import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName } from '../../../../../ui/Panes/panes'
+import { usePhone } from '../../../../../ui/media'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
@@ -22,7 +23,7 @@ import LaterMenu from '../parts/LaterMenu.vue'
 import { useToastsOver } from '../parts/lift'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
-import { sizes, tight, useAlone, useWidth } from '../room'
+import { tight, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
 import { lines } from '../store'
@@ -37,7 +38,9 @@ const router = useRouter()
 const words = useWords()
 const { act } = useAct()
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
-const alone = useAlone(() => panes.value?.$el as Element | undefined)
+const phone = usePhone()
+/** One of the two at a time: Panes says so, and before it has measured the screen is a good guess that saves a jump. */
+const alone = computed(() => (panes.value === null ? phone.value : panes.value.room === 'narrow'))
 useToastsOver(() => (alone.value ? undefined : (panes.value?.$el as Element | undefined)?.querySelector<HTMLElement>('[data-pane="list"]')))
 const loading = useLoading()
 /** When the list could not be read, the one that stands there still opens. */
@@ -90,12 +93,14 @@ function move(step: 1 | -1): void {
 
 // Whoever has pressed Later or Done goes on in the list: at the head of the next conversation the same Button has
 // the focus, and Enter would press it again.
-watch(open, async (id, before) => {
+watch([open, alone], async ([id, single], [before, was]) => {
+  // Another width closes nothing: nobody has gone anywhere.
+  if (single !== was) return
   const above = document.activeElement?.closest('[data-pane="main"] .ui-pane-head') != null
   await nextTick()
-  if (!alone.value && above) void list.value?.focusRow(id)
+  if (!single && above) void list.value?.focusRow(id)
   // Back on a phone, from another one than the row that was pressed: Panes knows only that one.
-  else if (alone.value && id === undefined && document.activeElement?.matches('body, .ui-pane')) void list.value?.focusRow(before)
+  else if (single && id === undefined && document.activeElement?.matches('body, .ui-pane')) void list.value?.focusRow(before)
 })
 
 /** On a phone the pane that is seen; the address says what is open, so the way back of the browser closes it. */
@@ -154,7 +159,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
   <Page width="fill" data-page="chat.catch-up">
     <Panes
       ref="panes" v-model="pane" covers="opened" remember="chat.catchUp"
-      :list="{ label: t('chat.nav.catchUp'), size: sizes.list, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), of: open, min: sizes.talk, bare: true }"
+      :list="{ label: t('chat.nav.catchUp'), size: 22, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), of: open, min: 26, bare: true }"
     >
       <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :waits="waiting" :alone="alone" :first="alone ? first : undefined" @write="talk?.write()" /></template>
       <template #main>
