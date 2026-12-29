@@ -47,6 +47,44 @@ test('measured: the words of the title, not its box, and the buttons on its line
   title.remove()
   expect(clearOf(place, notice, document, 16)).toBeUndefined()
 })
+test('scrolled away, the title stands in the bar of the page: clear of that one', () => {
+  document.body.innerHTML = '<div id="place"><div id="notice"></div></div><main><div class="ui-page-bar"><div class="ui-page-bar__line"><span class="ui-page-bar__title">Version 3 to 4</span><button id="approve"></button></div></div><header><h1>Compare</h1></header></main>'
+  const at: Record<string, [number, number, number, number]> = { place: [200, 0, 1000, 0], approve: [1050, 8, 130, 32] }
+  Element.prototype.getBoundingClientRect = function (this: Element) { return box(...(at[this.id] ?? [240, 8, 600, 32])) }
+  Range.prototype.getBoundingClientRect = function (this: Range) { return (this.startContainer as Element).matches('h1') ? box(240, -80, 100, 32) : box(240, 8, 380, 32) }
+  const [place, notice] = ['place', 'notice'].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement]
+  document.querySelector('h1')!.getClientRects = () => [box(0, 0, 1, 1)] as unknown as DOMRectList
+  Object.defineProperty(notice, 'offsetWidth', { configurable: true, value: 300 })
+  Object.defineProperty(notice, 'offsetHeight', { configurable: true, value: 40 })
+  // In the middle of the line, over the words of the bar, as long as the page is not scrolled.
+  expect(clearOf(place, notice, document, 16)).toEqual({ start: 350 })
+  document.querySelector<HTMLElement>('.ui-page-bar')!.dataset['shown'] = 'true'
+  expect(clearOf(place, notice, document, 16)).toEqual({ start: 436 })
+})
+test('where a field heads the page, with a title one does not see, it is clear of the field and of what stands beside it', () => {
+  document.body.innerHTML = '<div id="place"><div id="notice"></div></div><main><div><h1 class="ui-visually-hidden">Search</h1><input id="words"><button id="date"></button></div></main>'
+  const at: Record<string, [number, number, number, number]> = { place: [200, 0, 1000, 0], words: [224, 24, 560, 40], date: [792, 24, 200, 40] }
+  Element.prototype.getBoundingClientRect = function (this: Element) { return box(...(at[this.id] ?? [224, 0, 1, 1])) }
+  const [place, notice] = ['place', 'notice'].map((id) => document.getElementById(id)!) as [HTMLElement, HTMLElement]
+  document.querySelector('h1')!.getClientRects = () => [box(0, 0, 1, 1)] as unknown as DOMRectList
+  const size = (width: number, height: number): void => { for (const [key, value] of [['offsetWidth', width], ['offsetHeight', height]] as const) Object.defineProperty(notice, key, { configurable: true, value }) }
+  size(360, 50)
+  // 208 px behind the last one are not enough: under them, which is where it begins as the sign.
+  expect(clearOf(place, notice, document, 16, { least: 240 })).toEqual({ start: 624, down: 72 })
+  // The sign has room there; without it, it lies over them, no higher than the margin, and stays so once it is that low.
+  notice.dataset['small'] = ''
+  size(130, 28)
+  expect(clearOf(place, notice, document, 16)).toEqual({ start: 808 })
+  at['date'] = [792, 24, 384, 40]
+  for (const height of [28, 20]) {
+    size(130, height)
+    expect(clearOf(place, notice, document, 16)).toEqual({ start: 435, high: 20 })
+  }
+  // The margin is higher than the sign.
+  at['words'] = [240, 40, 560, 40]
+  at['date'] = [808, 40, 368, 40]
+  expect(clearOf(place, notice, document, 16)).toBeUndefined()
+})
 test('of several rooms on a line the one nearest to the middle that is wide enough', () => {
   const taken = [[0, 60], [390, 540], [820, 1000]] as const
   // Between 540 and 820 it stands as near to the middle as the name before it lets it.

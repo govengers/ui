@@ -170,14 +170,14 @@ function observe(notice?: Element): void {
 }
 onMounted(() => {
   observe(root.value?.querySelector('.ui-connection__notice') ?? undefined)
-  // Another page has another title, and a title says something else after a while.
+  // Another page has another title, a title says something else after a while, and scrolled away it stands in the bar of the page.
   watch(() => !!cause.value || !!isBack.value, (shown, _, cleanup) => {
     const main = shell().querySelector('main')
     if (!shown || !main) return
     let frame = 0
     const later = (): void => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fit) }
     const words = new MutationObserver(later)
-    words.observe(main, { childList: true, characterData: true, subtree: true })
+    words.observe(main, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['data-shown'] })
     // A pane that slides in stands at its place only then.
     main.addEventListener('transitionend', later)
     cleanup(() => { words.disconnect(); main.removeEventListener('transitionend', later); cancelAnimationFrame(frame) })
@@ -210,7 +210,7 @@ function goOn(notice?: Element): void {
     <!-- Said once per cause, whatever is shown of it. -->
     <p class="ui-visually-hidden" :role="asks ? 'alert' : 'status'">{{ isBack ? backWord : cause ? `${titleOf()}. ${text}` : '' }}</p>
     <p class="ui-visually-hidden" role="status">{{ !failed ? '' : asks ? t('ui.connectionTryFailed') : `${title}.` }}</p>
-    <div class="ui-connection__place" :data-under="under || undefined" :data-tight="tight || undefined" :data-spot="spot && (spot.room !== undefined ? 'gap' : spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px`, ...(spot.room === undefined ? {} : { '--_room': `${spot.room}px` }) }">
+    <div class="ui-connection__place" :data-under="under || undefined" :data-tight="tight || undefined" :data-spot="spot && (spot.room !== undefined ? 'gap' : spot.down === undefined ? 'beside' : 'below')" :style="spot && { '--_start': `${spot.start}px`, '--_down': `${spot.down ?? 0}px`, ...(spot.room === undefined ? {} : { '--_room': `${spot.room}px` }), ...(spot.high === undefined ? {} : { '--_high': `${spot.high}px` }) }">
       <Transition name="ui-connection" mode="out-in" @enter="observe" @before-leave="onLeave" @after-leave="cause || goOn()" @after-enter="goOn">
         <div v-if="isBack" key="back" class="ui-connection__notice" data-small data-tone="success" aria-hidden="true"><Icon name="check" size="sm" />{{ backWord }}</div>
         <button v-else-if="cause && small" key="small" type="button" class="ui-connection__notice" data-small aria-expanded="false" @click="reopen"><Icon :name="icon" size="sm" :busy="cause === 'server'" />{{ sign }}</button>
@@ -292,7 +292,8 @@ function goOn(notice?: Element): void {
 }
 
 /* The sign may stay for an hour: it sits across the lower edge of the top bar, or of the banner that stays, on its margin. */
-.ui-connection__notice[data-small] { --_sign: 1.75rem; position: absolute; inset-block-start: max(var(--ui-space-1), var(--_top) - 0.875rem + min(100 * var(--_banner), 0.125rem)); margin: 0; gap: var(--ui-space-2); min-height: var(--_sign); padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
+/* Over the field that heads a page it is no higher than the margin there. */
+.ui-connection__notice[data-small] { --_sign: clamp(1.25rem, var(--_high, 1.75rem), 1.75rem); position: absolute; inset-block-start: max(var(--ui-space-1), var(--_top) - 0.875rem + min(100 * var(--_banner), 0.125rem)); margin: 0; gap: var(--ui-space-2); min-height: var(--_sign); padding: 0 var(--ui-space-3); border-radius: var(--ui-radius-pill); }
 /* A finger's reach around the small one. */
 @media (pointer: coarse) { button.ui-connection__notice::after { content: ""; position: absolute; inset: calc((var(--_sign) - var(--ui-touch-min)) / 2) 0; } }
 @media (hover: hover) { button.ui-connection__notice:hover { background: var(--ui-surface-2); } }

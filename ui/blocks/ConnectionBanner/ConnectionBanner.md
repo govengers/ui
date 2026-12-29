@@ -119,7 +119,9 @@ once per cause; a try that failed is said in one of its own. The Button carries 
 - Where no bar stands over the page (AppShell with a sidebar on a wide screen) it hangs beside the title and before the
   buttons on its line, as near to the middle as they let it, the sign as well, and in two lines where that has to be; with less than 15rem between
   them it begins as the sign, and opened by a press, or where the person has to act, it hangs under both, at the end of the
-  line. So it does under a banner that stays, whatever the cause; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`.
+  line. So it does under a banner that stays, whatever the cause; its sign lies on the edge of that banner. It follows another title and another page. The title is the first `h1` that is seen in `main`,
+  and once that has scrolled away the one in the bar of [PageHeader](../../PageHeader/PageHeader.md). A page that begins with a field, its `h1` in `ui-visually-hidden`,
+  has none: there it is clear of the field and of what can be pressed beside it, and the sign is no higher than the margin over them.
 - In a top bar it stands in the widest gap between the areas, the search and the account, as near to the middle as that lets it, so
   that none of them is covered; the name of the application may be. Where no gap is 13rem wide it begins as the sign, and a press on
   that opens the sentence.

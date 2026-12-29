@@ -8,6 +8,8 @@ export interface Spot {
   down?: number | undefined
   /** Px that are free there: it is not wider, and its words take a second line. */
   room?: number | undefined
+  /** Px that are free over what stands there: the sign is no higher. */
+  high?: number | undefined
 }
 
 /** The widest gap between what is `taken` on the line, and in it as near to the middle as it lets it; none that is at least `least` wide: null. */
@@ -67,18 +69,35 @@ function wordsOf(element: Element): Box {
 type Way = (box: Box) => number
 interface Line { box: DOMRect; /** Px from its beginning, whatever the direction. */ from: Way; to: Way; /** Of the notice. */ width: number; height: number; gap: number; reach: number; least: number | undefined }
 
+/** Between all that is `taken`: in the widest gap, or without `least` in the room nearest to the middle. */
+function between(taken: readonly Box[], { box: { width: line }, from, to, width, gap, least }: Line): Spot | undefined {
+  const spots = taken.map((box) => [from(box), to(box)] as const)
+  const free = least === undefined ? null : gapIn({ line, width, taken: spots, gap, least })
+  if (free) return free
+  const start = roomIn({ line, width, taken: spots, gap })
+  return start === undefined ? undefined : { start }
+}
+
+/** The head of a search is its field, with a title only for who hears the page: clear of all one can press there, the sign over it. */
+function clearOfFields(head: Element, sign: boolean, at: Line): Spot | undefined {
+  const { box: line, width, gap, reach } = at
+  const fields = [...head.querySelectorAll('a, button, input')].map((each) => each.getBoundingClientRect()).filter((box) => box.width > 0 && box.top - line.top < reach)
+  if (fields.length === 0) return undefined
+  return between(fields, at) ?? (sign
+    ? { start: (line.width - width) / 2, high: Math.min(...fields.map(({ top }) => top)) - line.top - gap / 4 }
+    : { start: Math.max(0, line.width - gap - width), down: Math.max(...fields.map(({ bottom }) => bottom)) - line.top + gap / 2 })
+}
+
 /** Panes have several heads on the line, each with a name and buttons: clear of all of them. */
-function clearOfHeads(panes: Element, { box: line, from, to, width, height, gap, reach, least }: Line): Spot | undefined {
+function clearOfHeads(panes: Element, at: Line): Spot | undefined {
+  const { box: line, from, to, width, height, gap, reach } = at
   const heads = [...panes.querySelectorAll('.ui-pane-head')].filter((head) => !head.closest('[inert]'))
   const inHeads = (what: string): Element[] => heads.flatMap((head) => [...head.querySelectorAll(what)])
   const taken = [...inHeads('.ui-pane-head__title, .ui-pane-head__subtitle').map(wordsOf), ...inHeads('.ui-pane-head__lead, a, button').map((each) => each.getBoundingClientRect())]
     .filter((box) => box.width > 0 && box.top - line.top < reach)
   if (taken.length === 0) return undefined
-  const spots = taken.map((box) => [from(box), to(box)] as const)
-  const free = least === undefined ? null : gapIn({ line: line.width, width, taken: spots, gap, least })
+  const free = between(taken, at)
   if (free) return free
-  const start = roomIn({ line: line.width, width, taken: spots, gap })
-  if (start !== undefined) return { start }
   // Under the heads, at the beginning of the pane where it lies on the fewest things to press.
   const down = Math.max(...heads.map((head) => head.getBoundingClientRect().bottom)) - line.top + gap / 4
   const press = [...panes.querySelectorAll('a, button, input, textarea')].filter((each) => !each.closest('[inert]')).map((each) => each.getBoundingClientRect())
@@ -92,8 +111,9 @@ function clearOfHeads(panes: Element, { box: line, from, to, width, height, gap,
  * The same, measured on the page in `main`: `place` is the line, which stays where it is, `notice` what stands on it, `reach` how far that
  * hangs under the line, `least` how narrow it may become to stand on it.
  */
-export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNode, gap: number, { reach = gap / 4 + notice.offsetHeight, least }: { reach?: number; least?: number | undefined } = {}): Spot | undefined {
-  const title = [...main.querySelectorAll('h1')].find((each) => each.getClientRects().length > 0)
+export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNode, gap: number, { reach, least }: { reach?: number; least?: number | undefined } = {}): Spot | undefined {
+  // Scrolled away, the title stands in the bar of the page.
+  const title = main.querySelector('.ui-page-bar[data-shown] .ui-page-bar__title') ?? [...main.querySelectorAll('h1')].find((each) => each.getClientRects().length > 0)
   if (!title) return undefined
   const line = place.getBoundingClientRect()
   const back = getComputedStyle(place).direction === 'rtl'
@@ -101,11 +121,15 @@ export function clearOf(place: HTMLElement, notice: HTMLElement, main: ParentNod
   const to: Way = (box) => (back ? line.right - box.left : box.right - line.left)
   const width = notice.offsetWidth
   const panes = title.closest('.ui-pane-head')?.closest('.ui-panes')
-  if (panes) return clearOfHeads(panes, { box: line, from, to, width, height: notice.offsetHeight, gap, reach, least })
+  const at: Line = { box: line, from, to, width, height: notice.offsetHeight, gap, reach: reach ?? gap / 4 + notice.offsetHeight, least }
+  if (panes) return clearOfHeads(panes, at)
+  const sign = notice.dataset['small'] !== undefined
+  // A sign that has become lower for them is measured as high as it was, or it would grow again.
+  if (title.matches('.ui-visually-hidden')) return clearOfFields(title.parentElement!, sign, sign && reach === undefined ? { ...at, reach: 2 * gap } : at)
   const said = wordsOf(title)
   // It begins lower than the notice ends at the edge of the page: in a card, or under a line of its own.
-  if (said.top - line.top >= reach) return undefined
-  const buttons = [...(title.closest('header') ?? title.parentElement!).querySelectorAll('a, button')]
+  if (said.top - line.top >= at.reach) return undefined
+  const buttons = [...(title.closest('header, .ui-page-bar__line') ?? title.parentElement!).querySelectorAll('a, button')]
     .filter((each) => !title.contains(each)).map((each) => each.getBoundingClientRect())
     .filter((box) => box.width > 0 && box.top < said.bottom && box.bottom > said.top && from(box) >= to(said)).map(from)
   return spotIn({ line: line.width, width, title: to(said), button: Math.min(line.width, ...buttons), under: Math.max(0, said.bottom - line.top) + gap / 2, gap, least })
