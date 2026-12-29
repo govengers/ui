@@ -117,7 +117,8 @@
 .ui-turn[data-turn="back"] { --_side: -1; }
 [dir="rtl"] .ui-turn { --_side: -1; }
 [dir="rtl"] .ui-turn[data-turn="back"] { --_side: 1; }
-@keyframes ui-turn { from { opacity: 0; translate: calc(var(--_side, 1) * var(--ui-travel-lg)) 0; } }
+/* Half there in its first frame: what stood here is gone at once, and an empty place in between blinks at every press. */
+@keyframes ui-turn { from { opacity: 0.5; translate: calc(var(--_side, 1) * var(--ui-travel-lg)) 0; } }
 
 /* ---- .ui-arrive: a small group comes in once, one after the other, six steps at most ----
    Set it on the parent only when it replaces a Skeleton somebody saw; never on a list or a menu. */

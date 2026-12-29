@@ -358,12 +358,11 @@ useShortcuts(() => props.label, (): Shortcut[] => {
 .ui-lightbox__wait { position: absolute; inset: 0; display: grid; place-content: center; animation: ui-lightbox-in var(--ui-duration) var(--ui-loading-delay) both; }
 .ui-lightbox__own { inline-size: 100%; block-size: 100%; }
 .ui-lightbox__stage:has(> .ui-lightbox__own) { grid-template-rows: minmax(0, 1fr); padding-inline: var(--ui-space-16); touch-action: auto; }
-/* The next one comes from its side; the first one out of its tile. */
-.ui-lightbox__stage[data-turn] > :not(.ui-lightbox__ground) { animation: ui-lightbox-turn var(--ui-duration) var(--ui-ease-out); }
+/* The next one comes from its side as .ui-turn does; the first one out of its tile. */
+.ui-lightbox__stage[data-turn] > :not(.ui-lightbox__ground) { animation: ui-turn var(--ui-duration) var(--ui-ease-out); }
 .ui-lightbox__stage[data-turn="back"] { --_side: -1; }
 [dir="rtl"] .ui-lightbox__stage { --_side: -1; }
 [dir="rtl"] .ui-lightbox__stage[data-turn="back"] { --_side: 1; }
-@keyframes ui-lightbox-turn { from { opacity: 0; translate: calc(var(--_side, 1) * var(--ui-travel-lg)) 0; } }
 @keyframes ui-lightbox-in { from { opacity: 0; } }
 
 .ui-lightbox__near { display: none; position: absolute; z-index: 1; inset-block-end: var(--ui-space-3); inset-inline-end: var(--ui-space-3); gap: var(--ui-space-2); }
