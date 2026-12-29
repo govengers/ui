@@ -267,6 +267,12 @@ describe('the workload', () => {
   })
   test('is even after three moves', () => {
     expect(read('suggestion')).toEqual([{ issue: 'FW-219', person: 'jonas', week: '2027-02-08' }, { issue: 'APP-139', person: 'priya', week: '2027-02-15' }, { issue: 'FW-223', person: 'jonas', week: '2027-02-15' }])
+    // Not past the day it is due, and not what nobody has estimated.
+    const desk = openDesk()
+    desk.engine.context.update('issues', 'APP-139', { due: '2027-02-12' })
+    desk.engine.context.update('issues', 'FW-223', { estimate: null })
+    // Another one of Priya's goes instead.
+    expect(desk.read('suggestion').map(({ issue }) => issue)).toEqual(['FW-219', 'APP-138'])
   })
 })
 

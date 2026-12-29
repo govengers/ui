@@ -37,18 +37,20 @@ const { submit, busy, error: refused } = useSubmit(async () => {
 })
 /** A toast stands above it (Toast.md): what it covers is what one decides on. */
 const box = useTemplateRef<HTMLElement>('box')
+/** What was sent is not changed any more, and not put away before the answer. */
+const leave = (): void => { if (!busy.value) emit('close') }
 const lift = (px: number): void => document.documentElement.style.setProperty('--ui-toast-lift', `${px}px`)
 onMounted(() => { if (props.wide) lift(box.value?.offsetHeight ?? 0) })
 onBeforeUnmount(() => lift(0))
 const frame = computed(() => (props.wide
   ? { is: 'section', attributes: { 'aria-labelledby': title } }
-  : { is: Sheet, attributes: { 'modelValue': true, 'title': t('projects.workload.suggested'), 'description': t('projects.workload.rule'), 'busy': busy.value, 'onUpdate:modelValue': () => emit('close') } }))
+  : { is: Sheet, attributes: { 'modelValue': true, 'title': t('projects.workload.suggested'), 'description': t('projects.workload.rule'), 'busy': busy.value, 'onUpdate:modelValue': leave } }))
 </script>
 
 <template>
-  <component :is="frame.is" ref="box" v-bind="frame.attributes" class="suggested" :data-wide="wide || undefined" @keydown.esc="wide && $emit('close')">
+  <component :is="frame.is" ref="box" v-bind="frame.attributes" class="suggested" :data-wide="wide || undefined" @keydown.esc="wide && leave()">
     <header v-if="wide"><h2 :id="title">{{ t('projects.workload.suggested') }}</h2><p class="rule">{{ t('projects.workload.rule') }}</p></header>
-    <CheckboxGroup v-if="moves.length > 0" v-model="picked" class="moves" name="moves" role="group" :aria-label="t('projects.workload.suggested')" size="sm" :options="options" />
+    <CheckboxGroup v-if="moves.length > 0" v-model="picked" class="moves" name="moves" role="group" :aria-label="t('projects.workload.suggested')" size="sm" :options="options" :disabled="busy" />
     <Banner v-else-if="error" variant="danger">{{ error }}<template #action><Button size="sm" @click="$emit('retry')">{{ t('ui.retry') }}</Button></template></Banner>
     <Skeleton v-else-if="loading" :lines="2" />
     <p v-else>{{ t('projects.workload.none') }}</p>

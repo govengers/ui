@@ -63,7 +63,8 @@ export interface Move { issue: string; person: string; week: Day }
 
 /**
  * Evens out: only what is neither begun nor blocked, the lowest priority first. A colleague of the
- * team with room in the same week gets it, else it goes to the person's next week. A rule, no guess.
+ * team with room in the same week gets it, else it goes to the person's next week, unless it is due before that. What nobody
+ * has estimated stays: nobody knows what moving it would bring. A rule, no guess.
  */
 export function suggest(issues: readonly Issue[], people: readonly Person[], weeks: readonly Day[]): Move[] {
   const plan = issues.map((issue) => ({ ...issue }))
@@ -71,14 +72,14 @@ export function suggest(issues: readonly Issue[], people: readonly Person[], wee
   const room = (person: Person, week: Day): number => daysIn(person, week) - daysOf(inWeek(plan, person.id, week))
   const moves: Move[] = []
   for (const [index, week] of weeks.entries()) for (const person of team) {
-    const movable = inWeek(plan, person.id, week).filter((issue) => issue.status === 'todo' && !issue.blocked).sort((left, right) => priorities.indexOf(right.priority) - priorities.indexOf(left.priority))
+    const movable = inWeek(plan, person.id, week).filter((issue) => issue.status === 'todo' && !issue.blocked && issue.estimate !== null).sort((left, right) => priorities.indexOf(right.priority) - priorities.indexOf(left.priority))
     for (const issue of movable) {
       if (room(person, week) >= 0) break
-      const needed = issue.estimate ?? 0
+      const needed = issue.estimate!
       const mate = team.find((other) => other.team === person.team && other.id !== person.id && room(other, week) >= needed)
       const later = weeks[index + 1]
       if (mate !== undefined) issue.assignee = mate.id
-      else if (later !== undefined && room(person, later) >= needed) issue.week = later
+      else if (later !== undefined && (issue.due === null || issue.due >= later) && room(person, later) >= needed) issue.week = later
       else continue
       moves.push({ issue: issue.id, person: issue.assignee!, week: issue.week! })
     }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
+import { unanswered } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (query = '', options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', `/workload${query}`, options)
@@ -129,11 +130,47 @@ describe('a suggestion', () => {
     const { root } = await open('?suggest=1', { show: 'error' })
     expect(said(root.querySelector('main'))).not.toContain('There is nothing to move')
   })
+  test('what was left out is found left out on the way back from an issue, and nobody is offered moves of another team', async () => {
+    const page = await open('?suggest=1')
+    const { root } = page
+    const ticks = (): [string, boolean][] => [...root.querySelectorAll<HTMLInputElement>('[data-suggested] input')].map((box) => [box.value, box.checked])
+    root.querySelector<HTMLInputElement>('[data-suggested] input[value="APP-139"]')!.click()
+    await settle(5)
+    const { fullPath } = page.router.currentRoute.value
+    expect(page.router.currentRoute.value.query).toEqual({ suggest: 'FW-219,FW-223' })
+    await page.go('/issues/FW-219')
+    await page.go(fullPath)
+    expect(ticks()).toEqual([['FW-219', true], ['APP-139', false], ['FW-223', true]])
+    // The tab is another one at once, the plan of all teams still stands under it.
+    const answer = await unanswered(page.engine, () => press([...root.querySelectorAll<HTMLElement>('[role="tab"]')].find((tab) => said(tab) === 'Firmware')))
+    expect(ticks().map(([id]) => id)).toEqual(['FW-219', 'FW-223'])
+    answer()
+  })
+  test('what was sent is not changed while it is on its way', async () => {
+    const page = await open('?suggest=1')
+    const { root } = page
+    const answer = await unanswered(page.engine, () => press(root.querySelector<HTMLElement>('[data-action="applyPlan"]')))
+    expect([...root.querySelectorAll<HTMLInputElement>('[data-suggested] input')].every((box) => box.disabled || box.getAttribute('aria-disabled') === 'true')).toBe(true)
+    root.querySelector('[data-suggested]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await settle(5)
+    expect(root.querySelector('[data-suggested]')).not.toBeNull()
+    answer()
+    await settle(12)
+    expect([issue(page, 'FW-219')?.assignee, root.querySelector('[data-suggested]')]).toEqual(['jonas', null])
+  })
   test('put away, it leaves the plan as it was', async () => {
     const { root } = await open('?suggest=1')
     await press(button('Discard'))
     expect([heading(root)[0], sum(root, 'tomasz', '2027-02-08')]).toEqual(['Tomasz and Priya have more this week than fits', '6 of 4'])
   })
+})
+
+test('what nobody has estimated is said: the sums do not count it', async () => {
+  const page = await open()
+  page.engine.context.update('issues', 'FW-219', { estimate: null })
+  await settle(12)
+  expect(heading(page.root)).toEqual(['Priya has more this week than fits', 'Leyla is away next week and has 2 days planned. 1 issue is not estimated.'])
+  expect(piece(page.root, 'FW-219').getAttribute('aria-label')).toContain('no estimate yet')
 })
 
 test('on a phone the week that is seen stands in the address, so the way back leads to it', async () => {

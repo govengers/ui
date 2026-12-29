@@ -215,7 +215,7 @@ export const en = {
     title: 'Workload', grid: 'Work of everybody by week', person: 'Person', unit: 'd', thisWeek: 'This week', nextWeek: 'Next week', isAway: 'Away',
     over: '{names} has more {week} than fits | {names} have more {week} than fits', many: '{n} people have more {week} than fits',
     away: '{names} is away {week} and has {days} planned | {names} are away {week} and have {days} planned',
-    nothing: 'Nothing is planned yet', fits: 'Nobody has more than fits', fitsNow: 'This week nobody has more than fits.', fitsLater: 'After that nobody has more than fits.', free: 'Free: {now} this week, {next} next week.',
+    nothing: 'Nothing is planned yet', fits: 'Nobody has more than fits', blank: '{n} issue is not estimated. | {n} issues are not estimated.', fitsNow: 'This week nobody has more than fits.', fitsLater: 'After that nobody has more than fits.', free: 'Free: {now} this week, {next} next week.',
     suggest: 'Suggest moves', suggested: 'Suggested moves', give: '{days} from {from} to {to}, {week}', wait: '{days} of {name}, {week} instead of {was}',
     rule: 'Lowest priority first, nothing that has begun or waits. A colleague with room takes it, else it waits a week.',
     apply: 'Apply {n} moves | Apply {n} move | Apply {n} moves', discard: 'Discard', none: 'There is nothing to move here.',

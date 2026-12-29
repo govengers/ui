@@ -90,17 +90,25 @@ function refuse({ id, to: place }: LoadMove): string | undefined {
 // ---- A suggestion ----
 
 const suggestion = useLive(live.suggestion)
-const moves = computed(() => (suggestion.data.value ?? []).flatMap((each) => { const issue = issues.value.get(each.issue); return issue ? [{ move: each, issue }] : [] }))
+/** Those of the team in the tab, also while the plan of the one before still stands there. */
+const moves = computed(() => (suggestion.data.value ?? []).flatMap((each) => { const issue = issues.value.get(each.issue); return issue && (team.value === 'all' || issue.team === team.value) ? [{ move: each, issue }] : [] }))
+/** In the address: every move is ticked. */
+const all = '1'
 const looks = computed(() => query.value['suggest'] !== undefined)
 const keyOf = ({ issue, person, week }: Move): string => [issue, person, week].join(' ')
-/** The ticked moves, also of a team that is not shown now; at first all there are. One that comes or changes while one looks is not ticked: nobody has seen it yet. */
+/**
+ * The ticked moves, also of a team that is not shown now; at first all there are. One that comes or changes while one looks is not ticked: nobody has seen it yet.
+ * The issues of them stand in the address once one was left out: the way back from an issue finds the same ticks.
+ */
 const taken = ref<readonly string[]>()
-watch([looks, suggestion.data], ([now, all]) => { taken.value = now ? taken.value ?? all?.map(keyOf) : undefined }, { immediate: true })
+const kept = (): string[] | undefined => { const said = textIn(query.value, 'suggest'); return said === undefined || said === all ? undefined : said.split(',') }
+watch([looks, suggestion.data], ([now, found]) => { taken.value = now ? taken.value ?? found?.filter(({ issue }) => kept()?.includes(issue) ?? true).map(keyOf) : undefined }, { immediate: true })
 const picked = computed({
   get: () => moves.value.filter(({ move }) => taken.value?.includes(keyOf(move))).map(({ issue }) => issue.id),
   set: (ids) => {
     const here = moves.value.map(({ move }) => move)
     taken.value = [...(taken.value ?? []).filter((key) => !here.some((move) => keyOf(move) === key)), ...here.filter(({ issue }) => ids.includes(issue)).map(keyOf)]
+    write({ suggest: taken.value.map((key) => key.split(' ')[0]).join(',') || 'none' })
   },
 })
 const suggested = computed(() => (looks.value ? moves.value.filter(({ issue }) => picked.value.includes(issue.id)).map(({ move: { person: row, week: period }, issue }): LoadMove => ({
@@ -128,7 +136,8 @@ const said = computed(() => {
 })
 const actions = computed((): PageAction[] => {
   if (load.value && issues.value.size === 0) return [{ label: t('projects.frame.newIssue'), icon: 'plus', action: 'createIssue', primary: true, run: () => create() }]
-  return moves.value.length > 0 && !looks.value ? [{ label: t('projects.workload.suggest'), icon: 'arrow-left-right', action: 'suggestion', primary: true, run: () => write({ suggest: '1' }) }] : []
+  // One that could not be read is tried again where it would stand.
+  return (moves.value.length > 0 || suggestion.error.value) && !looks.value ? [{ label: t('projects.workload.suggest'), icon: 'arrow-left-right', action: 'suggestion', primary: true, run: () => write({ suggest: all }) }] : []
 })
 
 const openIssue = ({ id }: LoadItem): void => { void router.push(to('issue', { params: { id } })!) }
