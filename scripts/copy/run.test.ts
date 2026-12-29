@@ -247,7 +247,10 @@ describe('copy', () => {
     expect(said.match(/adding-to-an-app-that-exists/g)).toHaveLength(1)
     const css = read('src/ui/pieces-base.css').replace(/\/\*[\s\S]*?\*\//g, '')
     const outside = css.slice(0, css.indexOf('@scope')) + css.slice(css.indexOf('\n}\n', css.indexOf('@scope')) + 3)
-    expect(css).toContain('h1, h2, h3, h4, p { margin: 0; }')
+    // In a scope a selector does not mean the outermost element: a page with padding was wider than its place.
+    expect(css).toContain('*, *::before, *::after, *:where(:scope), *:where(:scope)::before, *:where(:scope)::after { box-sizing: border-box; }')
+    expect(css).toContain(':focus-visible, :focus-visible:where(:scope) {')
+    expect(css).toContain('button, input, select, textarea { font: inherit; color: inherit; }')
     // What stands outside of the scope names a class of ours, the root with a token, or a keyframe.
     const selectors = [...outside.matchAll(/([^{}]+)\{/g)].flatMap(([, selector]) => selector!.trim().split(',\n')).filter(selector => !/^(@|from|to|$)/.test(selector))
     expect(selectors.filter(selector => !/ui-|^:root/.test(selector))).toEqual([])

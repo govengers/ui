@@ -19,8 +19,9 @@ export function piecesBase(base: string): string {
  */
 
 @scope ([class^="ui-"], [class*=" ui-"]) {
-  *, *::before, *::after { box-sizing: border-box; }
-  :where(*) { scrollbar-width: thin; }
+  /* A selector in a scope means what lies in its outermost element; :where(:scope) is that one itself. */
+  ${itself('*, *::before, *::after { box-sizing: border-box; }')}
+  :where(*, :scope) { scrollbar-width: thin; }
 
   /* What a page has from html and body, on the outermost element of each piece. An Icon takes over the
      size and the colour of the text it stands in. No specificity: what a piece says itself wins. */
@@ -31,9 +32,16 @@ export function piecesBase(base: string): string {
 ${text.map(([name, value]) => `    ${name}: ${value};`).join('\n')}
   }
 
-${base.slice(from, until).replace(/^(?=.)/gm, '  ')}}
+${itself(base.slice(from, until)).replace(/^(?=.)/gm, '  ')}}
 ${base.slice(until).replaceAll(/(:root(?:\[[^\]]+\]|:not\([^)]+\))) \*(?=[,: ])/g, `$1 ${piece}`).replaceAll(/ scroll-behavior: auto !important;/g, '')}`
 }
+
+/**
+ * The same rules for the outermost element of a piece too: a Button on the app's own page has no piece
+ * around it. Not the one that inherits, which would take the app's letters over the look's.
+ */
+const itself = (rules: string): string => rules.replaceAll(/^(\S[^{}\n]*) \{(?! font: inherit)/gm, (_, selectors: string) =>
+  `${selectors}, ${selectors.split(', ').map(selector => selector.replace(/(?=::)|$/, ':where(:scope)')).join(', ')} {`)
 
 const declarations = (block: string): [string, string][] => [...block.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!])
 const at = (base: string, words: string): number => { const index = base.indexOf(words); return index < 0 ? missing(words) : index }
