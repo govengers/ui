@@ -44,8 +44,19 @@ export const owedTo = (kept: readonly Posting[]): number => 0 - sum(kept.map(({ 
 
 /** Back to postings: each part net on its account, one line per tax account. */
 export function postParts(kept: readonly Posting[], parts: readonly Part[]): Posting[] {
-  const all = parts.flatMap(({ no, tax, amount }) => postMatch({ kind: 'account', no, text: '', tax }, { amount: 0 - amount }))
-  const taxes = new Map<string, number>()
-  for (const { no, amount } of all) if (isOfTax(no)) taxes.set(no, (taxes.get(no) ?? 0) + amount)
-  return [...all.filter(({ no }) => !isOfTax(no)), ...[...taxes].map(([no, amount]) => ({ no, amount })), ...kept]
+  const nets = new Map<Part, Posting>()
+  const taxes: Posting[] = []
+  for (const tax of new Set(parts.map((part) => part.tax))) {
+    const mine = parts.filter((part) => part.tax === tax)
+    const post = (no: string, amount: number): Posting[] => postMatch({ kind: 'account', no, text: '', tax }, { amount: 0 - amount })
+    const [whole, ...onTax] = post('', sum(mine.map(({ amount }) => amount)))
+    for (const part of mine) nets.set(part, post(part.no, part.amount)[0]!)
+    // On the paper the tax of a rate is one amount, and splitting it changes nothing about it: the largest part takes the cent that rounding each of them leaves.
+    const largest = mine.reduce((most, part) => (Math.abs(part.amount) > Math.abs(most.amount) ? part : most))
+    const { amount, taxed, ...net } = nets.get(largest)!
+    const cents = whole!.amount - sum(mine.map((part) => nets.get(part)!.amount))
+    nets.set(largest, { ...net, amount: amount + cents, ...(taxed && { taxed: { ...taxed, amount: taxed.amount - cents } }) })
+    taxes.push(...onTax.filter((posting) => posting.amount !== 0))
+  }
+  return [...parts.map((part) => nets.get(part)!), ...taxes, ...kept]
 }

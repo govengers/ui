@@ -110,9 +110,27 @@ export function tell(how: typeof told, before: (row: unknown, key: string) => vo
   }
 }
 
+/** All of it or nothing: refused half way, everything stands as it did, and the same can be asked for again. */
 function takeBack(steps: Step[]): void {
-  for (let step = steps.pop(); step !== undefined; step = steps.pop()) set(step.table, step.id, step.told === told || step.before === undefined ? step.before : told(step.before, `${step.table}:${step.id}`))
+  const done: { table: Table; id: string; after: unknown }[] = []
+  try {
+    for (const { table, id, before, told: then } of [...steps].reverse()) {
+      const after = tables[table][id]
+      set(table, id, then === told || before === undefined ? before : told(before, `${table}:${id}`))
+      done.push({ table, id, after })
+    }
+  } catch (failure) {
+    for (const { table, id, after } of done.reverse()) {
+      if (after === undefined) delete tables[table][id]
+      else tables[table][id] = after
+    }
+    throw failure
+  }
+  steps.length = 0
 }
+
+/** Where the commands of `together` write down what they did: they are taken back as one. */
+let shared: Step[] | undefined
 
 /** All or nothing: when `run` is refused half way, what it wrote is taken back. */
 export function write(run: (to: Writer) => void): Back {
@@ -132,20 +150,25 @@ export function write(run: (to: Writer) => void): Back {
     takeBack(steps)
     throw failure
   }
+  shared?.push(...steps)
   return () => takeBack(steps)
 }
 
 /** Several commands as one step: refused as a whole, taken back as a whole. */
 export function together(commands: readonly (() => Back)[]): Back {
-  const backs: Back[] = []
-  const all = (): void => { for (let back = backs.pop(); back !== undefined; back = backs.pop()) back() }
+  const steps: Step[] = []
+  const around = shared
+  shared = steps
   try {
-    for (const command of commands) backs.push(command())
+    for (const command of commands) command()
   } catch (failure) {
-    all()
+    takeBack(steps)
     throw failure
+  } finally {
+    shared = around
   }
-  return all
+  around?.push(...steps)
+  return () => takeBack(steps)
 }
 
 const forgets: (() => void)[] = []

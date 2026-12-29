@@ -38,6 +38,16 @@ test('a part keeps the tax somebody gave it, whatever is usual for its account',
   expect(sorted(postParts(kept, partsOf(postings).parts))).toEqual(sorted(postings))
 })
 
+// Rounded part by part the tax was a cent less than on the paper, and so was what the tax office gives back.
+test('splitting a bill leaves its tax as the paper has it: the largest part takes the cent', () => {
+  const { kept } = partsOf(entries.find(({ id }) => id === 'e-b02')!.postings)
+  const split = [{ no: '4930', tax: 'V19', amount: 20000 }, { no: '3400', tax: 'V19', amount: 130476 }] as const
+  const postings = postParts(kept, split)
+  expect(owedTo(kept)).toBe(150476)
+  expect(postings.slice(0, 3)).toEqual([{ no: '4930', amount: 16807, taxed: { tax: 'V19', amount: 3193 } }, { no: '3400', amount: 109643, taxed: { tax: 'V19', amount: 20833 } }, { no: '1576', amount: 24026 }])
+  expect(partsOf(postings).parts).toEqual([...split])
+})
+
 test('the whole form: every line once, in its order, with its numbers; most of them blank here', () => {
   expect(wholeForm.map(({ line }) => Number(line))).toEqual([...Array.from({ length: 24 }, (_, index) => index + 13), 38, 39, 40, 41, 42, 43, 44, 46, 47, 49])
   const fields = wholeForm.flatMap((line) => line.fields)

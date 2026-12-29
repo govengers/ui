@@ -4,9 +4,12 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
+import { isOfTax } from '../rules/ledger'
+import { sum } from '../rules/money'
 import { amountOfEntry } from '../rules/posting'
 import type { Entry } from '../rules/types'
 import { books } from '../state/books'
+import { reading } from '../state/start'
 import { useEntries } from './entries'
 import EntryDetail from './EntryDetail.vue'
 import { useWords } from './words'
@@ -19,9 +22,11 @@ const { t } = useI18n()
 const { title, source } = useEntries()
 const { money, date, person } = useWords()
 
-const entry = computed((): Entry | undefined => books.entries[id.value])
+/** While the books are read there is nothing to show of them yet: it opens when they are there. */
+const entry = computed((): Entry | undefined => (reading.value === 'loading' ? undefined : books.entries[id.value]))
 const figures = (item: Entry) => [{
-  label: source(item), value: amountOfEntry(item), format: money, still: true,
+  // Beside a sheet of net amounts the one on the paper is another figure.
+  label: sum(item.postings.filter(({ no }) => isOfTax(no)).map(({ amount }) => amount)) === 0 ? source(item) : t('accounting.entry.withTax', { source: source(item) }), value: amountOfEntry(item), format: money, still: true,
   note: item.total ? t('accounting.entry.taken', { date: date(item.date) }) : t('accounting.entry.by', { date: date(item.date), person: person(item.by ?? 'jonas') }),
 }]
 </script>

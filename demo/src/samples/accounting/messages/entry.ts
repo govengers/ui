@@ -1,6 +1,6 @@
 // One entry, wherever it opens: who made it from what, how it is corrected, and what was asked about it.
 const en = {
-  by: '{date}, posted by {person}', taken: 'Taken over on {date}', title: 'Entry',
+  by: '{date}, posted by {person}', taken: 'Taken over on {date}', withTax: '{source}, with VAT', title: 'Entry',
   balances: 'Balances taken over', monthly: 'Monthly total', payroll: 'Payroll {month}', depreciation: 'Depreciation {month}',
   paper: 'The document',
   isFiled: '{month} is filed. This entry stays as it is and can only be reversed.',
@@ -22,7 +22,7 @@ const en = {
 }
 
 const de: typeof en = {
-  by: '{date}, gebucht von {person}', taken: 'Übernommen am {date}', title: 'Buchung',
+  by: '{date}, gebucht von {person}', taken: 'Übernommen am {date}', withTax: '{source}, mit Umsatzsteuer', title: 'Buchung',
   balances: 'Übernommene Salden', monthly: 'Monatssumme', payroll: 'Löhne und Gehälter {month}', depreciation: 'Abschreibungen {month}',
   paper: 'Der Beleg',
   isFiled: 'Der {month} ist übermittelt. Diese Buchung bleibt, wie sie ist, und lässt sich nur stornieren.',

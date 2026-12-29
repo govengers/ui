@@ -22,6 +22,8 @@ export interface FormRow {
   now?: number | undefined
   /** The number printed at that amount. The tax on a base has none where the rate is fixed. */
   box?: string | undefined
+  /** What was sent is a base, in whole euros: this line has no tax. */
+  whole?: boolean
   /** The base beside a tax, where it is another one now. */
   bases?: { box?: string | undefined; sent: number; now: number } | undefined
   entry?: Entry
@@ -53,7 +55,7 @@ export function formRows({ entries, month, figures, since, sent, blank, words }:
     const [was, is] = [at(sent ?? {}, line.base), at(figures, line.base)]
     return {
       id: line.line, kind: 'line', name: words.line(line), line: line.line, boxes, base: at(figures, line.base), tax: at(figures, line.tax),
-      before: { base: at(since, line.base), tax: at(since, line.tax) }, ...(sent ? { sent: at(sent, main), now: at(figures, main), box: line.tax ? boxes.tax : boxes.base, ...(line.tax && was !== is ? { bases: { box: boxes.base, sent: was ?? 0, now: is ?? 0 } } : {}) } : {}), children: inside(line),
+      before: { base: at(since, line.base), tax: at(since, line.tax) }, ...(sent ? { sent: at(sent, main), now: at(figures, main), box: line.tax ? boxes.tax : boxes.base, whole: !line.tax, ...(line.tax && was !== is ? { bases: { box: boxes.base, sent: was ?? 0, now: is ?? 0 } } : {}) } : {}), children: inside(line),
     }
   })
   const total: FormRow = { id: '37', kind: 'sum', name: words.sum, line: '37', tax: figures['37'], before: { tax: since['37'] }, ...(sent ? { sent: sent['37'], now: figures['37'] } : {}) }

@@ -1,6 +1,7 @@
 // Corrections of entries: changed while the month is open, reversed once it is filed.
 import { sum } from '../rules/money'
 import { isOfItems } from '../rules/ledger'
+import { partsOf } from '../rules/parts'
 import { mirror } from '../rules/posting'
 import type { Entry, Posting } from '../rules/types'
 import { taxMonthOf } from '../rules/vat'
@@ -18,6 +19,12 @@ function mustAddUp(postings: readonly Posting[]): void {
   const empty = postings.find(({ amount }) => amount === 0)
   if (empty) throw new Refused('nothingOnIt', { account: empty.no })
 }
+/** What stands there already is no correction: nobody gets it as an answer. */
+function mustChange(before: readonly Posting[], after: readonly Posting[]): void {
+  // With the tax code: a sale to the EU and one without tax have the same amounts.
+  const said = (postings: readonly Posting[]): string => [...postings.map(({ no, item = '', amount }) => `${no} ${item} ${amount}`), ...partsOf(postings).parts.map(({ no, tax, amount }) => `${no} ${tax} ${amount}`)].sort().join()
+  if (said(before) === said(after)) throw new Refused('sameAsBefore')
+}
 /** The bank pays what was owed when the payment was ordered: before that changes, the order goes. */
 function mustNotBeOrdered(before: readonly Posting[], after: readonly Posting[]): void {
   const owed = (postings: readonly Posting[], bill: string): number => sum(postings.filter(({ no, item }) => no === '1600' && item === bill).map(({ amount }) => amount))
@@ -31,6 +38,7 @@ export function changeEntry(id: string, postings: readonly Posting[]): Back {
   const entry = need('entries', id)
   if (entry.total) throw new Refused('imported')
   mustAddUp(postings)
+  mustChange(entry.postings, postings)
   if (onBank(postings) !== onBank(entry.postings)) throw new Refused('bankStays')
   mustNotBeOrdered(entry.postings, postings)
   return write((to) => to.put('entries', { ...entry, postings, by: 'nele', at: stamp(), before: [...(entry.before ?? []), { at: entry.at ?? entry.date, by: entry.by ?? 'jonas', postings: entry.postings }] }))
@@ -45,7 +53,10 @@ export function reverseEntry(id: string, right?: { text: string; postings: reado
   if (entry.total) throw new Refused('imported')
   if (!isSent(entry)) throw new Refused('changeInstead', { month: taxMonthOf(entry) })
   if (reversalOf(id)) throw new Refused('reversedAlready')
-  if (right) mustAddUp(right.postings)
+  if (right) {
+    mustAddUp(right.postings)
+    mustChange(entry.postings, right.postings)
+  }
   if (onBank(right?.postings ?? []) !== onBank(entry.postings)) throw new Refused('bankStays')
   mustNotBeOrdered(entry.postings, right?.postings ?? [])
   const mine = { by: 'nele' as const, at: stamp() }

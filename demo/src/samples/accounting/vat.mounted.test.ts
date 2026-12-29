@@ -12,6 +12,7 @@ import { reverseEntry } from './commands/entries'
 import { correctReturn, fileReturn } from './commands/vat'
 import { splitOfR3 } from './seed'
 import { books } from './state/books'
+import { filing } from './state/filing'
 import { all, button, downloads, key, open, press, type, words } from './testing'
 
 const figure = (root: ParentNode): string => words(root.querySelector('.lead .ui-figure__value') ?? root.querySelector('.lead'))
@@ -172,12 +173,14 @@ describe('filing', () => {
     await press(button(panel(root), 'File the return'))
     await press(button(dialog(), 'File the return'))
     for (let tries = 0; tries < 60 && !button(panel(root), 'Send it again'); tries++) { await wait(50); await settle(8) }
+    // The guided story waits for either: the receipt, or this.
+    expect(root.querySelector('[data-failed]')?.contains(button(panel(root), 'Send it again'))).toBe(true)
     await key('z', { ctrlKey: true })
     expect(books.bills['b11']!.stage).toBe('check')
   })
 
   test('what is reversed afterwards shows what was sent, what is so now, and the difference', async () => {
-    const { root } = await open('/vat')
+    const { root, router } = await open('/vat')
     november()
     fileReturn('2026-11')
     await settle(8)
@@ -186,6 +189,54 @@ describe('filing', () => {
     expect(all(line(root, 'Input tax from invoices'), '.amount > span:last-child').map(words)).toEqual(['1,678.74', '1,671.56', '\u22127.18'])
     expect(words(panel(root))).toContain('The tax office still has 2,270.33.')
     expect(button(panel(root), 'File the corrected return')).toBeTruthy()
+    // What it was, by its name and with its part of the difference, and it leads to the entry.
+    expect(all(panel(root), '.since li').map(words)).toEqual(['Stamps and archive boxes+7.18'])
+    await press(panel(root).querySelector<HTMLElement>('.since button'))
+    expect(router.currentRoute.value.query['entry']).toBe('e-r3')
+  })
+
+  // 2,980 stood among the amounts of tax, and nothing said that it is a base.
+  test('beside what was sent a line without tax says that it is a base, and stands in whole euros', async () => {
+    const { root } = await open('/vat')
+    november()
+    fileReturn('2026-11')
+    reverseEntry('e-b03')
+    await settle(8)
+    const deliveries = line(root, 'Deliveries to EU businesses')
+    expect(words(deliveries)).toContain('Field 41, a base without tax')
+    expect(all(deliveries, '.amount > span:last-child').map(words)).toEqual(['2,980', '2,980'])
+  })
+
+  test('the yes holds for the figures it was asked about: with other ones nothing is sent, and the tick is to be set again', async () => {
+    const { root } = await open('/vat')
+    november()
+    await settle(8)
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    const question = dialog()
+    reopenBill('b11')
+    await settle(8)
+    await press(button(question, 'File the return'))
+    expect(filing.value).toBeUndefined()
+    expect(books.periods['2026-11']!.state).toBe('open')
+    expect(toasts.at(-1)).toMatchObject({ message: 'Nothing was sent: the figures have changed while you were asked. Now 2,620.31 is to pay.' })
+    expect(panel(root).querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(false)
+  })
+
+  // The receipt of November took the focus on the page of October.
+  test('whoever has gone on to another month keeps the focus where it is when the receipt comes', async () => {
+    const { root, go } = await open('/vat')
+    november()
+    await settle(8)
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    await press(button(dialog(), 'File the return'))
+    await go('/vat/2026-10')
+    const held = document.activeElement
+    for (let tries = 0; tries < 60 && books.periods['2026-11']!.state !== 'filed'; tries++) { await wait(50); await settle(8) }
+    expect(books.periods['2026-11']!.state).toBe('filed')
+    expect(document.activeElement).toBe(held)
+    expect(panel(root).contains(document.activeElement)).toBe(false)
   })
 
   test('a base that changed is named with its field, and an amount that stayed is not said to be another one', async () => {

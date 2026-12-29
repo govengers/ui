@@ -27,7 +27,7 @@ const list = (): { sent: SentReturn; nth: number }[] => props.returns.map((sent,
     <ul>
       <li v-for="{ sent, nth } in list()" :key="sent.ticket">
         <span class="what"><span class="when">{{ when(sent) }}</span><span class="amount">{{ money(sent.figures['83'] ?? 0) }}</span><span class="ticket">{{ isImported(sent.ticket) ? t('accounting.vat.receipt.imported') : sent.ticket }}</span></span>
-        <Button variant="ghost" :label="t('accounting.vat.sent.download', { when: when(sent) })" @click="protocol(month, sent, nth)"><template #icon><Icon name="download" /></template></Button>
+        <Button variant="ghost" :label="t('accounting.vat.sent.download', { when: when(sent), ticket: isImported(sent.ticket) ? t('accounting.vat.receipt.imported') : sent.ticket })" @click="protocol(month, sent, nth)"><template #icon><Icon name="download" /></template></Button>
       </li>
     </ul>
   </section>

@@ -57,13 +57,14 @@ function press({ id, kind, entry, children }: FormRow): void {
 <template>
   <Table
     v-model:opened="opened" class="form" :columns="columns" :rows="rows" row-key="id" one-stop :children="(row) => row.children" :caption="t('accounting.vat.caption', { month: monthYear(month) })"
-    :row-attrs="({ kind }) => ({ 'data-kind': kind })" @row-click="press"
+    :row-attrs="({ kind, children }) => ({ 'data-kind': kind, 'data-still': kind === 'line' && !children ? '' : undefined })" @row-click="press"
   >
     <template #cell-name="{ row }">
       <span class="name">
         <span class="line">{{ row.entry ? shortDate(row.entry.date) : row.line }}</span>
         <span class="text"><span v-if="row.entry && !row.entry.total" class="entry">{{ row.name }} <component :is="link(row.entry) ? RouterLink : 'span'" :to="link(row.entry)" class="document">{{ documentOf(row.entry) }}</component></span><template v-else>{{ row.name }}</template>
           <span v-if="row.sent !== undefined && row.now !== row.sent" class="base">{{ t('accounting.vat.column.was', { amount: money(row.sent), difference: money((row.now ?? 0) - row.sent, { signed: true }) }) }}</span>
+          <span v-if="row.whole" class="base" data-always>{{ t('accounting.vat.column.baseOnly', { field: row.box ?? '' }) }}</span>
           <span v-if="row.bases" class="base" data-always>{{ t('accounting.vat.column.base2', { field: row.bases.box ?? '', sent: euros(row.bases.sent), now: euros(row.bases.now) }) }}</span>
           <span v-if="!sent && (row.base || row.boxes?.base)" class="base">{{ [loading || !row.base ? '' : t('accounting.vat.column.on', { amount: row.kind === 'line' ? euros(row.base) : money(row.base) }), row.boxes?.base ? t('accounting.vat.field', { field: row.boxes.base }) : ''].filter(Boolean).join(', ') }}</span>
         </span>
@@ -71,9 +72,9 @@ function press({ id, kind, entry, children }: FormRow): void {
     </template>
     <template #cell-base="{ row }"><FormAmount v-if="row.base !== undefined" :field="row.boxes?.base" :amount="row.base === 0 && row.kind === 'line' && !loading ? undefined : row.base" :whole="row.kind === 'line'" :since="row.before?.base" :loading="loading" /></template>
     <template #cell-tax="{ row }"><FormAmount v-if="row.tax !== undefined" :field="row.boxes?.tax" :amount="row.tax === 0 && row.kind === 'line' && !loading ? undefined : row.tax" :since="row.before?.tax" :loading="loading" /></template>
-    <template #cell-sent="{ row }"><FormAmount v-if="row.sent !== undefined" :field="row.box" :amount="row.sent" /></template>
-    <template #cell-now="{ row }"><FormAmount :amount="row.now ?? row.tax ?? row.base" /></template>
-    <template #cell-difference="{ row }"><FormAmount v-if="row.sent !== undefined && row.now !== row.sent" :amount="(row.now ?? 0) - row.sent" signed /></template>
+    <template #cell-sent="{ row }"><FormAmount v-if="row.sent !== undefined" :field="row.box" :amount="row.sent" :whole="row.whole" /></template>
+    <template #cell-now="{ row }"><FormAmount :amount="row.now ?? row.tax ?? row.base" :whole="row.whole" /></template>
+    <template #cell-difference="{ row }"><FormAmount v-if="row.sent !== undefined && row.now !== row.sent" :amount="(row.now ?? 0) - row.sent" :whole="row.whole" signed /></template>
 
     <template #total-name><span class="name"><span class="line">50</span><span class="text">{{ t(`accounting.vat.lead.${result < 0 ? 'back' : 'pay'}`) }}<span v-if="sent" class="base">{{ t('accounting.vat.column.was', { amount: money(sent['83'] ?? 0), difference: money(result - (sent['83'] ?? 0), { signed: true }) }) }}</span></span></span></template>
     <!-- Empty, so that the column stays one down to the last line. -->
@@ -102,7 +103,7 @@ function press({ id, kind, entry, children }: FormRow): void {
 @container (max-width: 34rem) {
   .base { display: block; }
 }
-.form :deep(:is([data-kind="sum"], [data-kind="rounded"])) { cursor: default; }
+.form :deep(:is([data-kind="sum"], [data-kind="rounded"], [data-still])) { cursor: default; }
 .form :deep([data-kind="rounded"]) { color: var(--ui-muted); }
 /* The line leads, its entries step back. */
 .form :deep(:is([data-kind="entry"], [data-kind="rounded"]) > th) { font-weight: var(--ui-weight-normal); }

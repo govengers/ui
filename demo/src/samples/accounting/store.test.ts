@@ -15,7 +15,7 @@ import { discountFrom, invoiceTotals, postBill } from './rules/posting'
 import { resultOf } from './rules/result'
 import { splitOfR3 } from './seed'
 import { inGerman } from './seed.de'
-import { books, Refused, reset, write, type Back } from './state/books'
+import { books, Refused, reset, together, write, type Back } from './state/books'
 import { cashWith, direct } from './state/cash'
 import * as is from './state/derived'
 import { lookAt, waitingDocuments } from './state/documents'
@@ -181,6 +181,20 @@ test('several lines are one step: refused together, taken back together', () => 
   expect(snapshot()).toEqual(start)
 })
 
+// It stopped half way: what was taken back stayed so, and the next try found another state.
+test('taking back is all or nothing, too, and what was refused can be asked for again', () => {
+  // The bill of November first, the one of December after it: taken back from the end.
+  const back = together([() => bills.approveBill('b11'), () => bills.approveBill('b14')])
+  const before = snapshot()
+  const { state } = books.periods['2026-11']!
+  write((to) => to.patch('periods', '2026-11', { state: 'filed' }))
+  expect(reason(back)[0]).toBe('filed')
+  write((to) => to.patch('periods', '2026-11', { state }))
+  expect(snapshot()).toEqual(before)
+  back()
+  expect([books.bills['b11']!.stage, books.bills['b14']!.stage]).toEqual(['check', 'check'])
+})
+
 test('asking takes the line out of the list; taking the question back takes the answer along', () => {
   const start = snapshot()
   expect(reason(() => questions.askAboutLine('t29', 'jonas', '  '))[0]).toBe('noText')
@@ -256,6 +270,15 @@ test('a part without tax is no base of the return, whatever account it is on', (
   entries.changeEntry('e-b03', [{ no: '3425', amount: 318000, taxed: { tax: 'none', amount: 0 } }, { no: '1600', amount: -318000, item: 'b03' }])
   expect([is.figuresOf('2026-11')['89'], is.figuresOf('2026-11')['89t'], is.figuresOf('2026-11')['61']]).toEqual([0, 0, 0])
   expect(reason(() => entries.changeEntry('e-r3', [{ no: '4930', amount: 8925 }, { no: '4910', amount: 0 }, { no: '1730', amount: -8925 }]))).toEqual(['nothingOnIt', { account: '4910' }])
+})
+
+// Saved without a change it had a version more, and Ines had an answer to a question nobody had answered.
+test('a correction that changes nothing is refused, in an open month and after it', () => {
+  const [stamps, bill] = [books.entries['e-r3']!, books.entries['e-b06']!]
+  expect(reason(() => entries.changeEntry('e-r3', [...stamps.postings].reverse()))[0]).toBe('sameAsBefore')
+  story()
+  expect(reason(() => entries.reverseEntry('e-b06', { text: 'The same again', postings: bill.postings }))[0]).toBe('sameAsBefore')
+  expect(books.entries['r-e-b06']).toBeUndefined()
 })
 
 test('what the bank was told to pay is owed until the order is cancelled, and a bill taken back is not a paid one', () => {

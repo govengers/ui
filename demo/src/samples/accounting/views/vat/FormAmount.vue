@@ -12,7 +12,7 @@ const props = defineProps<{
   /** Undefined: this column has nothing in this line. */
   amount?: number | undefined
   /** The base stands in whole euros. */
-  whole?: boolean
+  whole?: boolean | undefined
   since?: number | undefined
   loading?: boolean
   signed?: boolean

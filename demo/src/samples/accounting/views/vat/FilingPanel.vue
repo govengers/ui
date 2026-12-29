@@ -12,17 +12,20 @@ import DescriptionList, { type Description } from '../../../../../../ui/Descript
 import { useConfirm } from '../../../../../../ui/Dialog/confirm'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
 import JobProgress from '../../../../../../ui/blocks/JobProgress/JobProgress.vue'
+import { toast } from '../../../../../../ui/Toast/toast'
 import { useVatActs } from '../../acts/vat'
 import { changedSince } from '../../commands/vat'
 import { runningMonth } from '../../parts/period'
+import { useEntries } from '../../parts/entries'
 import { useWords } from '../../parts/words'
 import { addMonths, sum } from '../../rules/money'
 import { billGross } from '../../rules/posting'
-import { vatDueOf } from '../../rules/vat'
+import { isOfTax } from '../../rules/ledger'
+import { taxMonthOf, vatDueOf } from '../../rules/vat'
 import type { SentReturn } from '../../rules/types'
 import { linkTo } from '../../routes'
 import { books, today } from '../../state/books'
-import { figuresOf } from '../../state/derived'
+import { entries, figuresOf } from '../../state/derived'
 import { filing } from '../../state/filing'
 import { askedIn, uncheckedIn } from './checks'
 import { isImported, useProtocol } from './protocol'
@@ -39,6 +42,7 @@ const emit = defineEmits<{ entry: [id: string] }>()
 const { t } = useI18n()
 const { money, date, time, month: nameOf, monthYear, weekday, person } = useWords()
 const { fileReturn, correctReturn } = useVatActs()
+const { title } = useEntries()
 const protocol = useProtocol()
 const confirm = useConfirm()
 
@@ -48,6 +52,12 @@ const told = computed(() => JSON.stringify(figures.value))
 const due = computed(() => figures.value['83'] ?? 0)
 const running = computed(() => props.month >= runningMonth())
 const changed = computed(() => period.value?.state === 'filed' && changedSince(props.month).length > 0)
+/** What was reversed since the last return went out, and by how much each of them changes what is to be paid. */
+const reversed = computed(() => (!changed.value ? [] : entries.value.filter((entry) => entry.reverses !== undefined && taxMonthOf(entry) === props.month && !period.value?.late?.includes(entry.id)).flatMap((entry) => {
+  const before = books.entries[entry.reverses!]
+  const after = entries.value.filter(({ id, of, source }) => id === entry.id || (source === 'correction' && of === entry.of))
+  return before === undefined ? [] : [{ id: before.id, title: title(before), change: 0 - sum(after.flatMap(({ postings }) => postings.filter(({ no }) => isOfTax(no)).map(({ amount }) => amount))) }]
+})))
 /** On its way, or it did not get through. That one goes out again as it was; with other figures by now it is a new one, to look at and say yes to. */
 const mine = computed(() => {
   const own = filing.value?.month === props.month ? filing.value : undefined
@@ -88,6 +98,7 @@ async function send(): Promise<void> {
   const without = uncheckedIn(month)
   const money_ = t(`accounting.vat.ask.${due.value > 0 ? 'pay' : due.value < 0 ? 'back' : 'nothing'}`, { amount: money(Math.abs(due.value)), date: date(vatDueOf(month)) })
   const corrects = changed.value
+  const seen = `${told.value}${without.map(({ id }) => id).join()}`
   const yes = await confirm({
     title: corrects ? t('accounting.vat.ask.corrected', named) : without.length > 0 ? t('accounting.vat.ask.without', { month: nameOf(month), n: without.length, amount: money(sum(without.map(billGross))) }, without.length) : t('accounting.vat.ask.title', named),
     text: [
@@ -97,15 +108,23 @@ async function send(): Promise<void> {
     ].join(' '),
     action: t(corrects ? 'accounting.vat.correct' : 'accounting.vat.file'), call: corrects ? 'correctReturn' : 'fileReturn',
   })
-  if (yes) await go(corrects)
+  if (!yes) return
+  // Undo in a toast works beside the question: with other figures it is another one, and the tick is gone with them.
+  if (month === props.month && seen === `${told.value}${uncheckedIn(month).map(({ id }) => id).join()}`) return go(corrects)
+  toast({ message: t('accounting.vat.ask.other', { amount: money(due.value) }), variant: 'warning' })
+  await list.value?.toFirst()
 }
 async function go(corrected: boolean): Promise<void> {
-  const sent = (corrected ? correctReturn : fileReturn)(props.month)
+  const { month } = props
+  const sent = (corrected ? correctReturn : fileReturn)(month)
   // The button that had the focus is gone: it goes to what stands in its place, and then to the receipt.
   await nextTick()
   way.value?.focus()
   if (!(await sent)) return
   await nextTick()
+  // Somebody has gone on, to another month or into the form: the receipt waits for them.
+  const held = document.activeElement
+  if (month !== props.month || (held && held !== document.body && !way.value?.contains(held))) return
   receipt.value?.focus()
 }
 defineExpose({ send, ready, /** The words of the one button, while there is something to send. */ offer: computed(() => (asks.value && !props.loading ? t(changed.value ? 'accounting.vat.correct' : 'accounting.vat.file') : undefined)) })
@@ -113,7 +132,7 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
 
 <template>
   <div class="filing">
-    <div v-if="mine" ref="way" class="block" tabindex="-1">
+    <div v-if="mine" ref="way" class="block" tabindex="-1" :data-failed="mine.job.status === 'failed' || undefined">
       <JobProgress :job="mine.job" :title="t('accounting.vat.job.title', { month: monthYear(month) })">
         <template #failure><Button size="sm" :data-action="mine.corrected ? 'correctReturn' : 'fileReturn'" @click="go(mine.corrected)">{{ t('accounting.vat.retry') }}</Button></template>
       </JobProgress>
@@ -127,7 +146,13 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
     <template v-else>
       <div v-if="changed" class="block">
         <h2>{{ t('accounting.vat.changed.title', { month: nameOf(month) }) }}</h2>
-        <p>{{ t(due === last?.figures['83'] ? 'accounting.vat.changed.same' : 'accounting.vat.changed.text', { month: nameOf(month), amount: money(last?.figures['83'] ?? 0) }) }}</p>
+        <p>{{ t(due === last?.figures['83'] ? 'accounting.vat.changed.same' : 'accounting.vat.changed.text', { amount: money(last?.figures['83'] ?? 0) }) }}</p>
+        <section v-if="reversed.length > 0" class="since">
+          <h3>{{ t('accounting.vat.changed.since') }}</h3>
+          <ul>
+            <li v-for="each in reversed" :key="each.id"><button type="button" class="link" @click="emit('entry', each.id)">{{ each.title }}</button><span class="figure">{{ money(each.change, { signed: true }) }}</span></li>
+          </ul>
+        </section>
       </div>
 
       <div v-if="asks || loading" class="block">
@@ -155,6 +180,14 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
 .block:focus { outline: none; }
 .block > p { margin: 0; color: var(--ui-ink-2); text-wrap: pretty; }
 h2 { display: flex; align-items: center; gap: var(--ui-space-2); margin: 0; font-size: var(--ui-text-lg); text-wrap: balance; }
+.since { display: grid; gap: var(--ui-space-2); }
+h3 { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-normal); }
+.since ul { margin: 0; padding: 0; list-style: none; }
+.since li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ui-space-4); }
+.figure { font-family: var(--ui-font-figures); }
+.link { all: unset; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
+.link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+@media (pointer: coarse) { .link { display: inline-flex; align-items: center; min-height: var(--ui-touch-min); } }
 /* Over the form it is as wide as its words; beside it, and on a phone, as wide as the panel. */
 @container (min-width: 40rem) and (max-width: 59.99rem) { .send { justify-self: start; } }
 .after { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3) var(--ui-space-5); }
