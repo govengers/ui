@@ -14,16 +14,18 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
 </script>
 
 <template>
-  <TransitionGroup name="ui-list" tag="ul" class="uploads" data-toasts-above @before-leave="(row) => row.setAttribute('inert', '')">
-    <li v-for="entry in entries" :key="entry.key">
-      <FileTile bare :name="entry.name" :size="entry.size" :type="entry.type" :state="stateOf(entry)" :progress="entry.progress" :error="entry.error">
-        <template #actions>
-          <Button v-if="entry.status === 'failed' && entry.upload?.retryable" variant="ghost" size="sm" data-action="uploadDocument" @click="uploads.retry(entry.upload)">{{ t('ui.retry') }}</Button>
-          <Button variant="ghost" size="sm" :label="t(stateOf(entry) ? 'ui.cancelFile' : 'ui.removeFile', { name: entry.name })" @click="uploads.remove(entry)"><template #icon><Icon name="x" /></template></Button>
-        </template>
-      </FileTile>
-    </li>
-  </TransitionGroup>
+  <Transition name="uploads" @before-leave="(rows) => rows.setAttribute('inert', '')">
+    <TransitionGroup v-if="entries.length > 0" name="ui-list" tag="ul" class="uploads" data-toasts-above @before-leave="(row) => row.setAttribute('inert', '')">
+      <li v-for="entry in entries" :key="entry.key">
+        <FileTile bare :name="entry.name" :size="entry.size" :type="entry.type" :state="stateOf(entry)" :progress="entry.progress" :error="entry.error">
+          <template #actions>
+            <Button v-if="entry.status === 'failed' && entry.upload?.retryable" variant="ghost" size="sm" data-action="uploadDocument" @click="uploads.retry(entry.upload)">{{ t('ui.retry') }}</Button>
+            <Button variant="ghost" size="sm" :label="t(stateOf(entry) ? 'ui.cancelFile' : 'ui.removeFile', { name: entry.name })" @click="uploads.remove(entry)"><template #icon><Icon name="x" /></template></Button>
+          </template>
+        </FileTile>
+      </li>
+    </TransitionGroup>
+  </Transition>
 </template>
 
 <style scoped>
@@ -44,8 +46,11 @@ const stateOf = ({ status }: Entry): 'waiting' | 'sending' | undefined => (statu
   background: var(--ui-raised);
   box-shadow: var(--ui-shadow-md);
   list-style: none;
-  animation: uploads-in var(--ui-duration) var(--ui-ease-out) backwards;
 }
 .uploads > li { padding-inline: var(--ui-space-4); }
-@keyframes uploads-in { from { opacity: 0; translate: 0 var(--ui-travel-lg); } }
+.uploads-enter-active { transition: opacity var(--ui-duration) var(--ui-ease-out), translate var(--ui-duration) var(--ui-ease-out); }
+.uploads-enter-from { opacity: 0; translate: 0 var(--ui-travel-lg); }
+/* The file it spoke of stands in its place by then. */
+.uploads-leave-active { transition: opacity var(--ui-duration-fast) var(--ui-ease-out); }
+.uploads-leave-to { opacity: 0; }
 </style>

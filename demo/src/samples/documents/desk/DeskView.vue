@@ -121,7 +121,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
 <template>
   <Page ref="page" width="fill" data-page="desk">
     <DropOverlay :title="t('documents.library.dropDesk')" v-bind="takes" @files="uploads.add($event)" />
-    <UploadRows v-if="coming.length > 0" :uploads="uploads" :entries="coming" />
+    <UploadRows :uploads="uploads" :entries="coming" />
     <PageHeader :title="t('documents.desk.title')" :actions="actions" :sticky="false">
       <template v-if="!narrow" #actions><Tabs :items="tabs" :model-value="half" size="sm" :label="t('documents.desk.waiting')" /></template>
       <template v-if="narrow" #tabs><Tabs :items="tabs" :model-value="half" :label="t('documents.desk.waiting')" /></template>
