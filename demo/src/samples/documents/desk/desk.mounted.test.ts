@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { nextTick } from 'vue'
 import { settle } from '../../../../../scripts/test/mount'
 import { Refusal } from '../../../fake/query'
-import { all, button, comes, key, marked, openView, press, pushed, sized, submit, text, wide, write, type Open } from '../acting'
+import { all, button, comes, key, marked, openView, press, pushed, said, sized, submit, text, wide, write, type Open } from '../acting'
 import { reads } from '../world/reads'
 
 const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
@@ -377,6 +377,39 @@ test('what else can be done stands beside the name of the decision, not behind a
   expect(engine.context.tables.documents.find(({ id }) => id === 'DOC-1191')!.trashedAt).not.toBeNull()
   await press(button('Undo'))
   expect(engine.context.tables.documents.find(({ id }) => id === 'DOC-1191')!.trashedAt).toBeNull()
+})
+
+test('the offer beside its invoice: enlarged or moved in one, the other goes along', async () => {
+  await open()
+  await press(button('See the offer'))
+  const sides = all('dialog[open] .other')
+  expect(sides).toHaveLength(2)
+  const size = (): (string | null)[] => sides.map((side) => side.querySelector('[aria-label^="Zoom: "]')!.getAttribute('aria-label'))
+  const before = size()[0]
+  await press(button('Zoom in', sides[0]))
+  expect(size()[0]).not.toBe(before)
+  expect(size()[1]).toBe(size()[0]!)
+  const [one, two] = sides.map((side) => side.querySelector<HTMLElement>('[role="region"]')!)
+  const scroll = (pages: HTMLElement, top: number): void => { pages.scrollTop = top; pages.dispatchEvent(new Event('scroll')) }
+  one!.dispatchEvent(new WheelEvent('wheel', { bubbles: true }))
+  scroll(one!, 120)
+  expect(two!.scrollTop).toBe(120)
+  // The shorter one ends sooner; that does not hold the other back.
+  scroll(two!, 90)
+  expect(one!.scrollTop).toBe(120)
+})
+
+test('the last answer can be taken back over the page, not over the reasons for the next one', async () => {
+  const narrow = wide()
+  const { go } = await open()
+  const free = (): string => document.documentElement.style.getPropertyValue('--ui-toast-dock')
+  expect(parseFloat(free())).toBeGreaterThan(0)
+  await key('a')
+  expect(said()).toContain('approved')
+  expect(parseFloat(free())).toBeGreaterThan(0)
+  await go('/library')
+  expect(free()).toBe('')
+  narrow()
 })
 
 test('the keys go through the pile, and the tabs show one half of it', async () => {

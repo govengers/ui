@@ -2,7 +2,7 @@
 // The desk, where the day begins: the pile, the page of what lies on top, the decision about it. All
 // three stand side by side when there is room; with less the pile is a number over the page that opens,
 // and on a phone the pile is a page of its own with the decision under the document.
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRoute } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -22,7 +22,7 @@ import { documentAt } from '../document/address'
 import DocumentPages from '../parts/DocumentPages.vue'
 import { takes, useFiles } from '../parts/files'
 import { marksOf } from '../parts/found'
-import { useRoom } from '../parts/panes'
+import { useRoom, useWidth } from '../parts/panes'
 import { providePlace } from '../parts/place'
 import UploadRows from '../parts/UploadRows.vue'
 import { addressOf, docOf, halves } from './address'
@@ -76,11 +76,23 @@ const waiting = computed(() => read.data.value === undefined && !read.error.valu
 
 // ---- what the application has found lies marked on the page from the first moment ----
 const link = useMarkLink()
-const decision = useTemplateRef<{ follow(block: string): void }>('decision')
+const decision = useTemplateRef<InstanceType<typeof DecisionPane>>('decision')
 providePlace(link)
 watch(() => current.value?.document.id, () => { link.lit.value = undefined })
 const marks = computed(() => (current.value ? marksOf({ fields: current.value.document.fields, changes: current.value.changes, checks: current.value.checks }, t) : []))
 const version = computed(() => current.value && { ...current.value.document, id: `${current.value.document.id}/${current.value.document.version}` })
+
+// ---- for ten seconds the last answer can be taken back: that lies over the page, not over the reasons for the next one ----
+const aside = computed(() => (decision.value?.$el as HTMLElement | undefined)?.closest<HTMLElement>('[data-pane="side"]') ?? null)
+const asideWidth = useWidth(aside)
+watchEffect((onCleanup) => {
+  if (aside.value === null) return
+  const { style } = document.documentElement
+  style.setProperty('--ui-toast-dock', `${asideWidth.value}rem`)
+  // There it has no Buttons to stand above.
+  style.setProperty('--ui-toast-lift', '0px')
+  onCleanup(() => { for (const name of ['--ui-toast-dock', '--ui-toast-lift']) style.removeProperty(name) })
+}, { flush: 'post' })
 
 const { uploads, coming, pick } = useFiles(() => undefined, ({ id }) => arrived(id))
 
@@ -147,7 +159,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
         <DecisionPane v-if="narrow && current" ref="decision" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" narrow :settled="settled" @early="wait" @next="goOn" />
       </template>
       <template v-if="!narrow" #side>
-        <DecisionPane v-if="current" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" :narrow="false" :settled="settled" @early="wait" @next="goOn" />
+        <DecisionPane v-if="current" ref="decision" :key="current.document.id" :item="current" :decisions="decisions" :customers="read.data.value?.customers ?? []" :folders="folders" :gone="gone" :narrow="false" :settled="settled" @early="wait" @next="goOn" />
         <Skeleton v-else :lines="6" />
       </template>
     </Panes>
