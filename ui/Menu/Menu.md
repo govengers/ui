@@ -90,7 +90,7 @@ takes one element, the thing itself, and says while the menu is open, so that th
 | `danger` | it destroys something: red, and a line sets it apart, also in a group; not among the values of a `single` one |
 | `disabled` | can be reached and read, does nothing |
 | `action` | the livewire call name, rendered as `data-action` |
-| `to`, `run` | where it leads, or what it does: one of the two, a link runs its `run` as well. The menu closes first |
+| `to`, `run` | where it leads, or what it does, `() => void`. A link runs its `run` as well; an item with `items` has neither. The menu closes first |
 | `checked` | on or off, with a tick; the menu stays open, so that several can be set. It shows what the page says: `run` changes that, so build `items` in a `computed` |
 | `items` | a menu behind it. One level: what lies deeper is not found |
 
@@ -130,14 +130,14 @@ Each item runs its own `run` or follows its `to`.
 
 ## Motion
 
-The panel is Popover's: it grows out of the trigger, or out of the pointer. A tick comes in 120 ms. The mark on
+The panel is Popover's: it grows out of the trigger, or out of the pointer. A tick comes in `--ui-duration-fast`. The mark on
 the current row never moves or fades, and the menu behind an item comes at once by key, after 120 ms of rest by
 pointer. In place of the list it comes from its side.
 
 ## Agent
 
 Every item that changes data has `action`; it becomes `data-action` on the entry (D23). The entries are in the
-page while the menu is closed, those behind an item too (on touch screens only once it is opened). The menu is `role="menu"`, its entries `menuitem`,
+page while the menu is closed, but nothing can be pressed there before it is open: first the trigger, then the item in front of a menu behind it, whose entries may come only then. The menu is `role="menu"`, its entries `menuitem`,
 `menuitemcheckbox` or `menuitemradio`, named by `label` and `detail`.
 
 ## Gotchas
