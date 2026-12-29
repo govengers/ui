@@ -31,8 +31,10 @@ const props = withDefaults(defineProps<{
   title?: string | undefined
   /** The ground until the application stands. */
   ground?: string | undefined
+  /** It comes over another one, which is seen through it until this one stands. */
+  over?: boolean
 }>(), { app: 'starter', still: true, path: '/', theme: 'auto', density: 'comfortable', width: 1120, show: 'normal', tokens: '', title: undefined, ground: undefined })
-const emit = defineEmits<{ told: [told: Told] }>()
+const emit = defineEmits<{ told: [told: Told]; /** It has come in, or it says that it did not. */ settled: [] }>()
 
 const base = import.meta.env.BASE_URL
 const box = useTemplateRef<HTMLElement>('box')
@@ -56,7 +58,7 @@ async function load(): Promise<void> {
   if (gone) return free()
   done = free
   // An application that does not answer does not hold up the others, and whoever wants to use it hears of it.
-  patience = setTimeout(() => { free(); silent.value = true }, 8000)
+  patience = setTimeout(() => { free(); silent.value = true; emit('settled') }, 8000)
   src.value = dressed(`${base}app/${props.app}${props.path}`, { look: props.look, theme: props.theme, density: props.density, bare: '1', ...(props.still ? { still: '1' } : {}), ...(props.show === 'normal' ? {} : { show: props.show }) })
 }
 
@@ -95,8 +97,8 @@ const stop = hear<Told>('told', () => frame.value?.contentWindow, (message) => {
   giveBack()
   clearTimeout(patience)
   done?.()
-  // Its first rows come a moment after its frame does.
-  patience = setTimeout(() => { stands.value = true }, 260)
+  // Its first rows come a moment after its frame does. Over another one it has the time to be complete.
+  patience = setTimeout(() => { stands.value = true }, props.over ? 400 : 260)
 })
 const differs = (message: Told): Partial<Pick<Told, 'look' | 'theme' | 'density' | 'path'>> => Object.fromEntries((['look', 'theme', 'density', 'path'] as const).filter((key) => message[key] !== props[key]).map((key) => [key, props[key]]))
 watch(() => props.look, (look) => ask({ look }))
@@ -149,16 +151,17 @@ defineExpose({ ask, inside, scale })
 </script>
 
 <template>
-  <div ref="box" class="view" :data-picture="title === undefined || undefined" :style="{ background: ground }" :aria-busy="(title !== undefined && !stands) || undefined">
+  <div ref="box" class="view" :data-picture="title === undefined || undefined" :style="{ background: over ? 'none' : ground }" :aria-busy="(title !== undefined && !stands) || undefined">
     <iframe
-      v-if="src" ref="frame" :src="src" :style="style" :data-stands="stands || undefined"
+      v-if="src" ref="frame" :src="src" :style="style" :data-stands="stands || undefined" :data-over="over || undefined"
       :title="title ?? ''" :inert="title === undefined || !stands" :aria-hidden="title === undefined || undefined" :tabindex="title === undefined ? -1 : undefined" :scrolling="title === undefined ? 'no' : undefined"
+      @transitionend="emit('settled')"
     />
     <template v-if="!stands">
       <EmptyState v-if="silent && title !== undefined" class="silent" kind="failed" title="The application did not start" description="The connection may be slow."><template #action><Button @click="again">Try again</Button></template></EmptyState>
       <!-- A picture is small, and may lie under the press of a whole card. -->
       <div v-else-if="silent" class="lost" :role="within ? undefined : 'status'"><p>The picture did not load.</p><Button v-if="!within" size="sm" @click="again">Try again</Button></div>
-      <div v-else class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="title === undefined ? 3 : 5" :lines="2" /></div>
+      <div v-else-if="!over" class="waits"><Skeleton width="30%" height="2rem" shape="rect" /><Skeleton shape="row" lead="none" :count="title === undefined ? 3 : 5" :lines="2" /></div>
     </template>
   </div>
 </template>
@@ -169,6 +172,8 @@ iframe { position: absolute; inset-block-start: 0; left: 0; display: block; bord
 /* Not 1: Chrome takes an opaque frame as covering its whole box, and after a look with rounder corners it
    leaves the page behind them unpainted. */
 iframe[data-stands] { opacity: 0.999; }
+/* Two of them are read through each other as short as can be. */
+iframe[data-over] { transition-duration: var(--ui-duration-fast); }
 iframe[inert] { pointer-events: none; }
 .waits, .silent { position: absolute; inset: 0; padding: var(--ui-space-8) var(--ui-space-6); }
 .waits { display: grid; align-content: start; gap: var(--ui-space-8); animation: late 1ms var(--ui-loading-delay) backwards; }
