@@ -4,6 +4,7 @@
 // of the same months.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 // In a project: import type { RevenueMonth, RevenueYear } from '@/api/api'
 import type { RevenueMonth, RevenueYear } from '@/fake/api'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
@@ -16,7 +17,7 @@ const props = defineProps<{
   /** Why it could not be read. */
   error?: string | undefined
   /** The orders behind a line. */
-  behind: (month: RevenueMonth) => { path: string; query: Record<string, string> }
+  behind: (month: Pick<RevenueMonth, 'from' | 'to'>) => { path: string; query: Record<string, string> }
 }>()
 const emit = defineEmits<{ retry: [] }>()
 const { t, locale } = useI18n()
@@ -52,7 +53,7 @@ const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`
   <!-- A phone shows the first months only: with the sum at their foot the account did not add up there. So the figure of the page
        leads, and the sum stands where the column ends. -->
   <p class="account__lead">
-    <template v-if="year"><strong class="account__sum">{{ sum.euros }}<small>{{ sum.small }}</small>{{ sum.sign }}</strong><span v-if="changeOf(whole!) !== undefined" :data-less="changeOf(whole!)! < 0 || undefined">{{ t('home.figure.onBefore', { change: euro(changeOf(whole!)!, { signDisplay: 'exceptZero' }) }) }}</span></template>
+    <template v-if="year"><strong class="account__sum"><RouterLink :to="behind(year)">{{ sum.euros }}<small>{{ sum.small }}</small>{{ sum.sign }}</RouterLink></strong><span v-if="changeOf(whole!) !== undefined" :data-less="changeOf(whole!)! < 0 || undefined">{{ t('home.figure.onBefore', { change: euro(changeOf(whole!)!, { signDisplay: 'exceptZero' }) }) }}</span></template>
     <Skeleton v-else-if="loading" width="16rem" height="2.75rem" />
   </p>
   <!-- For the eye alone: every figure is read with the name of its column. -->
@@ -70,7 +71,7 @@ const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`
     <template #total-orders>{{ count(year!.orders) }}</template>
     <template #total-before><span class="account__before">{{ year!.before === null ? '' : euro(year!.before) }}</span></template>
     <template #total-change><span v-if="changeOf(whole!) !== undefined" :data-less="changeOf(whole!)! < 0 || undefined">{{ euro(changeOf(whole!)!, { signDisplay: 'exceptZero' }) }}</span></template>
-    <template #total-revenue><strong class="account__sum">{{ sum.euros }}<small>{{ sum.small }}</small>{{ sum.sign }}</strong></template>
+    <template #total-revenue><strong class="account__sum"><RouterLink :to="behind(year!)">{{ sum.euros }}<small>{{ sum.small }}</small>{{ sum.sign }}</RouterLink></strong></template>
   </Table>
 </template>
 
@@ -82,7 +83,9 @@ const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`
 .account :deep(.ui-table__foot > tr) { align-items: baseline; & > * { vertical-align: baseline; } }
 /* The bottom line, and the figure this page is about. */
 .account__sum { display: inline-block; font-family: var(--ui-font-display); font-size: calc(var(--ui-text-2xl) * 1.35); font-weight: var(--ui-weight-display); line-height: 1.15; letter-spacing: var(--ui-tracking-display); padding-block: var(--ui-space-1); }
-.account__sum > small { font-size: 0.5em; font-weight: var(--ui-weight-semibold); }
+.account__sum > a { color: inherit; text-decoration: none; }
+@media (hover: hover) { .account__sum > a:hover { text-decoration: underline; text-decoration-thickness: 0.05em; text-underline-offset: 0.14em; } }
+.account__sum small { font-size: 0.5em; font-weight: var(--ui-weight-semibold); }
 /* A phone has no column for the change: it stands before the amount, and the line under the figure says against what. */
 .account__lead, .account__heads, .account__month > small { display: none; }
 .account__month > small { color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); }
@@ -96,7 +99,7 @@ const nameOf = ({ from }: { from: string }): string => formatDateTime(new Date(`
   /* As wide as the amounts under it, so the changes stand under their name. */
   .account :deep(.ui-table__foot) { position: static; }
   .account .account__sum { font-size: var(--ui-text-lg); }
-  .account .account__sum > small { font-size: 1em; }
+  .account .account__sum small { font-size: 1em; }
 }
 @container (max-width: 21rem) { .account__month { flex-direction: column; align-items: end; } }
 </style>

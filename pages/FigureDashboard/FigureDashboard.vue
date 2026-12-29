@@ -104,7 +104,7 @@ const stale = computed(() => [year, by].some(read => read.stale.value && read.da
       </section>
 
       <!-- Hidden, not gone: who waits reads on, or nobody would know when it is back. -->
-      <div v-show="!failed && (!blank || waiting?.some)" class="columns">
+      <div v-show="!failed && (!blank || waiting?.some || waiting?.failed)" class="columns">
         <Waiting ref="waiting" />
         <Card v-if="!blank" as="section" :title="t('home.figure.largest')" :description="t('home.figure.share')">
           <BarList
