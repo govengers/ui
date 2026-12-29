@@ -31,6 +31,9 @@ describe('the search', () => {
     expect(said(root.querySelector('.excerpt h2'))).toBe('Showcase 7: side panel cracked in transit')
     expect(root.querySelectorAll('.excerpt [data-message]')).toHaveLength(3)
     expect(root.querySelector('.excerpt textarea')).toBeNull()
+    // A request is answered where it was asked; here it says only whom it waits for.
+    expect([...root.querySelectorAll('.excerpt [data-answer], .excerpt [data-action="toggleReaction"]')]).toEqual([])
+    expect(said(root.querySelector('.excerpt .ui-decision-card__foot'))).toBe('Waiting for you')
   })
 
   test('shows what was there until the new answer comes', async () => {

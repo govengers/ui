@@ -1,6 +1,6 @@
 // The words of the search and of a person beside it.
 const en = {
-  title: 'Search', field: 'Search everything', show: 'What was found', list: 'Results', around: 'Around it', aroundText: 'Choose a result to read what was said before and after it.', open: 'Open',
+  title: 'Search', field: 'Search everything', show: 'What was found', list: 'Results', around: 'Around it', aroundText: 'Choose a result to read what was said before and after it.', open: 'Open', you: 'you',
   kinds: { messages: 'Messages', files: 'Files', people: 'People', channels: 'Channels' },
   has: 'Message', hasKinds: { file: 'with a file', decision: 'with a decision', reaction: 'with a reaction', mention: 'with your name' },
   order: 'Order', newest: 'Newest first', best: 'Best match', threadIn: 'Thread in {place}',
@@ -9,7 +9,7 @@ const en = {
   offline: 'No connection. The search goes on when it is back.', failed: 'The search did not answer.', all: 'Search messages for “{text}”', here: 'Search {name} for “{text}”', within: 'Search in {name}',
 }
 const de: typeof en = {
-  title: 'Suchen', field: 'Alles durchsuchen', show: 'Was gefunden wurde', list: 'Treffer', around: 'Im Zusammenhang', aroundText: 'Wähle einen Treffer, um zu lesen, was davor und danach gesagt wurde.', open: 'Öffnen',
+  title: 'Suchen', field: 'Alles durchsuchen', show: 'Was gefunden wurde', list: 'Treffer', around: 'Im Zusammenhang', aroundText: 'Wähle einen Treffer, um zu lesen, was davor und danach gesagt wurde.', open: 'Öffnen', you: 'dich',
   kinds: { messages: 'Nachrichten', files: 'Dateien', people: 'Personen', channels: 'Kanäle' },
   has: 'Nachricht', hasKinds: { file: 'mit Datei', decision: 'mit Entscheidung', reaction: 'mit Reaktion', mention: 'mit deinem Namen' },
   order: 'Reihenfolge', newest: 'Neueste oben', best: 'Beste Treffer', threadIn: 'Thread in {place}',

@@ -20,7 +20,7 @@ import Question from './Question.vue'
 import Strangers from './Strangers.vue'
 import { shownReactions, useReact } from './reactions'
 
-const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined; /** Read in an excerpt: nothing is answered there. */ quoted?: boolean; /** The line of the new ones follows it. */ beforeNew?: boolean; /** Its words stand in a field meanwhile. */ changing?: boolean | undefined }>()
+const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined; /** Read in an excerpt: nothing is answered or marked there. */ quoted?: boolean | undefined; /** The line of the new ones follows it. */ beforeNew?: boolean; /** Its words stand in a field meanwhile. */ changing?: boolean | undefined }>()
 const emit = defineEmits<{ open: [file: Id] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -50,7 +50,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
     <CallNote v-if="message.call" :call="message.call" :changing="changing" @open="emit('open', $event)" />
     <MessageFiles v-if="message.files?.length" :files="message.files" @open="emit('open', $event)" />
     <Question v-if="message.decision" :message="message" :quoted="quoted" />
-    <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" action="toggleReaction" @toggle="react(message.id, $event)" />
+    <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" :readonly="quoted" action="toggleReaction" @toggle="react(message.id, $event)" />
   </template>
   <Strangers v-if="message.from === state.me && message.deletedAt === undefined" :message="message" />
   <p v-if="message.pinned && !message.deletedAt" class="note"><Icon name="pin" size="sm" />{{ t('chat.talk.pinnedBy', { name: words.who(message.pinned.by) }) }}</p>
