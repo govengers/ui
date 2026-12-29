@@ -28,7 +28,7 @@ defineSlots<{ default?: () => unknown; words?: () => unknown }>()
 const { t, locale } = useI18n()
 const number = (n: number): string => new Intl.NumberFormat(locale.value).format(n)
 const root = useTemplateRef<HTMLElement>('root')
-// "Select all 8" goes when they are: the focus goes to what stands there then, "Select all 1,240" or Clear.
+// "Select these 25" goes when they are: the focus goes to what stands there then, "Select all 1,240" or Clear.
 useKeptFocus(root, () => root.value?.querySelector<HTMLElement>('.ui-selection-bar__more, .ui-selection-bar__clear'))
 </script>
 
@@ -38,8 +38,8 @@ useKeptFocus(root, () => root.value?.querySelector<HTMLElement>('.ui-selection-b
       <Checkbox class="ui-selection-bar__check" :model-value="ticked === 'all'" :indeterminate="ticked === 'some'" :disabled="here === 0" :label="t('ui.selectAll')" hide-label @update:model-value="emit('all')" />
       <span class="ui-selection-bar__words"><slot name="words">{{ words }}</slot></span>
       <Button v-if="matching !== undefined" class="ui-selection-bar__more" variant="ghost" size="sm" @click="emit('matching')">{{ t('ui.selectMatching', { n: `${number(matching)}${capped ? '+' : ''}` }) }}</Button>
-      <!-- The box of the head is still in sight, so the bar has words for it: one step further each time. -->
-      <Button v-else-if="ticked !== 'all' && here > 0" class="ui-selection-bar__here" variant="ghost" size="sm" @click="emit('all')">{{ t('ui.selectMatching', { n: number(here) }) }}</Button>
+      <!-- The box of the head is still in sight, so the bar has words for it: one step further each time. "These", for the list may go on over the next page. -->
+      <Button v-else-if="ticked !== 'all' && here > 0" class="ui-selection-bar__here" variant="ghost" size="sm" @click="emit('all')">{{ t('ui.selectHere', { n: number(here) }, here) }}</Button>
       <Button class="ui-selection-bar__clear" variant="ghost" size="sm" @click="emit('clear')">{{ t('ui.clear') }}</Button>
       <Button v-if="covers" class="ui-selection-bar__look" variant="ghost" size="sm" :label="t('ui.selectMore')" @click="emit('look')"><template #icon><Icon name="search" /></template></Button>
     </div>

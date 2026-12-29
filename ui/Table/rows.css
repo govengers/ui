@@ -73,6 +73,8 @@
 .ui-table__row[data-state="selected"], .ui-table__row[aria-current] { background: var(--ui-selected); color: var(--ui-on-selected); }
 /* While rows are ticked their ground says which ones, before one deletes them: the open one keeps the line around it and no more. */
 .ui-table__rows:has(> [data-state="selected"]) > .ui-table__row[aria-current]:not([data-state="selected"]) { background: var(--_ground); color: inherit; }
+/* Its menu is open: the row it is for stays marked, also for a finger and the keyboard. */
+.ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):has(> .ui-table__actions [aria-expanded="true"]) { background: var(--ui-surface-2); }
 @media (hover: hover) {
   .ui-table__rows > .ui-table__row:not([data-state="selected"], [aria-current]):hover { background: var(--ui-surface-2); }
   /* A chosen one has a line: a ground dark enough to be seen on that of a chosen row takes the contrast from muted and red words. */
@@ -91,8 +93,6 @@
 /* A row has its ring inside, where no neighbour covers it; a name has it around its letters, in the room of the cell. */
 .ui-table__row:focus-visible, .ui-table__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .ui-table__link:focus-visible { outline-offset: 2px; }
-/* Marked to be copied, on a chosen row: two tints under a coloured word are too much for it. */
-.ui-table__link::selection { color: var(--ui-ink); }
 
 /* ---- What opens ---- */
 .ui-table__open, .ui-table__fold { display: flex; align-items: center; padding: 0; background: none; border: 0; border-radius: var(--ui-radius-control); color: inherit; }

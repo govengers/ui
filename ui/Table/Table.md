@@ -210,7 +210,7 @@ goes with the focus in it hands it on: a row to the next one, what an open row s
 - Give columns a `width`, or they move when the first rows come.
 - Tiles have no sums and no heads: the order stands over them. With `v-if` on `tile` a Button goes there and back.
 - `loading` goes with `!error` from a livewire read, else a refused read stays busy.
-- `actions` holds one Button or Menu, on the edge of the figures. On a phone all rows keep the widest one's room.
+- `actions` holds one Button or Menu, on the edge of the figures. While its menu is open the row is marked, also without a pointer over it. On a phone all rows keep the widest one's room.
 - Tick rows beforehand only where the page proposes what is usually right and it can be taken back or is asked about first: bills
   that are due. Never where rows are destroyed.
 - Ticks outlive a filter and a page: the bar says so ("3 selected, 2 not shown"), and `bulk` is done with all of
