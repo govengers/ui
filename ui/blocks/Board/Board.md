@@ -56,7 +56,7 @@ Do not load:
 | `target` | `LiveTarget<Query, ListResponse<Item>>` | required | the read for the whole board, e.g. `live.repairs`; `Item` needs an `id` |
 | `filter`, `sort` | the read's | - | a new value loads anew, the cards stay until then. Rank first in `sort`, so that a cut list keeps the top cards. A filter without a match is an empty board, too: the page says which of the two it is in the slot `none` |
 | `limit` | `number` | `100` | so many cards are loaded. When there are more, the board says "Showing 100 of 240 cards" and brings as many again with a press. Counts, sums and limits are of the loaded ones: a count says "4+" then, and the menu has no "Move to the bottom", for nobody knows where that is. A card put behind the last loaded one stands right after it, before all that are not loaded |
-| `columns` | `BoardColumn[]` | required | `{ key, label, limit?, cap? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `cap`: so many cards are drawn, the rest stand behind "Show 16 more" |
+| `columns` | `BoardColumn[]` | required | `{ key, label, limit?, cap?, create? }`. `key` is the value of the column field. `limit` is a warning, nothing is refused. `cap`: so many cards are drawn, the rest stand behind "Show 16 more". `create: false`: no plus, where nothing begins |
 | `columnField` | `keyof Item & string` | required | e.g. `stage` |
 | `rankField` | `keyof Item & string` | - | a number, e.g. `rank`; ties go by id. Leave it out where the order is not for people to change (by day, by priority): the cards stand in the order of `sort`, and only their column can be changed |
 | `itemLabel` | `(item) => string` | required | the title of a card. In menus and in what is said its `id` from `cardFacts` stands behind it, so that two of one name are told apart |
@@ -66,7 +66,7 @@ Do not load:
 | `move` | `MutationTarget<Params, Body, Item>` | required | answers the moved item and upserts into the read's resource |
 | `moveArgs` | `(item, placement) => { parameters, body }` | required | `placement` is `{ column, index, before, after, rank }`; without a `rankField` only `column` says something |
 | `moveError` | `(failure, item) => string \| undefined` | - | why a move was refused, in the words of the application; else the general ones |
-| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason, Edit, Discard, and Retry where the same may go through a moment later |
+| `create` | `(title, placement) => Promise<unknown>` | - | gives every column a plus, but not one with `create: false`. The card stands there from Enter on, with a ring until this answers. Rejects when it was refused: the text comes back into the field with the reason, or, when the next one is being written there, the card stays with the reason, Edit, Discard, and Retry where the same may go through a moment later |
 | `createLabel` | `string` | "New card" | "New repair" |
 | `sum` | `(items, column) => string` | - | a sum in the header: "12.5 h". Of the loaded cards: add a "+" where some have no figure. In a narrow column it has a line of its own |
 | `cardActions` | `(item) => MenuEntry[]` | - | under the moves in the menu of a card |

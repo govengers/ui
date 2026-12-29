@@ -104,6 +104,8 @@ async function endEdit(made: NewCard, back: boolean): Promise<void> {
   await nextTick()
   if (back) root.value?.querySelector<HTMLElement>(`[data-refused="${made.id}"] button`)?.focus()
 }
+/** The plus and the field behind it. */
+const creates = computed(() => props.board.creates.value && props.column.create !== false)
 const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.value, column: props.column.label }))
 </script>
 
@@ -117,7 +119,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
     </button>
     <template v-else>
       <h3 v-if="single" :id="id" class="ui-visually-hidden" tabindex="-1" data-board-title>{{ column.label }}</h3>
-      <div v-if="!single || sum || board.creates.value || slots.actions" class="ui-board__header">
+      <div v-if="!single || sum || creates || slots.actions" class="ui-board__header">
         <div class="ui-board__says">
           <h3 v-if="!single" class="ui-board__title">
             <button type="button" class="ui-board__heading" aria-expanded="true" data-board-fold @click="fold">
@@ -137,10 +139,10 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
           </h3>
           <span v-if="sum" class="ui-board__sum">{{ sum }}</span>
         </div>
-        <Button v-if="board.creates.value" ref="plus" variant="ghost" size="sm" :label="makes" :disabled="loading" :aria-expanded="writing?.open ?? false" data-board-new @click="writing?.open ? fresh.close(column.key) : fresh.open(column.key)"><template #icon><Icon name="plus" /></template></Button>
+        <Button v-if="creates" ref="plus" variant="ghost" size="sm" :label="makes" :disabled="loading" :aria-expanded="writing?.open ?? false" data-board-new @click="writing?.open ? fresh.close(column.key) : fresh.open(column.key)"><template #icon><Icon name="plus" /></template></Button>
         <slot name="actions" :column="column" />
       </div>
-      <BoardNew v-if="writing?.open && board.creates.value" :model-value="writing.title" :problem="writing.problem" :label="makes" :placeholder="board.createLabel.value" @update:model-value="write" @add="fresh.add(column.key)" @close="closeNew" />
+      <BoardNew v-if="writing?.open && creates" :model-value="writing.title" :problem="writing.problem" :label="makes" :placeholder="board.createLabel.value" @update:model-value="write" @add="fresh.add(column.key)" @close="closeNew" />
       <div class="ui-board__scroll ui-fade-end" data-board-scroll>
         <ol class="ui-board__cards" :aria-labelledby="id" :aria-busy="loading || undefined">
           <template v-if="loading">

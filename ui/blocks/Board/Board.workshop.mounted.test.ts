@@ -282,6 +282,10 @@ describe('a new card', () => {
     expect(lane('parts').querySelector('textarea')).toBeNull()
     expect(focused()).toBe('parts New repair in Waiting for parts')
   })
+  test('a column nothing begins in has no plus', async () => {
+    await open({ columns: columns.map((column) => (column.key === 'ready' ? { ...column, create: false } : column)) })
+    expect(columns.map(({ key }) => lane(key).querySelector('[data-board-new]') !== null)).toEqual([true, true, true, true, false])
+  })
   test('stands there and counts before the server has answered, and two in a row never share a place', async () => {
     const asked: { title: string; rank: number; answer: () => void }[] = []
     await open({ create: (title: string, { rank }: Placement) => new Promise<void>((answer) => { asked.push({ title, rank, answer }) }) })

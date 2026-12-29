@@ -11,6 +11,8 @@ export interface BoardColumn {
   limit?: number | undefined
   /** So many cards are drawn at first, the rest behind "Show 16 more": for a column that only grows, like Done. */
   cap?: number | undefined
+  /** `false`: no new card begins here, for a column like Done. It gets no plus. */
+  create?: false | undefined
 }
 
 /** A short fact in the last line of a card: "1.5 h", or with a sign and a tone where someone must see it. */
