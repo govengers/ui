@@ -4,7 +4,7 @@
 import { computed, ref } from 'vue'
 import Button from '../../../../ui/Button/Button.vue'
 import CopyButton from '../../../../ui/CopyButton/CopyButton.vue'
-import { textOf } from './code'
+import { inLines, textOf } from './code'
 import './code.css'
 
 const props = withDefaults(defineProps<{
@@ -39,7 +39,7 @@ const text = computed(() => textOf(props.copied ?? props.html))
   <div class="view" :data-folded="(folds && !open) || undefined" :data-closed="closed || undefined">
     <Button v-if="closed" class="more" size="sm" variant="ghost" :aria-expanded="open" @click="open = !open">{{ open ? 'Hide the code' : `Show the code, ${lines} lines` }}</Button>
     <!-- eslint-disable-next-line vue/no-v-html: made from this repository's own files while the site is built -->
-    <pre v-if="!closed || open" class="site-code" tabindex="0" :aria-label="label.replace(/^Copy /, '')"><code v-html="shown" /></pre>
+    <pre v-if="!closed || open" class="site-code" tabindex="0" :aria-label="label.replace(/^Copy /, '')"><code v-html="inLines(shown)" /></pre>
     <CopyButton class="copy" :value="`${text}\n`" :label="label" icon-only />
     <p v-if="(needs || around) && (open || !closed)" class="needs"><template v-if="needs">What it imports comes with <code>{{ needs }}</code><CopyButton :value="needs" label="Copy the command" icon-only size="sm" /></template><span v-if="around">{{ around }}</span></p>
     <Button v-if="folds" class="more" size="sm" variant="ghost" :aria-expanded="open" @click="open = !open">{{ open ? 'Show less' : `Show all ${lines} lines` }}</Button>
@@ -58,6 +58,6 @@ pre:focus-visible { outline-offset: -2px; }
 .view[data-closed] .more { grid-column: 1; align-self: center; margin-block-end: 0; }
 .view[data-closed] .copy { grid-area: 1 / 2; margin-block: var(--ui-space-1); }
 .view[data-closed] pre { grid-column: 1 / -1; padding: var(--ui-space-2) var(--ui-space-4) var(--ui-space-4); }
-/* Read, not edited: a long line goes round instead of out of sight. */
+/* Read, not edited: a long line goes round instead of out of sight, two signs further in than it began. */
 pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>

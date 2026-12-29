@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { describe, expect, test } from 'bun:test'
 import { parse } from 'vue/compiler-sfc'
 import { collect } from '../../../../scripts/pieces/data'
-import { chosenIn, pastedOf, rewrite, textOf, wholeOf } from './code'
+import { chosenIn, inLines, pastedOf, rewrite, textOf, wholeOf } from './code'
 
 const all = collect(join(import.meta.dir, '..', '..', '..', '..'))
 const button = all.piece('ui/Button')
@@ -15,6 +15,15 @@ describe('the code beside the stage', () => {
       if (target) expect({ path, code: textOf(rewrite(target, {}, props)).replace(/\s+/g, '') }).toEqual({ path, code: textOf(examples[0]!.template).replace(/\s+/g, '') })
     }
   }, 30_000)
+  test('every line stands for itself and knows how far it is set in; the text is the same', () => {
+    for (const html of [written({ variant: 'ghost', block: true, label: 'x'.repeat(80) }), wholeOf(button.examples[0]!), all.piece('ui/Table').examples[0]!.template]) {
+      const box = document.createElement('pre')
+      box.innerHTML = inLines(html)
+      expect(box.textContent).toBe(`${textOf(html)}\n`)
+      const lines = textOf(html).split('\n')
+      expect([...box.children].map(line => (line as HTMLElement).style.getPropertyValue('--in'))).toEqual(lines.map(line => String(line.length - line.trimStart().length)))
+    }
+  })
   test('says what was set as somebody writes it: a word, a flag, a bound number', () => {
     const code = textOf(written({ variant: 'ghost', disabled: true, size: 'lg' }))
     expect(code).toContain('variant="ghost"')

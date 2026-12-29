@@ -10,6 +10,9 @@ export const escape = (text: string): string => text.replace(/[&<>"]/g, sign => 
 export const kebab = (name: string): string => name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
 export const camel = (name: string): string => name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())
 
+/** Every line in an element of its own that knows how far it is set in: where it is too long for the box, it goes on below its own beginning (code.css). */
+export const inLines = (html: string): string => html.split('\n').map(line => `<span class="line" style="--in: ${/^ */.exec(textOf(line))![0].length}">${line}\n</span>`).join('')
+
 /** An example as one file, ready to paste. */
 export function wholeOf(example: Pick<PageExample, 'template' | 'script' | 'style'>, template = example.template): string {
   const inside = template.split('\n').map(line => (line ? `  ${line}` : line)).join('\n')
@@ -65,6 +68,6 @@ export function rewrite(target: Target, set: Readonly<Record<string, unknown>>, 
   const all = [...kept, ...added]
   const lines = target.lines || all.reduce((sum, { text }) => sum + text.length + 1, target.indent.length + target.tag.length) > 96
   const between = lines ? `\n${target.indent}  ` : ' '
-  const close = target.empty ? (lines ? `\n${target.indent}/&gt;` : ' /&gt;') : lines ? `\n${target.indent}&gt;` : '&gt;'
-  return `${target.before}<i class="p">&lt;</i><i class="t">${target.tag}</i>${all.map(({ html }) => between + html).join('')}<i class="p">${all.length > 0 || target.empty ? close : '&gt;'}</i>${target.after}`
+  const own = lines ? `\n${target.indent}` : target.empty ? ' ' : ''
+  return `${target.before}<i class="p">&lt;</i><i class="t">${target.tag}</i>${all.map(({ html }) => between + html).join('')}${all.length > 0 || target.empty ? own : ''}<i class="p">${target.empty ? '/' : ''}&gt;</i>${target.after}`
 }

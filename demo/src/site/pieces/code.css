@@ -5,6 +5,7 @@
  */
 .site-code { margin: 0; color: var(--ui-ink-2); font-family: var(--ui-font-mono); font-size: var(--ui-text-sm); font-size-adjust: none; line-height: 1.6; tab-size: 2; white-space: pre; }
 .site-code code { font-size: inherit; }
+.site-code .line { display: block; padding-inline-start: calc((var(--in) + 2) * 1ch); text-indent: calc((var(--in) + 2) * -1ch); }
 :is(.site-code, .site-prose pre) i { font-style: normal; }
 :is(.site-code, .site-prose pre) .t { color: var(--ui-accent); }
 :is(.site-code, .site-prose pre) .a { color: var(--ui-ink); }
@@ -30,3 +31,4 @@
 /* A name out of the code inside a sentence. */
 .site-words code { color: var(--ui-ink); overflow-wrap: break-word; }
 .site-words code.w { white-space: nowrap; }
+@media (max-width: 24rem) { .site-words code.w { white-space: normal; } }
