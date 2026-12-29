@@ -4,6 +4,7 @@
 // stands here and follows the look of the site.
 import { computed, defineAsyncComponent, onBeforeUnmount, onErrorCaptured, onMounted, ref, shallowRef } from 'vue'
 import CodeView from './CodeView.vue'
+import LedTo from './LedTo.vue'
 import PieceStage from './PieceStage.vue'
 import { aroundOf, commandFor, pastedOf, wholeOf } from './code'
 import { provideOwnRouter } from './own-router'
@@ -37,7 +38,7 @@ const title = computed(() => props.example.title || props.entry.name)
         <p v-else-if="failed" class="failed" role="alert">This example does not start. The console says why.</p>
         <Untouched v-else-if="near"><component :is="view" /></Untouched>
       </div>
-      <p class="led" role="status"><template v-if="led === '/'">In your application this link opens the page it names.</template><template v-else-if="led">In your application this link opens <code>{{ led }}</code>.</template></p>
+      <LedTo v-if="!framed" class="led" :to="led" />
       <CodeView class="written" :html="example.template" :copied="pastedOf(entry.name, example)" :whole="example.script || example.style ? wholeOf(example) : undefined" :needs="commandFor(entry.name, example)" :around="aroundOf(example)" :peek="3" :closed="phone" :label="`Copy the ${example.script || example.style ? 'whole file' : 'code'} of “${title}”`" />
     </div>
     <p v-if="example.demoOnly" class="note">It uses what only this site has: its server, its papers, its small helpers. In your project they are your own.</p>
@@ -56,6 +57,6 @@ h3 { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-lg); scroll-m
 .thing:empty { min-height: 12rem; }
 .thing[data-framed] { min-height: 30rem; padding: 0; margin-block-end: var(--ui-space-3); container-type: inline-size; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); overflow: clip; }
 .written { margin-block-end: 2px; border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-card); background: var(--ui-surface); overflow: clip; }
-.led:not(:empty) { margin-block-end: var(--ui-space-3); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.led:not(:empty) { margin-block-end: var(--ui-space-3); }
 .note, .failed { margin-block-start: var(--ui-space-2); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

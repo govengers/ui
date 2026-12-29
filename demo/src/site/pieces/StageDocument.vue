@@ -3,11 +3,13 @@
 // around it says and answers with its height.
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onErrorCaptured, onMounted, reactive, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { pages, previews } from 'virtual:previews'
 import { pieces } from 'virtual:pieces'
 import EmptyState from '../../../../ui/EmptyState/EmptyState.vue'
 import Toast from '../../../../ui/Toast/Toast.vue'
 import { preset } from '../../presets'
+import LedTo from './LedTo.vue'
 import { override } from './overrides'
 import { hush, stay } from './quiet'
 import { wantsRoom } from './room'
@@ -66,6 +68,14 @@ watch(() => [state.motion, preset.value], async () => {
 function say(message: FromStage): void {
   if (window.parent !== window) window.parent.postMessage(message, location.origin)
 }
+// Another piece, or the same one again, stands at its own address, and no link of it has been pressed yet.
+const [route, router] = [useRoute(), useRouter()]
+watch(() => [state.piece, state.example, state.run], () => void router.replace(`/${state.piece}`))
+const led = computed(() => (route.matched.length === 0 || route.path === `/${state.piece}` ? undefined : route.fullPath))
+watch(led, to => say({ from: 'stage', led: to ?? null }))
+/** In a tab of its own nothing around it says so. */
+const alone = window.parent === window
+
 function hear(event: MessageEvent<ToStage>): void {
   if (event.origin !== location.origin || event.source !== window.parent || event.data?.to !== 'stage') return
   Object.assign(state, event.data.state)
@@ -147,6 +157,7 @@ onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const 
       <component :is="view" v-else-if="view" :key="`${state.piece} ${state.example} ${state.run}`" />
       <EmptyState v-else kind="not-found" title="Nothing to show" :description="entry ? `${entry.name} has no picture: it is code that pieces share.` : `There is no piece at ${state.piece}.`" />
     </div>
+    <LedTo v-if="alone" alone :to="led" />
     <Toast />
   </main>
 </template>

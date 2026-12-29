@@ -1,7 +1,7 @@
 // A demo inside a page of the site gets a router of its own: its links and filters change an address
 // that nobody sees, not the one of the site. It knows no routes by name, as those belong to the
 // application a demo was cut from, so any link resolves and leads nowhere.
-import { computed, nextTick, provide, shallowReactive, type ComputedRef } from 'vue'
+import { computed, nextTick, provide, ref, shallowReactive, type ComputedRef, type Ref } from 'vue'
 import { createMemoryHistory, createRouter, routeLocationKey, routerKey, routerViewLocationKey, START_LOCATION, type RouteLocationNormalizedLoaded, type RouteLocationRaw, type Router, type RouterHistory } from 'vue-router'
 import { rememberFocus } from '../../../../ui/focus'
 
@@ -15,6 +15,17 @@ export function demoRouter(history: RouterHistory = createMemoryHistory()): Rout
   // application the next page says where it goes.
   router.afterEach(() => void nextTick(rememberFocus()))
   return router
+}
+
+/** For a demo whose address is that of the window: what leads away from its `path` is not followed, for a reload would find no page there. Answers with where the last link led to. */
+export function stayAt(router: Router, path: string): Ref<string | undefined> {
+  const led = ref<string>()
+  router.beforeEach((to, from) => {
+    const here = from === START_LOCATION || to.path.replace(/\/$/, '') === path
+    led.value = here ? undefined : to.fullPath
+    return here
+  })
+  return led
 }
 
 /** Answers with the address a link of the demo has led to, undefined while it is where it began. */

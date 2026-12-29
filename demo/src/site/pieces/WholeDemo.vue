@@ -3,8 +3,9 @@
 // (`just look ui/Button`), and what somebody who works on a piece has open.
 import { computed, defineAsyncComponent } from 'vue'
 import { demos } from '../../demos'
+import LedTo from './LedTo.vue'
 
-const props = defineProps<{ piece: string }>()
+const props = defineProps<{ piece: string; /** Where a link of it leads. */ led?: string | undefined }>()
 const demo = computed(() => demos.find(item => `${item.group}/${item.name}` === props.piece))
 const view = computed(() => (demo.value ? defineAsyncComponent(demo.value.load) : null))
 </script>
@@ -16,6 +17,7 @@ const view = computed(() => (demo.value ? defineAsyncComponent(demo.value.load) 
       <component :is="view" />
     </article>
     <p v-else>No demo named {{ piece }}.</p>
+    <LedTo alone :to="led" />
   </main>
 </template>
 

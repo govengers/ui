@@ -36,4 +36,5 @@ built (`scripts/pieces/`). Nothing about a piece is written here a second time.
 | `PieceStage` | the frame and what can be turned; `StageDocument` is the document inside, `stage-frame.ts` what the two say to each other |
 | `code.ts`, `code.css` | the code the controls write; colours of the look for the seven classes the build gives out |
 | `own-router.ts`, `quiet.ts` | a demo never changes the address, the focus or the scroll position of the site |
+| `LedTo` | a link of an example opens nothing here: it says which address it opens in an application, under the example, under the stage, and alone |
 | `stage.ts`, `WholeDemo` | `?bare=1`: a demo without the site, whole or one example (`&example=0`), for the scripts that take pictures |

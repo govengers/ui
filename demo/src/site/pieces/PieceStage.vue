@@ -9,6 +9,7 @@ import Select from '../../../../ui/Select/Select.vue'
 import { density, look, looks, motion, theme, titleOf } from '../appearance'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import { phone } from '../screen'
+import LedTo from './LedTo.vue'
 import { sayTurned, stageAddress, tallest, untouched, type FromStage, type StageState, type ToStage, type Turned } from './stage-frame'
 import type { Entry } from './types'
 
@@ -58,6 +59,7 @@ const first = alone.value
 const frame = ref<HTMLIFrameElement>()
 const ready = ref(false)
 const content = ref(0)
+const led = ref<string>()
 const page = computed(() => props.entry.tier === 'page')
 /** Up to 48rem a long list opens as a sheet from the bottom, which takes its height from the screen it is on. */
 const sheets = computed(() => props.entry.opens && (width.value !== 'full' || small.value))
@@ -85,6 +87,7 @@ function hear(event: MessageEvent<FromStage>): void {
   if (event.data.ready) { ready.value = true; tell() }
   if (event.data.height !== undefined) content.value = event.data.height
   if (event.data.room && event.data.room.to > height.value) { room.value = event.data.room.to; void show(event.data.room) }
+  if (event.data.led !== undefined) led.value = event.data.led ?? undefined
 }
 watch(state, tell, { deep: true })
 watch(() => [props.entry.path, props.example], () => { run.value = 0 })
@@ -128,6 +131,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
     <div class="floor" :data-narrow="width !== 'full' || undefined">
       <iframe ref="frame" class="frame" :src="first" :title="title" :data-ready="ready || undefined" :style="{ width: width === 'full' ? '100%' : `${width}px`, height: `${height}px` }" />
     </div>
+    <LedTo class="led" :to="led" />
   </div>
 </template>
 
@@ -135,6 +139,7 @@ const options = looks.map(({ preset }) => ({ value: preset, label: titleOf(prese
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); padding: var(--ui-space-2) var(--ui-space-2) var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); }
 .look { width: 8.5rem; }
 .note { padding: var(--ui-space-2) var(--ui-space-3); border-block-end: var(--ui-border-width) solid var(--ui-border); color: var(--ui-muted); font-size: var(--ui-text-sm); }
+.led:not(:empty) { padding: var(--ui-space-2) var(--ui-space-3); border-block-start: var(--ui-border-width) solid var(--ui-border); }
 .toggles, .end { display: flex; flex-wrap: wrap; gap: var(--ui-space-1); }
 .end { margin-inline-start: auto; }
 .toggle[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); }
