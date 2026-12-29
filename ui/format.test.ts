@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatDate, formatDateTime, formatSpan, formatTime, inSentence } from './format'
+import { countryOptions, formatAge, formatBytes, formatCountry, formatCurrency, formatDate, formatDateTime, formatSpan, formatTime, inSentence, phoneHref } from './format'
 
 describe('format', () => {
   test('a time of the day never ends a line before its AM', () => {
@@ -66,6 +66,11 @@ test('formatAge counts days by the calendar: what happened on Sunday evening is 
 test('inSentence: a word that began a line goes on small, a letter, a code and a name in capitals stay', () => {
   expect(['This month', 'Newest first', 'A to Z', 'Q3 2026', 'CSV', '14.12.2026', ''].map((text) => inSentence(text, 'en'))).toEqual(['this month', 'newest first', 'A to Z', 'Q3 2026', 'CSV', '14.12.2026', ''])
   expect(inSentence('Ältestes zuerst', 'de')).toBe('ältestes zuerst')
+})
+
+test('a phone number calls what was meant: no trunk zero behind a country code, an extension of its own', () => {
+  expect(['+49 171 39200 05', '+49 (0)40 1234-56', '040 1234 ext. 56', '+44 20 7946 0958 x12', '+49 40 1234 Durchwahl 7', '(040) 12 34'].map(phoneHref))
+    .toEqual(['tel:+491713920005', 'tel:+4940123456', 'tel:0401234;ext=56', 'tel:+442079460958;ext=12', 'tel:+49401234;ext=7', 'tel:0401234'])
 })
 
 describe('countries', () => {

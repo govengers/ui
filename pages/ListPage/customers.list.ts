@@ -10,6 +10,7 @@ import type { Description } from '../../ui/DescriptionList/DescriptionList.vue'
 import type Figure from '../../ui/Figure/Figure.vue'
 import type { MenuItem } from '../../ui/Menu/Menu.vue'
 import type { TableColumn, TableSort } from '../../ui/Table/Table.vue'
+import { phoneHref } from '../../ui/format'
 
 export type Translate = (key: string, named?: Record<string, unknown>, plural?: number) => string
 
@@ -93,7 +94,7 @@ export function facts(t: Translate, names: Names): (row: Customer) => Descriptio
       ...(row.status !== 'active' && row.reason ? [{ key: 'reason', label: t('customers.list.fields.reason'), value: row.reason }] : []),
       ...(row.note ? [note] : []),
       { key: 'contact', label: t('customers.list.fields.contact'), value: row.contact, edit: true },
-      { key: 'phone', label: t('customers.list.fields.phone'), value: row.phone, empty: t('customers.list.noPhone'), href: row.phone && `tel:${row.phone.replace(/[^+\d]/g, '')}`, copy: Boolean(row.phone), edit: { type: 'tel' } },
+      { key: 'phone', label: t('customers.list.fields.phone'), value: row.phone, empty: t('customers.list.noPhone'), href: row.phone && phoneHref(row.phone), copy: Boolean(row.phone), edit: { type: 'tel' } },
       { key: 'email', label: t('customers.list.fields.email'), value: row.email, href: `mailto:${row.email}`, copy: true, edit: { type: 'email', required: true } },
       { key: 'city', label: t('customers.list.fields.city'), value: [row.city, names.country(row.country)].filter(Boolean).join(', ') },
       { key: 'owner', label: t('customers.list.fields.owner'), value: names.owner(row.owner) },

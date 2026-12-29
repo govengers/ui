@@ -93,3 +93,10 @@ export function formatCountry(code: string, locale: string): string {
 export function countryOptions(codes: readonly string[], locale: string, current?: string | null): { value: string; label: string }[] {
   return [...new Set([...codes, ...(current ? [current] : [])])].map(value => ({ value, label: formatCountry(value, locale) })).sort((a, b) => a.label.localeCompare(b.label, locale))
 }
+
+/** What a press on a phone number calls. The "(0)" behind a country code is not dialled, and an extension ("ext. 12", "x12", "Durchwahl 12") goes along as one, not as the end of the number. */
+export function phoneHref(phone: string): string {
+  const [number = '', extension] = phone.split(/\s*(?:\bext\.?|\bx|\bDurchwahl|\bDW)\s*(?=\d+\s*$)/i)
+  const digits = number.replace(/^(\s*(?:\+|00)[\d\s]*)\(0\)/, '$1').replace(/(?!^)\+|[^+\d]/g, '')
+  return `tel:${digits}${extension ? `;ext=${extension.trim()}` : ''}`
+}

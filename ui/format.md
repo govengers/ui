@@ -15,7 +15,7 @@ laws: [chunking, postels-law]
 The formatting helpers every page uses (D20, D34): `formatDateTime`, `formatDate`, `formatTime` ("9:06 AM" never breaks before AM),
 `formatAge` (relative, "3 minutes ago"), `formatSpan` (durations), `formatBytes` (a third argument lends its unit:
 `formatBytes(sent, locale, size)` is "0.6 MB" beside "3 MB"), `formatNumber`,
-`formatCurrency`, `formatPercent`. `Intl` for display with the app locale, `date-fns` for
+`formatCurrency`, `formatPercent`, and `phoneHref` for the link that calls a number. `Intl` for display with the app locale, `date-fns` for
 parsing and arithmetic. A single file, `ui/format.ts`.
 
 ## When to use it
