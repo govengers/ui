@@ -279,6 +279,9 @@
 /* Its banners are parts of the body: one that stays (data-stays) then sticks as long as the page is. */
 .ui-app-shell__banners { display: contents; }
 .ui-app-shell__banners > :deep([data-stays]) { position: sticky; top: var(--_bar); z-index: var(--ui-z-sticky); }
+/* Under a dock that covers the page: a banner that stays is above it, and what the ConnectionBanner says of the line lies over its edge. Every other one is out of sight, for the keyboard too. */
+.ui-app-shell[data-covered] .ui-app-shell__banners > :deep([data-sticks]) { z-index: calc(var(--ui-z-drawer) + 1); }
+.ui-app-shell[data-covered] .ui-app-shell__banners > :deep(:not([data-stays], [data-sticks])) { visibility: hidden; }
 /* A PageHeader's band ends at the page's edges, under neither the navigation nor the dock. */
 .ui-app-shell__main { flex: 1; min-width: 0; overflow-x: clip; outline: none; }
 /* Without areas there is no edge to stand on: a narrow page stands in the middle. */

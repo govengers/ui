@@ -77,10 +77,10 @@ const over = computed(() => room.value === 'phone' || (room.value === 'rail' && 
 const listAway = (): boolean => (canFold.value && folded.value)
   || (!!slots.dock && !props.dockCollapsed && (room.value === 'rail' || (props.layout === 'tiles' && !margin.value)))
 /** On a phone an open dock lies over all but the top bar: what it covers is out of the keyboard's way, too. */
-const covered = computed(() => phone.value && !props.dockCollapsed && !props.bare)
+const covered = (): boolean => phone.value && !props.dockCollapsed && !props.bare && !!slots.dock
 onUpdated(() => {
   const held = document.activeElement
-  if (held?.closest('.ui-app-shell__body[inert], .ui-app-shell__tabs[inert]')) goOnAt(shell.value?.querySelector('.ui-app-shell__dock'))
+  if (held?.closest('.ui-app-shell__main[inert], .ui-app-shell__tabs[inert], [data-covered] > .ui-app-shell__body > .ui-app-shell__banners > :not([data-stays], [data-sticks])')) goOnAt(shell.value?.querySelector('.ui-app-shell__dock'))
   else if (held?.closest('.ui-app-shell__side [hidden], .ui-app-shell__side[hidden]')) (shell.value?.querySelector<HTMLElement>('.ui-app-shell__fold') ?? main.value)?.focus({ preventScroll: true })
 })
 
@@ -128,6 +128,7 @@ function skip(): void {
     :data-margin="(margin && inBar && !bare && !$slots.navList && !$slots.dock) || undefined"
     :data-dock-over="over || undefined"
     :data-dock-collapsed="dockCollapsed || undefined"
+    :data-covered="covered() || undefined"
     :style="{ '--ui-shell-banner': `${banner}px` }"
     @focusin="onFocusin"
   >
@@ -160,13 +161,13 @@ function skip(): void {
         </button>
       </div>
     </div>
-    <div class="ui-app-shell__body" :inert="(covered && !!$slots.dock) || undefined">
+    <div class="ui-app-shell__body">
       <div v-if="$slots.banners" class="ui-app-shell__banners"><slot name="banners" /></div>
-      <main id="ui-main" ref="main" class="ui-app-shell__main" tabindex="-1"><slot /></main>
+      <main id="ui-main" ref="main" class="ui-app-shell__main" tabindex="-1" :inert="covered() || undefined"><slot /></main>
     </div>
     <Transition name="ui-app-shell-dock" @before-enter="onDockEnter" @before-leave="onDockLeave"><aside v-if="$slots.dock" class="ui-app-shell__dock" data-sticks><slot name="dock" /></aside></Transition>
     <Transition name="ui-app-shell-tabs">
-      <div v-if="hasTabs" class="ui-app-shell__tabs" data-sticks :inert="(covered && !!$slots.dock) || undefined">
+      <div v-if="hasTabs" class="ui-app-shell__tabs" data-sticks :inert="covered() || undefined">
         <ShellTabs :nav="nav" :most="most" :remember="remember" :list-unread="listUnread">
           <template v-if="$slots.navList" #list><slot name="navList" /></template>
           <template v-if="$slots.navFooter" #footer><slot name="navFooter" /></template>

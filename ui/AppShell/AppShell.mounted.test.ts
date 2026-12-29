@@ -202,9 +202,9 @@ test('a page that is no area belongs to the list in More; without a list no tab 
   }
 })
 
-test('on a phone an open dock is all there is beside the top bar, for the keyboard too; closed, it gives it back', async () => {
+test('on a phone an open dock is all there is beside the top bar and the banners that stay, for the keyboard too; closed, it gives it back', async () => {
   const root = await shell(areas(3), { at: phone })
-  const out = () => ['.ui-app-shell__body', '.ui-app-shell__tabs', '.ui-app-shell__top'].map(part => root.querySelector(part)!.hasAttribute('inert'))
+  const out = () => ['.ui-app-shell__main', '.ui-app-shell__tabs', '.ui-app-shell__top'].map(part => root.querySelector(part)!.hasAttribute('inert'))
   const opener = root.querySelector<HTMLElement>('.ui-shell-tabs a')!
   opener.focus()
   state.slots = ['dock']
@@ -222,7 +222,16 @@ test('on a phone an open dock is all there is beside the top bar, for the keyboa
 
 test('beside the page a dock leaves the page alone', async () => {
   const root = await shell(areas(3), { slots: ['dock'] })
-  expect(root.querySelector('[inert]')).toBeNull()
+  expect(root.querySelector('[inert], [data-covered]')).toBeNull()
+})
+
+test('what is said of the connection is not out of reach under a dock that covers the page', async () => {
+  const root = await shell(areas(3), { at: phone, slots: ['banners', 'dock'] })
+  const banner = root.querySelector('.in-banners')!
+  expect([banner.closest('[inert]'), banner.closest('[data-covered]') !== null]).toEqual([null, true])
+  const css = await Bun.file(`${import.meta.dir}/AppShell.css`).text()
+  const rules = [...css.matchAll(/\[data-covered\] \.ui-app-shell__banners > :deep\((.*)\) \{ (.*); \}/g)].map(([, whom, what]) => [whom, what])
+  expect(rules).toEqual([['[data-sticks]', 'z-index: calc(var(--ui-z-drawer) + 1)'], [':not([data-stays], [data-sticks])', 'visibility: hidden']])
 })
 
 test('a tap on the page one is on closes More too', async () => {

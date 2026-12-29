@@ -134,7 +134,8 @@ None.
 A tap on the tab of the page one is on goes back to its top, or to that of the pane on the screen, and opens the area as its tab does:
 what was opened beside a list is closed.
 
-On a phone an open dock covers the page and the tabs, and the keyboard and a screen reader pass over both. A dock that
+On a phone an open dock covers the page and the tabs, and the keyboard and a screen reader pass over both. A banner that stays
+(`data-stays`) and what the `ConnectionBanner` says stand above the dock and can be read and pressed; another banner is hidden meanwhile. A dock that
 closes gives the focus back to what opened it.
 
 A screen that gets narrower or wider keeps the keyboard on the same entry. The focus in a bar, the column or
