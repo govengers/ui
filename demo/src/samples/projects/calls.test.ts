@@ -73,6 +73,47 @@ describe('the rules an issue follows', () => {
     expect((await desk.send('bulkUpdateIssues', undefined, { ids: ['FW-219', 'FW-228'], cycle: 30 })).refused).toMatchObject({ reason: 'notAccepted' })
     expect(rows(desk)).toEqual(before)
   })
+  test('nor a person, an estimate or a priority; its words can be put right', async () => {
+    const desk = openDesk()
+    for (const patch of [{ assignee: 'jonas' }, { estimate: 2 }, { priority: 'urgent' }]) expect((await desk.send('updateIssue', 'FW-228', patch)).refused).toMatchObject({ reason: 'notAccepted' })
+    expect((await desk.send('updateIssue', 'FW-228', { title: 'Display stays dark after a night at -10 °C' })).refused).toBeUndefined()
+  })
+  test('whoever takes over what is in review does not review it', async () => {
+    const desk = openDesk()
+    await desk.send('updateIssue', 'FW-209', { assignee: 'ines' })
+    const { status, assignee, reviewer } = desk.issue('FW-209')
+    expect([status, assignee]).toEqual(['review', 'ines'])
+    expect(reviewer).not.toBe('ines')
+    expect(waiting(desk)).not.toContain('review')
+  })
+  test('opened again it is work of this cycle, and says from which it came', async () => {
+    const desk = openDesk()
+    const old = desk.engine.store.tables.issues.find(({ status, cycle }) => status === 'done' && cycle === 28)!
+    await desk.send('updateIssue', old.id, { status: 'doing' })
+    expect(desk.issue(old.id)).toMatchObject({ status: 'doing', cycle: 29, added: '2027-02-10', rolled: [{ cycle: 28, added: old.added }] })
+    expect(desk.read('cycle', { number: '29' }).scope).toBe(70 + old.estimate!)
+  })
+  test('what a release asks for is not deleted, alone or among others', async () => {
+    const desk = openDesk()
+    const before = rows(desk)
+    expect((await desk.send('deleteIssue', 'FW-221')).refused).toMatchObject({ reason: 'gateAsks', issue: 'FW-221', gate: 'Release for pilot' })
+    expect((await desk.send('bulkDeleteIssues', undefined, { ids: ['FW-217', 'FW-221'] })).refused).toMatchObject({ reason: 'gateAsks' })
+    expect(rows(desk)).toEqual(before)
+  })
+  test('a text that was written from an older one does not take the place of the new one', async () => {
+    const desk = openDesk()
+    const was = desk.issue('FW-214').text!
+    await desk.send('tickTask', 'FW-214', { index: 2, text: '100 dips on three boards without a loss', done: true })
+    expect((await desk.send('updateIssue', 'FW-214', { text: `${was}\n\nMeasured at 3.1 V.`, textWas: was })).refused).toMatchObject({ reason: 'textChanged', issue: 'FW-214', person: 'Ines Kallweit' })
+    expect(desk.issue('FW-214').text).toContain('- [x] 100 dips')
+  })
+  test('done together, none is in the way of another, whichever was ticked first', async () => {
+    for (const ids of [['FW-214', 'HW-88'], ['HW-88', 'FW-214']]) {
+      const desk = openDesk()
+      expect((await desk.send('bulkUpdateIssues', undefined, { ids, status: 'done' })).refused).toBeUndefined()
+      expect(ids.map((id) => desk.issue(id).status)).toEqual(['done', 'done'])
+    }
+  })
   test('an estimate is half days from 0.5 to 20, wherever it comes from', async () => {
     const desk = openDesk()
     for (const estimate of [0, 0.3, 21, 400]) {

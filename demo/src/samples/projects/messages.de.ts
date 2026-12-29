@@ -47,6 +47,7 @@ export const de: Same<typeof en> = {
     dueOn: 'Fällig: {day}', reviewBy: 'Review durch {name}',
   },
   standing: {
+    both: '{first}, {second}', waitsYours: 'Wartet auf {others} und dein Review',
     waits: 'Wartet auf {others}', waitsLong: 'Seit {days} in Arbeit, wartet auf {others}', holdsToo: '{standing}, hält {others} auf', holds: '{others} wartet darauf | {others} wartet darauf | {others} warten darauf',
     holdsShort: '{n} warten darauf | {n} wartet darauf | {n} warten darauf',
     holdsLong: 'Seit {days} in Arbeit, {others} wartet darauf | Seit {days} in Arbeit, {others} wartet darauf | Seit {days} in Arbeit, {others} warten darauf',
@@ -89,6 +90,8 @@ export const de: Same<typeof en> = {
     notAccepted: '{issue} ist eine Meldung. Nimm sie zuerst an oder lehn sie ab.',
     notReported: '{issue} kommt aus dem Team. Nur Meldungen von Kunden warten darauf, angenommen zu werden.',
     finished: '{issue} ist erledigt und bleibt in ihrem Zyklus.',
+    gateAsks: 'Der Meilenstein „{gate}“ verlangt {issue}, darum lässt sie sich nicht löschen.',
+    textChanged: '{person} hat die Beschreibung geändert, seit du begonnen hast. Deine bleibt hier: Sieh dir beide an und speichere noch einmal, um deine zu behalten.',
     taskGone: '„{task}“ steht nicht mehr im Text.',
     answered: 'Dieser Terminwunsch wurde schon beantwortet.',
     phaseDone: 'Die Phase „{phase}“ ist fertig und behält ihren Termin.',
@@ -111,6 +114,7 @@ export const de: Same<typeof en> = {
   },
 
   today: {
+    free: '{issue} wartet auf nichts mehr.',
     waiting: '{number} Dinge warten auf dich', waitingOne: 'Eine Sache wartet auf dich', waitingNone: 'Nichts wartet auf dich',
     waitingHead: 'Wartet auf dich', workHead: 'Deine Arbeit bis {day}', blockedHead: 'Blockiert in {team}', blockedOwn: 'Blockiert',
     review: '{name} bittet um dein Review', dates: '{name} möchte {phase} verschieben', report: '{name} meldet ein Problem', question: '{name} hat eine Frage',
@@ -124,15 +128,15 @@ export const de: Same<typeof en> = {
     accept: 'Termin annehmen', keep: 'Alten Termin behalten', keepMissing: 'Schreib, warum der Termin bleibt. {name} plant mit deiner Antwort.',
     acceptIt: 'Annehmen', decline: 'Ablehnen', declineMissing: 'Schreib den Grund, der Support gibt ihn weiter.', plan: 'Wer sie übernimmt, und wann',
     free: '{name}, {days} frei', full: '{name}, nichts frei', away: '{name}, abwesend',
-    withdraw: 'Antwort zurücknehmen', refused: '„{answer}“ ging nicht durch: {why}', answerSend: 'Antwort senden', answerMissing: 'Schreib zuerst die Antwort.',
+    withdraw: 'Antwort zurücknehmen', refused: '„{answer}“ ging nicht durch: {why}', answerSend: 'Antwort senden', commentSend: 'Kommentar senden', answerMissing: 'Schreib zuerst die Antwort.',
     datesTitle: '{phase}: {after} statt {before}', now: 'Jetzt', asked: 'Gewünscht',
-    slackDays: '{n} Arbeitstage | {n} Arbeitstag | {n} Arbeitstage', slackNone: 'keiner', slack: 'Puffer vor „{phase}“: {before}, dann {after}.', slackBooked: '„{phase}“ ist für {day} gebucht. Puffer davor: {before}, dann {after}.',
+    slackDays: '{n} Arbeitstage | {n} Arbeitstag | {n} Arbeitstage', slackNone: 'keiner', slack: 'Puffer vor „{phase}“: {before}, dann {after}.', slackBooked: '„{phase}“ ist für {day} gebucht. Puffer davor: {before}, dann {after}.', slackLast: '„{names}“ endet davor als Letztes. | „{names}“ endet davor als Letztes. | „{names}“ enden davor als Letzte.',
     conflict: '„{phase}“ würde {days} zu früh beginnen.', moves: '{names} zieht mit. | {names} zieht mit. | {names} ziehen mit.', otherwise: 'Sonst verschiebt sich nichts.',
   },
   issue: {
     open: 'Ganze Seite öffnen', done: '{done} von {all} erledigt', rolled: 'kam aus Zyklus {number}', noText: 'Noch keine Beschreibung.', write: 'Schreiben', edit: 'Bearbeiten', save: 'Speichern', cancel: 'Abbrechen', plan: 'Planung', planOf: 'Planung von {id}',
     history: 'Verlauf', comment: 'Kommentar schreiben', onlyComment: 'Doch nur einen Kommentar schreiben',
-    waitsFor: 'Wartet auf', waitsForNone: 'Nichts. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
+    waitsFor: 'Wartet auf', theirs: 'Die Beschreibung, wie sie jetzt ist', waitsForNone: 'Auf nichts mehr. Es kann weitergehen.', holdsUp: 'Hält auf', addLink: 'Aufgabe hinzufügen, auf die sie wartet', findIssue: 'Aufgabe finden', removeLink: 'Wartet nicht mehr auf {id}',
     accept: 'Annehmen', start: 'Beginnen', review: 'Um Review bitten', approve: 'Freigeben', reopen: 'Wieder öffnen', stillWaits: '{id} wartet auf {others}.', startAnyway: 'Trotzdem beginnen',
     copyId: 'Nummer kopieren', copyLink: 'Link kopieren', linkCopied: 'Der Link zu {id} ist kopiert', linkFailed: 'Der Browser hat das Kopieren nicht erlaubt', delete: 'Aufgabe löschen',
     age: '{n} der bisher {all} erledigten Aufgaben haben höchstens {most} gebraucht.', gone: '{id} gibt es nicht', goneText: 'Sie wurde vielleicht gelöscht, oder der Link ist beim Kopieren abgeschnitten worden.',

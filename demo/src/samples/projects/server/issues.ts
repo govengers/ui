@@ -2,7 +2,7 @@
 import { amount, count, finite, flag, listOf, nonEmpty, nullable, oneOf, optional, partial, stringList, text, type Rule } from '../../../fake/rules'
 import { worldOf } from '../../../fake/world'
 import { priorities, statuses, teams, type IssueRow, type Shown, type Tables } from '../model'
-import { isEstimate, ticked } from '../rules/issues'
+import { inTurn, isEstimate, ticked } from '../rules/issues'
 import { asksOf } from '../rules/today'
 import { changeIssue, note, type Context, type Patch } from './change'
 import { refuse } from './refuse'
@@ -24,9 +24,11 @@ function nextId(context: Context, team: IssueRow['team']): string {
 }
 const below = (context: Context): number => Math.max(0, ...context.tables.issues.map(({ position }) => position)) + 1024
 
-/** With its history but the line that says so; nothing waits for it any more. */
+/** With its history but the line that says so; nothing waits for it any more. What a gate asks for stays. */
 function remove(context: Context, id: string): void {
   context.get('issues', id)
+  const gate = context.tables.gates.find(({ needs }) => needs.some(({ issue }) => issue === id))
+  if (gate !== undefined) refuse('gateAsks', { issue: id, gate: gate.name })
   for (const other of context.tables.issues.filter((issue) => issue.blockedBy.includes(id))) context.update('issues', other.id, { blockedBy: other.blockedBy.filter((each) => each !== id) })
   for (const entry of context.tables.entries.filter((each) => each.issue === id)) context.remove('entries', entry.id)
   context.remove('issues', id)
@@ -48,7 +50,17 @@ export const issueCalls = {
       return changeIssue(context, id, given as Patch, { silent: true, answers: true })
     },
   }),
-  updateIssue: call({ upserts: 'issues', body: partial(fields), run: (context, { id }: Id, body) => changeIssue(context, id, body as Patch) }),
+  /** `textWas` is the text that `text` was written from: where it is another one by now, nothing is changed. */
+  updateIssue: call({
+    upserts: 'issues', body: { ...partial(fields), textWas: optional(nullable(text)) },
+    run(context, { id }: Id, { textWas, ...patch }) {
+      if (textWas !== undefined && context.get('issues', id).text !== textWas) {
+        const last = context.tables.entries.filter(({ issue, change }) => issue === id && (change?.what === 'text' || change?.what === 'task')).at(-1)
+        refuse('textChanged', { issue: id, person: context.get('people', last?.by ?? context.user).name })
+      }
+      return changeIssue(context, id, patch as Patch)
+    },
+  }),
   /** The board: another column, another place in it. */
   moveIssue: call({ upserts: 'issues', body: { status: oneOf(statuses), position: finite }, run: (context, { id }: Id, body) => changeIssue(context, id, body) }),
   /** It waits for the other one, or no longer: one link, so that two taken away in a moment are both gone. */
@@ -63,7 +75,8 @@ export const issueCalls = {
   bulkUpdateIssues: call({
     body: { ids: stringList, ...partial(fields) },
     run(context, _, { ids, ...patch }) {
-      for (const id of ids) changeIssue(context, id, patch as Patch)
+      // Done together, none of them is in the way of another, in whatever order they stand in the list.
+      for (const id of inTurn(ids, context.tables.issues)) changeIssue(context, id, patch as Patch)
       return { issues: ids.length }
     },
   }),

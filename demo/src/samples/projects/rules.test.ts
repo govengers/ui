@@ -5,7 +5,7 @@ import { titled } from './parts/text'
 import { countWorkdays, endAfter, mondayOf, shift, workdaysBetween } from './days'
 import { teams } from './model'
 import { headlineOf, isRolled, without } from './rules/cycle'
-import { daysOf } from './rules/issues'
+import { caughtUp, daysOf, inTurn } from './rules/issues'
 import { crowdedBy, oversIn, roomIn, withChanges } from './rules/load'
 import { makers } from './rules/people'
 import { chainOf, marginOf, planOf, push, slackOf, stateOf, withDates } from './rules/push'
@@ -177,6 +177,14 @@ describe('the timeline', () => {
     expect(marginOf(plan.map((step) => (step.id === 'ce-lab' ? { ...step, done: true } : step)))).toBeNull()
     expect([...chainOf(plan, 'ce-lab')].sort()).toEqual(['ce-lab', 'ce-scan', 'fw-core', 'fw-radio', 'pi-board', 'pi-build'])
   })
+  test('the room before a phase is what all it waits for leave together, not what one of them has alone', () => {
+    const desk = openDesk()
+    const room = () => { const { before, after, room } = desk.read('proposal', { id: 'p1' }).slack!; return { before, after, room } }
+    expect(room()).toEqual({ before: 5, after: 0, room: { before: 5, after: 0, last: [] } })
+    const build = desk.engine.context.get('phases', 'pi-build')
+    desk.engine.context.update('phases', 'pi-build', { end: '2027-03-04' })
+    expect(room()).toEqual({ before: 5, after: 0, room: { before: 1, after: 0, last: [build.name] } })
+  })
   test('a gate gives way like a phase, may stand on the last day of what it asks for, and stays once it is signed', () => {
     const plan = planOf({ phases, gates })
     const build = (end: string) => push(plan, { id: 'pi-build', start: '2027-02-15', end }).moved.find(({ id }) => id === 'g-pilot')
@@ -244,6 +252,19 @@ describe('the pace', () => {
   test('per team', () => {
     expect(teams.map((team) => { const { finished, half, most } = read('flow', { team }); return [finished, half, most] })).toEqual([[23, 3, 5], [17, 3, 4], [16, 4, 5]])
   })
+})
+
+test('a text that is being written keeps the boxes others have set, and says where more has changed', () => {
+  const from = 'Log it.\n- [ ] Trace\n- [x] Fix\n- [ ] Test'
+  const now = 'Log it.\n- [x] Trace\n- [x] Fix\n- [ ] Test'
+  expect(caughtUp('Log it twice.\n- [ ] Trace\n- [x] Fix\n- [ ] Test\n- [ ] Ship', from, now)).toBe('Log it twice.\n- [x] Trace\n- [x] Fix\n- [ ] Test\n- [ ] Ship')
+  expect(caughtUp('Log it.\n- [ ] Fix', from, now)).toBe('Log it.\n- [ ] Fix')
+  expect(caughtUp('Log it twice.', from, `${now}\nMeasured.`)).toBeUndefined()
+})
+
+test('issues that wait for each other are done in turn, and each once', () => {
+  expect(inTurn(['FW-221', 'FW-214', 'HW-88'], issues)).toEqual(['HW-88', 'FW-214', 'FW-221'])
+  expect(inTurn(['FW-221', 'HW-88'], issues)).toEqual(['HW-88', 'FW-221'])
 })
 
 test('days: weekends do not count, a span keeps its length', () => {

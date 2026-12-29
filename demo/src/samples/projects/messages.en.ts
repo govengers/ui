@@ -46,6 +46,7 @@ export const en = {
   },
   // Where an issue stands, on its card, in its row and on its page.
   standing: {
+    both: '{first}, {second}', waitsYours: 'Waits for {others} and your review',
     waits: 'Waits for {others}', waitsLong: 'In progress for {days}, waits for {others}', holdsToo: '{standing}, holds up {others}', holds: '{others} waits for it | {others} waits for it | {others} wait for it',
     holdsShort: '{n} wait for it | {n} waits for it | {n} wait for it',
     holdsLong: 'In progress for {days}, {others} waits for it | In progress for {days}, {others} waits for it | In progress for {days}, {others} wait for it',
@@ -91,6 +92,8 @@ export const en = {
     notAccepted: '{issue} is a report. Accept or decline it first.',
     notReported: '{issue} came from the team. Only reports of customers wait to be accepted.',
     finished: '{issue} is done and stays in its cycle.',
+    gateAsks: 'The gate “{gate}” asks for {issue}, so it cannot be deleted.',
+    textChanged: '{person} has changed the description since you began. Yours stays here: look at both, and save again to keep yours.',
     taskGone: '“{task}” is no longer in the text.',
     answered: 'This change of dates was answered already.',
     phaseDone: 'The phase “{phase}” is done and keeps its dates.',
@@ -114,6 +117,7 @@ export const en = {
   },
 
   today: {
+    free: '{issue} waits for nothing any more.',
     waiting: '{number} things wait for you', waitingOne: 'One thing waits for you', waitingNone: 'Nothing waits for you',
     waitingHead: 'Waiting for you', workHead: 'Your work until {day}', blockedHead: 'Blocked in {team}', blockedOwn: 'Blocked',
     review: '{name} asks for your review', dates: '{name} wants to move {phase}', report: '{name} reports a problem', question: '{name} asks a question',
@@ -127,15 +131,15 @@ export const en = {
     accept: 'Accept the dates', keep: 'Keep the old dates', keepMissing: 'Say why the dates stay, {name} plans with your answer.',
     acceptIt: 'Accept', decline: 'Decline', declineMissing: 'Say why, support passes it on.', plan: 'Who takes it, and when',
     free: '{name}, {days} free', full: '{name}, nothing free', away: '{name}, away',
-    answerSend: 'Send answer', withdraw: 'Take the answer back', refused: '“{answer}” did not go through: {why}', answerMissing: 'Write the answer first.',
+    answerSend: 'Send answer', commentSend: 'Send comment', withdraw: 'Take the answer back', refused: '“{answer}” did not go through: {why}', answerMissing: 'Write the answer first.',
     datesTitle: '{phase}: {after} instead of {before}', now: 'Now', asked: 'Asked for',
-    slackDays: '{n} working days | {n} working day | {n} working days', slackNone: 'none', slack: 'Room before “{phase}”: {before}, then {after}.', slackBooked: '“{phase}” is booked for {day}. Room before it: {before}, then {after}.',
+    slackDays: '{n} working days | {n} working day | {n} working days', slackNone: 'none', slack: 'Room before “{phase}”: {before}, then {after}.', slackBooked: '“{phase}” is booked for {day}. Room before it: {before}, then {after}.', slackLast: '“{names}” ends last before it. | “{names}” ends last before it. | “{names}” end last before it.',
     conflict: '“{phase}” would begin {days} too early.', moves: '{names} moves along. | {names} moves along. | {names} move along.', otherwise: 'Nothing else moves.',
   },
   issue: {
     open: 'Open full page', done: '{done} of {all} done', rolled: 'moved from cycle {number}', noText: 'No description yet.', write: 'Write one', edit: 'Edit', save: 'Save', cancel: 'Cancel', plan: 'Plan', planOf: 'Plan of {id}',
     history: 'History', comment: 'Write a comment', onlyComment: 'Write a comment instead',
-    waitsFor: 'Waits for', waitsForNone: 'Nothing. It can go on.', holdsUp: 'Holds up', addLink: 'Add an issue it waits for', findIssue: 'Find an issue', removeLink: 'It no longer waits for {id}',
+    waitsFor: 'Waits for', theirs: 'The description as it is now', waitsForNone: 'Nothing any more. It can go on.', holdsUp: 'Holds up', addLink: 'Add an issue it waits for', findIssue: 'Find an issue', removeLink: 'It no longer waits for {id}',
     accept: 'Accept', start: 'Start', review: 'Ask for review', approve: 'Approve', reopen: 'Reopen', stillWaits: '{id} waits for {others}.', startAnyway: 'Start anyway',
     copyId: 'Copy the number', copyLink: 'Copy link', linkCopied: 'The link to {id} is copied', linkFailed: 'The browser did not let us copy the link', delete: 'Delete issue',
     age: '{n} of the {all} issues finished so far took {most} or less.', gone: '{id} does not exist', goneText: 'It may have been deleted, or the link was cut off when it was copied.',

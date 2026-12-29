@@ -19,6 +19,12 @@ export type Request =
 /** A comment that names somebody: "@Ines". First names are unique in the company. */
 export const mentions = (text: string | undefined, person: Pick<Person, 'name'>): boolean => new RegExp(`@${person.name.split(' ')[0]}(?![\\p{L}\\d])`, 'u').test(text ?? '')
 
+/** Whether a word is for this colleague: "@Matteo, do you have the second board?" is no answer to Tomasz. */
+export function isFor(name: string, text: string): boolean {
+  const to = /^\s*@(\p{L}+)/u.exec(text)?.[1]
+  return to === undefined || to === name
+}
+
 /**
  * The question to this person that is still open, the oldest first. Only what was sent as its answer answers it, with
  * all the same colleague had asked before; any other word of theirs leaves it open.

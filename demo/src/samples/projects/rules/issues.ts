@@ -9,6 +9,13 @@ export const daysOf = (issues: readonly Estimated[]): number => issues.reduce((s
 export interface Effort { days: number; blank: number }
 export const effortOf = (issues: readonly (Estimated & Pick<IssueRow, 'status'>)[]): Effort => ({ days: daysOf(issues), blank: issues.filter(({ estimate, status }) => estimate === null && status !== 'triage').length })
 export const isOpen = ({ status }: Pick<IssueRow, 'status'>): boolean => status !== 'done' && status !== 'cancelled'
+/** Why a field of it cannot be set, wherever somebody tries: what is done counts in the cycle it was done in, and a report gets its plan with the answer. undefined: it can. */
+export function lockedBy(field: string, issue: Pick<IssueRow, 'status'>): 'finished' | 'notAccepted' | undefined {
+  if (issue.status === 'triage') return decided.some((one) => one === field) ? 'notAccepted' : undefined
+  return field === 'cycle' && !isOpen(issue) ? 'finished' : undefined
+}
+/** What accepting a report says about it. */
+export const decided = ['status', 'cycle', 'week', 'assignee', 'estimate', 'priority'] as const
 /** Somebody works on it, or on its review. */
 export const isRunning = ({ status }: Pick<IssueRow, 'status'>): boolean => status === 'doing' || status === 'review'
 
@@ -28,6 +35,20 @@ export function waitsThrough(id: string, other: string, issues: readonly IssueRo
   return follow(id)
 }
 
+/** The same issues, each after those it waits for, itself or through others. */
+export function inTurn(ids: readonly string[], issues: readonly IssueRow[]): string[] {
+  const seen = new Set<string>()
+  const turn: string[] = []
+  const add = (id: string): void => {
+    if (seen.has(id)) return
+    seen.add(id)
+    for (const before of issues.find((issue) => issue.id === id)?.blockedBy ?? []) add(before)
+    if (ids.includes(id)) turn.push(id)
+  }
+  for (const id of ids) add(id)
+  return turn
+}
+
 /** Working days since it was begun: until it was done, or until today. */
 export const ageOf = (issue: Pick<IssueRow, 'started' | 'finished'>, today: Day): number | null => (issue.started === null ? null : countWorkdays(issue.started, issue.finished ?? today))
 
@@ -44,6 +65,16 @@ export const tasksIn = (text: string | null): Task[] => (text ?? '').split('\n')
   const found = task.exec(line)
   return found === null ? [] : [{ text: found[3]!, done: found[2] !== ' ' }]
 })
+/**
+ * A text that was written from an older one, brought up to the boxes somebody has set since. undefined when more than boxes
+ * has changed: then a person has to look.
+ */
+export function caughtUp(mine: string, from: string, now: string): string | undefined {
+  const plain = (text: string): string => text.split('\n').map((line) => line.replace(task, '$1[ ] $3')).join('\n')
+  if (plain(from) !== plain(now)) return undefined
+  const before = tasksIn(from)
+  return tasksIn(now).reduce((text, box, at) => (box.done === before[at]!.done ? text : ticked(text, at, box) ?? text), mine)
+}
 /**
  * The text with one of its boxes set: the one with these words at this place, or, when somebody has changed the text
  * since, the next one with them. undefined when there is none.

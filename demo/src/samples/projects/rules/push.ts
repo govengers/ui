@@ -66,11 +66,14 @@ export const withDates = <Kind extends Step>(steps: readonly Kind[], dates: read
 export interface Margin { phase: string; start: Day; /** Working days; below 0 so many are missing. */ days: number; /** What ends last before it. */ last: string[]; until: Day | null }
 export function marginOf(steps: readonly Step[]): Margin | null {
   const booked = steps.filter((step) => step.fixed && !step.done).sort((left, right) => left.start.localeCompare(right.start))[0]
-  if (booked === undefined) return null
-  const before = steps.filter((step) => booked.after.includes(step.id))
+  return booked === undefined ? null : roomBefore(steps, booked)
+}
+/** The same before any phase: what all it waits for leaves together, however much room one of them has alone. */
+export function roomBefore(steps: readonly Step[], phase: Step): Margin {
+  const before = steps.filter((step) => phase.after.includes(step.id))
   const until = lastOf(before.map(({ end }) => end)) ?? null
-  const days = until === null ? 0 : until < booked.start ? countWorkdays(addDays(until, 1), addDays(booked.start, -1)) : -countWorkdays(booked.start, until)
-  return { phase: booked.id, start: booked.start, days, until, last: before.filter(({ end }) => end === until).map(({ id }) => id) }
+  const days = until === null ? 0 : until < phase.start ? countWorkdays(addDays(until, 1), addDays(phase.start, -1)) : -countWorkdays(phase.start, until)
+  return { phase: phase.id, start: phase.start, days, until, last: before.filter(({ end }) => end === until).map(({ id }) => id) }
 }
 
 /** A step and everything that has to be done before it, itself or through others. */

@@ -100,7 +100,8 @@ export function useCommands(directory: Directory = useDirectory()) {
     takeBack,
 
     createIssue: (issue: NewIssue, options?: Options) => run(say('created', { title: issue.title }), calls.createIssue, {}, issue, options),
-    updateIssue: (issue: Named | Issue, patch: IssuePatch, options?: Options) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, patch, options, planned(issue, patch)),
+    /** `textWas`: the text a new one was written from (rules/issues.ts, `caughtUp`). */
+    updateIssue: (issue: Named | Issue, patch: IssuePatch, { textWas, ...options }: Options & { textWas?: string | null | undefined } = {}) => run(changed(issue.id, patch), calls.updateIssue, { id: issue.id }, { ...patch, ...(textWas === undefined ? {} : { textWas }) }, options, planned(issue, patch)),
     /** It waits for the other one from now on, or no longer. */
     linkIssue: ({ id }: Named, other: string, remove = false) => run(say(remove ? 'unlinked' : 'waits', { phase: id, other }), calls.linkIssue, { id }, { other, remove }),
     bulkUpdateIssues: (ids: readonly string[], patch: IssuePatch, options?: Options) => run(ids.length === 1 ? changed(ids[0]!, patch) : manyChanged(ids.length, patch), calls.bulkUpdateIssues, {}, { ids: [...ids], ...patch }, options),

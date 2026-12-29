@@ -5,7 +5,7 @@ import type { Context as ContextOf } from '../../../fake/world'
 import { dayOf, mondayOf, type Day } from '../days'
 import type { Change, Issue, IssueRow, Shown, Status, Tables } from '../model'
 import { weeksOf } from '../rules/cycle'
-import { holdsUp, waitsFor, waitsThrough } from '../rules/issues'
+import { decided, holdsUp, isOpen, waitsFor, waitsThrough } from '../rules/issues'
 import { reviewerFor } from '../rules/people'
 import { refuse } from './refuse'
 
@@ -22,10 +22,12 @@ export function changeIssue(context: Context, id: string, patch: Patch, { by = c
   const before = context.get('issues', id)
   const after: IssueRow = { ...before, ...patch }
   if (patch.status === 'triage' && before.status !== 'triage' && !answers) refuse('notReported', { issue: id })
-  if (before.status === 'triage' && !answers && ((patch.status ?? 'triage') !== 'triage' || patch.cycle != null || patch.week != null)) refuse('notAccepted', { issue: id })
+  if (before.status === 'triage' && !answers && decided.some((field) => patch[field] !== undefined && patch[field] !== before[field])) refuse('notAccepted', { issue: id })
   allowed(context, before, after)
   place(context, before, after, patch)
   if (after.status !== before.status) step(context, before, after, by)
+  // Whoever takes it over does not look at their own work.
+  if (after.status === 'review' && after.reviewer !== null && after.reviewer === after.assignee) after.reviewer = reviewerFor({ ...after, by }, context.tables.people, today(context))
   const changed = Object.fromEntries(Object.entries(after).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field as keyof IssueRow])))
   if (Object.keys(changed).length > 0) context.update('issues', id, changed)
   if (!silent) for (const change of eventsOf(before, after, patch)) note(context, id, { change }, by)
@@ -54,6 +56,10 @@ function place(context: Context, before: IssueRow, after: IssueRow, patch: Patch
   if (patch.status === 'backlog' || patch.status === 'cancelled') Object.assign(after, { cycle: null, week: null })
   else if (patch.status !== undefined && after.cycle === null) after.cycle = cycles.find((cycle) => cycle.state === 'current')?.number ?? null
   else if (patch.week !== undefined && patch.cycle === undefined) after.cycle = patch.week === null ? null : cycles.find((cycle) => weeksOf(cycle).includes(patch.week!))?.number ?? null
+  // Opened again it is work of now: the cycle it was done in is over, and keeps it as one that moved on.
+  if (patch.status !== undefined && patch.cycle === undefined && isOpen(after) && !isOpen(before) && cycles.some((cycle) => cycle.number === before.cycle && cycle.state === 'done')) {
+    Object.assign(after, { cycle: cycles.find((cycle) => cycle.state === 'current')?.number ?? null, rolled: [...before.rolled, { cycle: before.cycle!, added: before.added }] })
+  }
   if (after.cycle === before.cycle) return
   // It was done there, and there it counts.
   if (after.status === 'done' && before.status === 'done') refuse('finished', { issue: before.id })

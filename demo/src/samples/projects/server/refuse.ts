@@ -18,6 +18,10 @@ export interface Reasons {
   notReported: { issue: string }
   /** What is done counts in the cycle it was done in. */
   finished: { issue: string }
+  /** A release waits for exactly this one. */
+  gateAsks: { issue: string; gate: string }
+  /** The text is not the one that was edited: to save it would take back what the other one wrote. */
+  textChanged: { issue: string; person: string }
   /** Somebody has taken the box out of the text. */
   taskGone: { task: string }
   answered: Record<never, string>

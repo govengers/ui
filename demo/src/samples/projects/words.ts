@@ -91,6 +91,7 @@ export function useWords(directory: Directory = useDirectory()): Words {
       case 'title': return say('title', { from: change.from })
       case 'waits': return say('waits', { issue: change.issue })
       case 'unlinked': return say('unlinked', { issue: change.issue })
+      case 'released': return say('released', { issue: change.issue })
       case 'task': return say(change.done ? 'taskDone' : 'taskOpen', { text: change.text })
       default: return say(change.what)
     }
