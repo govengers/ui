@@ -56,7 +56,7 @@ Do not load:
 | `state` | `string \| null` | none | with `v-model:state`: the state the legend filters by, `null` for none, `''` for "Not known yet"; one that is not among `states` counts as none |
 | `found` | `readonly string[] \| null` | `null` | the keys a search found: marked, the others lose their ground. With a `state` only what fits both is lit and counted. `null`: nobody searches |
 | `size` | `sm \| md \| lg` | `md` | 24, 40 or 72 px wide; `lg` has room for an amount |
-| `names` | `boolean` | `true` | `false` where a list beside the grid names the few already: the line below then speaks only for the pointer and the focus, over the gap under the grid, which wants `--ui-space-6` |
+| `names` | `boolean` | `true` | `false` where a list beside the grid names the few already, or the open one stands beside it: the line below then speaks only for the pointer and the focus on another cell, over the gap under the grid, which wants `--ui-space-6` |
 | `cellAttrs` | `(cell) => attributes` | none | on the element of a cell: what [`useDrag`](../drag.md) binds, `item(cell.key, { keys: true })`. While something is in the hand, `found` with the cells that have room lets the others fade |
 | `target` | `string` | none | the key of the cell something would land in |
 | `show` | `all \| cells` | `all` | `cells`: one row of small marks for a table, named by its counts |
@@ -66,7 +66,7 @@ Do not load:
 
 A cell is `{ key, label, text?, note?, state?, level? }`. `key` is its own in the whole grid, not only in its group: two racks
 with a bin "1" each need "A-1" and "B-1". `label` is its whole name and says the `text` too, which is the number or short code inside it; a longer one ends in an ellipsis.
-`note` is a quieter second line in cells that are `lg`: how much, and of what. In a narrow place it is left out.
+`note` is a quieter second line in cells that are `lg`: how much, and of what. Under 20 rem of the grid's own width it is left out: keep it to six or seven letters for a phone.
 `level` is how full it is, 0 to 1; more than 1 is too much, red behind a line at the limit; below 0 it is a fault and not drawn. `null` in `cells` is a place
 without a cell. A cell without one of the `states` is dashed and says "Not known yet". With `level` 0 it is empty:
 only the board of its shelf, so what holds something is seen first. A state that only empty cells have ("Free place") says so by its own name, and its key in

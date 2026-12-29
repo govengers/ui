@@ -30,7 +30,7 @@ const props = withDefaults(defineProps<{
   /** The keys a search found; the others fade. `null`: nobody searches. */
   found?: readonly string[] | null | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
-  /** `false` where a list beside the grid names them: at rest the line below stays empty, and only the pointer and the focus speak. */
+  /** `false` where something beside the grid names them, a list or the open one itself: at rest the line below stays empty, and only the pointer and the focus on another cell speak. */
   names?: boolean | undefined
   /** On the element of a cell: what `useDrag` binds. */
   cellAttrs?: ((cell: Cell) => Record<string, unknown>) | undefined
@@ -171,7 +171,9 @@ function placeOf(key: string): number {
 watch(cells, () => { if (under.value !== undefined && !byKey.value.has(under.value)) under.value = undefined })
 /** Its own component, so that the pointer on its way over 500 cells renders this line and not the grid. */
 const Reading: FunctionalComponent<object, [], { default(props: { cell: Cell | undefined; at: number | undefined }): unknown }> = (_, { slots }) => {
-  const now = under.value ?? focused.value
+  const on = under.value ?? focused.value
+  // The open one stands beside the grid, with more than the line has.
+  const now = !props.names && on === props.modelValue ? undefined : on
   return slots.default({ cell: byKey.value.get(now ?? (asked.value || !props.names ? '' : props.modelValue) ?? ''), at: now === undefined ? undefined : placeOf(now) })
 }
 const summary = computed(() => `${props.label}: ${counts.value.filter(({ count }) => count > 0).map(({ label, count }) => `${label} ${formatNumber(count, locale.value)}`).join(', ')}`)

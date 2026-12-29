@@ -7,7 +7,7 @@
 .ui-cell-grid__cell:has(> .ui-cell-grid__note) > .ui-cell-grid__mark { position: absolute; inset-block-start: 0.1875rem; inset-inline-end: 0.1875rem; }
 .ui-cell-grid__note { max-width: 100%; overflow: hidden; color: var(--ui-muted); font-size: var(--ui-text-xs); font-weight: var(--ui-weight-normal); white-space: nowrap; }
 [data-tone]:not([data-tone="neutral"]) > .ui-cell-grid__note { color: inherit; }
-@container (max-width: 30rem) { .ui-cell-grid__note { display: none; } }
+@container (max-width: 20rem) { .ui-cell-grid__note { display: none; } }
 @media (pointer: coarse) {
   .ui-cell-grid[data-opens]:is([data-size="sm"], [data-size="md"]) { --_w: var(--ui-touch-min); }
 }
