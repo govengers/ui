@@ -195,6 +195,19 @@ test('an action runs from its Button and from the menu, and its name is in the p
   expect(pressed).toEqual(['Approve', 'Edit'])
 })
 
+test('the second half of a double click is not meant for the action that takes the place of the one that is done', async () => {
+  pressed.length = 0
+  const root = await wide(900, { actions: [action('Fetch'), action('Approve', { primary: true })] })
+  const click = (name: string, detail: number): void => void root.querySelector(`.ui-page-header [data-action="${name}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail }))
+  click('approve', 1)
+  click('fetch', 2)
+  expect(pressed).toEqual(['Approve'])
+  // A press of its own counts, and so does the second one on the same Button.
+  click('fetch', 1)
+  click('fetch', 2)
+  expect(pressed).toEqual(['Approve', 'Fetch', 'Fetch'])
+})
+
 test('in the menu an action keeps what it says about itself: why it cannot be done, its key', async () => {
   const root = await wide(330, { actions: [action('Approve', { primary: true }), action('Rename', { folded: true, keys: 'f2' }), action('Delete', { danger: true, disabled: true, hint: 'Kept until 2032' })] })
   expect(await menu(root)).toEqual(['RenameF2', '-', 'DeleteKept until 2032'])

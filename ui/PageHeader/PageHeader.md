@@ -121,6 +121,7 @@ finds a page's main action by `[data-page] .ui-page-header [data-action]`.
   be the first thing in a `Page`: the band goes up to the page's top edge.
 - On phones the bar lies over the shell's top bar instead of taking more of the screen. A sticky table
   head or a toolbar that reads `--ui-sticky-top` stops under the bar at every width.
+- An action that goes once it is done leaves its place to the one beside it: the second half of a double click does nothing there.
 - What listens to the header hears its bar too: `v-bind="useSteady(...)"` ([steady](../steady.md)) guards both.
 - A title the bar cuts is said in full by a tooltip, by a finger's press too.
 - Actions given in the slot do not fold, are not in the bar that stays, and wrap under the title.

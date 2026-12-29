@@ -48,6 +48,14 @@ const menu = computed<MenuItem[]>(() => {
     .map(({ primary: _, folded: __, loading, ...item }: PageAction): MenuItem => ({ ...item, disabled: item.disabled || loading }))
 })
 
+// An action that is done and gone leaves its place to its neighbour: the second half of a double click is not meant for that one.
+let pressed: Element | null = null
+function onSecond(event: MouseEvent): void {
+  const at = (event.target as Element).closest('[data-fit]')
+  if (event.detail < 2 || at === pressed) pressed = at
+  else { event.preventDefault(); event.stopPropagation() }
+}
+
 // An action that folds while the keyboard is on it hands it to the menu it is in now, and gets it back with its place.
 const root = ref<HTMLElement | null>(null)
 let folded: HTMLElement | undefined
@@ -63,7 +71,7 @@ watch([() => props.count, () => props.tight], () => {
 </script>
 
 <template>
-  <div ref="root" class="ui-page-actions">
+  <div ref="root" class="ui-page-actions" @click.capture="onSecond">
     <span v-for="(action, index) in beside" :key="action.label" data-fit="action" :data-away="index >= count || undefined">
       <Button :size="size" :to="action.to" :disabled="action.disabled" :loading="action.loading" :data-action="index < count ? action.action : undefined" @click="action.run?.()">
         <template v-if="action.icon" #icon><Icon :name="action.icon" /></template>{{ action.label }}
