@@ -1,5 +1,6 @@
 // The declared actions of a view, bound to what its buttons do, for as long as the view is open. A
 // refusal reaches the agent as the same sentence the visitor would read.
+import { effectScope, watch } from 'vue'
 import { useAgentAction } from '../../../../../ui/agent/registry'
 import { bankActions, billActions, billListActions, entryActions, invoiceActions, payActions, vatActions } from '../actions'
 import type { BillChange } from '../commands/bills'
@@ -7,7 +8,7 @@ import { useAccountOptions } from '../parts/accounts'
 import { owedTo, partsOf, type Part } from '../rules/parts'
 import type { Entry, Line, Person } from '../rules/types'
 import { need } from '../state/books'
-import { accountOf } from '../state/derived'
+import { accountOf, clear } from '../state/derived'
 import { filing } from '../state/filing'
 import { useActs } from './acts'
 import { useBankActs } from './bank'
@@ -19,13 +20,24 @@ import { useVatActs } from './vat'
 
 type Given = Record<string, unknown>
 
+/** Offered only while it has something to do, to the search as to an assistant. */
+export function offerWhile(can: () => boolean, ...offer: Parameters<typeof useAgentAction>): void {
+  watch(can, (now, _, stop) => {
+    if (!now) return
+    const scope = effectScope(true)
+    scope.run(() => useAgentAction(...offer))
+    stop(() => scope.stop())
+  }, { immediate: true })
+}
+
 export function offerBankActs(): void {
   const acts = useBankActs()
   const { taxFor } = useAccountOptions()
   const { worded } = useActs()
   const lineOf = ({ line }: Given): Line => worded(() => need('lines', String(line)))
   useAgentAction(bankActions.placeLine, (given) => acts.placeLine(lineOf(given)))
-  useAgentAction(bankActions.placeClearLines, () => acts.placeClearLines())
+  // As its button, which goes when there is nothing to confirm.
+  offerWhile(() => clear.value.length > 0, bankActions.placeClearLines, () => acts.placeClearLines())
   useAgentAction(bankActions.unplaceLine, (given) => acts.unplaceLine(lineOf(given)))
   useAgentAction(bankActions.changeLineAccount, (given) => acts.changeLineAccount(lineOf(given), String(given['account']), taxFor(String(given['account']), lineOf(given).amount)))
   useAgentAction(bankActions.askAboutLine, (given) => acts.askAboutLine(lineOf(given), given['to'] as Person, String(given['question'] ?? '')))

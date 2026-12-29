@@ -3,6 +3,7 @@
 import { expect, test } from 'bun:test'
 import { approveBill } from './commands/bills'
 import { books } from './state/books'
+import { settle } from '../../../../scripts/test/mount'
 import { all, key, open, press, type, words } from './testing'
 
 const rows = (): HTMLElement[] => all(document, '.ui-command-palette [role="option"]')
@@ -44,6 +45,34 @@ test('two bills of one supplier are told apart: the one that waits comes first a
   expect(labels().slice(0, 2)).toEqual(['Papierkontor Eider GmbH261254, to check, Cotton board, 12 packs2,191.98', 'Papierkontor Eider GmbH261187, Uncoated 120 g, 18 packs1,504.76'])
   await find('zwieback')
   expect(labels()[0]).toContain('Café Zwieback, overdue')
+})
+
+test('what was typed while the books were read is answered when they are there', async () => {
+  await open('/', { show: 'slow' })
+  await find('eider')
+  const eider = (): boolean => labels().some((label) => label.startsWith('Papierkontor Eider GmbH'))
+  expect([eider(), words(document.querySelector('.ui-command-palette')).includes('Nothing')]).toEqual([false, false])
+  for (let tries = 0; tries < 80 && !eider(); tries++) { await new Promise((resolve) => setTimeout(resolve, 50)); await settle(4) }
+  expect(eider()).toBe(true)
+})
+
+test('a minus is typed as the keyboard has it, a bill the bank has paid is not to pay, and what is found by its state is there on the page, too', async () => {
+  const { root, go } = await open('/')
+  await find('-1504.76')
+  expect(labels().some((label) => label.includes('Papierkontor Eider GmbH'))).toBe(true)
+  await find('7731-11')
+  expect(labels()[0]).toContain('paid, its bank line is to place')
+  await find('to pay')
+  const found = labels().filter((label) => label.includes(', to pay')).length
+  await key('Escape')
+  await go('/bills/all?q=to pay')
+  expect([found, all(root, 'main tbody tr').length]).toEqual([4, 4])
+})
+
+test('what the page can do is offered in the language of the page, with its count', async () => {
+  await open('/', { locale: 'de' })
+  await find('bestätigen')
+  expect(labels()).toContain('6 eindeutige Treffer bestätigen')
 })
 
 test('an amount is found without its comma, a second copy says of what, and a pick says how it stands now', async () => {

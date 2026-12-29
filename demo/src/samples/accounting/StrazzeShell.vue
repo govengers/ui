@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The frame of Strazze: the counts of what waits, search over everything, whoever is signed in, and
 // the keys that lead from area to area. It opens the books before any view asks for them.
-import { computed, effectScope, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import type { Account } from '../../../../ui/AppShell/AppShell.vue'
@@ -12,12 +12,12 @@ import type { PaletteCommand } from '../../../../ui/blocks/CommandPalette/palett
 import ConnectionBanner from '../../../../ui/blocks/ConnectionBanner/ConnectionBanner.vue'
 import NotificationInbox from '../../../../ui/blocks/NotificationInbox/NotificationInbox.vue'
 import { useShortcuts, type Keys } from '../../../../ui/shortcuts'
-import { useAgentAction } from '../../../../ui/agent/registry'
 import { useUndo } from '../../../../ui/undo'
-import { undo } from './actions'
 import { commandsIn, placesIn } from '../palette'
 import { useSample, type SampleNavItem } from '../sample'
 import SampleShell from '../SampleShell.vue'
+import { undo } from './actions'
+import { offerWhile } from './acts/agent'
 import { useAnswers } from './parts/answers'
 import { useCommands } from './parts/commands'
 import { useEntries } from './parts/entries'
@@ -26,7 +26,7 @@ import { useWords } from './parts/words'
 import { resultLink, searchGroups } from './search'
 import { documentsToCheck, overdue, toPlace } from './state/derived'
 import { speak } from './state/language'
-import { openBooks, reading } from './state/start'
+import { booksRead, openBooks, reading } from './state/start'
 import { bring, calls, live } from './world'
 
 const props = defineProps<{ nav: SampleNavItem[]; title: string }>()
@@ -42,20 +42,13 @@ const { rows: notices } = useNotices()
 watch(notices, (now) => bring(sample.engine, now), { immediate: true })
 
 const history = useUndo()
-// Offered while there is something to take back, to the search and to an assistant.
-watch(() => history.undoable.value !== undefined, (can, _, stop) => {
-  if (!can) return
-  const offer = effectScope(true)
-  offer.run(() => useAgentAction(undo, () => history.undo()))
-  stop(() => offer.stop())
-}, { immediate: true })
+offerWhile(() => history.undoable.value !== undefined, undo, () => history.undo())
 
 const counts = computed(() => (reading.value === 'loading' ? {} : { bank: toPlace.value.length, invoices: overdue.value.length, bills: documentsToCheck.value }))
 
 const searching = ref(false)
 const entries = useEntries()
-/** While the books are read there is nothing in them to find, only places to go to. */
-const groups = computed(() => (reading.value === 'loading' ? [] : searchGroups({ ...words, title: entries.title, t })))
+const groups = computed(() => searchGroups({ ...words, title: entries.title, t }, reading.value === 'loading' ? booksRead() : undefined))
 const commands = useCommands()
 const doings = computed((): PaletteCommand[] => {
   const last = history.undoable.value
