@@ -73,13 +73,14 @@
   --ui-raised: light-dark(#ffffff, #2a2a2e);
   --ui-raised-line: light-dark(#dcdce0, #66666e);
 
-  /* The navigation lies on the page itself; the page one is on is a white pill, by night as by day. */
+  /* The navigation lies on the page itself; the page one is on is a white pill. By night it is a grey one, as the tabs have
+     it: white is the Button to press there, and a white pill for where one is already drew the eye first on every page. */
   --ui-nav: var(--ui-bg);
   --ui-on-nav: var(--ui-ink-2);
   --ui-nav-muted: var(--ui-muted);
   --ui-nav-hover: light-dark(#dededf, #232327);
-  --ui-nav-current: light-dark(#ffffff, #f3f3f5);
-  --ui-on-nav-current: light-dark(#17171a, #141416);
+  --ui-nav-current: light-dark(#ffffff, #555559);
+  --ui-on-nav-current: light-dark(#17171a, #f6f6f7);
   --ui-nav-line: transparent;
   --ui-nav-radius: var(--ui-radius-pill);
   --ui-nav-shadow: var(--ui-shadow-sm);
@@ -89,8 +90,7 @@
 
   --ui-tab-line: 0px;
   --ui-tab-rule: 0px;
-  /* By night a step darker than that pill: white is the primary Button there, too, and stands beside them. */
-  --ui-tab-ground: light-dark(var(--ui-surface), var(--ui-chrome));
+  --ui-tab-ground: var(--ui-nav-current);
   /* Darker than the page, as in the navigation: a paler plate beside the white one was hardly another one. */
   --ui-tab-hover: light-dark(#dededf, #232327);
   --ui-tab-radius: var(--ui-radius-pill);
@@ -124,8 +124,8 @@
   --ui-text-3xl: 3.25rem;
   --ui-tracking-display: -0.01em;
 
-  /* What there is to say stands under the title as a sentence, large, in grey and a step smaller: the title leads. */
-  --ui-subtitle-text: var(--ui-text-xl);
+  /* What there is to say stands under the title as a sentence, in grey and two steps smaller: the title leads, and on a phone it takes two lines at the most. */
+  --ui-subtitle-text: var(--ui-text-lg);
   --ui-subtitle-weight: var(--ui-weight-medium);
   --ui-subtitle-leading: var(--ui-leading-tight);
 
