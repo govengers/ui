@@ -57,8 +57,10 @@ onUpdated(address)
   .prose :deep(table:has(td[data-head]) td:first-child) { padding: 0; }
   .prose :deep(table:has(td[data-head]) td) { border: 0; }
   .prose :deep(table:has(td[data-head]) td:first-child) { margin-block-end: var(--ui-space-1); color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
-  .prose :deep(table td[data-head]) { position: relative; padding: 0.125rem 0 0.125rem 7rem; }
-  .prose :deep(td[data-head])::before { content: attr(data-head); position: absolute; inset-inline-start: 0; color: var(--ui-muted); }
+  /* The head beside the words floats: a long one breaks into lines, and the cell is as high as they are. */
+  .prose :deep(table:has(td[data-head]) td[data-head]) { display: flow-root; padding: 0.125rem 0; padding-inline-start: 7rem; }
+  .prose :deep(table:has(td[data-head]) td[data-head]:empty) { display: none; }
+  .prose :deep(td[data-head])::before { content: attr(data-head); float: inline-start; width: 6.25rem; margin-inline-start: -7rem; color: var(--ui-muted); }
 }
 .prose :deep(li pre) { margin-block: 0; padding: var(--ui-space-4); overflow-x: auto; border-radius: var(--ui-radius-control); background: var(--ui-sunk); font-size: var(--ui-text-sm); }
 .prose :deep(li pre code) { font-size: inherit; }
