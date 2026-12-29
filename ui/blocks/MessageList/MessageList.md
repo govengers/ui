@@ -4,7 +4,7 @@ tier: block
 group: Conversation
 line: A conversation by day and person, with new and older ones, that never jumps
 intent: [chat, message list, chat log, conversation, message thread, inbox thread, support chat, comments thread, unread messages, typing indicator, chat history, chat with an agent]
-uses: [Avatar, Banner, Button, EmptyState, focus, Icon, listbox, now, Skeleton]
+uses: [Avatar, Banner, Button, EmptyState, focus, Icon, listbox, media, now, Skeleton]
 livewire: false
 status: ready
 laws: [law-of-proximity, jakobs-law, zeigarnik-effect]
