@@ -49,7 +49,7 @@ const months = computed<RevenueMonth[]>(() => year.data.value?.months ?? [])
 const categories = computed(() => months.value.map(month => ({ key: month.from, label: monthName(month, 'numeric'), short: formatDateTime(start(month), locale.value, { month: 'short' }) })))
 const series = computed(() => [
   { key: 'revenue', label: t('home.figure.title'), values: months.value.map(({ revenue }) => revenue) },
-  ...(months.value.some(({ before }) => before !== null) ? [{ key: 'before', label: t('home.figure.before'), values: months.value.map(({ before }) => before), compare: 'line' as const }] : []),
+  ...(months.value.some(({ before }) => before !== null) ? [{ key: 'before', label: t('home.figure.before'), values: months.value.map(({ before }) => before), compare: 'line' as const, dashed: true }] : []),
 ])
 /** How it stands against the twelve months before, and which month did most for it. */
 const says = computed(() => {
