@@ -11,6 +11,8 @@ export interface Shortage {
   item: string; group: Group; short: number
   /** The first day it is missing, and whether it stays missing longer than that day. */
   day: number; lasts: boolean
+  /** `short` is the worst of its days: on the first one less is missing. */
+  grows: boolean
   /** The customer orders it makes late. */
   orders: number
   /** The production orders that cannot go on without it. */
@@ -26,10 +28,11 @@ export function shortageOf(state: State, plan: Plan, item: string): Shortage | u
   const orders = lateFor(plan, item).length
   const waits = plan.production.filter((each) => each.waits.some((wait) => wait.part === item)).map(({ order }) => order.id)
   const lasts = (cover.balance[day + 1] ?? 0) < 0
-  if (orders > 0 || waits.length > 0) return { item, group: orders > 0 ? 'late' : 'waits', short, day, lasts, orders, waits }
+  const grows = -cover.balance[day]! < short
+  if (orders > 0 || waits.length > 0) return { item, group: orders > 0 ? 'late' : 'waits', short, day, lasts, grows, orders, waits }
   const asked = state.purchases.some((order) => order.status === 'approval' && order.lines.some((line) => line.item === item))
   const by = proposalFor(state, item)?.orderBy ?? Math.max(0, day - itemOf(item).lead!)
-  return { item, group: 'soon', short, day, lasts, orders, waits, act: { what: asked ? 'approve' : 'order', by } }
+  return { item, group: 'soon', short, day, lasts, grows, orders, waits, act: { what: asked ? 'approve' : 'order', by } }
 }
 
 const order: readonly Group[] = ['late', 'waits', 'soon']

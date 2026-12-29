@@ -5,7 +5,8 @@ import { settle } from '../../../../scripts/test/mount'
 import { openSample } from '../testing'
 import type { Tables } from './data/model'
 import { messages } from './messages'
-import { loadOf } from './rules/plan'
+import { loadOf, plan } from './rules/plan'
+import { shortages } from './rules/shortages'
 import { story } from './story'
 import type { Shown } from './world/calls'
 
@@ -50,6 +51,8 @@ test('from five late orders to none, with the figures that were promised, and ba
   expect(router.currentRoute.value.path).toBe('/sales/SO-4140')
   expect(document.title).toBe('SO-4140, Rimsdal Robotics - Stillage')
   expect(late()).toEqual([0, 0])
+  // The last sentence says what the new order uses up, as the message does.
+  expect(shortages(engine.store.tables, plan(engine.store.tables)).map(({ item }) => item)).toContain('LF-M10')
 
   const undo = (): Promise<void> => {
     root.querySelector<HTMLButtonElement>('.undo')!.click()

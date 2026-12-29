@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// One part that runs out, from top to bottom: how much is missing and why, the days it is missing
-// on, what helps, who waits for it, and the one button that settles it.
+// One part that runs out, in the order one asks: how much is missing and why, who waits for it beside
+// the days it is missing on, what helps, and the one button that settles it.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useLiveList } from '@/api/vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
@@ -12,12 +13,14 @@ import { useCommands } from '../commands'
 import PromiseDates from '../sales/PromiseDates.vue'
 import type { FixKind } from '../rules/fixes'
 import { useWords } from '../words'
-import type { ShortageDetail, ShortageRow } from '../world/reads'
+import { live } from '../world'
+import type { HeldUp, ShortageDetail, ShortageRow } from '../world/reads'
 import BalanceChart from './BalanceChart.vue'
 import CauseLine from './CauseLine.vue'
 import FixBar from './FixBar.vue'
 import FixList from './FixList.vue'
 import HeldOrders from './HeldOrders.vue'
+import { missingOf, titleOf } from './say'
 
 const picks = defineModel<FixKind[]>('picks', { required: true })
 const props = defineProps<{
@@ -34,7 +37,7 @@ const send = useCommands()
 const missing = computed(() => {
   const { shortage } = props.detail
   if (shortage === null) return ''
-  const sentence = t(shortage.lasts ? 'erp.shortages.from' : 'erp.shortages.on', { quantity: words.value.quantity(shortage.short, shortage.unit), day: words.value.day(shortage.day) })
+  const sentence = missingOf(shortage, t, words.value)
   // "15. Jan." brings its own full stop.
   return sentence.endsWith('.') ? sentence : `${sentence}.`
 })
@@ -43,15 +46,25 @@ const places = computed(() => {
   return [{ key: 'inHall', amount: hall }, { key: 'inDockside', amount: dockside }, { key: 'inInspection', amount: inspection }, { key: 'onOrder', amount: onOrder }].filter((each) => each.key === 'inHall' || each.key === 'onOrder' || each.amount > 0)
 })
 
-/** How many orders waited before the last step here: "All 4 orders ship as promised" counts them. */
-const waited = ref(0)
-watch(() => props.detail.item, () => { waited.value = props.detail.orders.length }, { immediate: true })
+/** The orders that waited before the last step here. They stay on the screen with their new dates: those are the customers one can tell now. */
+const waited = ref<HeldUp[]>([])
+watch(() => props.detail.item, () => { waited.value = props.detail.orders }, { immediate: true })
+const since = useLiveList(live.sales, () => ({ filter: { where: { and: [{ field: 'id' as const, op: 'in' as const, value: waited.value.map(({ id }) => id) }] } }, limit: 50 }))
+const orders = computed((): HeldUp[] => (props.detail.shortage !== null ? props.detail.orders : waited.value.flatMap((order) => {
+  const now = since.items.value.find(({ id }) => id === order.id)
+  return now?.ships ? [{ ...order, promised: now.promised ?? order.promised, then: { ships: now.ships, late: now.daysLate } }] : []
+})))
+const covered = computed(() => {
+  if (waited.value.length === 0) return t('erp.shortages.coveredHall')
+  // One of them may wait for another part, too.
+  return orders.value.some(({ then }) => then.late > 0) ? t('erp.shortages.covers') : t('erp.shortages.coveredAll', { n: waited.value.length }, waited.value.length)
+})
 
 const busy = ref(false)
 async function run(work: () => Promise<boolean>): Promise<void> {
   if (busy.value) return
   busy.value = true
-  waited.value = props.detail.orders.length
+  waited.value = props.detail.orders
   if (await work()) picks.value = []
   busy.value = false
   // What was pressed is gone with the shortage: the focus stays in the part.
@@ -69,6 +82,9 @@ const main = computed<Step | undefined>(() => {
   if (picks.value.length > 0) return { label: t('erp.shortages.apply', { n: picks.value.length }, picks.value.length), action: 'applyFixes', run: () => void apply(picks.value) }
   if (cause?.kind === 'arrived') return { label: t('erp.act.openDelivery'), to: `/receiving/${cause.data['order']}` }
   if (cause?.kind === 'approval') return { label: t('erp.act.openApproval'), to: `/purchasing?tab=approve&item=${cause.data['order']}` }
+  // With one way out there is nothing to pick: the button is that way.
+  const [only, another] = props.detail.fixes
+  if (only !== undefined && another === undefined) return { label: titleOf(only, t, words.value), action: 'applyFixes', run: () => void apply([only.key]) }
   return cheapest.length === 0 ? undefined : { label: t('erp.shortages.pick'), run: () => { picks.value = [...cheapest] } }
 })
 const other = computed<Step | undefined>(() => {
@@ -90,23 +106,23 @@ useShortcuts(() => t('erp.shortages.title'), () => [
     <header>
       <div v-if="detail.cause" class="why"><strong>{{ missing }}</strong> <CauseLine :cause="detail.cause" /></div>
       <div v-else class="why covered">
-        <p role="status"><Icon name="circle-check" />{{ waited > 0 ? t('erp.shortages.coveredAll', { n: waited }, waited) : t('erp.shortages.coveredHall') }}</p>
+        <p role="status"><Icon name="circle-check" />{{ covered }}</p>
         <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
       </div>
       <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
     </header>
 
-    <section :aria-label="t('erp.shortages.balance')">
+    <section v-if="orders.length > 0" class="who" :aria-label="t('erp.shortages.held')">
+      <h3>{{ t(detail.shortage ? 'erp.shortages.held' : 'erp.shortages.heldBefore') }}</h3>
+      <HeldOrders :orders="orders" />
+    </section>
+
+    <section class="days" :aria-label="t('erp.shortages.balance')">
       <h3>{{ t('erp.shortages.balance') }}</h3>
       <BalanceChart :key="detail.item" :detail="detail" />
     </section>
 
-    <FixList v-if="detail.fixes.length > 0" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
-
-    <section v-if="detail.orders.length > 0" :aria-label="t('erp.shortages.held')">
-      <h3>{{ t('erp.shortages.held') }}</h3>
-      <HeldOrders :orders="detail.orders" />
-    </section>
+    <FixList v-if="detail.fixes.length > 0" class="helps" v-model="picks" :fixes="detail.fixes" :no-orders="detail.orders.length === 0" :disabled="locked || busy"><h3>{{ t('erp.shortages.helps') }}</h3></FixList>
   </article>
   <PaneFoot v-if="detail.shortage">
     <FixBar class="lead" :detail="detail" :picks="picks" />
@@ -133,5 +149,15 @@ dd { margin: 0; font-weight: var(--ui-weight-medium); font-variant-numeric: tabu
 .lead { flex: 1 1 100%; }
 .go { flex: 1; }
 @container ui-pane (min-width: 40rem) { .lead { flex: 1 1 16rem; } .go { flex: none; } }
+/* Who waits stands beside the days, so that a tick shows both at once; where only one has room, who waits comes first and the days last. */
+@container ui-pane (max-width: 43.99rem) { .days { order: 1; } }
+@container ui-pane (min-width: 44rem) {
+  .detail { grid-template-columns: minmax(17rem, 2fr) minmax(0, 3fr); column-gap: var(--ui-space-6); }
+  .detail > :not(.who, .who + .days) { grid-column: 1 / -1; }
+  /* The key of the chart takes a second line with the first tick: nothing under the pointer moves for it. */
+  .who + .days { min-block-size: 18.75rem; }
+  /* A column of its own: its lines end where its words do. */
+  .who { --ui-table-inset: 0px; --ui-table-out: 0px; }
+}
 @container part (max-width: 40rem) { header { grid-template-columns: minmax(0, 1fr); } }
 </style>

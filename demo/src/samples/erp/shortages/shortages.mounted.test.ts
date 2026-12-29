@@ -14,8 +14,8 @@ describe('the morning', () => {
     expect(line(root)).toBe('5 customer orders will ship late, €46,333.00. Planned today at 05:30.')
     expect(count(root)).toBe('4')
     expect(texts(root, '.ui-item-list h2')).toEqual(['Customer orders late2', 'Production waits2', 'Order soon3'])
-    expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders late')
-    expect(text(root, '.why')).toBe('50 pcs short from 15 Jan. Vestrup Motion moved PO-3307 (40 pcs) from 14 Jan to 26 Jan.')
+    expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mmUp to 50 pcs short from 15 Jan4 orders late')
+    expect(text(root, '.why')).toBe('Up to 50 pcs short from 15 Jan. Vestrup Motion moved PO-3307 (40 pcs) from 14 Jan to 26 Jan.')
     expect(text(root, '.sum')).toBe('No fix picked. 4 orders stay late, €40,353.00.')
   })
 
@@ -26,7 +26,7 @@ describe('the morning', () => {
     expect(text(root, '.sum')).toBe('2 orders stay late, €20,865.00. No extra cost.')
     expect(texts(root, '.moved')).toEqual(['19 Jan', '28 Jan'])
     // The chart shows what it would make of the worst day, over what it is without.
-    expect(text(root, '.ui-chart')).toContain('Without the fixes')
+    expect(text(root, '.ui-chart')).toContain('Before')
     await press(button('Clear'))
     expect(text(root, '.sum')).toStartWith('No fix picked.')
     expect(JSON.stringify(engine.store.tables)).toBe(before)
@@ -42,6 +42,8 @@ describe('the morning', () => {
     // The part stays open though it has left the list, and leads on to the next one.
     expect(root.querySelector('[data-row="AC-650"]') === null).toBe(true)
     expect(text(root, '.covered')).toBe('All 4 orders it held up ship as promised.Next part: Castor 125 mm, with brake')
+    // So do the customers one can tell now, each with the day it was and the day it is.
+    expect(texts(root, '.who .ships')).toEqual(['28 Jan19 Janas promised', '28 Jan21 Janas promised', '28 Jan26 Janas promised', '1 Feb28 Janas promised'])
     await press(root.querySelector<HTMLElement>('.covered a'))
     expect(text(root, '.why')).toContain('60 pcs of PO-3318 have stood at dock 2 since 07:10, not booked in.')
     // Whoever is at the dock counts them: the way there is the button here.
@@ -60,6 +62,23 @@ describe('the morning', () => {
     expect(count(root)).toBe('4')
   })
 
+  test('who waits stands before the days and the fixes, and a sentence says how much is missing on the first day', async () => {
+    const { root } = await open()
+    expect([...root.querySelectorAll('.detail > *')].map((each) => each.className.split(' ')[0] || each.tagName)).toEqual(['HEADER', 'who', 'days', 'fixes'])
+    // 10 are missing on the 15th and 50 on the 25th; of the control boxes it is 10 from the first day on.
+    expect(texts(root, '.ui-item-list [data-row="CB-2"]')[0]).toContain('10 pcs short from 29 Jan')
+    // Where the heads of the columns have no room, each figure says what it is.
+    expect(texts(root, '.fix .named').slice(0, 2)).toEqual(['There on', '2 orders on time'])
+  })
+
+  test('with one way out the button is that way', async () => {
+    const { root, engine } = await open('/?part=CB-2')
+    expect(read(main(root))).toBe('Order 24 pcs from Quindel Elektronik')
+    await press(main(root))
+    expect(engine.store.tables.purchases.at(-1)).toMatchObject({ supplier: 'quindel', status: 'ordered' })
+    expect(root.querySelector('[data-row="CB-2"]') === null).toBe(true)
+  })
+
   test('new dates can be promised for what stays late', async () => {
     const { root, engine } = await open()
     await press(button('Promise new dates'))
@@ -69,7 +88,7 @@ describe('the morning', () => {
     await settle(10)
     expect(line(root)).toStartWith('1 customer order will ship late')
     // The part is still missing in the hall, only no customer waits for it any more.
-    expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mm50 pcs short from 15 Jan4 orders wait')
+    expect(text(root, '.ui-item-list [aria-current]')).toBe('Lifting column, 650 mmUp to 50 pcs short from 15 Jan4 orders wait')
     expect(engine.context.shown('sales', 'SO-4121').daysLate).toBe(0)
   })
 

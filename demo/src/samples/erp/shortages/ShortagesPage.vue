@@ -48,7 +48,7 @@ const line = computed(() => {
   const state = overview.data.value
   if (state === undefined) return undefined
   const { orders, total } = state.late
-  return [orders === 0 ? t('erp.shortages.onTime') : words.value.say('erp.shortages.late', { total }, orders), t('erp.shortages.planned', { time: planned.value })].join(' ')
+  return orders === 0 ? t('erp.shortages.onTime') : words.value.say('erp.shortages.late', { total }, orders)
 })
 /** Nothing runs out, and nobody looks at a part that did. */
 const empty = computed(() => list.data.value !== undefined && rows.value.length === 0 && part.value === undefined)
@@ -62,7 +62,7 @@ function again(): void {
 <template>
   <Page width="fill" data-page="shortages">
     <PageHeader :title="t('erp.shortages.title')">
-      <template v-if="line || !broken" #subtitle>{{ line }}<Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
+      <template v-if="line || !broken" #subtitle><template v-if="line"><strong>{{ line }}</strong> {{ t('erp.shortages.planned', { time: planned }) }}</template><Skeleton v-if="!line" width="min(100%, 26rem)" /></template>
     </PageHeader>
     <Banner v-if="broken && list.data.value" variant="danger">{{ t('erp.shortages.failed', { time: planned }) }}<template #action><Button size="sm" @click="again">{{ t('ui.retry') }}</Button></template></Banner>
 
@@ -86,3 +86,8 @@ function again(): void {
     </Panes>
   </Page>
 </template>
+
+<style scoped>
+/* What the morning is about; when it was worked out is a remark. */
+strong { color: var(--ui-ink); font-weight: var(--ui-weight-semibold); }
+</style>

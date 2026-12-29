@@ -7,13 +7,13 @@ import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup, ListItem } from '../../../../../ui/ItemList/items'
 import { useWords } from '../words'
 import type { ShortageRow } from '../world/reads'
+import { missingOf } from './say'
 
 const props = defineProps<{ rows: readonly ShortageRow[]; current: string | undefined; loading: boolean; /** The arrows open what they come to: only where it stands beside the list. */ follow: boolean }>()
 const emit = defineEmits<{ choose: [item: string] }>()
 const { t } = useI18n()
 const words = useWords()
 
-const missing = (row: ShortageRow): string => t(row.lasts ? 'erp.shortages.from' : 'erp.shortages.on', { quantity: words.value.quantity(row.short, row.unit), day: words.value.day(row.day) })
 /** What to know beside it: who waits, or until when to act. */
 function note({ orders, waits, act }: ShortageRow): Pick<ListItem, 'note' | 'tone'> {
   if (orders > 0) return { note: t('erp.shortages.orders', { n: orders }, orders), tone: 'danger' }
@@ -21,7 +21,7 @@ function note({ orders, waits, act }: ShortageRow): Pick<ListItem, 'note' | 'ton
   return act === null ? {} : { note: t(act.what === 'approve' ? 'erp.shortages.approveBy' : 'erp.shortages.orderBy', { day: words.value.day(act.by) }) }
 }
 const groups = computed((): ItemGroup[] => (['late', 'waits', 'soon'] as const).map((group) => ({
-  id: group, label: t(`erp.shortages.group.${group}`), items: props.rows.filter((row) => row.group === group).map((row) => ({ id: row.item, title: row.name, text: missing(row), ...note(row) })),
+  id: group, label: t(`erp.shortages.group.${group}`), items: props.rows.filter((row) => row.group === group).map((row) => ({ id: row.item, title: row.name, text: missingOf(row, t, words.value), ...note(row) })),
 })))
 /** A part that is covered has left the list and stays open beside it: then no row is marked. */
 const marked = computed(() => (props.rows.some((row) => row.item === props.current) ? props.current! : null))
