@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   /** The keys a search found; the others fade. `null`: nobody searches. */
   found?: readonly string[] | null | undefined
   size?: 'sm' | 'md' | 'lg' | undefined
+  /** `false` where a list beside the grid names them: at rest the line below stays empty, and only the pointer and the focus speak. */
+  names?: boolean | undefined
   /** On the element of a cell: what `useDrag` binds. */
   cellAttrs?: ((cell: Cell) => Record<string, unknown>) | undefined
   /** The key of the cell something would land in. */
@@ -41,7 +43,7 @@ const props = withDefaults(defineProps<{
   loadingCells?: number | undefined
   /** Why the cells could not be read; offers to try again. Cells that are there stay. */
   error?: string | undefined
-}>(), { states: () => [], modelValue: undefined, state: undefined, found: null, size: 'md', show: 'all', loadingCells: 40 })
+}>(), { states: () => [], modelValue: undefined, state: undefined, found: null, size: 'md', names: true, show: 'all', loadingCells: 40 })
 const emit = defineEmits<{ 'update:modelValue': [key: string]; 'update:state': [key: string | null]; retry: [] }>()
 defineSlots<{ empty?: () => unknown }>()
 
@@ -122,6 +124,7 @@ const lit = computed(() => (asked.value ? cells.value.filter(cell => !off(cell))
 /** What the line below says while no cell speaks: a few that were asked for, else a few that are wrong. */
 const named = 3
 const resting = computed(() => {
+  if (!props.names) return undefined
   const own = asked.value ? lit.value : cells.value.filter(cell => stateOf(cell)?.tone === 'danger')
   const wrong = asked.value ? [] : props.states.filter(state => own.some(cell => cell.state === state.key))
   return own.length > named * 4 ? undefined : { what: wrong.length === 1 ? wrong[0]!.label : undefined, cells: own.length > named + 1 ? own.slice(0, named) : own, more: own.length > named + 1 ? own.length - named : 0 }
@@ -169,7 +172,7 @@ watch(cells, () => { if (under.value !== undefined && !byKey.value.has(under.val
 /** Its own component, so that the pointer on its way over 500 cells renders this line and not the grid. */
 const Reading: FunctionalComponent<object, [], { default(props: { cell: Cell | undefined; at: number | undefined }): unknown }> = (_, { slots }) => {
   const now = under.value ?? focused.value
-  return slots.default({ cell: byKey.value.get(now ?? (asked.value ? '' : props.modelValue) ?? ''), at: now === undefined ? undefined : placeOf(now) })
+  return slots.default({ cell: byKey.value.get(now ?? (asked.value || !props.names ? '' : props.modelValue) ?? ''), at: now === undefined ? undefined : placeOf(now) })
 }
 const summary = computed(() => `${props.label}: ${counts.value.filter(({ count }) => count > 0).map(({ label, count }) => `${label} ${formatNumber(count, locale.value)}`).join(', ')}`)
 const heading = (group: CellGroup, index: number): string | undefined => group.down?.[index]

@@ -117,6 +117,16 @@ test('the open cell speaks at rest, but not for a search that did not find it', 
   expect([reading(), resting()]).toEqual(['', ['Case 2']])
 })
 
+test('beside a list that names them the line keeps still at rest, and speaks for the pointer and the focus', async () => {
+  const { at, root, reading, resting } = show({ modelValue: '4', names: false })
+  await settle()
+  expect([reading(), resting(), at('4').getAttribute('aria-selected')]).toEqual(['', [], 'true'])
+  expect(root.querySelector('.ui-cell-grid__foot')).not.toBeNull()
+  at('2').focus()
+  await settle()
+  expect(reading()).toBe('Case 2Newly wrong')
+})
+
 test('a state nobody has told the grid of is not known, also for its filter, which stays until it is taken off', async () => {
   const { root, props, all } = show({ state: '', groups: [{ key: 'one', cells: [cell('1', 'pending'), cell('2', 'right')] }] })
   const lit = () => all().filter(each => !('off' in each.dataset)).map(each => each.dataset['key'])
