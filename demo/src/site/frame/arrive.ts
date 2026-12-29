@@ -29,6 +29,11 @@ export function arriveAt(hash: string): void {
   part.scrollIntoView()
   const heading = part.matches('summary, h1, h2, h3') ? part : part.querySelector<HTMLElement>('summary, h2, h3') ?? part
   if (heading.tabIndex < 0) heading.tabIndex = -1
+  // Whoever has only just opened the address pressed nothing yet: to the browser that is a keyboard, and it would ring the heading.
+  if (!navigator.userActivation?.hasBeenActive) {
+    heading.style.outline = 'none'
+    heading.addEventListener('blur', () => heading.style.removeProperty('outline'), { once: true })
+  }
   heading.focus({ preventScroll: true })
 }
 
