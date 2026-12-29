@@ -78,13 +78,14 @@ const row = ref<InstanceType<typeof FilterRow> | null>(null)
 const nothing = (): void => emit('update:modelValue', anyTime)
 bar?.join({ words: () => (inSheet.value && clearable.value ? [`${name.value} ${text.value}`] : []), clear: () => { if (inSheet.value && clearable.value) nothing() } })
 
-async function open(): Promise<void> {
+/** A press on its button closes it as well; `open()` of the page only opens it. */
+async function open(by: 'open' | 'toggle' = 'open'): Promise<void> {
   if (inSheet.value) return row.value?.open()
   made.value = true
   await nextTick()
   panel.value?.reset()
   if (phone.value) sheet.value = true
-  else popover.value?.toggle()
+  else popover.value?.[by]()
 }
 function choose(range: TimeRange, done: boolean): void {
   if (toQuery(range) !== toQuery(props.modelValue)) emit('update:modelValue', range)
@@ -117,7 +118,7 @@ watch([today, first, () => props.min, () => props.max], () => {
   if (range.from !== props.modelValue.from || range.to !== props.modelValue.to) emit('update:modelValue', range)
 }, { immediate: true })
 
-defineExpose({ open })
+defineExpose({ open: () => open() })
 
 if (props.syncQuery) {
   const { query, write } = useAddress()
@@ -145,14 +146,14 @@ if (props.syncQuery) {
 <template>
   <template v-if="inSheet">
     <FilterRow ref="row" :name="name" :value="isAnyTime(modelValue) ? undefined : text" set><RangePanel v-bind="bound" phone :months="1" @choose="choose" @update:comparison="emit('update:comparison', $event)" /></FilterRow>
-    <Teleport v-if="bar!.chips.value" :to="bar!.chips.value"><FilterChip v-if="clearable" :name="name" :words="text" @open="open" @remove="nothing" /></Teleport>
+    <Teleport v-if="bar!.chips.value" :to="bar!.chips.value"><FilterChip v-if="clearable" :name="name" :words="text" @open="open()" @remove="nothing" /></Teleport>
   </template>
   <div v-else class="ui-range-picker" v-bind="$attrs">
     <Button v-if="steps" variant="ghost" :label="t('ui.timeBefore')" :disabled="!beside[0]" @click="beside[0] && choose(beside[0], false)"><template #icon><Icon name="chevron-left" /></template></Button>
     <Popover ref="popover" :label="name" @open="panel?.focus()">
       <template #trigger="{ expanded }">
         <span class="ui-range-picker__box">
-          <Button v-bind="phone ? { 'aria-haspopup': 'dialog', 'aria-expanded': sheet } : expanded" class="ui-range-picker__trigger" :data-clearable="clearable || undefined" :aria-label="said" @click="open">
+          <Button v-bind="phone ? { 'aria-haspopup': 'dialog', 'aria-expanded': sheet } : expanded" class="ui-range-picker__trigger" :data-clearable="clearable || undefined" :aria-label="said" @click="open('toggle')">
             <template #icon><Icon name="calendar" class="ui-range-picker__sign" /></template>
             <span class="ui-range-picker__text">
               <span v-if="label" class="ui-range-picker__of">{{ label }}</span>

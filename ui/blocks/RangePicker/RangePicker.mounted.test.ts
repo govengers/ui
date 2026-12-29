@@ -1,9 +1,10 @@
 // RangePicker mounted: quick choices, two presses in the calendar, typing in either order, open ends, the
 // address, the steps, midnight. The clock stands on Monday, 28.12.2026, 10:30.
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { defineComponent, h, ref } from 'vue'
 import { useRouter, type Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../../../scripts/test/mount'
+import { isShown, usePopovers } from '../../../scripts/test/popover'
 import FilterBar from '../../FilterBar/FilterBar.vue'
 import { setClock } from '../../now'
 import RangePanel from './RangePanel.vue'
@@ -409,4 +410,21 @@ test('a day alone in the last field is the next one, also when the range is toda
   await panel(view)
   await type(view, 'to', '3')
   expect(view.range.value).toEqual({ from: '2026-12-28', to: '2027-01-03' })
+})
+
+describe('with a panel that opens', () => {
+  usePopovers()
+  test('open() of the page opens it and never closes it, a press on the button does both', async () => {
+    const picker = ref<InstanceType<typeof RangePicker> | null>(null)
+    const view = mount(defineComponent(() => () => h(RangePicker, { ref: picker, modelValue: anyTime })))
+    await drawn()
+    const shown = () => isShown(view.root.querySelector('[popover]')!)
+    const seen = []
+    for (const act of [() => picker.value!.open(), () => picker.value!.open(), () => trigger(view).click(), () => trigger(view).click()]) {
+      void act()
+      await drawn()
+      seen.push(shown())
+    }
+    expect(seen).toEqual([true, true, false, true])
+  })
 })
