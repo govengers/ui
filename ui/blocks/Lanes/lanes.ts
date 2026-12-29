@@ -31,6 +31,8 @@ interface LaneThing {
   series?: string | undefined
   /** What is wrong with it, in a few words: "waits for castors". */
   problem?: string | undefined
+  /** `false`: how much is left before what is fixed is not said, because the page knows better: its parts come later than its date. */
+  spare?: false | undefined
 }
 export interface LaneBar extends LaneThing {
   start: LaneTime
@@ -60,6 +62,11 @@ export interface LaneRow {
   fixed?: boolean | string | undefined
   /** What it can do in one period; the sum of `load` is written under its bars. A row with children adds up theirs. */
   capacity?: number | undefined
+  /**
+   * Periods that will hold more than their bars say, once something happens that no bar shows yet: `text` stands in place of the
+   * sum, "later 41.6 h", and `label` says the whole of it, "once the parts are here 41.6 of 24 h".
+   */
+  foreseen?: readonly { at: LaneTime; text: string; label: string }[] | undefined
   /** When this row is away: a holiday, a repair. Without a label it is only the ground, where the page says why for all rows. */
   away?: readonly { start: LaneTime; end: LaneTime; label?: string | undefined }[] | undefined
   /** For the columns behind the time, by their key. */

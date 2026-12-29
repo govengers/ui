@@ -61,7 +61,7 @@ Do not load:
 
 | Prop | Type | Default | Notes |
 |------|------|---------|-------|
-| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar, also over `fixed: false` on a bar; `away` without a `label` is only ground |
+| `rows` | `LaneRow[]` | required | `{ id, label, bars, parent?, note?, icon?, fixed?, capacity?, foreseen?, away?, values?, shares?, error? }`, in the order they stand; `parent` makes a tree that folds; `fixed` (true, or why) for a row in which nothing moves: one lock at its name instead of one on every bar, also over `fixed: false` on a bar; `away` without a `label` is only ground; `foreseen: { at, text, label }[]` for periods that will hold more than their bars say, once parts are here that some wait for: `text` stands in place of the sum, `label` says all of it |
 | `label` | `string` | required | what it is, for a screen reader: "Plan of the release" |
 | `heading` | `string` | none | what the rows are, over their names: "Phase", "Machine" |
 | `scale` | `'hours' \| 'days' \| 'weeks' \| 'months' \| 'elapsed'` | `'days'` | what one looks at; `elapsed` counts from the start of a run |
@@ -102,6 +102,7 @@ A bar is `{ id, label, start, end? }`, a diamond `{ id, label, at, early? }`: on
 `paused`, `waiting`, `done`, `failed`, `skipped`), `after` (the ids of what has to end first), `fixed` (true, or why:
 "Booked with the lab"), `problem` ("Waits for castors"), `load`, `series`, `note`, `text`, `detail` and `icon`
 (in place of the sign of its state); a bar also `progress` from 0 to 1. Without an `end` it runs up to now.
+`spare: false` says that the page knows better how much is left before what is fixed: its parts come later than its date.
 `detail` is a quieter second line, "12 WB-1500" under the number of the order: give it when the first thing
 everybody asks of a bar is not its name. One bar with it makes all of them two lines high.
 

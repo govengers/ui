@@ -263,10 +263,12 @@ button.ui-lanes__sum:focus-visible { outline-offset: -2px; }
 .ui-lanes__sum::before, .ui-lanes__sum::after { content: ""; position: absolute; inset-block-end: 0.1875rem; inset-inline-start: 0; inline-size: calc(100% - 1px); block-size: 0.1875rem; background: var(--ui-track); border-radius: var(--ui-radius-pill); }
 .ui-lanes__sum::after { inline-size: calc(var(--share) * (100% - 1px)); background: var(--ui-muted); }
 .ui-lanes__sum[data-over] { color: var(--ui-danger); font-weight: var(--ui-weight-semibold); }
+/* Not yet: the line under it keeps saying how much of the period is taken now. */
+.ui-lanes__sum[data-later] { color: var(--ui-warning-ink); font-weight: var(--ui-weight-semibold); }
 /* What is too much is told by how long it is: up to the gap there is room for it, the red beyond that is over. */
 .ui-lanes__sum[data-over]::after { --_fits: calc(var(--fits) * 100%); background: linear-gradient(to right, var(--ui-muted) 0 calc(var(--_fits) - 1px), var(--ui-table-ground) calc(var(--_fits) - 1px) calc(var(--_fits) + 1px), var(--ui-danger) calc(var(--_fits) + 1px)); }
 [dir="rtl"] .ui-lanes__sum[data-over]::after { scale: -1 1; }
-@media (hover: hover) { button.ui-lanes__sum:hover { color: var(--ui-ink); } button.ui-lanes__sum[data-over]:hover { color: var(--ui-danger); text-decoration: underline; text-underline-offset: 0.2em; } }
+@media (hover: hover) { button.ui-lanes__sum:hover { color: var(--ui-ink); } button.ui-lanes__sum[data-over]:hover { color: var(--ui-danger); } button.ui-lanes__sum[data-later]:hover { color: var(--ui-warning-ink); } button.ui-lanes__sum:is([data-over], [data-later]):hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* A finger has no pointer to find out with that it can be pressed. */
 @media (hover: none) { button.ui-lanes__sum { text-decoration: underline dotted var(--ui-border-strong); text-underline-offset: 0.2em; } }
 

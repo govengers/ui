@@ -363,7 +363,7 @@ const note = computed(() => {
   return { item, draft: draft.value }
 })
 /** Of something nobody can move, and of something that will not begin on its date as it is, there is nothing to spare. */
-const counts = (item: Shown): boolean => item.item.problem === undefined && moving.grips(item) !== 'none'
+const counts = (item: Shown): boolean => item.item.problem === undefined && item.item.spare !== false && moving.grips(item) !== 'none'
 /** What is left for the one at the pointer, or in the hand, before it runs into something fixed. */
 const spare = computed(() => {
   const item = near.value === undefined || ties.now.value ? undefined : shownNow.value.get(near.value)
@@ -463,7 +463,7 @@ const named = computed(() => {
   for (const { item } of items.value.values()) found.set(item.label, (found.get(item.label) ?? 0) + 1)
   return found
 })
-/** What these moves would overload from that moment on, more than it is: "Test and pack, Jan 11: 10 of 8 h". */
+/** What these moves would overload from that moment on, more than it is: "Test and pack, Jan 11: 10 of 8 h". Whoever saves by a dialog reads all of it. */
 function strains(shifts: readonly Shift[], from = -Infinity): string[] {
   const after = new Map(items.value)
   for (const { id, ...spot } of shifts) if (after.has(id)) after.set(id, { ...after.get(id)!, ...spot })
@@ -476,10 +476,10 @@ function strains(shifts: readonly Shift[], from = -Infinity): string[] {
     return loads(after).filter(({ unit, load }) => load > row.capacity! && load > (before.get(unit) ?? 0))
       .map(({ unit, load }) => `${row.label}, ${words.short(there.timeAt(unit), props.scale !== 'hours')}: ${loadText(load, row.capacity)}`)
   })
-  return [...new Set(texts)].slice(0, 3)
+  return [...new Set(texts)]
 }
-/** Within the time that is shown the sums say it themselves. */
-const strained = computed(() => (draft.value ? strains([draft.value, ...draft.value.pushed], axis.value.to) : []))
+/** Within the time that is shown the sums say it themselves. The card at the pointer has room for three. */
+const strained = computed(() => (draft.value ? strains([draft.value, ...draft.value.pushed], axis.value.to).slice(0, 3) : []))
 /** The bar of that row whose menu is within reach. */
 const menuAt = (line: Line): string | undefined => (!draft.value && !ties.now.value && near.value !== undefined && lineOf.value.get(near.value) === line.row.id && menuOf(items.value.get(near.value)!).length > 0 ? near.value : undefined)
 /** The sum somebody pressed; what it is made of is counted while the card is open. */

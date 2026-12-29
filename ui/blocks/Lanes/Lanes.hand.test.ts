@@ -206,6 +206,22 @@ describe('two things at once', () => {
     await settle(1)
     expect(card()).toContain('Press, Mar 9: 12 of 8')
   })
+  test('what a day will hold once something is here stands in the place of its sum, and nothing is to spare of what comes later', async () => {
+    const day = (id: string, start: string, more: object = {}) => ({ id, label: id, start, end: start, load: 5, ...more })
+    const { root, bar, card } = show({ rows: [
+      { id: 'press', label: 'Press', capacity: 8, bars: [day('a', '2027-03-01'), day('b', '2027-03-02', { spare: false })], foreseen: [{ at: '2027-03-02', text: 'later 13', label: 'once the parts are here 13 of 8' }, { at: '2027-03-04', text: 'later 9', label: 'once the parts are here 9 of 8' }] },
+      { id: 'out', label: 'Out', bars: [day('gone', '2027-03-08', { after: ['a', 'b'], fixed: true })] },
+    ], move: () => undefined, zoom: 2.5 })
+    const sums = [...root.querySelectorAll<HTMLElement>('.ui-lanes__sum')]
+    expect(sums.map((sum) => [sum.textContent, sum.hasAttribute('data-later')])).toEqual([['5', false], ['later 13', true], ['later 9', true]])
+    expect(sums[1]!.getAttribute('aria-label')).toBe('Press, Mar 2: 5 of 8, once the parts are here 13 of 8')
+    bar('a').focus()
+    await settle(1)
+    expect(card()).toContain('to spare')
+    bar('b').focus()
+    await settle(1)
+    expect(card()).not.toContain('to spare')
+  })
   test('the dates say it before they are saved, of what gives way as well: the sums of the board lie behind them', async () => {
     const day = (id: string, start: string, load: number, after: string[] = []) => ({ id, label: id, start, end: start, load, after })
     const { bar, root } = show({ rows: [
@@ -226,6 +242,20 @@ describe('two things at once', () => {
     expect(follows()).toContain('Paint, Mar 5: 10 of 8')
     // Too full already, and no fuller by this.
     expect(follows()).not.toContain('Mar 9')
+  })
+  test('the dates name every day that becomes too full: there is room for all of them, on the card for three', async () => {
+    const at = (id: string, start: string, load: number, after: string[] = []) => ({ id, label: id, start, end: start, load, after })
+    const steps = ['cut', 'weld', 'coat', 'build']
+    const { bar, root } = show({ rows: steps.map((step, index) => ({ id: step, label: step, capacity: 8, bars: [at(step, `2027-03-0${index + 1}`, 6, index === 0 ? [] : [steps[index - 1]!]), at(`${step} two`, `2027-03-${String(index + 9).padStart(2, '0')}`, 6)] })), move: () => undefined })
+    bar('cut').focus()
+    key(bar('cut'), 'd')
+    await settle(1)
+    const start = root.querySelector<HTMLInputElement>('input[name="start"]')!
+    start.value = '2027-03-09'
+    start.dispatchEvent(new Event('input', { bubbles: true }))
+    key(start, 'Enter')
+    await settle(1)
+    expect(root.querySelectorAll('.ui-lanes-dates__follows p[data-problem]')).toHaveLength(4)
   })
   test('while the dates are open the bar goes away, and the dialog with it', async () => {
     const { bar, root, props } = show({ move: () => undefined })

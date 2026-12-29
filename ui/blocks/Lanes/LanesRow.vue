@@ -113,19 +113,33 @@ function sentence({ shown }: Drawn): string {
 // ---- What it adds up to ----
 
 const capacity = computed(() => props.line.row.capacity)
-const loads = computed(() => (capacity.value === undefined || far.value ? [] : loadsIn(props.summed ?? items.value, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value).map((cell) => ({ ...cell, ...sumOf(cell.load) }))))
+/** What the page foresees, by the period it is about; while something is in the hand only what the bars say. */
+const foreseen = computed(() => new Map(props.draft ? [] : (props.line.row.foreseen ?? []).map((each) => [Math.floor(axis.value.at(momentOf(each.at))), each])))
+const loads = computed(() => {
+  if (capacity.value === undefined || far.value) return []
+  const now = loadsIn(props.summed ?? items.value, (id) => lanes.itemOf(id)?.item.load ?? 0, axis.value, calendar.value)
+  const free = [...foreseen.value.keys()].filter((unit) => unit >= 0 && unit < axis.value.units && !now.some((cell) => cell.unit === unit)).map((unit) => ({ unit, load: 0, ids: [] }))
+  return [...now, ...free].map((cell) => {
+    // Too much already is said first.
+    const later = cell.load > capacity.value! ? undefined : foreseen.value.get(cell.unit)
+    return { ...cell, later, ...(later ? fitting([later.text], true) : sumOf(cell.load)) }
+  })
+})
 /** As much as there is room for: "26.8 of 24 h", else what is too much, "+2.8 h", else the sign; under what is not full the figure, or only its line. */
 function sumOf(load: number): { mark: boolean; text: string } {
-  const room = measure.calm.value - 14
   const over = load > capacity.value!
   const texts = over ? [lanes.loadText(load, capacity.value), `+${lanes.loadText(tooMuch(load))}`] : [lanes.loadText(load), formatNumber(load, words.locale.value)]
-  const text = texts.find((each) => measure.textWidth(each, true) <= room)
-  return { mark: over && text === undefined, text: text ?? '' }
+  return fitting(texts, over)
+}
+/** The longest that has room; of what must not be missed the sign, where none has. */
+function fitting(texts: readonly string[], must: boolean): { mark: boolean; text: string } {
+  const text = texts.find((each) => measure.textWidth(each, true) <= measure.calm.value - 14)
+  return { mark: must && text === undefined, text: text ?? '' }
 }
 const tooMuch = (load: number): number => Math.round((load - capacity.value!) * 100) / 100
-const sumLabel = (cell: { unit: number; load: number }): string => [
+const sumLabel = (cell: { unit: number; load: number; later?: { label: string } | undefined }): string => [
   `${props.line.row.label}, ${words.short(axis.value.timeAt(cell.unit), axis.value.scale !== 'hours')}: ${lanes.loadText(cell.load, capacity.value)}`,
-  ...(cell.load > capacity.value! ? [t('ui.lanesOver', { n: lanes.loadText(tooMuch(cell.load)) })] : []),
+  ...(cell.load > capacity.value! ? [t('ui.lanesOver', { n: lanes.loadText(tooMuch(cell.load)) })] : []), ...(cell.later ? [cell.later.label] : []),
 ].join(', ')
 
 // ---- An arrow to a bar that is out of sight ----
@@ -261,8 +275,8 @@ defineExpose({ onMenu })
       </span>
       <component
         :is="lanes.opensLoads() ? 'button' : 'span'" v-for="cell in loads" :key="cell.unit" :type="lanes.opensLoads() ? 'button' : undefined" class="ui-lanes__sum"
-        :role="lanes.opensLoads() ? undefined : 'img'" :tabindex="lanes.opensLoads() ? -1 : undefined" :data-lane-sum="lanes.opensLoads() ? cell.unit : undefined" :data-over="cell.load > capacity! || undefined"
-        :style="{ '--at': cell.unit, '--size': 1, '--share': Math.min(1, cell.load / Math.max(capacity!, 1e-6)), '--fits': Math.min(1, capacity! / Math.max(cell.load, 1e-6)) }" :aria-label="sumLabel(cell)" :title="cell.load > capacity! ? lanes.loadText(cell.load, capacity) : undefined"
+        :role="lanes.opensLoads() ? undefined : 'img'" :tabindex="lanes.opensLoads() ? -1 : undefined" :data-lane-sum="lanes.opensLoads() ? cell.unit : undefined" :data-over="cell.load > capacity! || undefined" :data-later="cell.later !== undefined || undefined"
+        :style="{ '--at': cell.unit, '--size': 1, '--share': Math.min(1, cell.load / Math.max(capacity!, 1e-6)), '--fits': Math.min(1, capacity! / Math.max(cell.load, 1e-6)) }" :aria-label="sumLabel(cell)" :title="cell.load > capacity! ? lanes.loadText(cell.load, capacity) : cell.later?.label"
         @click="lanes.opensLoads() && lanes.openLoad(line.row, axis.timeAt(cell.unit), $event.currentTarget as HTMLElement)"
       >
         <Icon v-if="cell.mark" name="triangle-exclamation-point" size="sm" /><span v-if="cell.text">{{ cell.text }}</span>
