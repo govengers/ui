@@ -37,7 +37,7 @@ The remarks of `01-read`.
 ## No task
 - <time> "<words>": <praise | thought aloud | taken back at <time>>
 ```
-Quick in the order of the pages, the ones with the most effect first; a task that blocks another before it.
+Quick page by page, the page with the most effect first; a task that another one needs before it.
 
 ## Completion
 A person sits beside it: show both lists in the message, and go on without waiting. Proceed to `03-fix`.
