@@ -100,8 +100,12 @@ watch(mode, async (now, was) => {
     <Button v-else-if="waiting" data-action="withdrawQuestion" @click="withdrawQuestion(line)">{{ t('accounting.bank.asking.withdraw') }}</Button>
     <template v-else>
       <Button v-if="fits" class="main" :variant="leads ? 'primary' : 'secondary'" data-action="reconcileLine" :keys="keyed ? 'mod+enter' : undefined" @click="$event.detail < 2 && emit('confirm')">{{ t('accounting.bank.confirm') }}</Button>
-      <Button :class="{ main: !fits }" :variant="fits ? 'ghost' : leads ? 'primary' : 'secondary'" data-action="findMatch" @click="mode = 'find'">{{ t(fits ? 'accounting.bank.elsewhere' : 'accounting.bank.choose') }}</Button>
-      <Button variant="ghost" data-opens="askAboutLine" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
+      <Button v-else class="main" :variant="leads ? 'primary' : 'secondary'" data-action="findMatch" @click="mode = 'find'">{{ t('accounting.bank.choose') }}</Button>
+      <!-- Where all three have no room beside each other, these two go under the main one. -->
+      <div class="others">
+        <Button v-if="fits" variant="ghost" data-action="findMatch" @click="mode = 'find'">{{ t('accounting.bank.elsewhere') }}</Button>
+        <Button variant="ghost" data-opens="askAboutLine" @click="mode = 'ask'">{{ t('accounting.bank.ask') }}</Button>
+      </div>
     </template>
   </PaneFoot>
 </template>
@@ -118,6 +122,7 @@ watch(mode, async (now, was) => {
 .link { all: unset; position: relative; cursor: pointer; color: var(--ui-link); text-decoration: underline; }
 .link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (pointer: coarse) { .link::after { content: ''; position: absolute; inset: calc((var(--ui-touch-min) - 1lh) / -2) calc(-1 * var(--ui-space-2)); } }
-.foot .main { flex: 1; }
+.foot .main { flex: 1 0 auto; }
 .foot[data-keyed] .main { flex: none; }
+.others { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
 </style>
