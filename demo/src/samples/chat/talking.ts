@@ -23,7 +23,7 @@ function goes(talk: Huddle | undefined): void {
   if (ended.value !== undefined) timer = setTimeout(() => { ended.value = undefined }, 2500)
 }
 
-/** The bar has its place at the foot of the column. Without one it stands over the page, and in the pane of the talk while that is open. */
+/** The bar has its place at the foot of the column, and over the page where there is none. While the pane of the talk is open it is there. */
 export const inColumn = ref(true)
 
 export function useTalking() {
@@ -43,7 +43,7 @@ export function useTalking() {
   /** "Seun Adeyi", "#harbour-museum". */
   const nameOf = ({ id }: Pick<Huddle, 'id'>): string => words.where(id)
   const titleOf = (one: Huddle): string => t(one.state === 'calling' ? 'chat.huddle.calling' : one.state === 'unanswered' ? 'chat.huddle.unanswered' : inChannel(one) ? 'chat.huddle.titleRoom' : 'chat.huddle.title', { name: nameOf(one) })
-  /** Its pane is open, with mute and leave at the foot: no second bar is needed. */
+  /** Its pane is open and has the bar at its foot. */
   const opened = computed(() => route.query['side'] === 'huddle' && talk.value !== undefined && talk.value.state !== 'unanswered')
   /** The conversation with the talk beside it. */
   const placeOf = (id: Id): RouteLocationRaw => {

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // The talk beside its conversation: who is in it and who speaks, the file everybody looks at, and notes that
-// stay when it is over. No sound, camera or screen is used.
+// stay when it is over. Its bar stands at the foot meanwhile, and nowhere else. No sound, camera or screen is used.
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Avatar from '../../../../../ui/Avatar/Avatar.vue'
@@ -16,7 +16,7 @@ import { inviteToHuddle, saveHuddleNotes, shareInHuddle } from '../commands/hudd
 import { personOf } from '../derive/places'
 import { peopleOf } from '../derive/search'
 import { state } from '../state'
-import { inColumn, useTalking } from '../talking'
+import { useTalking } from '../talking'
 import type { Id } from '../types'
 import { useWords } from '../words'
 import FilePicture from './FilePicture.vue'
@@ -29,7 +29,7 @@ const { t } = useI18n()
 const words = useWords()
 const { quietly } = useAct()
 const talking = useTalking()
-const { talk, speaker, muted } = talking
+const { talk, speaker } = talking
 
 /** Everybody who is in it, who is called, and who did not come. */
 const people = computed(() => {
@@ -99,11 +99,7 @@ const leaveMessage = (): void => { void talking.leave(); emit('write') }
       <p class="sample">{{ t('chat.huddle.sample') }}</p>
     </div>
     <PaneFoot v-if="talk.state !== 'unanswered'">
-      <HuddleBar v-if="!inColumn" class="own" />
-      <template v-else>
-        <Button :aria-pressed="muted" data-action="muteHuddle" @click="muted = !muted"><template #icon><Icon :name="muted ? 'mic-off' : 'mic'" /></template>{{ t(muted ? 'chat.huddle.unmute' : 'chat.huddle.mute') }}</Button>
-        <Button variant="danger" data-action="leaveHuddle" @click="talking.leave"><template #icon><Icon name="phone-off" /></template>{{ t('chat.huddle.leave') }}</Button>
-      </template>
+      <HuddleBar class="own" here />
     </PaneFoot>
     <PickFile v-model="picking" :title="t('chat.huddle.show')" @choose="share" />
     <FilesLarge v-model="large" :files="file ? [file.id] : []" :label="shows ?? ''" />

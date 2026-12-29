@@ -32,6 +32,18 @@ describe('a huddle', () => {
     expect(said(root.querySelector('.ui-call-bar__title'))).toBe('Seun Adeyi')
   })
 
+  test('has one bar: at the foot of its pane, and elsewhere as soon as that is out of sight', async () => {
+    const { root, context: { clock }, router } = await call('seun')
+    clock.set(clock.now() + 3000)
+    await settle(12)
+    const bars = (): Element[] => [...root.querySelectorAll('.ui-call-bar')].filter((each) => each.closest('[inert]') === null)
+    expect(bars().map((each) => each.closest('.ui-pane-foot') !== null)).toEqual([true])
+    expect(root.querySelectorAll('.ui-pane-foot [data-action=leaveHuddle]')).toHaveLength(1)
+    await router.push('/files')
+    await settle(12)
+    expect(bars().map((each) => each.closest('.ui-pane-foot') !== null)).toEqual([false])
+  })
+
   test('goes on while one looks at the files, its name leads back, and the notes stay in the conversation', async () => {
     const { root, context: { clock }, router } = await call('seun')
     clock.set(clock.now() + 3000)

@@ -11,6 +11,7 @@ import { state } from '../state'
 import { useTalking } from '../talking'
 import { useWords } from '../words'
 
+defineProps<{ /** In the pane of the talk: who speaks stands with the people there. */ here?: boolean }>()
 const { t } = useI18n()
 const words = useWords()
 const talking = useTalking()
@@ -29,7 +30,7 @@ const face = computed(() => (shown.value === undefined ? undefined : personIn(st
 <template>
   <CallBar
     v-if="shown" v-model:muted="muted" data-region class="bar" :title="talk?.state === 'unanswered' ? talking.titleOf(shown) : talking.nameOf(shown)" :label="t('chat.huddle.bar', { name: talking.nameOf(shown) })" :state="how" :started-at="shown.startedAt" :until="ended?.at ?? talk?.lostAt"
-    :note="note" :speaking="speaker !== undefined" :actions="{ mute: 'muteHuddle', end: 'leaveHuddle' }" @open="talking.show(shown.id)" @end="talking.leave"
+    :note="here ? undefined : note" :speaking="!here && speaker !== undefined" :actions="{ mute: 'muteHuddle', end: 'leaveHuddle' }" @open="talking.show(shown.id)" @end="talking.leave"
   >
     <template #lead><Avatar v-if="face" :name="face" size="xs" /><Icon v-else name="headphones" /></template>
   </CallBar>
