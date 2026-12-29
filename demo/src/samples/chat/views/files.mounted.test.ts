@@ -7,8 +7,8 @@ import type { Showing } from '../../sample'
 import { openSample } from '../../testing'
 import { sendMessage } from '../commands/write'
 import { filesOf, postedIn } from '../derive/files'
-import { latency } from '../server'
 import { state } from '../state'
+import { heldAnswers } from './hands'
 
 const open = (query = '', options: Parameters<typeof openSample>[2] = {}) => openSample('chat', `/files${query}`, options)
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
@@ -110,16 +110,13 @@ describe('files', () => {
     const { root } = await open()
     const before = Object.keys(state.files).length
     await press(button(root, 'Upload'))
-    const { normal } = latency
-    latency.normal = 30
+    const taken = heldAnswers()
     const input = dialog().querySelector<HTMLInputElement>('input[type=file]')!
     Object.defineProperty(input, 'files', { configurable: true, value: [new File(['x'], 'ramp.txt', { type: 'text/plain' })] })
     input.dispatchEvent(new Event('change', { bubbles: true }))
     await settle(4)
     await press(button(dialog(), 'Cancel ramp.txt'))
-    await new Promise((resolve) => setTimeout(resolve, 60))
-    await settle(12)
-    latency.normal = normal
+    await taken()
     expect(Object.keys(state.files)).toHaveLength(before)
     expect(said(dialog().querySelector('[data-action=shareFile]'))).toBe('Post')
   })

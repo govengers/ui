@@ -13,6 +13,26 @@ export function withoutWaiting(): void {
   afterAll(() => void Object.assign(latency, usual))
 }
 
+/** The server answers when the test says so, by what this gives back, and at once from then on. By the clock a slow machine has the answer before the test is ready for it. */
+export function heldAnswers(): () => Promise<void> {
+  const { setTimeout: usual } = globalThis
+  const { normal } = latency
+  const held = 3_600_000
+  const waiting: (() => void)[] = []
+  latency.normal = held
+  globalThis.setTimeout = ((run: () => void, ms?: number, ...rest: unknown[]) => {
+    if (ms === held) waiting.push(run)
+    return usual(ms === held ? () => undefined : run, ms === held ? 0 : ms, ...rest)
+  }) as typeof setTimeout
+  onTestFinished(() => { globalThis.setTimeout = usual; latency.normal = normal })
+  return async () => {
+    latency.normal = 0
+    for (const run of waiting.splice(0)) run()
+    await answered()
+    await answered()
+  }
+}
+
 /** As narrow as a phone for this test: every query that asks for at most so wide is met. */
 export function onAPhone(): void {
   const usual = globalThis.matchMedia

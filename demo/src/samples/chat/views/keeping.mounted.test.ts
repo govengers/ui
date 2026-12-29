@@ -1,13 +1,11 @@
 // Nothing gets lost on the way: what is read stays read, what is begun is there again, and nothing goes
 // where nobody meant it to go.
 import { describe, expect, test } from 'bun:test'
-import { wait } from '../../../../../scripts/test/mount'
 import { receive } from '../commands/receive'
 import { finishItem, snoozeItem } from '../commands/triage'
-import { latency } from '../server'
 import { state } from '../state'
 import { on } from '../time'
-import { answered, key, labelled, open, press, said, type, withoutWaiting } from './hands'
+import { answered, heldAnswers, key, labelled, open, press, said, type, withoutWaiting } from './hands'
 
 withoutWaiting()
 const main = (root: ParentNode): HTMLElement => root.querySelector<HTMLElement>('[data-pane="main"]')!
@@ -16,19 +14,14 @@ const field = (pane: ParentNode): HTMLInputElement => pane.querySelector<HTMLInp
 /** The line above the first new message. */
 const line = (pane: ParentNode): string => said(pane.querySelector('.ui-messages__news span'))
 const pause = (ms = 4): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, ms))
-/** A file is picked, and the server takes its time with it: longer than a loaded machine needs to get to `uploaded`. */
-async function attach(pane: ParentNode): Promise<void> {
-  latency.normal = 1200
+/** A file is picked, and the server has it when what this gives back is called. */
+async function attach(pane: ParentNode): Promise<() => Promise<void>> {
+  const uploaded = heldAnswers()
   const input = pane.querySelector<HTMLInputElement>('input[type="file"]')!
   Object.defineProperty(input, 'files', { configurable: true, value: [new File([new Uint8Array(1_200_000)], 'ramp-2.pdf', { type: 'application/pdf' })] })
   input.dispatchEvent(new Event('change', { bubbles: true }))
   await answered()
-}
-/** What was under way before has arrived, and what goes out from now on arrives at once. */
-async function uploaded(): Promise<void> {
-  latency.normal = 0
-  await wait(1260)
-  await answered()
+  return uploaded
 }
 const sent = (text: string) => Object.values(state.messages).find((message) => message.text === text)
 const sendAndFinish = async (pane: ParentNode): Promise<void> => {
@@ -107,7 +100,7 @@ describe('what is written', () => {
 
   test('and sent while its file is on its way stays where it was meant for, whatever is ticked meanwhile', async () => {
     const { root } = await open('/c/harbour-museum/t/m7')
-    await attach(side(root))
+    const uploaded = await attach(side(root))
     await type(field(side(root)), 'The ramp plan')
     await key('Enter', field(side(root)))
     expect(sent('The ramp plan')).toBeUndefined()
@@ -152,7 +145,7 @@ describe('what is written', () => {
 describe('Send and done', () => {
   test('is done as soon as its file is there and it has been sent', async () => {
     const { root } = await open('/catch-up?open=seun')
-    await attach(main(root))
+    const uploaded = await attach(main(root))
     await type(field(main(root)), 'The ramp plan')
     await sendAndFinish(main(root))
     expect(state.items['seun']!.state).toBe('waiting')
@@ -164,10 +157,10 @@ describe('Send and done', () => {
   test('leaves a question that came in meanwhile waiting', async () => {
     const { root } = await open('/catch-up?open=seun')
     await type(field(main(root)), 'No.')
-    latency.normal = 1200
+    const sentByNow = heldAnswers()
     await sendAndFinish(main(root))
     receive({ in: 'seun', from: 'seun', text: 'And Thursday, 16:00 for the press: is that possible?' })
-    await uploaded()
+    await sentByNow()
     expect(sent('No.')!.state).toBeUndefined()
     expect(state.items['seun']!.state).toBe('waiting')
     expect(said(root.querySelector('.ui-item[data-current]'))).toContain('Seun Adeyi')
@@ -226,7 +219,7 @@ describe('the one that is open in Catch up', () => {
 test('a question whose files are on their way goes to where it was asked, and leaves the draft of where one is by then', async () => {
   const { root, router } = await open('/c/harbour-museum')
   state.drafts['seun'] = { id: 'seun', text: 'Five minutes?', files: [] }
-  await attach(main(root))
+  const uploaded = await attach(main(root))
   await type(field(main(root)), 'Order shims?')
   await press(main(root).querySelector<HTMLElement>('[data-action="requestDecision"]'))
   const dialog = [...document.querySelectorAll('dialog[open]')].at(-1)!
