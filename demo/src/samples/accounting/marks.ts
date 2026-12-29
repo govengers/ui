@@ -26,6 +26,7 @@ export const billMarks: Record<BillState, Mark> = {
   approved: mark('wallet', 'neutral', 'bill.approved'),
   ordered: mark('send', 'neutral', 'bill.ordered'),
   paid: mark('check', 'neutral', 'bill.paid'),
+  reversed: mark('undo-2', 'neutral', 'bill.reversed'),
 }
 export const periodMarks = {
   open: mark('circle-dashed', 'neutral', 'period.open'),

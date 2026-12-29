@@ -150,12 +150,30 @@ describe('filing', () => {
     await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
     await press(button(panel(root), 'File the return'))
     await press(button(dialog(), 'File the return'))
-    expect(toasts).toHaveLength(0)
     await key('z', { ctrlKey: true })
     expect(books.bills['b11']!.stage).toBe('approved')
+    expect(toasts.at(-1)).toMatchObject({ detail: 'The return for November is on its way. Wait for the receipt.' })
     expect(() => reopenBill('b11')).toThrow('onItsWay')
     for (let tries = 0; tries < 60 && books.periods['2026-11']!.state !== 'filed'; tries++) { await wait(50); await settle(8) }
     expect(books.periods['2026-11']!.figures!['83']).toBe(227033)
+    // With the receipt what came before is over.
+    expect(toasts).toHaveLength(0)
+    await key('z', { ctrlKey: true })
+    expect(books.bills['b11']!.stage).toBe('approved')
+  })
+
+  test('nobody answered: nothing is final, and the last change can still be taken back', async () => {
+    const { root, go } = await open('/bills', { show: 'error' })
+    november()
+    reopenBill('b11')
+    await findAction('approveBill')!.run({ bill: 'b11' })
+    await go('/vat')
+    await press(panel(root).querySelector<HTMLElement>('input[type="checkbox"]'))
+    await press(button(panel(root), 'File the return'))
+    await press(button(dialog(), 'File the return'))
+    for (let tries = 0; tries < 60 && !button(panel(root), 'Send it again'); tries++) { await wait(50); await settle(8) }
+    await key('z', { ctrlKey: true })
+    expect(books.bills['b11']!.stage).toBe('check')
   })
 
   test('what is reversed afterwards shows what was sent, what is so now, and the difference', async () => {
@@ -228,7 +246,7 @@ describe('filing', () => {
     await press(button(panel(root), 'File the return'))
     await press(button(dialog(), 'File the return'))
     await go('/bank')
-    for (let tries = 0; tries < 60 && toasts.length === 0; tries++) { await wait(50); await settle(8) }
+    for (let tries = 0; tries < 60 && !toasts.some(({ variant }) => variant === 'danger'); tries++) { await wait(50); await settle(8) }
     expect(toasts.at(-1)).toMatchObject({ message: 'The return for November 2026 did not go out', detail: 'The tax office did not answer. Nothing was filed.' })
     toasts.at(-1)!.action!.run()
     await settle(8)
@@ -259,7 +277,7 @@ describe('other months and other moments', () => {
     const { root, router } = await open('/vat/2026-11?open=38&entry=e-r3')
     expect(words(dialog())).toContain('Stamps and archive boxes')
     await press(button(dialog(), 'Close'))
-    await key('ArrowLeft', { altKey: true })
+    await key('ArrowLeft', { shiftKey: true })
     expect(router.currentRoute.value.params['month']).toBe('2026-10')
     expect(figure(root)).toContain('2,324.17')
   })

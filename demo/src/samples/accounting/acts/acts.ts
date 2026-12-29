@@ -30,7 +30,7 @@ export function useActs() {
     try {
       return command()
     } catch (failure) {
-      throw failure instanceof Refused ? Object.assign(new Error(refusal(failure)), { status: failure.status, reason: failure.reason }) : failure
+      throw failure instanceof Refused ? Object.assign(new Error(refusal(failure)), { status: failure.status, code: failure.code, reason: failure.reason }) : failure
     }
   }
 

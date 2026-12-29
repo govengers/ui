@@ -65,7 +65,7 @@ function press({ id, kind, entry, children }: FormRow): void {
         <span class="text"><span v-if="row.entry && !row.entry.total" class="entry">{{ row.name }} <component :is="link(row.entry) ? RouterLink : 'span'" :to="link(row.entry)" class="document">{{ documentOf(row.entry) }}</component></span><template v-else>{{ row.name }}</template>
           <span v-if="row.sent !== undefined && row.now !== row.sent" class="base">{{ t('accounting.vat.column.was', { amount: money(row.sent), difference: money((row.now ?? 0) - row.sent, { signed: true }) }) }}</span>
           <span v-if="row.bases" class="base" data-always>{{ t('accounting.vat.column.base2', { field: row.bases.box ?? '', sent: euros(row.bases.sent), now: euros(row.bases.now) }) }}</span>
-          <span v-if="!sent && row.base" class="base">{{ [loading ? '' : t('accounting.vat.column.on', { amount: row.kind === 'line' ? euros(row.base) : money(row.base) }), row.boxes?.base ? t('accounting.vat.field', { field: row.boxes.base }) : ''].filter(Boolean).join(', ') }}</span>
+          <span v-if="!sent && (row.base || row.boxes?.base)" class="base">{{ [loading || !row.base ? '' : t('accounting.vat.column.on', { amount: row.kind === 'line' ? euros(row.base) : money(row.base) }), row.boxes?.base ? t('accounting.vat.field', { field: row.boxes.base }) : ''].filter(Boolean).join(', ') }}</span>
         </span>
       </span>
     </template>

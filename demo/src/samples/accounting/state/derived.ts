@@ -115,9 +115,11 @@ export const moved = computed(() => {
 /** What there is still to pay: what we owe, less what has left the account already. */
 export const unpaid = (bill: Pick<Bill, 'id'>): number => Math.max(0, owedOn(bill) - (moved.value.get(bill.id) ?? 0))
 
-export type BillState = 'check' | 'returned' | 'approved' | 'ordered' | 'paid'
+export type BillState = 'check' | 'returned' | 'approved' | 'ordered' | 'paid' | 'reversed'
 export function billState(bill: Bill): BillState {
   if (bill.stage !== 'approved') return bill.stage
+  // Its entry was taken back and none stands for it: nothing is owed, and nothing was paid.
+  if (books.entries[`r-e-${bill.id}`] && !books.entries[`c-e-${bill.id}`]) return 'reversed'
   if (owedOn(bill) === 0) return 'paid'
   return books.orders[bill.id] ? 'ordered' : 'approved'
 }

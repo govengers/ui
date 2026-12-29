@@ -35,7 +35,7 @@ const list = (): { sent: SentReturn; nth: number }[] => props.returns.map((sent,
 
 <style scoped>
 .sent { display: grid; gap: var(--ui-space-2); }
-h2 { margin: 0; font-size: var(--ui-text-base); }
+h2 { margin: 0; font-size: var(--ui-text-md); }
 ul { margin: 0; padding: 0; list-style: none; }
 li { display: flex; align-items: center; justify-content: space-between; gap: var(--ui-space-3); padding-block: var(--ui-space-2); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 .what { display: grid; grid-template-columns: 1fr auto; column-gap: var(--ui-space-4); flex: 1; min-width: 0; }

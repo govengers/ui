@@ -24,14 +24,14 @@ export function useVatActs() {
     }
     try {
       report('check', 10)
-      // With the yes, and not with the receipt: an Undo still on the screen would change the figures under way.
-      final(() => (corrected ? mustDiffer(month) : mustBeReady(month)))
+      run(() => (corrected ? mustDiffer(month) : mustBeReady(month)))
       await wait(600)
       report('send', 40)
       await outside('officeSilent')
       report('receipt', 80)
       await wait(900)
-      run(() => (corrected ? correctReturn(month) : fileReturn(month)))
+      // Now nothing of before can be taken back any more. While it was under way the books refused it (onItsWay), and had nobody answered, it still could.
+      final(() => (corrected ? correctReturn(month) : fileReturn(month)))
     } catch (failure) {
       const why = sentence(failure)
       filing.value = { month, corrected, figures, job: { ...filing.value!.job, status: 'failed', error: why } }

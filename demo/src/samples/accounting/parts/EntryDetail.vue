@@ -13,7 +13,8 @@ import PagePaper from '../../../../../ui/blocks/PageViewer/PagePaper.vue'
 import { askedBy, useEntryActs } from '../acts/entries'
 import { reversalOf } from '../commands/entries'
 import type { Entry } from '../rules/types'
-import { books, isFiled } from '../state/books'
+import { taxMonthOf } from '../rules/vat'
+import { books, isSent } from '../state/books'
 import { documentOf } from '../state/documents'
 import { correctionOf } from './corrections'
 import { documentLink } from './entries'
@@ -33,7 +34,7 @@ const { say } = useEntryActs()
 
 /** What stood there before, the last one first; each one stood until the one after it was written. */
 const earlier = computed(() => (props.entry.before ?? []).map((old, nth, all) => ({ ...old, until: all[nth + 1]?.at ?? props.entry.at ?? '' })).reverse())
-const filed = computed(() => isFiled(props.entry.date.slice(0, 7)))
+const filed = computed(() => isSent(props.entry))
 const reversal = computed(() => reversalOf(props.entry.id))
 /** The one this entry takes back or replaces. */
 const origin = computed(() => (props.entry.source === 'correction' ? books.entries[props.entry.of] : undefined))
@@ -70,7 +71,7 @@ async function stop(): Promise<void> {
   <div ref="detail" class="entry-detail" tabindex="-1">
     <p v-if="reversal" class="stands"><Icon name="undo-2" size="sm" /><span>{{ t('accounting.entry.reversed', { date: date(reversal.date) }) }} <button type="button" class="link" @click="emit('open', reversal.id)">{{ t('accounting.entry.show') }}</button></span></p>
     <p v-else-if="origin" class="stands"><Icon name="undo-2" size="sm" /><span>{{ t(entry.reverses ? 'accounting.entry.reverses' : 'accounting.entry.corrects', { date: date(origin.date) }) }} <button type="button" class="link" @click="emit('open', origin.id)">{{ t('accounting.entry.show') }}</button></span></p>
-    <p v-else-if="way === 'reverse'" class="stands"><Icon name="lock" size="sm" /><span>{{ t('accounting.entry.isFiled', { month: month(entry.date.slice(0, 7)) }) }}</span></p>
+    <p v-else-if="way === 'reverse'" class="stands"><Icon name="lock" size="sm" /><span>{{ t('accounting.entry.isFiled', { month: month(taxMonthOf(entry)) }) }}</span></p>
 
     <Notes ref="notes" :key="entry.id" :on="{ table: 'entries', id: entry.id }" :send="(to, text) => say(entry, to, text)" />
 

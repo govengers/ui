@@ -235,7 +235,39 @@ test('a filed month refuses every write below the pages, and its return can be c
   vat.correctReturn('2026-11')
   expect(books.periods['2026-11']).toMatchObject({ earlier: [{ ticket: 'demo-2026-11-0001', figures: { 83: 227033 } }], ticket: 'demo-2026-11-0002', figures: { 83: 227751 } })
   expect(reason(() => entries.reverseEntry('e-t17'))[0]).toBe('bankStays')
-  reversed()
+  // The right entry went out with the corrected return: from then on it is as final as what it replaced, though it is of today.
+  expect(reason(reversed)).toEqual(filed)
+  expect(reason(() => entries.changeEntry('c-e-r3', [{ no: '4930', amount: 8925 }, { no: '1730', amount: -8925 }]))).toEqual(filed)
+  entries.reverseEntry('c-e-r3', { text: 'Stamps', postings: [{ no: '4910', amount: 8925, taxed: { tax: 'none', amount: 0 } }, { no: '1730', amount: -8925 }] })
+  expect([vat.changedSince('2026-11'), is.figuresOf('2026-11')['66'], is.balance('1730')]).toEqual([['66', '83'], 166449, 0])
+})
+
+test('a part without tax is no base of the return, whatever account it is on', () => {
+  const before = is.figuresOf('2026-11')
+  expect([before['46'], before['47'], before['67']]).toEqual([14900, 2831, 2831])
+  // 145.00 of the software with tax on both sides, 4.00 on the same account without any.
+  entries.changeEntry('e-b04', [
+    { no: '4806', amount: 14500, taxed: { tax: 'RC', amount: 0 } }, { no: '4806', amount: 400, taxed: { tax: 'none', amount: 0 } },
+    { no: '1577', amount: 2755 }, { no: '1787', amount: -2755 }, { no: '1730', amount: -14900 },
+  ])
+  const after = is.figuresOf('2026-11')
+  expect([after['46'], after['47'], after['67'], after['83']! - after['ledger']!]).toEqual([14500, 2755, 2755, before['83']! - before['ledger']!])
+  // Paper from the EU, and somebody takes the tax off: the return has neither side of it.
+  entries.changeEntry('e-b03', [{ no: '3425', amount: 318000, taxed: { tax: 'none', amount: 0 } }, { no: '1600', amount: -318000, item: 'b03' }])
+  expect([is.figuresOf('2026-11')['89'], is.figuresOf('2026-11')['89t'], is.figuresOf('2026-11')['61']]).toEqual([0, 0, 0])
+  expect(reason(() => entries.changeEntry('e-r3', [{ no: '4930', amount: 8925 }, { no: '4910', amount: 0 }, { no: '1730', amount: -8925 }]))).toEqual(['nothingOnIt', { account: '4910' }])
+})
+
+test('what the bank was told to pay is owed until the order is cancelled, and a bill taken back is not a paid one', () => {
+  story()
+  bills.orderPayments(['b08'])
+  expect(reason(() => entries.reverseEntry('e-b08'))).toEqual(['orderedFirst', { number: 'KM 8821' }])
+  // Another account changes nothing for the supplier.
+  entries.reverseEntry('e-b08', { text: 'Courier', postings: [{ no: '4730', amount: 25561, taxed: { tax: 'none', amount: 0 } }, { no: '1600', amount: -25561, item: 'b08' }] })
+  expect(is.billState(books.bills['b08']!)).toBe('ordered')
+  bills.cancelOrder('b08')
+  entries.reverseEntry('e-b10')
+  expect([is.billState(books.bills['b10']!), is.toPay.value.some(({ row }) => row.id === 'b10')]).toEqual(['reversed', false])
 })
 
 test('before that, an entry is changed in place and keeps what it was', () => {
@@ -441,9 +473,14 @@ test('what the visitor writes stays, also where the sample has the same words in
     expect(books.invoices['draft-1']!.lines[0]!.text).toBe('Flyers A6')
     bills.receiveBill('new')
     expect(books.bills['new']!.text).toBe('Strom, Dezember')
+    // There and back again: the words that were in the other language already are the visitor's.
+    speak('en')
+    speak('de')
+    expect([books.invoices['draft-1']!.lines[0]!.text, books.invoices['RE-2026-0187']!.lines[1]!.text]).toEqual(['Flyers A6', 'Handzettel A6'])
   } finally {
     speak('en')
   }
+  expect([books.invoices['draft-1']!.lines[0]!.text, books.invoices['RE-2026-0187']!.lines[1]!.text]).toEqual(['Flyers A6', 'Flyers A6'])
 })
 
 test('every text of the seed has its German', () => {

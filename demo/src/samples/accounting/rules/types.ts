@@ -159,6 +159,8 @@ export interface Period extends Partial<SentReturn> {
   state: 'open' | 'filed'
   /** What went out before that one, the first first: a corrected return wipes out none of them. */
   earlier?: readonly SentReturn[]
+  /** Entries of a later day that count for this month and went out with it: they are as final as its own. */
+  late?: readonly string[]
 }
 
 /** A payment that leaves by itself: wages, rent, the loan. */

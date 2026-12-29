@@ -37,10 +37,13 @@ export type Back = () => void
 /** Why a command was refused: a key below `accounting.refused` and what it names. It answers like a server that says no. */
 export class Refused extends Error {
   readonly status = 409
+  /** `in_progress` for one that is over in a moment: the same again will do then. */
+  readonly code: string | undefined
   readonly reason: string
   readonly named: Record<string, string | number>
-  constructor(reason: string, named: Record<string, string | number> = {}) {
+  constructor(reason: string, named: Record<string, string | number> = {}, code?: string) {
     super(reason)
+    this.code = code
     this.reason = reason
     this.named = named
     this.name = 'Refused'
@@ -55,6 +58,8 @@ export function need<Name extends Table>(table: Name, id: string): Row<Name> {
 }
 
 export const isFiled = (month: string): boolean => books.periods[month]?.state === 'filed'
+/** A return went out with this entry in it, by its day or as a correction of that month: from then on it is only reversed. */
+export const isSent = (entry: Pick<Entry, 'id' | 'date' | 'taxMonth'>): boolean => isFiled(monthOf(entry.date)) || books.periods[taxMonthOf(entry)]?.late?.includes(entry.id) === true
 /** Refuses a date in a month whose return was filed. */
 export function mustBeOpen(date: string): void {
   if (isFiled(monthOf(date))) throw new Refused('filed', { month: monthOf(date) })
@@ -62,7 +67,7 @@ export function mustBeOpen(date: string): void {
 /** Refuses what would change the figures of a return that is on its way: what arrives is what somebody said yes to. */
 function mustNotTravel(entry: Entry): void {
   const month = taxMonthOf(entry)
-  if (filing.value?.month === month && filing.value.job.status === 'running') throw new Refused('onItsWay', { month })
+  if (filing.value?.month === month && filing.value.job.status === 'running') throw new Refused('onItsWay', { month }, 'in_progress')
 }
 
 export interface Writer {
@@ -87,21 +92,26 @@ function mustBeMoney({ postings }: Entry): void {
 
 function set(table: Table, id: string, row: unknown): void {
   if (table === 'entries' && row !== undefined) mustBeMoney(row as Entry)
-  if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) { mustBeOpen(entry.date); mustNotTravel(entry) }
+  if (table === 'entries') for (const entry of [tables.entries[id], row] as (Entry | undefined)[]) if (entry) { if (isSent(entry)) throw new Refused('filed', { month: taxMonthOf(entry) }); mustNotTravel(entry) }
   if (row === undefined) delete tables[table][id]
   else tables[table][id] = row
 }
 
 /** What the sample brings along is told in the language of the page (state/language.ts), also when Undo brings it back into the other one. What a visitor writes stays as it is, whatever the words. */
-let told = (row: unknown): unknown => row
+let told = (row: unknown, _key?: string): unknown => row
 export const inPageLanguage = <Kind>(row: Kind): Kind => told(row) as Kind
-export function tell(how: (row: unknown) => unknown): void {
+export function tell(how: typeof told, before: (row: unknown, key: string) => void = () => undefined): void {
   told = how
-  for (const name of names) for (const [id, row] of Object.entries(tables[name])) if (told(row) !== row) tables[name][id] = told(row)
+  for (const name of names) for (const [id, row] of Object.entries(tables[name])) {
+    const key = `${name}:${id}`
+    before(row, key)
+    const now = told(row, key)
+    if (now !== row) tables[name][id] = now
+  }
 }
 
 function takeBack(steps: Step[]): void {
-  for (let step = steps.pop(); step !== undefined; step = steps.pop()) set(step.table, step.id, step.told === told || step.before === undefined ? step.before : told(step.before))
+  for (let step = steps.pop(); step !== undefined; step = steps.pop()) set(step.table, step.id, step.told === told || step.before === undefined ? step.before : told(step.before, `${step.table}:${step.id}`))
 }
 
 /** All or nothing: when `run` is refused half way, what it wrote is taken back. */

@@ -19,6 +19,7 @@ import { accountOf } from '../state/derived'
 import { sum } from '../rules/money'
 import { owedTo, partsOf, postParts, type Part } from '../rules/parts'
 import type { Entry, Tax } from '../rules/types'
+import { taxMonthOf } from '../rules/vat'
 import { useAccountOptions } from './accounts'
 import { correctionOf, dropCorrection, keepCorrection, type Draft } from './corrections'
 import EntryTable from './EntryTable.vue'
@@ -94,7 +95,7 @@ const { form, busy, error } = useSubmit(async () => {
 <template>
   <form ref="first" class="entry-form" v-bind="form" :aria-label="t(reversing ? 'accounting.entry.reverse' : 'accounting.entry.change')" @keydown.escape.stop.prevent="emit('back')">
     <template v-if="reversing">
-      <p class="what">{{ t('accounting.entry.form.reverseText', { month: month(entry.date.slice(0, 7)) }) }}</p>
+      <p class="what">{{ t('accounting.entry.form.reverseText', { month: month(taxMonthOf(entry)) }) }}</p>
       <Checkbox v-if="!onBank" v-model="right" name="right" :label="t('accounting.entry.form.right')" />
     </template>
     <template v-if="!reversing || right">

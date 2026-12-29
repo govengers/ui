@@ -18,6 +18,10 @@ const inputTax: Partial<Record<Tax, { no: string; rate: number }>> = { V19: { no
 /** Tax the buyer owes and may claim in the same return: purchases in the EU, and services from there. */
 const bothWays: Partial<Record<Tax, { claimed: string; owed: string }>> = { IGE: { claimed: '1574', owed: '1774' }, RC: { claimed: '1577', owed: '1787' } }
 
+const bothAccounts: ReadonlySet<string> = new Set(Object.values(bothWays).flatMap(({ claimed, owed }) => [claimed, owed]))
+/** What an entry is about: the amount on its paper. Tax that is owed and claimed in one go stands on both sides and on no paper. */
+export const amountOfEntry = ({ postings }: Pick<Entry, 'postings'>): number => sum(postings.filter(({ no }) => !bothAccounts.has(no)).map(({ amount }) => Math.max(amount, 0)))
+
 export const rateOf = (tax: Tax): number => (tax === 'U19' || tax === 'U7' || tax === 'IGL' ? sales[tax].rate : (inputTax[tax]?.rate ?? 0))
 
 export interface InvoiceTotals {

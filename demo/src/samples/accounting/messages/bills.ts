@@ -35,7 +35,7 @@ const en = {
   },
   copy: {
     title: 'The same bill twice?', this: 'This one', other: 'The other',
-    otherState: { check: 'The other one still has to be checked.', returned: 'Jonas has the other one.', approved: 'The other one is approved.', ordered: 'The other one is ordered to be paid.', paid: 'The other one is paid.' }, discard: 'Discard this copy', another: 'It is another bill',
+    otherState: { check: 'The other one still has to be checked.', returned: 'Jonas has the other one.', approved: 'The other one is approved.', ordered: 'The other one is ordered to be paid.', paid: 'The other one is paid.', reversed: 'The other one was reversed.' }, discard: 'Discard this copy', another: 'It is another bill',
   },
   returning: {
     title: 'Ask Jonas', what: 'What should he find out?', send: 'Ask Jonas',
@@ -56,7 +56,7 @@ const en = {
     search: 'Search supplier, number, amount', caption: 'All bills', debit: 'Direct debit', column: { supplier: 'Supplier', about: 'For', number: 'Bill', date: 'Date', state: 'State', gross: 'EUR' },
   },
   detail: {
-    check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}',
+    check: 'Waits to be checked', toPay: 'To be paid on {date}', debit: 'The supplier collects it on {date}', ordered: 'Leaves the account on {date}', paid: 'Paid on {date}', reversed: 'Reversed on {date}, nothing is owed', moved: 'The bank has paid it. Its line is still to place.',
     toCheck: 'Check it', saves: 'Until {date} the discount saves {amount}.', reopen: 'Back to checking', cancelOrder: 'Cancel the order', history: 'So far', entry: 'Entry', facts: 'As it was approved', read: 'The paper says {was}', readNone: 'The paper names no day',
     happened: { came: { mail: 'Came by mail', scan: 'Scanned', upload: 'Uploaded' }, posted: 'Posted', approved: 'Approved', ordered: '{amount} ordered for {date}', paid: '{amount} paid', discount: '{amount} saved by the discount', fee: '{amount} kept by a bank', fromBank: 'bank line' },
   },
@@ -98,7 +98,7 @@ const de: typeof en = {
   },
   copy: {
     title: 'Zweimal derselbe Beleg?', this: 'Dieser', other: 'Der andere',
-    otherState: { check: 'Der andere ist noch zu prüfen.', returned: 'Den anderen hat Jonas.', approved: 'Der andere ist freigegeben.', ordered: 'Für den anderen ist die Zahlung beauftragt.', paid: 'Der andere ist bezahlt.' }, discard: 'Kopie verwerfen', another: 'Es ist ein eigener Beleg',
+    otherState: { check: 'Der andere ist noch zu prüfen.', returned: 'Den anderen hat Jonas.', approved: 'Der andere ist freigegeben.', ordered: 'Für den anderen ist die Zahlung beauftragt.', paid: 'Der andere ist bezahlt.', reversed: 'Der andere ist storniert.' }, discard: 'Kopie verwerfen', another: 'Es ist ein eigener Beleg',
   },
   returning: {
     title: 'Jonas fragen', what: 'Was soll er herausfinden?', send: 'Jonas fragen',
@@ -119,7 +119,7 @@ const de: typeof en = {
     search: 'Lieferant, Nummer, Betrag suchen', caption: 'Alle Belege', debit: 'Einzug', column: { supplier: 'Lieferant', about: 'Wofür', number: 'Beleg', date: 'Datum', state: 'Status', gross: 'EUR' },
   },
   detail: {
-    check: 'Wartet auf die Prüfung', toPay: 'Zu bezahlen am {date}', debit: 'Der Lieferant bucht am {date} ab', ordered: 'Geht am {date} vom Konto ab', paid: 'Bezahlt am {date}',
+    check: 'Wartet auf die Prüfung', toPay: 'Zu bezahlen am {date}', debit: 'Der Lieferant bucht am {date} ab', ordered: 'Geht am {date} vom Konto ab', paid: 'Bezahlt am {date}', reversed: 'Storniert am {date}, nichts ist offen', moved: 'Die Bank hat ihn bezahlt. Der Umsatz ist noch zuzuordnen.',
     toCheck: 'Prüfen', saves: 'Bis zum {date} spart das Skonto {amount}.', reopen: 'Noch einmal prüfen', cancelOrder: 'Auftrag stornieren', history: 'Bisher', entry: 'Buchung', facts: 'So freigegeben', read: 'Auf dem Papier steht {was}', readNone: 'Auf dem Papier steht kein Tag',
     happened: { came: { mail: 'Per Mail gekommen', scan: 'Gescannt', upload: 'Hochgeladen' }, posted: 'Gebucht', approved: 'Freigegeben', ordered: '{amount} beauftragt für den {date}', paid: '{amount} bezahlt', discount: '{amount} durch Skonto gespart', fee: '{amount} Gebühr einer Bank', fromBank: 'Bankumsatz' },
   },

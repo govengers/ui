@@ -4,7 +4,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue'
-import { sum } from '../rules/money'
+import { amountOfEntry } from '../rules/posting'
 import type { Entry } from '../rules/types'
 import { books } from '../state/books'
 import { useEntries } from './entries'
@@ -21,7 +21,7 @@ const { money, date, person } = useWords()
 
 const entry = computed((): Entry | undefined => books.entries[id.value])
 const figures = (item: Entry) => [{
-  label: source(item), value: sum(item.postings.map(({ amount }) => Math.max(amount, 0))), format: money, still: true,
+  label: source(item), value: amountOfEntry(item), format: money, still: true,
   note: item.total ? t('accounting.entry.taken', { date: date(item.date) }) : t('accounting.entry.by', { date: date(item.date), person: person(item.by ?? 'jonas') }),
 }]
 </script>

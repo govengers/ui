@@ -35,7 +35,9 @@ const late = computed(() => state.value === 'approved' && props.bill.via === und
 const stands = computed(() => {
   if (state.value === 'returned') return t('accounting.bills.returned.title', { time: time(notesOn('bills', props.bill.id).at(-1)?.at ?? '') })
   if (state.value === 'check') return t('accounting.bills.detail.check')
+  if (state.value === 'reversed') return t('accounting.bills.detail.reversed', { date: date(books.entries[`r-e-${props.bill.id}`]!.date) })
   if (state.value === 'paid') return t('accounting.bills.detail.paid', { date: date(history.value.at(-1)!.on) })
+  if (onStatement(props.bill.id)) return t('accounting.bills.detail.moved')
   if (order.value) return t('accounting.bills.detail.ordered', { date: date(order.value.on) })
   if (props.bill.via === 'debit') return t('accounting.bills.detail.debit', { date: date(bankingDay(props.bill.due)) })
   return `${late.value ? `${due(props.bill.due)}, ` : ''}${t('accounting.bills.detail.toPay', { date: date(paymentOf(props.bill).on) })}`
@@ -64,7 +66,7 @@ const entry = computed(() => books.entries[`e-${props.bill.id}`])
       <p class="about">{{ bill.text }}</p>
     </div>
     <Field v-if="state === 'approved' && bill.via === undefined && !onStatement(bill.id)" class="day-field" :label="t('accounting.pay.column.payOn')" :hint="saves"><PayDay :bill="bill" /></Field>
-    <div v-if="state !== 'paid'" class="acts">
+    <div v-if="state !== 'paid' && state !== 'reversed'" class="acts">
       <Button v-if="state === 'check' || state === 'returned'" :variant="state === 'check' ? 'primary' : 'secondary'" :to="placeOf.bills(bill.id)">{{ t('accounting.bills.detail.toCheck') }}</Button>
       <Button v-else-if="order" data-action="cancelOrder" @click="cancelOrders([bill.id])">{{ t('accounting.bills.detail.cancelOrder') }}</Button>
       <Button v-else-if="!onStatement(bill.id)" data-action="reopenBill" @click="reopenBill(bill.id)">{{ t('accounting.bills.detail.reopen') }}</Button>

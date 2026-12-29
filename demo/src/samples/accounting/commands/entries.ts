@@ -1,10 +1,12 @@
 // Corrections of entries: changed while the month is open, reversed once it is filed.
-import { monthOf, sum } from '../rules/money'
+import { sum } from '../rules/money'
 import { isOfItems } from '../rules/ledger'
 import { mirror } from '../rules/posting'
 import type { Entry, Posting } from '../rules/types'
-import { books, isFiled, need, Refused, stamp, today, write, type Back } from '../state/books'
+import { taxMonthOf } from '../rules/vat'
+import { books, isSent, need, Refused, stamp, today, write, type Back } from '../state/books'
 import { accountOf } from '../state/derived'
+import { onStatement } from './bills'
 
 function mustAddUp(postings: readonly Posting[]): void {
   const rest = sum(postings.map(({ amount }) => amount))
@@ -13,6 +15,13 @@ function mustAddUp(postings: readonly Posting[]): void {
   if (unknown) throw new Refused('noAccount', { account: unknown.no })
   const loose = postings.find(({ no, item }) => isOfItems(no) && item === undefined)
   if (loose) throw new Refused('ofItems', { account: loose.no })
+  const empty = postings.find(({ amount }) => amount === 0)
+  if (empty) throw new Refused('nothingOnIt', { account: empty.no })
+}
+/** The bank pays what was owed when the payment was ordered: before that changes, the order goes. */
+function mustNotBeOrdered(before: readonly Posting[], after: readonly Posting[]): void {
+  const owed = (postings: readonly Posting[], bill: string): number => sum(postings.filter(({ no, item }) => no === '1600' && item === bill).map(({ amount }) => amount))
+  for (const { no, item } of before) if (no === '1600' && item !== undefined && books.orders[item] && !onStatement(item) && owed(before, item) !== owed(after, item)) throw new Refused('orderedFirst', { number: books.bills[item]?.no ?? '' })
 }
 /** What moved on the bank account did move: a correction changes what stands against it. */
 const onBank = (postings: readonly Posting[]): number => sum(postings.filter(({ no }) => no === '1200').map(({ amount }) => amount))
@@ -23,6 +32,7 @@ export function changeEntry(id: string, postings: readonly Posting[]): Back {
   if (entry.total) throw new Refused('imported')
   mustAddUp(postings)
   if (onBank(postings) !== onBank(entry.postings)) throw new Refused('bankStays')
+  mustNotBeOrdered(entry.postings, postings)
   return write((to) => to.put('entries', { ...entry, postings, by: 'nele', at: stamp(), before: [...(entry.before ?? []), { at: entry.at ?? entry.date, by: entry.by ?? 'jonas', postings: entry.postings }] }))
 }
 
@@ -33,13 +43,14 @@ export const reversalOf = (id: string): Entry | undefined => books.entries[`r-${
 export function reverseEntry(id: string, right?: { text: string; postings: readonly Posting[] }): Back {
   const entry = need('entries', id)
   if (entry.total) throw new Refused('imported')
-  if (!isFiled(monthOf(entry.date))) throw new Refused('changeInstead', { month: monthOf(entry.date) })
+  if (!isSent(entry)) throw new Refused('changeInstead', { month: taxMonthOf(entry) })
   if (reversalOf(id)) throw new Refused('reversedAlready')
   if (right) mustAddUp(right.postings)
   if (onBank(right?.postings ?? []) !== onBank(entry.postings)) throw new Refused('bankStays')
+  mustNotBeOrdered(entry.postings, right?.postings ?? [])
   const mine = { by: 'nele' as const, at: stamp() }
   return write((to) => {
-    const taxMonth = entry.taxMonth ?? monthOf(entry.date)
+    const taxMonth = taxMonthOf(entry)
     to.put('entries', { ...mirror(entry, today()), ...mine })
     if (right) to.put('entries', { id: `c-${id}`, date: today(), text: right.text, source: 'correction', of: id, taxMonth, postings: right.postings, ...mine })
   })
