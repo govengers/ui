@@ -6,9 +6,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { importsOf, messagesOf } from '../contract'
+import type { Item } from '../copy/item'
 import { isPiece, read, type Collection } from './collection'
 import { piecesBase } from './pieces-base'
-import { foundationName, item, textsOf, type Item } from './registry'
+import { foundationName, item, textsOf } from './registry'
 
 const template = (from: string, target: string): { path: string; target: string } => ({ path: `templates/${from}`, target })
 const engine = ['clock', 'engine', 'query', 'rest', 'rules', 'socket', 'store', 'world']

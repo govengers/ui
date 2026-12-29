@@ -3,11 +3,11 @@
 import { posix } from 'node:path'
 import { home } from '../../demo/src/site/files/prompts'
 import { importsOf } from '../contract'
+import type { Item } from '../copy/item'
 import type { Files } from './collection'
 import { applicationBudget } from './applications'
 import { listBudget } from './lists'
 import { pageBudget } from './pieces'
-import type { Item } from './registry'
 import { skillBudget } from './skill'
 
 /** The most a file may weigh, by its address; the first that fits counts. */

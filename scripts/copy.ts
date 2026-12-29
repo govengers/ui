@@ -5,11 +5,12 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { home } from '../demo/src/site/files/prompts'
+import type { Item } from './copy/item'
 import { run, type Source } from './copy/run'
 import { stillMissing } from './not-here'
 import { readCollection } from './site/collection'
 import { projectItems } from './site/project'
-import { registry, type Item } from './site/registry'
+import { registry } from './site/registry'
 
 const root = join(import.meta.dir, '..')
 

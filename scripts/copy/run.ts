@@ -2,7 +2,7 @@
 // (`r/<Name>.json` on the site); with a checkout the same items are made from its files.
 
 import { resolve } from 'node:path'
-import type { Item } from '../site/registry'
+import type { Item } from './item'
 import { withIndex, withTexts, withTokens, type Texts } from './merge'
 import { Project, type Copy } from './project'
 
