@@ -105,7 +105,8 @@ const sentence = computed(() => {
   // A filter has chosen another step, or left nothing that was ever paid: that says nothing about who has.
   if (open.orders === 0) return clauses.value.some(({ key }) => key === 'status') || !(countOf('paid') || countOf('shipped')) ? undefined : t('starter.orders.allPaid')
   if (tab.value === 'open') return t('starter.orders.late', past.orders)
-  return t(past.orders > 0 ? 'starter.orders.toCome' : 'starter.orders.toComeInTime', { total: money(open.total), late: money(past.total) })
+  // How many are late is the number at Orders in the navigation.
+  return past.orders === 0 ? t('starter.orders.toComeInTime', { total: money(open.total) }) : t('starter.orders.toCome', { total: money(open.total), late: money(past.total), n: past.orders }, past.orders)
 })
 /** Of what is to be paid: so much is late, with the VAT as the sum it stands under. */
 const overdue = computed(() => (tab.value === 'open' && late.exact.value?.orders ? t('starter.orders.ofItLate', { total: money(grossOf([late.exact.value])) }) : undefined))

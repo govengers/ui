@@ -56,6 +56,11 @@ const actions = computed((): PageAction[] => (!under.value ? [] : [
   ...(order.value?.late ? [{ label: t('starter.orders.remind'), icon: 'mail' as const, disabled: passing.value, run: () => void remind(order.value!) }] : []),
   { label: t('starter.order.cancel'), icon: 'x', danger: true, disabled: passing.value || step.value?.busy, action: 'cancelOrder', run: () => { cancelling.value = true } },
 ]))
+/** The town; for whoever packs the parcel all of the address, which stands at the end of the page on a phone. */
+const place = computed(() => {
+  const { street, postalCode, city, country } = order.value!.goesTo
+  return [...(bench.value && order.value!.status === 'paid' ? [street, `${postalCode} ${city}`.trim()] : [city]), formatCountry(country, locale.value)].filter(Boolean).join(', ')
+})
 // "Mark as shipped" stands where "Mark as paid" stood: a second press is not meant for it.
 const steady = useSteady(() => step.value?.label)
 </script>
@@ -64,7 +69,7 @@ const steady = useSteady(() => step.value?.label)
   <Page data-page="orders.detail" :data-bench="bench || undefined">
     <PageHeader :title="!missing && order ? t('starter.order.title', { number: order.number }) : t('starter.orders.number')" :loading="!order && !missing" :back="back" :back-label="t('starter.orders.title')" :actions="actions" v-bind="steady">
       <template #nav><RecordNav of="orders" :id="id" :target="live.orders" :to="other => ({ name: 'orders.detail', params: { id: other } })" /></template>
-      <template v-if="order && !missing" #subtitle><span class="who"><Avatar v-if="look.pictures" kind="company" photo size="lg" :name="order.customerName" :src="order.customerPicture ?? undefined" aria-hidden="true" /><span class="whom"><span><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></span><span v-if="bench || look.pictures" class="town">{{ order.city }}, {{ formatCountry(order.country, locale) }}</span></span></span></template>
+      <template v-if="order && !missing" #subtitle><span class="who"><Avatar v-if="look.pictures" kind="company" photo size="lg" :name="order.customerName" :src="order.customerPicture ?? undefined" aria-hidden="true" /><span class="whom"><span><i18n-t keypath="starter.order.of" scope="global"><template #amount>{{ formatCurrency(order.total + order.vat, locale, order.currency) }}</template><template #name><RouterLink class="customer" :to="{ name: 'customers.detail', params: { id: order.customerId } }">{{ order.customerName }}</RouterLink></template></i18n-t></span><span v-if="bench || look.pictures" class="town">{{ place }}</span></span></span></template>
     </PageHeader>
 
     <EmptyState v-if="missing" :kind="missing" :title="missing === 'not-found' ? t('starter.order.notFound') : undefined" :description="missing === 'not-found' ? t('starter.order.notFoundHint') : errorText(error, t)">

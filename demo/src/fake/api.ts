@@ -50,7 +50,7 @@ export type OrdersCondition =
   | TextCondition<'id' | 'customerId' | 'customerName' | 'number' | 'country'>
   | EnumCondition<'status', OrderStatus>
   | EnumCondition<'currency', Currency>
-  | FlagCondition<'late'>
+  | FlagCondition<'late' | 'held'>
   | NumberCondition<'total'>
   | TimeCondition<'createdAt' | 'dueAt' | 'paidAt' | 'shippedAt'>
 export type OrdersFilter = SearchableFilterDocument<OrdersCondition>

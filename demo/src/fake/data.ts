@@ -165,9 +165,8 @@ export interface Order extends Omit<OrderRow, 'lines'> {
   customerName: string
   /** The address of a picture of that customer's place; null for none. */
   customerPicture: string | null
-  /** Where it goes. */
-  city: string
-  country: string
+  /** Where it goes: once it is shipped where it went, until then to where the customer is today. */
+  goesTo: Address
   /** The customer is on hold: it is not shipped until they are not any more. */
   held: boolean
   /** The lines added up, net of VAT. */

@@ -59,10 +59,13 @@ function showCustomer(context: Context): (row: CustomerRow) => Customer {
 function showOrder(context: Context): (row: OrderRow) => Order {
   const customers = new Map(context.tables.customers.map((customer) => [customer.id, customer]))
   const now = context.now()
-  return (row) => ({
-    ...row, customerName: customers.get(row.customerId)?.name ?? '', customerPicture: customers.get(row.customerId)?.picture ?? null, city: customers.get(row.customerId)?.city ?? '', country: customers.get(row.customerId)?.country ?? '', held: customers.get(row.customerId)?.status === 'onHold',
-    total: totalOf(row), vat: vatOf(row), currency: 'EUR', late: row.status === 'open' && row.dueAt !== null && row.dueAt < now,
-  })
+  return (row) => {
+    const { name = '', picture = null, status, street = '', postalCode = '', city = '', country = '' } = customers.get(row.customerId) ?? {}
+    return {
+      ...row, customerName: name, customerPicture: picture, held: status === 'onHold', goesTo: row.shippedTo ?? { street, postalCode, city, country },
+      total: totalOf(row), vat: vatOf(row), currency: 'EUR', late: row.status === 'open' && row.dueAt !== null && row.dueAt < now,
+    }
+  }
 }
 
 /** Orders and earnings per span of time; a span without an order is there with 0. */
@@ -400,7 +403,7 @@ export const starter = define({
     orders: {
       fields: {
         number: { type: 'string', search: true }, customerId: { type: 'string', sort: false }, customerName: { type: 'string', search: true }, country: 'string', status: { type: 'enum', enum: orderStatuses },
-        total: 'float', currency: { type: 'enum', enum: ['EUR'] }, late: 'bool', createdAt: 'time', dueAt: 'time', paidAt: 'time', shippedAt: 'time',
+        total: 'float', currency: { type: 'enum', enum: ['EUR'] }, late: 'bool', held: 'bool', createdAt: 'time', dueAt: 'time', paidAt: 'time', shippedAt: 'time',
       },
       sort: ['-createdAt'],
       cursor: true,

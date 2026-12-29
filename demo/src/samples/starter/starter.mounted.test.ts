@@ -42,11 +42,11 @@ describe('the orders list', () => {
     expect(late.length).toBeGreaterThan(0)
     // What waits for one of us: the number says it, and so does its name.
     expect(text(root, '.ui-app-shell__nav a[href="/orders"]')).toBe(`Orders${late.length}${late.length} late`)
-    // What is still to come in is said over every step; beside the orders that wait the foot has the amounts, and the head counts.
+    // How many are late is the number in the navigation. What is still to come in is said over every step; beside the orders that wait the foot has the amounts, and the head counts.
     const head = (): string | undefined => text(root, '.ui-page-header__subtitle')
-    expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
+    expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late (${late.length} orders).`)
     await go('/orders?tab=paid')
-    expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late.`)
+    expect(head()).toBe(`${euro(sum(waiting))} net is still to come in, ${euro(sum(late))} of it is late (${late.length} orders).`)
     await go('/orders?tab=open')
     expect(head()).toBe(`${late.length} orders are late.`)
     // Beside the net amounts what a transfer has: the VAT comes on top, and what is late of it counts the same way.
@@ -67,7 +67,7 @@ describe('the orders list', () => {
     expect(head()).toBe('One order is late.')
     // Over all steps the sentence and its link are about the same rows, too.
     await go(`/orders?customerId=${late.customerId}`)
-    expect(head()).toBe(`${euro(late.total)} net is still to come in, ${euro(late.total)} of it is late.`)
+    expect(head()).toBe(`${euro(late.total)} net is still to come in, ${euro(late.total)} of it is late (one order).`)
     expect(root.querySelector('.ui-page-header__subtitle a')!.getAttribute('href')).toBe(`/orders?customerId=${late.customerId}&tab=open`)
     await go('/orders?search=nobody-is-called-that')
     await until(() => head() === '')

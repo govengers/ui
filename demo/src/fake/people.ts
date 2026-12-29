@@ -14,8 +14,8 @@ export const articles = {
   DC: ['DC-1000', 'Decaf Peru, 1 kg', 22.9, 7],
   FI: ['FI-0250', 'Filter roast, 250 g', 6.35, 7],
   OT: ['OT-0601', 'Oat drink, 6 x 1 l', 11.7, 19],
-  PF: ['PF-1000', 'Paper filters, 1,000', 14.5, 19],
-  CU: ['CU-0200', 'Cups 200 ml, 1,000', 68, 19],
+  PF: ['PF-1000', 'Paper filters, pack of 1,000', 14.5, 19],
+  CU: ['CU-0200', 'Cups 200 ml, pack of 1,000', 68, 19],
   CL: ['CL-0100', 'Machine cleaner, 100 tablets', 12.85, 19],
   GR: ['GR-0001', 'Grinder service on site', 145, 19],
 } as const satisfies Record<string, readonly [string, string, number, 7 | 19]>
