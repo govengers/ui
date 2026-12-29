@@ -124,5 +124,9 @@ defineExpose({ into })
 @container (max-width: 34rem) { .ui-page-bar__steps { display: none; } }
 /* On the smallest phones what stands before the tools goes before the number of the page, which the pages say themselves. */
 @container (max-width: 23rem) { .ui-page-bar__start ~ .ui-page-bar__pages { display: none; } }
+/* Large letters on a phone: fingers have the size, and the pages their number. The tools stay beside each other, not on each other. */
+@container (max-width: 20rem) { .ui-page-bar__zoom:has(~ .ui-page-bar__end > :nth-child(3)) { display: none; } }
+@container (max-width: 17rem) { .ui-page-bar__zoom { display: none; } }
+@container (max-width: 15.5rem) { .ui-page-bar__pages { display: none; } }
 @container (max-width: 28rem) { .ui-page-bar[data-mode="finding"] .ui-page-bar__step, .ui-page-bar__pages ~ * .ui-page-bar__step { display: none; } .ui-page-bar[data-mode="finding"] { gap: 0; } .ui-page-bar__count { padding-inline: var(--ui-space-2); } }
 </style>
