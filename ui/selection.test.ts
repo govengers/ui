@@ -47,6 +47,17 @@ test('a range does not go on either when the page changes its list in place', ()
   expect(selected.value).toEqual(['d', 'e'])
 })
 
+test('nor when it is emptied and put back in one go', () => {
+  const { selected, toggle, extend, anchor } = ticked()
+  toggle('b')
+  extend('c')
+  selected.value = []
+  selected.value = ['b', 'c']
+  expect(anchor()).toBeUndefined()
+  extend('e')
+  expect(selected.value).toEqual(['b', 'c', 'e'])
+})
+
 test('nor when what was ticked is put back after somebody emptied it', async () => {
   const { selected, toggle, extend, last, anchor } = ticked()
   toggle('b')

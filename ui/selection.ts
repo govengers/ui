@@ -28,8 +28,8 @@ export function useSelection<K extends Key>(selected: Ref<K[]>, order: () => rea
     if (range && (range.after.length !== selected.value.length || range.after.some((key) => !chosen.value.has(key)))) range = undefined
     return range
   }
-  // At once, not with the next press: a selection that was emptied and put back would look like nothing had happened.
-  watch(chosen, () => void going())
+  // At once, not with the next press or the next render: a selection that was emptied and put back would look like nothing had happened.
+  watch(chosen, () => void going(), { flush: 'sync' })
 
   function tickedOf(keys: readonly K[]): Ticked {
     const count = keys.filter((key) => chosen.value.has(key)).length
