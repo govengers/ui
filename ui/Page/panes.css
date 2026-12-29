@@ -73,7 +73,7 @@
     .ui-page-header:has(> .ui-page-header__tabs) + & { margin-block-start: calc(-1 * var(--ui-page-p)); border-block-start: 0; }
     & > .ui-detail-drawer__list { align-self: stretch; padding-block-start: var(--ui-page-p); }
     /* A list that is a table and nothing over it begins with the line of its head: one line there, not two with a strip between them. */
-    &:has(> .ui-detail-drawer__list > .ui-table:first-child > .ui-table__top:first-child:empty) { border-block-start: 0; & > .ui-detail-drawer__list { padding-block-start: 0; } }
+    &:has(> .ui-detail-drawer__list > .ui-table:first-child > .ui-table__top:first-child > [role="status"]:only-child) { border-block-start: 0; & > .ui-detail-drawer__list { padding-block-start: 0; } }
     /* Tabs, a search, a bar over the table. */
     & > .ui-detail-drawer__list > :not(.ui-table, .ui-search-table) { max-width: calc(100% - 2 * var(--ui-page-p)); margin-inline: var(--ui-page-p); }
     & > .ui-detail-drawer__list > .ui-search-table > .ui-pagination { padding-inline: var(--ui-page-p); }

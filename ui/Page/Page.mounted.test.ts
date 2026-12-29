@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { Glob } from 'bun'
 import { h, type Component } from 'vue'
 import { mount, settle } from '../../scripts/test/mount'
+import Table from '../Table/Table.vue'
 
 const wait = () => new Promise(resolve => setTimeout(resolve, 5))
 
@@ -46,6 +47,18 @@ test('what stands over or instead of a table in a list has the edge of the page 
   const rules = [...css.matchAll(/__list > :not\([^{]*\) \{([^}]*)\}/g)].map(([, rule]) => rule!.trim())
   expect(rules.filter((rule) => rule.includes('margin-inline: var(--ui-page-p)'))).toHaveLength(1)
   expect(rules.filter((rule) => rule.startsWith('padding'))).toEqual(['padding: 0 0 var(--ui-page-p);'])
+})
+
+// The Table keeps a line for the ear in the place of its bar, so that place is never empty: two lines stood there again, with a strip between them.
+test('a list beside a record that is a table and nothing over it begins with the line of its head', async () => {
+  const css = await Bun.file(join(import.meta.dir, 'panes.css')).text()
+  const bare = css.match(/&:has\(> (\.ui-detail-drawer__list > [^{]+)\) \{ border-block-start: 0;/)![1]!
+  const list = (toolbar?: () => unknown) => mount(() => h('div', { class: 'ui-detail-drawer__list' }, [h(Table as Component, { columns: [{ key: 'name', label: 'Name' }], rows: [{ id: 1, name: 'Bo Li' }], rowKey: 'id', caption: 'Customers' }, toolbar && { toolbar })]))
+  for (const [toolbar, found] of [[undefined, 1], [() => h('input'), 0]] as const) {
+    const { root, unmount } = list(toolbar)
+    expect(root.querySelectorAll(bare)).toHaveLength(found)
+    unmount()
+  }
 })
 
 // A Table right under a Page had no head that stays: both called the edge --_top, on the same element.
