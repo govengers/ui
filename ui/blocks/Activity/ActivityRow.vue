@@ -93,6 +93,8 @@ const exact = computed(() => (isDay(props.entry.at) ? formatDate(`${props.entry.
 .ui-activity-row[data-tone="danger"] .ui-activity-row__mark { color: var(--ui-danger); }
 .ui-activity-row[data-running] .ui-activity-row__mark { color: var(--ui-info-ink); }
 .ui-activity-row[data-tone] .ui-activity-row__dot { background: currentColor; }
+/* Forced colours take every ground away, and the dot is nothing else. */
+@media (forced-colors: active) { .ui-activity-row .ui-activity-row__mark > .ui-activity-row__dot { background: CanvasText; } }
 
 .ui-activity-row__line, .ui-activity-row__more { min-width: 0; overflow-wrap: anywhere; }
 .ui-activity-row__more { grid-column: 2 / -1; }
