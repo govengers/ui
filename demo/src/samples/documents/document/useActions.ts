@@ -45,7 +45,9 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
   const list = computed((): PageAction[] => {
     const known = data()
     if (known === undefined || known.document.trashedAt !== null) return []
-    const { id, title, state, owner } = known.document
+    const { id, title, type, state, owner } = known.document
+    /** Written by the archive as the proof of a destruction: it is read, shared and printed, and stays what it is. */
+    const proof = type === 'record'
     const onDesk = state === 'incoming' || state === 'reading'
     const ask = { label: t('documents.approvals.ask'), primary: true, action: 'askForApproval', run: dialog('ask') }
     /** What comes next for whoever wrote it. What was sent back needs another version first. */
@@ -59,12 +61,12 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
       ...(ownDraft ? [ask] : []),
       ...(onDesk ? [{ label: text('actions.file'), primary: true, to: { name: 'desk', query: { doc: id } } }] : []),
       // Whoever is asked has two answers, and nothing stands between them: the rest can wait in the menu.
-      { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', folded: known.task !== null, run: dialog('newVersion') },
+      ...(proof ? [] : [{ label: text('actions.newVersion'), icon: 'upload' as const, action: 'uploadVersion', folded: known.task !== null, run: dialog('newVersion') }]),
       ...(onDesk ? [] : [{ label: older.value === undefined ? text('actions.share') : text('actions.shareVersion', { n: older.value }), icon: 'link' as const, action: 'createShareLink', folded: known.task !== null, run: dialog('share') }]),
       version()?.file ? { label: text('actions.download'), icon: 'download', folded: true, run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
       ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
-      ...(ownDraft || onDesk || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),
-      ...(state === 'inApproval' ? [] : [{ label: text('actions.rename'), icon: 'pencil' as const, folded: true, action: 'updateDocument', run: dialog('rename') }]),
+      ...(ownDraft || onDesk || proof || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),
+      ...(proof || state === 'inApproval' ? [] : [{ label: text('actions.rename'), icon: 'pencil' as const, folded: true, action: 'updateDocument', run: dialog('rename') }]),
       {
         label: text('actions.trash'), icon: 'trash', danger: true, action: 'trashDocuments', disabled: stays.value !== undefined, hint: stays.value,
         run: () => void run({ text: text('trashDone', { title }), call: calls.trashDocuments, params: {}, body: { documents: [id] } }),

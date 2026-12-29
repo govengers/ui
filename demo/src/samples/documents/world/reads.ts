@@ -245,7 +245,7 @@ export const reads = {
     const last = destructions.filter(({ status }) => status !== 'running').at(-1)
     const running = destructions.find(({ status }) => status === 'running')
     const content = running && written(context, running.id)
-    return { running: running && content ? { ...running, paper: recordKey({ ...content, open: true }), page: pageOfLine(content.documents.length) } : null, last: last === undefined ? null : { ...last, gone: last.done - last.stayed.length, left: last.documents.length - last.done, still: last.stayed.flatMap((id) => (context.tables.documents.some((each) => each.id === id) ? [context.shown('documents', id)] : [])), paper: last.record === null ? null : context.shown('documents', last.record) } }
+    return { running: running && content ? { ...running, paper: recordKey({ ...content, open: true }), page: pageOfLine(content.documents.length) } : null, last: last === undefined ? null : { ...last, /* Of every run: nobody has said that the paper of an earlier one is shredded. */ shred: destructions.flatMap(({ shred }) => shred), gone: last.done - last.stayed.length, left: last.documents.length - last.done, still: last.stayed.flatMap((id) => (context.tables.documents.some((each) => each.id === id) ? [context.shown('documents', id)] : [])), paper: last.record === null ? null : context.shown('documents', last.record) } }
   }),
   /** What can be seen from outside, and which link ends first. */
   sharing: read((context) => {

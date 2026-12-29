@@ -2,7 +2,10 @@
 // remains is a record. Nothing of it can be undone, so it is asked for in full.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { button, key, openView, press, said, submit, text, wide, write } from '../acting'
+import { all, button, key, openView, press, said, submit, text, wide, write } from '../acting'
+import { textOf } from '../papers'
+import { openArchive } from '../testing'
+import { historyOf } from '../world/history'
 
 let narrow: () => void
 beforeEach(() => { narrow = wide() })
@@ -80,13 +83,18 @@ test('two are kept longer, to the end of a year; the ticks go with them', async 
 })
 
 test('a hold is released with a reason, and the document is to be decided again', async () => {
-  const { root } = await openView('/retention?tab=hold')
+  const { root, engine } = await openView('/retention?tab=hold')
   expect(text(row(root, 'first report'))).toContain('Insurance claim water damage Ostertor 2020, still open')
   await press(row(root, 'first report').querySelector<HTMLElement>('[data-action="releaseHold"]'))
   expect(text(dialog())).toContain('Its time is over')
   await write('reason', 'Settled', dialog())
   await submit('dialog[open] form')
   expect(tabs(root).slice(0, 2)).toEqual(['To decide 54', 'On hold 1'])
+  // Who put it on hold, and why, is still told once nothing holds it any more.
+  const [released] = engine.context.rows('documents').filter(({ title, hold }) => title.includes('first report') && hold === null)
+  const told = historyOf(engine.context, released!).map(({ what, by, said }) => [what, by, said])
+  expect(told).toContainEqual(['released', 'Ines Kollmar', 'Settled'])
+  expect(told).toContainEqual(['held', 'Marta Wieczorek', 'Insurance claim water damage Ostertor 2020, still open'])
 })
 
 test('destroying wants the number, cannot be undone, and leaves a record that opens', async () => {
@@ -145,9 +153,45 @@ test('stopped, what is gone has its record and the rest is still there to decide
   await until(() => (engine.context.tables.destructions[0]?.done ?? 0) >= 4)
   await press(button('Stop', root))
   const { done } = engine.context.tables.destructions[0]!
+  // A record of a run that was stopped is not that of a smaller list.
+  const [record] = engine.context.rows('documents').filter(({ title }) => title === 'Record of destruction 2027-01')
+  expect(textOf(record!.paper!).map((block) => block.text)).toContain(`Documents ${done} of 53. Stopped by hand, the other ${53 - done} are untouched.`)
   expect(text(root.querySelector('.after .words h2'))).toBe(`Stopped: ${done} are destroyed, ${53 - done} are still here`)
   expect(rows(root)).toHaveLength(53 - done)
-}, 15_000)
+  // The binder of the first run is still full after the second one.
+  expect(text(root.querySelector('.after .shred'))).toBe('Still to be shredded: Annual accounts 2015 in binder A, tab 1')
+  await press(root.querySelector<HTMLElement>('.ui-action-bar button'))
+  await write('confirm', String(53 - done), dialog())
+  await submit('dialog[open] form')
+  await until(() => root.querySelector('.after') !== null)
+  expect(text(root.querySelector('.after .shred'))).toBe('Still to be shredded: Annual accounts 2015 in binder A, tab 1')
+}, 20_000)
+
+test('what is ticked to stay is still ticked after a look elsewhere', async () => {
+  const { root, go } = await openView('/retention')
+  const box = (): HTMLInputElement => root.querySelector<HTMLInputElement>('tbody tr[data-key] input[type="checkbox"]')!
+  await press(box())
+  await go('/library')
+  await go('/retention')
+  expect(box().checked).toBe(true)
+  // As long as something is ticked it is not to be destroyed with the rest by one press.
+  expect(root.querySelector('.ui-action-bar [data-action="destroyDocuments"]')).toBeNull()
+})
+
+test('a record of destruction stays what it is, and nothing else becomes one', async () => {
+  const { engine, send } = openArchive()
+  const { id } = engine.context.tables.documents.find(({ type }) => type === 'record')!
+  const reason = async (document: string, body: object): Promise<string | undefined> => (await send('updateDocument', document, body)).refused?.['reason']
+  expect(await reason(id, { type: 'instruction' })).toBe('proof')
+  expect(await reason(id, { date: '2020-01-01' })).toBe('proof')
+  expect(await reason(id, { title: 'Something else' })).toBe('proof')
+  expect(await reason(id, { tags: ['2026'] })).toBeUndefined()
+  expect(await reason('DOC-0201', { type: 'record' })).toBe('proof')
+  // What would be refused is not offered.
+  const { root } = await openView(`/documents/${id}`)
+  expect(root.querySelector('.ui-page-header [data-action="uploadVersion"]')).toBeNull()
+  expect(all('.details [name="type"], .details [name="date"]')).toHaveLength(0)
+})
 
 test('rules that could not be read say so and count nothing', async () => {
   const { root } = await openView('/retention?tab=rules', { show: 'error' })
@@ -157,6 +201,6 @@ test('rules that could not be read say so and count nothing', async () => {
 
 test('the rules say what is kept how long and when the next ones come up', async () => {
   const { root } = await openView('/retention?tab=rules')
-  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statementsFrom the end of its year8 yearsEnd of the year on the document42448 after 31 Dec 2027')
+  expect(text(rows(root)[0])).toBe('VouchersInvoices, bank statementsFrom the end of its year424 filed now8 yearsEnd of the year on the document42448 after 31 Dec 2027')
   expect(text(root)).toContain('Set by Velbrink Cold Storage GmbH, not legal advice.')
 })

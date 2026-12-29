@@ -43,7 +43,8 @@ function destroy(context: Context, job: Id, id: Id): void {
 }
 function finish(context: Context, id: Id, status: 'completed' | 'stopped'): Destruction {
   if (!gone.has(id)) return context.update('destructions', id, { status })!
-  const content = written(context, id)
+  const { documents, done } = context.get('destructions', id)
+  const content = { ...written(context, id), chosen: documents.length, ...(status === 'stopped' ? { stoppedAt: done } : {}) }
   const record = newDocument(context, { title: `Record of destruction ${content.number}`, type: 'record', state: 'filed', folder: 'destruction', date: content.date, source: 'created' }, { size: 41_300 + content.documents.length * 214, paper: recordKey(content) })
   gone.delete(id)
   return context.update('destructions', id, { status, record: record.id })!
@@ -66,7 +67,9 @@ export const retentionCalls = {
     body: { documents: ids, reason: nonEmpty },
     run(context, _: Record<never, string>, { documents, reason }) {
       for (const id of documents) {
-        context.get('documents', id)
+        const { hold } = context.get('documents', id)
+        // The document says who put it on hold only as long as it is: from now on its history has to.
+        if (hold !== null && !context.tables.activity.some((each) => each.document === id && each.what === 'held' && each.at === hold.at)) context.insert('activity', { id: context.id(), document: id, by: hold.by, at: hold.at, what: 'held', to: hold.reason })
         context.update('documents', id, { hold: null })
         note(context, id, 'released', { to: reason.trim() })
       }

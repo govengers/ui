@@ -25,7 +25,7 @@ export const retention = {
     },
     ask: {
       title: 'Destroy {title}? | Destroy {n} documents?', text: 'This cannot be undone. Files go from the archive and its backups; a record with a line for each document remains.',
-      paper: 'Shred the paper, too: {list}', copy: '{title} in {place}', confirm: 'Type {n} to go on', wrong: 'Type the number {n}.', cancel: 'Keep them',
+      paper: 'Shred the paper, too: {list}', copy: '{title} in {place}', confirm: 'Type {n} to go on', wrong: 'Type the number {n}.', cancel: 'Cancel',
     },
     running: 'Destroying one document | Destroying {n} documents', at: '{done} of {n}. What is gone stays gone.', stop: 'Stop',
     unknown: 'It is not known whether something is being destroyed',
@@ -37,7 +37,7 @@ export const retention = {
     nothing: 'Nothing to decide until {day}', nothingText: 'Then one document is due. | Then {n} documents are due.', nothingAtAll: 'Nothing to decide',
     noHold: 'Nothing is on hold', noHoldText: 'What is on hold stays, whatever its time. Put a document on hold while a claim or an audit is open.',
     noRecords: 'Nothing has been destroyed yet',
-    rulesNote: 'Set by {company}, not legal advice.', starts: { yearEnd: 'End of the year on the document', contractEnd: 'End of the year in which it ends', none: '' }, counted: { yearEnd: 'From the end of its year', contractEnd: 'From the end of the year in which it ends' }, next: '{n} after {day}',
+    rulesNote: 'Set by {company}, not legal advice.', starts: { yearEnd: 'End of the year on the document', contractEnd: 'End of the year in which it ends', none: '' }, counted: { yearEnd: 'From the end of its year', contractEnd: 'From the end of the year in which it ends' }, filed: '{n} filed now', next: '{n} after {day}',
     gone: 'This document is not here any more',
   },
   de: {
@@ -65,7 +65,7 @@ export const retention = {
     },
     ask: {
       title: '{title} vernichten? | {n} Dokumente vernichten?', text: 'Das lässt sich nicht rückgängig machen. Die Dateien verschwinden aus dem Archiv und seinen Sicherungen; es bleibt ein Protokoll mit einer Zeile für jedes Dokument.',
-      paper: 'Auch das Papier schreddern: {list}', copy: '{title} in {place}', confirm: 'Zum Bestätigen {n} eintippen', wrong: 'Tipp die Zahl {n} ein.', cancel: 'Behalten',
+      paper: 'Auch das Papier schreddern: {list}', copy: '{title} in {place}', confirm: 'Zum Bestätigen {n} eintippen', wrong: 'Tipp die Zahl {n} ein.', cancel: 'Abbrechen',
     },
     running: 'Ein Dokument wird vernichtet | {n} Dokumente werden vernichtet', at: '{done} von {n}. Was weg ist, bleibt weg.', stop: 'Anhalten',
     unknown: 'Es ist nicht bekannt, ob gerade etwas vernichtet wird',
@@ -77,7 +77,7 @@ export const retention = {
     nothing: 'Nichts zu entscheiden bis {day}', nothingText: 'Dann ist ein Dokument fällig. | Dann sind {n} Dokumente fällig.', nothingAtAll: 'Nichts zu entscheiden',
     noHold: 'Kein Dokument hat eine Löschsperre', noHoldText: 'Mit einer Löschsperre bleibt ein Dokument auch dann, wenn seine Frist um ist. Setz eine, solange ein Schaden oder eine Prüfung offen ist.',
     noRecords: 'Noch wurde nichts vernichtet',
-    rulesNote: 'Festgelegt von {company}, keine Rechtsberatung.', starts: { yearEnd: 'Ende des Jahres auf dem Dokument', contractEnd: 'Ende des Jahres, in dem er endet', none: '' }, counted: { yearEnd: 'Ab Ende des Jahres auf dem Dokument', contractEnd: 'Ab Ende des Jahres, in dem er endet' }, next: '{n} nach dem {day}',
+    rulesNote: 'Festgelegt von {company}, keine Rechtsberatung.', starts: { yearEnd: 'Ende des Jahres auf dem Dokument', contractEnd: 'Ende des Jahres, in dem er endet', none: '' }, counted: { yearEnd: 'Ab Ende des Jahres auf dem Dokument', contractEnd: 'Ab Ende des Jahres, in dem er endet' }, filed: '{n} zurzeit abgelegt', next: '{n} nach dem {day}',
     gone: 'Dieses Dokument gibt es nicht mehr',
   },
 }

@@ -71,10 +71,12 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
     const open = (folders.data.value ?? []).filter(({ locked }) => !locked)
     /** From the desk it goes to a folder by being filed, not by the folder alone. */
     const onDesk = document.state === 'incoming' || document.state === 'reading'
+    /** Written by the archive: what it is and its day are part of the proof. */
+    const proof = document.type === 'record'
     return [
-      { key: 'type', label: text('type'), value: document.type === null ? null : t(`documents.words.type.${document.type}`), empty: t('documents.words.type.none'), edit: { value: document.type ?? '', required: true, options: documentTypes.map((value) => ({ value, label: t(`documents.words.type.${value}`) })) } },
+      { key: 'type', label: text('type'), value: document.type === null ? null : t(`documents.words.type.${document.type}`), empty: t('documents.words.type.none'), ...(proof ? {} : { edit: { value: document.type ?? '', required: true, options: documentTypes.filter((value) => value !== 'record').map((value) => ({ value, label: t(`documents.words.type.${value}`) })) } }) },
       ...(named || document.partner === null ? [] : [{ key: 'partner', label: text('partner'), value: document.fromFull, edit: { value: document.partner, options: companyOptions, required: true } }]),
-      { key: 'date', label: text('date'), value: document.date && words.value.day(document.date), edit: { value: document.date ?? '', required: true } },
+      { key: 'date', label: text('date'), value: document.date && words.value.day(document.date), ...(proof ? {} : { edit: { value: document.date ?? '', required: true } }) },
       { key: 'folder', label: text('folder'), value: breaking(document.path), empty: text('desk'), ...(onDesk ? {} : { edit: { value: document.folder ?? '', required: true, options: open.map(({ id }) => ({ value: id, label: breaking(pathText(open, id)) })) } }) },
       { key: 'owner', label: text('owner'), value: document.ownerName, edit: { value: document.owner, required: true, options: people.map(({ id, name, role }) => ({ value: id, label: name, hint: role, avatar: true })) } },
       { key: 'tags', label: text('tags'), value: document.tags.join(', ') || ' ' },

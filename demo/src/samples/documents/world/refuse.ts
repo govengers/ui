@@ -29,6 +29,8 @@ export interface Reasons {
   /** Reminded today already. */
   reminded: { person: string; at: Moment }
   notDue: { document: string }
+  /** The proof of a destruction is written by the archive alone. */
+  proof: { document: string }
   /** One run at a time. */
   destroying: Record<never, string>
   shareEnded: { title: string }

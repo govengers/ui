@@ -19,6 +19,7 @@ function editable(context: Context, id: string | undefined): DocumentRow {
 }
 /** A new version on top; a running approval begins again with it. */
 function addVersion(context: Context, document: DocumentRow, version: Pick<Version, 'size' | 'note' | 'paper' | 'copyOf' | 'file'>): { number: number } {
+  if (document.type === 'record') refuse('proof', { document: document.title })
   const number = Math.max(...context.tables.versions.filter((each) => each.document === document.id).map((each) => each.number)) + 1
   // What counted until now is still to be found once the new one waits for an approval.
   if (settled(document)) context.update('versions', `${document.id}/${document.version}`, { agreed: true })
@@ -56,6 +57,8 @@ export const documentCalls = {
     body: { title: optional(nonEmpty), type: optional(oneOf(documentTypes)), partner: optional(nullable(nonEmpty)), date: optional(aDay), owner: optional(nonEmpty), tags: optional(stringList), paperCopy: optional(nullable(text)), fields: optional(anything<Partial<Record<FieldKey, string>>>()) },
     run(context, { id }: { id: string }, { fields = {}, tags, ...own }) {
       const before = editable(context, id)
+      // What it is, what it is called and its day are what it proves.
+      if (own.type === 'record' ? before.type !== 'record' : before.type === 'record' && [own.type, own.title, own.date].some((value) => value !== undefined)) refuse('proof', { document: before.title })
       const kept = classOf(own.type ?? before.type)
       context.update('documents', id, {
         ...own, ...(tags === undefined ? {} : { tags }), fields: withValues(before.fields, { ...named(before.fields, before.partner, own.partner), ...fields }),

@@ -17,6 +17,7 @@ import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue
 import { walkOf } from '../../../../../ui/blocks/DetailDrawer/walk'
 import { errorText } from '../../../../../ui/submit'
 import { documentAt } from '../document/address'
+import { beginOrGoOn } from '../parts/begun'
 import OtherDocument from '../parts/OtherDocument.vue'
 import { useWords } from '../words'
 import { live, type RetentionData, type ShownDocument } from '../world'
@@ -73,7 +74,9 @@ watch(item, (now) => { if (now) page.value = now }, { immediate: true })
 watch(open, (now) => { if (now === null) reading.value = false })
 
 // ---- what is decided ----
-const selected = ref<TableKey[]>([])
+/** What is ticked has to stay, also when somebody looks something up elsewhere before saying how long. */
+const selected = beginOrGoOn('retention.stays', () => ref<TableKey[]>([]))
+watch(read.data, (now) => { if (now) selected.value = selected.value.filter((id) => now.decide.some((document) => document.id === id)) })
 const keeping = ref(false)
 const act = ref<Act>('hold')
 const about = ref<readonly ShownDocument[]>([])
@@ -103,7 +106,13 @@ function started(): void {
   selected.value = []
 }
 
+/** Large, with the others of the list a step away. */
+function readLarge({ id }: ShownDocument): void {
+  open.value = id
+  reading.value = true
+}
 const menuOf = (document: ShownDocument): MenuItem[] => [
+  { label: t('documents.retention.read'), icon: 'file-text', run: () => readLarge(document) },
   { label: t('documents.retention.keepLonger'), icon: 'calendar', action: 'extendRetention', run: () => keep('longer', [document]) },
   { label: t('documents.retention.placeHold'), icon: 'lock', action: 'placeHold', run: () => keep('hold', [document]) },
 ]
