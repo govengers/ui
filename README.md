@@ -58,7 +58,7 @@ More, and the skill to install: [for agents](https://govengers.github.io/ui/agen
 ```sh
 bun install     # Bun 1.4.4, as in the pipeline: 1.5.0 fails some tests
 just demo       # the site while you work, http://localhost:5173
-just test       # about half a minute; bun test ui/Table while you work
+just test       # one to three minutes; bun test ui/Table while you work
 just site       # as it is published, with the files for agents, http://127.0.0.1:4173/ui/
 just ci         # everything the pipeline runs
 ```
