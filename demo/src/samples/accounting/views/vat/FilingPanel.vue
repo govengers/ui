@@ -11,6 +11,7 @@ import { standing, type Check } from '../../../../../../ui/blocks/Checklist/chec
 import DescriptionList, { type Description } from '../../../../../../ui/DescriptionList/DescriptionList.vue'
 import { useConfirm } from '../../../../../../ui/Dialog/confirm'
 import Icon from '../../../../../../ui/Icon/Icon.vue'
+import Skeleton from '../../../../../../ui/Skeleton/Skeleton.vue'
 import JobProgress from '../../../../../../ui/blocks/JobProgress/JobProgress.vue'
 import { toast } from '../../../../../../ui/Toast/toast'
 import { useVatActs } from '../../acts/vat'
@@ -138,7 +139,10 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
       </JobProgress>
     </div>
 
-    <div v-else-if="running && !loading" class="block">
+    <!-- Nothing is left to check of a month that is filed or still runs. -->
+    <div v-else-if="loading && !asks" class="block" aria-busy="true"><h2><Skeleton width="10rem" /></h2><Skeleton :lines="4" /></div>
+
+    <div v-else-if="running" class="block">
       <h2>{{ t('accounting.vat.running.title', { month: nameOf(month) }) }}</h2>
       <p>{{ t('accounting.vat.running.text', { from: date(`${addMonths(month, 1)}-01`), day: weekday(vatDueOf(month)), date: date(vatDueOf(month)) }) }}</p>
     </div>
@@ -155,7 +159,7 @@ defineExpose({ send, ready, /** The words of the one button, while there is some
         </section>
       </div>
 
-      <div v-if="asks || loading" class="block">
+      <div v-if="asks" class="block">
         <Checklist ref="list" :title="t(changed ? 'accounting.vat.check.gone' : 'accounting.vat.check.title')" :checks="loading ? [] : all" :loading="loading" @tick="(_, done) => { sure = done }" @settle="emit('entry', $event.replace('question:', ''))" />
         <Button v-if="!loading && !bare" class="send" :variant="ready ? 'primary' : 'secondary'" :data-opens="changed ? 'correctReturn' : 'fileReturn'" @click="send()">{{ t(changed ? 'accounting.vat.correct' : 'accounting.vat.file') }}</Button>
       </div>

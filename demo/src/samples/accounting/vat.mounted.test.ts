@@ -44,6 +44,8 @@ describe('before it goes out', () => {
   })
 
   test('while the books load it says nothing of them yet, and holds the place of the day it is due', async () => {
+    // Nothing is left to check before a month that is filed.
+    expect(words(panel((await open('/vat/2026-10', { show: 'loading' })).root))).toBe('')
     const { root } = await open('/vat', { show: 'loading' })
     expect(words(panel(root))).toContain('Still checking')
     expect(words(panel(root))).not.toContain('bank lines')

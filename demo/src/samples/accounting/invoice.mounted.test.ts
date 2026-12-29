@@ -409,6 +409,13 @@ describe('one that is issued', () => {
     expect(root.querySelector('.ui-empty-state')).toBeNull()
     expect(root.querySelectorAll('main .ui-skeleton').length).toBeGreaterThan(2)
   })
+  test('while the books are read, one that is issued is no draft and has no form', async () => {
+    wide(390)
+    const { root } = await open('/invoices/RE-2026-0190', { show: 'loading' })
+    const pane = root.querySelector('[data-pane="main"]')!
+    expect([words(pane.querySelector('.ui-pane-head__lines')), pane.querySelector('form'), all(pane, 'dt').map(words)]).toEqual(['RE-2026-0190', null, ['Customer', 'Address', 'Date', 'Delivered', 'Due']])
+    expect(root.querySelector('.ui-pages')!.getAttribute('aria-label')).toBe('Invoice RE-2026-0190 as the customer gets it')
+  })
   test('a failed read is said once: over the panes, and on a phone in the one that lies over the page', async () => {
     const notices = (root: ParentNode): HTMLElement[] => all(root, 'main .ui-banner[data-variant="danger"]')
     expect(notices((await open('/invoices/RE-2026-0190', { show: 'error' })).root).map((banner) => banner.closest('.ui-pane'))).toEqual([null])

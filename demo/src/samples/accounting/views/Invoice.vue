@@ -32,6 +32,7 @@ import { reading } from '../state/start'
 import DraftForm from './invoice/DraftForm.vue'
 import InvoiceSheet from './invoice/InvoiceSheet.vue'
 import IssuedInvoice from './invoice/IssuedInvoice.vue'
+import IssuedLoading from './invoice/IssuedLoading.vue'
 import IssueDialog, { type Way } from './invoice/IssueDialog.vue'
 import { useDraft } from './invoice/useDraft'
 import { useInvoiceDoings } from './invoices/doings'
@@ -46,13 +47,15 @@ offerInvoiceActs()
 
 const id = computed(() => String(route.params['id'] ?? ''))
 const loading = computed(() => reading.value === 'loading')
+/** The address says it before the books are read: an issued one has its number in it. */
+const isDraft = computed(() => id.value === 'new' || id.value.startsWith('draft'))
 const issued = computed(() => { const known = loading.value ? undefined : books.invoices[id.value]; return known && known.no !== '' ? known : undefined })
 const unknown = computed(() => id.value !== 'new' && books.invoices[id.value] === undefined && !loading.value)
 const draft = useDraft(() => id.value, {
   named: (made) => void router.replace({ params: { id: made } }),
   left: ({ id: of, customer }) => toast({ message: t(`accounting.invoice.${customer ? 'left' : 'leftBlank'}`, { customer: customerOf(customer)?.name ?? '' }), variant: 'danger', action: { label: t('accounting.invoice.back'), run: () => void router.push(invoiceLink(of)) } }),
 })
-const shown = computed(() => issued.value ?? draft.row.value)
+const shown = computed(() => issued.value ?? (isDraft.value ? draft.row.value : { ...draft.row.value, no: id.value }))
 const total = computed(() => invoiceTotals(shown.value).gross)
 
 // ---- The two panes ----
@@ -119,12 +122,12 @@ useShortcuts(() => t('accounting.invoice.title'), () => (issued.value || unknown
 const { actions: doings } = useInvoiceDoings(() => issued.value)
 /** An issued one has its number in the address: nothing to wait for. A draft is told from another one by whom it is for, on the page and in the tab of the browser. */
 const title = computed(() => {
-  if (id.value !== 'new' && !id.value.startsWith('draft')) return id.value
+  if (!isDraft.value) return id.value
   const customer = loading.value || unknown.value ? undefined : customerOf(draft.row.value.customer)?.name
   return customer ? t('accounting.invoice.titleFor', { customer }) : t('accounting.invoice.title')
 })
 const actions = computed((): PageAction[] => (loading.value || unknown.value || !issued.value ? [] : [...(calls.value ? [{ label: t('accounting.invoice.panes.paper'), icon: 'file-text' as const, run: callPaper }] : []), ...doings.value]))
-const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accounting.invoice.notSaved', { why: draft.failed.value }) : draft.savedAt.value ? t('accounting.invoice.saved', { time: time(draft.savedAt.value) }) : t('accounting.state.invoice.draft')))
+const status = computed(() => (issued.value || !isDraft.value ? '' : draft.failed.value ? t('accounting.invoice.notSaved', { why: draft.failed.value }) : draft.savedAt.value ? t('accounting.invoice.saved', { time: time(draft.savedAt.value) }) : t('accounting.state.invoice.draft')))
 </script>
 
 <template>
@@ -157,6 +160,7 @@ const status = computed(() => (issued.value ? '' : draft.failed.value ? t('accou
         <!-- On a phone the pane lies over the page and what the page says. -->
         <ReadFailed v-if="alone" class="unread" />
         <IssuedInvoice v-if="issued" :invoice="issued" :actions="alone ? doings : []" :narrow="alone" />
+        <IssuedLoading v-else-if="loading && !isDraft" :narrow="alone" />
         <DraftForm v-else ref="form" v-model:lines="draft.lines.value" :invoice="draft.row.value" :paper="draft.paper.value" :link="link" :loading="loading" @change="draft.change" />
         <PaneFoot v-if="alone && !issued && !loading" class="foot">
           <p class="sum"><span>{{ t('accounting.invoice.total') }}</span><strong>{{ money(total) }}</strong></p>
