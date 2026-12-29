@@ -451,7 +451,41 @@ export interface DayEvent {
 }
 
 /** Every table of the fake database; settings is a table of one row so the store edits it like any other. */
+export type FeedbackType = 'bug' | 'idea' | 'question'
+export type FeedbackSeverity = 'low' | 'medium' | 'high' | 'critical'
+/** `new`: nobody has decided yet. `planned`: it will be done. `done`, `declined`: over. */
+export type FeedbackStatus = 'new' | 'planned' | 'done' | 'declined'
+
+/** What somebody sent, stamped with who and when, and what became of it. */
+export interface FeedbackRow {
+  id: string
+  type: FeedbackType
+  text: string
+  /** The error it was opened from, by its words. */
+  about: string | null
+  severity: FeedbackSeverity | null
+  /** The page and the browser, the lines of the console and the picture: the item read alone has them, a list leaves them out. */
+  environment: object | null
+  entries: object[]
+  screenshot: string | null
+  status: FeedbackStatus
+  /** 3 high, 2 normal, 1 low, 0 not said: so the highest number comes first. */
+  priority: number
+  note: string
+  /** The version it is in, once it is done. */
+  doneIn: string
+  createdBy: string
+  createdAt: string
+  updatedAt: string
+}
+/** As the reads show it: with the name behind the id and the page it was sent from. */
+export interface Feedback extends FeedbackRow {
+  createdByName: string
+  page: string | null
+}
+
 export interface Tables {
+  feedback: FeedbackRow[]
   customers: CustomerRow[]
   customerNotes: CustomerNoteRow[]
   orders: OrderRow[]
@@ -467,6 +501,7 @@ export interface Tables {
 
 /** The tables whose reads show more than the stored row. */
 export interface Shown {
+  feedback: Feedback
   customers: Customer
   orders: Order
 }

@@ -5,8 +5,8 @@ copies up to date. A script does the copying; this workbook chooses, wires and c
 afterwards.
 
 **The command.** With a checkout of govengers/ui (`$GOVENGERS_UI`, else `~/github.com/govengers/ui`):
-`bun <checkout>/scripts/copy.ts <args> --to <project>`. Without one: `node copy.mjs <args>` in the project, the file fetched
-from https://govengers.github.io/ui/copy.mjs. Both do the same and say the same; below it is `copy`.
+`bun <checkout>/scripts/copy.ts <args> --to <project>`. Without one: `bun copy.ts <args>` in the project, the file fetched
+with `curl -fsSO https://govengers.github.io/ui/copy.ts`. Both do the same and say the same; below it is `copy`.
 
 ## Load
 

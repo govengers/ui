@@ -8,6 +8,7 @@ import CopyButton from '../../CopyButton/CopyButton.vue'
 import Disclosure from '../../Disclosure/Disclosure.vue'
 import Icon from '../../Icon/Icon.vue'
 import { deviceOf, lineOf, pathOf } from './describe'
+import FeedbackLine from './FeedbackLine.vue'
 import { previewText, type FeedbackReport, type FeedbackSnapshot } from './feedback'
 
 defineProps<{
@@ -32,11 +33,9 @@ const named = (out: boolean, line: string): string => `${t(out ? 'ui.putBack' : 
         <div class="ui-feedback-details__line"><p>{{ t('ui.feedbackPage', { path: pathOf(snapshot.environment.url) }) }}</p><p>{{ deviceOf(snapshot.environment) }}</p></div>
         <Button size="sm" variant="ghost" :label="t(left.has(-1) ? 'ui.putBack' : 'ui.leaveOut')" :aria-label="named(left.has(-1), deviceOf(snapshot.environment))" @click="emit('leave', -1, !left.has(-1))"><template #icon><Icon :name="left.has(-1) ? 'undo-2' : 'x'" /></template></Button>
       </li>
-      <li v-for="(one, index) in snapshot.entries.map((entry) => lineOf(entry, t('ui.noAnswer')))" :key="index" :data-left="left.has(index) || undefined">
-        <Icon :name="one.failed ? 'circle-exclamation-point' : 'triangle-exclamation-point'" size="sm" />
-        <details v-if="one.more" class="ui-feedback-details__line"><summary><Icon name="chevron-right" size="sm" /><span>{{ one.line }}</span></summary><pre>{{ one.more }}</pre></details>
-        <p v-else class="ui-feedback-details__line">{{ one.line }}</p>
-        <Button size="sm" variant="ghost" :label="t(left.has(index) ? 'ui.putBack' : 'ui.leaveOut')" :aria-label="named(left.has(index), one.line)" @click="emit('leave', index, !left.has(index))"><template #icon><Icon :name="left.has(index) ? 'undo-2' : 'x'" /></template></Button>
+      <li v-for="(entry, index) in snapshot.entries" :key="index" :data-left="left.has(index) || undefined">
+        <FeedbackLine :entry="entry" class="ui-feedback-details__entry" />
+        <Button size="sm" variant="ghost" :label="t(left.has(index) ? 'ui.putBack' : 'ui.leaveOut')" :aria-label="named(left.has(index), lineOf(entry, t('ui.noAnswer')).line)" @click="emit('leave', index, !left.has(index))"><template #icon><Icon :name="left.has(index) ? 'undo-2' : 'x'" /></template></Button>
       </li>
     </ul>
     <Disclosure v-model:open="raw" quiet :label="t('ui.whatIsSent')">
@@ -54,19 +53,10 @@ li > :deep(svg) { margin-block-start: calc((var(--ui-control-h-sm) - 1em) / 2); 
 .ui-feedback-details__line { min-inline-size: 0; margin: 0; padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); overflow-wrap: anywhere; }
 .ui-feedback-details__line > p { margin: 0; }
 .ui-feedback-details__line > p + p { color: var(--ui-muted); }
-/* The whole line of a finger's height opens it, and the sign says that there is more. */
-details.ui-feedback-details__line { padding-block: 0; }
-summary { display: flex; align-items: start; gap: var(--ui-space-1); padding-block: calc((var(--ui-control-h-sm) - 1lh) / 2); border-radius: var(--ui-radius-sm); cursor: pointer; list-style: none; }
-summary::-webkit-details-marker { display: none; }
-summary > :deep(svg) { flex: none; margin-block-start: calc((1lh - 1em) / 2); color: var(--ui-muted); transition: rotate var(--ui-duration-move) var(--ui-ease); }
-summary > span { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-summary:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-details[open] > summary > :deep(svg) { rotate: 90deg; }
-details[open] > summary > span { white-space: normal; }
+.ui-feedback-details__entry { grid-column: span 2; }
 /* It stays where it was, struck out, and can come back: nothing moves under the pointer. */
-li[data-left] .ui-feedback-details__line { color: var(--ui-muted); text-decoration: line-through; }
+li[data-left] :is(.ui-feedback-details__line, .ui-feedback-details__entry) { color: var(--ui-muted); text-decoration: line-through; }
 pre { margin: 0; font-size: var(--ui-text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }
-details > pre { padding-block: var(--ui-space-1); color: var(--ui-ink-2); }
 .ui-feedback-details__raw { position: relative; }
 .ui-feedback-details__raw > pre { max-block-size: 16rem; padding: var(--ui-space-3); padding-inline-end: var(--ui-space-12); overflow: auto; border-radius: var(--ui-radius-sm); background: var(--ui-surface-2); }
 .ui-feedback-details__raw > :deep(button) { position: absolute; inset-block-start: var(--ui-space-1); inset-inline-end: var(--ui-space-1); }

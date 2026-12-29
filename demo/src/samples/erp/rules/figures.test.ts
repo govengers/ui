@@ -1,6 +1,6 @@
 // Every figure the specification of the sample lists, worked out again from the rows.
-import { describe, expect, test } from 'bun:test'
-import { bomOf, hourRate, hoursPer, itemOf, items, suppliers } from '../data/catalogue'
+import { beforeEach, describe, expect, test } from 'bun:test'
+import { bomOf, hourRate, hoursPer, itemOf, items, language, suppliers } from '../data/catalogue'
 import { ops, type State } from '../data/model'
 import { seedTables } from '../data/seed'
 import { applied, Draft } from './changes'
@@ -19,6 +19,9 @@ const seed = (): State => seedTables(now)
 const { dateOf } = calendar(now)
 const short = (day: number): string => new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit' }).format(new Date(dateOf(day)))
 const orders = (state: State): string[] => lateOrders(plan(state)).orders.map(({ order, ship, late }) => `${order.id} ${short(ship!)} ${late}`)
+
+// Parts in one group stand by their name, and a file before this one may have left the works in German.
+beforeEach(() => { language.value = 'en' })
 
 describe('as the day opens', () => {
   test('five customer orders are late, 46,351.70 in all, and 13 are open for 111,012.70', () => {

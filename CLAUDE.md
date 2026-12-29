@@ -18,7 +18,8 @@ routes a task to its workbook (`workbooks/README.md`); procedure lives there, fa
 | `templates/` | what `scripts/copy.ts start` writes into a new project |
 | `demo/src/site/`, `demo/src/samples/` | the site; the sample applications (`samples/README.md`) |
 | `demo/src/fake/`, `demo/src/api/` | the server in the browser and livewire's client; a project without a server gets both as `src/mock/`, `src/api/`, one with a server has its generator write `src/api/` |
-| `scripts/copy.ts`, `scripts/copy/` | the copy command, here (`just copy`) and published as `copy.mjs` |
+| `.feedback/` | what somebody spoke into the site (`Commentary`, `demo/src/commentary.ts`): never in git, never quoted in it; `bun run commentary` lists it |
+| `scripts/copy.ts`, `scripts/copy/` | the copy command, here (`just copy`) and published as `copy.ts`, one file for Bun |
 | `scripts/site.ts`, `scripts/site/` | the published files beside the site: HTML and Markdown for every page, `llms.txt`, `r/*.json`, the skill |
 | `scripts/` | index, contracts of the cards, contrast, lint, pictures (`look.ts`), touch targets, the mounted-test harness |
 | `docs/design.md` | every decision, numbered; a change is a new number |
@@ -34,6 +35,7 @@ routes a task to its workbook (`workbooks/README.md`); procedure lives there, fa
 | "copy X into P", "I need a file upload in P", `ui-copy` | `workbooks/copy-piece/` | `01-resolve` |
 | "build the customers list in P", "new page", `ui-page` | `workbooks/build-page/` | `01-shape` |
 | "review the UI of P", "review this PR's pages", `ui-review` | `workbooks/review-ui/` | `01-look` |
+| "work through my feedback", "take my commentary", "listen for my feedback", `ui-feedback` | `workbooks/work-through-feedback/` | `01-read` |
 | "add or change a piece, token, look, text, icon, pattern or note here", `ui-maintain` | `workbooks/maintain-collection/` | `01-place` |
 | "groom the workbooks, compile the run reports" | `workbooks/groom/` | `01-collect` |
 | anything else | none: `INDEX.md`, the card, the code, the rules below | |

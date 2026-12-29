@@ -48,7 +48,7 @@ Do not load:
 
 ## Example
 
-In a project made with `node copy.mjs start <look>` this is `src/App.vue`, with one area, `{ label: 'Home', icon: 'house', to: { name: 'home' } }`: add to that. An area comes after
+In a project made with `bun copy.ts start <look>` this is `src/App.vue`, with one area, `{ label: 'Home', icon: 'house', to: { name: 'home' } }`: add to that. An area comes after
 its route: a name that `src/router.ts` has not throws. The four names here, `waiting` and `signOut` are those of another application.
 
 ```vue
@@ -76,7 +76,7 @@ const account: Account = { name: 'Jana Behrens', detail: 'Sales', menu: [{ label
 </template>
 ```
 
-`node copy.mjs start <look>` writes a frame like this one as `src/App.vue`, with the areas and the account of a new project: change those there. The routes
+`bun copy.ts start <look>` writes a frame like this one as `src/App.vue`, with the areas and the account of a new project: change those there. The routes
 are yours, and `waiting` and `signOut` come from what holds them.
 
 ## Props

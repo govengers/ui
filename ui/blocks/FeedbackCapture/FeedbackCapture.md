@@ -26,6 +26,7 @@ amounts, closer on a phone. "Raw data" prints the very report that is sent. Cred
 
 ## Use something else when
 
+- Reading what people sent, and deciding what becomes of it: [Feedback](../../../pages/Feedback/Feedback.md).
 - Any other short form: [Dialog](../../Dialog/Dialog.md).
 - Files as evidence: [FileUpload](../FileUpload/FileUpload.md).
 - A question to the agent: [AgentDock](../AgentDock/AgentDock.md).
@@ -36,7 +37,7 @@ amounts, closer on a phone. "Raw data" prints the very report that is sent. Cred
 |------|------|-----|
 | this card | always | the contract |
 | `feedback.ts` | to use it: the types and `installFeedbackBuffer` | what a report is |
-| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `drafts.ts`, `outbox.ts`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines, what was begun and lies aside, what waits for a connection, the words, what is masked |
+| `FeedbackCapture.vue`, `FeedbackShot.vue`, `FeedbackDetails.vue`, `FeedbackLine.vue`, `drafts.ts`, `outbox.ts`, `describe.ts`, `redact.ts` | only to change it | the form, the picture, the lines and one of them, what was begun and lies aside, what waits for a connection, the words, what is masked |
 | `@/api/runtime`, `@/api/vue` types named under "With livewire" | when wiring it | the descriptor props |
 
 Do not load:

@@ -59,7 +59,7 @@ Do not load:
 
 ## When copying
 
-`node copy.mjs ListPage --as invoice,invoices` writes the folder to `src/pages/Invoices/` with `customer` renamed everywhere: files, message
+`bun copy.ts ListPage --as invoice,invoices` writes the folder to `src/pages/Invoices/` with `customer` renamed everywhere: files, message
 keys, `data-page`, routes, calls, the storage key, the export's file name. `NewCustomer.vue` is `NewInvoice.vue` then. What is left is a customer's:
 
 1. `invoices.list.ts`: the columns, the filters (fields of the filter type, `array` with `values` for list fields), the views, the

@@ -1,6 +1,6 @@
 import { describe, expect, jest, test } from 'bun:test'
 import type { LivePair } from '@/api/runtime'
-import { AuthError, createSession, identityKey, safeRedirect, type SessionIdentity, type SessionOptions } from './session'
+import { AuthError, createSession, hasRole, identityKey, safeRedirect, type SessionIdentity, type SessionOptions } from './session'
 
 const ada: SessionIdentity = { provider: 'password', subject: 'u-1', username: 'ada', active: true, roles: ['admin'] }
 const bob: SessionIdentity = { provider: 'password', subject: 'u-2', username: 'bob', active: true, roles: [] }
@@ -397,6 +397,13 @@ describe('session', () => {
     expect(box.session.identity.value).toBeNull()
   })
 
+  test('hasRole denies whatever it is not told', () => {
+    expect(hasRole({ ...ada, roles: ['admin', 'user'] }, 'admin')).toBe(true)
+    expect(hasRole({ ...ada, roles: ['administrator'] }, 'admin')).toBe(false)
+    expect(hasRole({ ...bob, roles: [], impersonator: { ...ada, roles: ['admin'] } }, 'admin')).toBe(false)
+    expect(hasRole({ provider: 'password', subject: 'u-3', active: true } as SessionIdentity, 'admin')).toBe(false)
+    expect(hasRole(null, 'admin')).toBe(false)
+  })
   test('identityKey', () => {
     expect(identityKey(null)).toBe('')
     expect(identityKey({ ...bob, impersonator: ada })).toBe('password:u-1>password:u-2')

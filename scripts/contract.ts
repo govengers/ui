@@ -102,14 +102,14 @@ function copied({ script }: Example, cards: readonly Card[], root: string): bool
   })
 }
 
-/** The files of a piece: its folder without what the card's "Do not load" names (a demo's helper), or the one module beside a card like ui/format.md. */
+/** The files of a piece: its folder without what the card's "Do not load" names (a demo's helper), or the one module beside a card like ui/format.md. What runs outside the browser comes from `scripts/`. */
 export function filesOf(root: string, card: Card): string[] {
   const folder = dirname(card.path)
   if (basename(folder) !== card.name) return [card.path.replace(/\.md$/, '.ts')].filter(file => existsSync(join(root, file)))
   const walk = (dir: string): string[] => readdirSync(join(root, dir)).flatMap(entry => (statSync(join(root, dir, entry)).isDirectory() ? walk(posix.join(dir, entry)) : [posix.join(dir, entry)]))
   const skipped = /\| Skip \|[\s\S]*/.exec(sections(readFileSync(join(root, card.path), 'utf8')).get('Load') ?? '')?.[0] ?? ''
   const left = table(skipped).flatMap(row => namesIn(row['Skip']!))
-  return walk(folder).filter(file => !/(\.md|\.demo\.vue|\.test\.ts)$/.test(file) && !left.includes(basename(file))).sort((a, b) => Number(b === card.component) - Number(a === card.component) || a.localeCompare(b))
+  return [...walk(folder), ...(card.scripts ? walk(card.scripts) : [])].filter(file => !/(\.md|\.demo\.vue|\.test\.ts)$/.test(file) && !left.includes(basename(file))).sort((a, b) => Number(b === card.component) - Number(a === card.component) || a.localeCompare(b))
 }
 
 /** Itself and all it uses, each behind what it needs, so files can be copied one after the other. */

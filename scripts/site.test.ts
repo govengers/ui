@@ -3,13 +3,15 @@ import { createHash } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import ts from 'typescript'
 import { addressOf, home } from '../demo/src/site/files/prompts'
+import type { Item } from './copy/item'
 import { siteFiles } from './site'
 import { emptied, problems } from './site/check'
 import { isPiece, published, readCollection, type Files } from './site/collection'
 import type { LookData } from './site/looks'
 import { exampleCode } from './site/pieces'
-import { inProject, type Item } from './site/registry'
+import { inProject } from './site/registry'
 
 const root = join(import.meta.dir, '..')
 const shell = '<!doctype html>\n<html lang="en">\n  <head>\n    <title>govengers/ui</title>\n  </head>\n  <body>\n    <div id="app"></div>\n  </body>\n</html>\n'
@@ -67,14 +69,14 @@ describe('the published files', () => {
   })
 
   test('above an example stands the command for all it imports, and a copy names the base it stands on', () => {
-    expect(text('ui/Chart.md')).toContain('It takes more pieces: `node copy.mjs Chart Card format`.\n\n```vue')
+    expect(text('ui/Chart.md')).toContain('It takes more pieces: `bun copy.ts Chart Card format`.\n\n```vue')
     expect(text('ui/Button.md')).toContain('- Copied first, in this order: foundation, Icon,')
     // What the command brings holds every file that the code under it names.
     const items = new Map(collection.cards.map(card => [card.name, card]))
     for (const card of collection.cards.filter(isPiece)) {
       const page = text(`${addressOf(card)}.md`)
       const [, code = ''] = /```vue\n([\s\S]*?)```/.exec(page) ?? []
-      const names = [...page.slice(0, page.indexOf('```vue')).matchAll(/It takes more pieces: `node copy\.mjs ([^`]+)`/g)].at(-1)?.[1] ?? card.name
+      const names = [...page.slice(0, page.indexOf('```vue')).matchAll(/It takes more pieces: `bun copy\.ts ([^`]+)`/g)].at(-1)?.[1] ?? card.name
       const brought = names.split(' ').flatMap(name => items.get(name)!.order).flatMap(name => items.get(name)!.files)
       const lacks = [...code.matchAll(/from '@\/((?:ui|pages)\/[^']+)'/g)].map(([, path]) => (path!.includes('.vue') ? path! : `${path!}.ts`)).filter(path => !brought.includes(path) && path !== 'ui/messages.ts')
       expect(lacks, card.name).toEqual([])
@@ -83,14 +85,14 @@ describe('the published files', () => {
 
   test('a usual call that is an excerpt says which names are the page\'s, and where the others come from', () => {
     expect(text('ui/Menu.md')).toContain('An excerpt: `invoice`, `edit`, `states` and `askToVoid` are your page\'s, `t` is from `useI18n()`.\n\n```vue')
-    expect(text('ui/Chart.md')).toContain('`formatDate`, `formatDateTime` and `formatNumber` are from `@/ui/format`, `t` and `locale` are from `useI18n()`.\n\nIt takes more pieces: `node copy.mjs Chart Card format`.')
+    expect(text('ui/Chart.md')).toContain('`formatDate`, `formatDateTime` and `formatNumber` are from `@/ui/format`, `t` and `locale` are from `useI18n()`.\n\nIt takes more pieces: `bun copy.ts Chart Card format`.')
     expect(text('ui/blocks/FileUpload.md')).not.toContain('An excerpt')
   })
 
   test('a piece says where its data comes from: descriptors, only the types of the client, a server that signs in', () => {
     expect(text('ui/Button.md')).toContain('- Data: plain props.')
     expect(text('ui/blocks/ConnectionBanner.md')).toContain('- Data: live, over the client in `src/api/`. "With livewire" below says what to hand over. Not begun with `start`: first [the plugin](')
-    expect(text('ui/blocks/RangePicker.md')).toContain('imports from `src/api/`, which has to be there: from the generator of govengers/livewire, or `node copy.mjs mock-server`')
+    expect(text('ui/blocks/RangePicker.md')).toContain('imports from `src/api/`, which has to be there: from the generator of govengers/livewire, or `bun copy.ts mock-server`')
     expect(text('ui/session.md')).toContain('It needs a server with govengers/auth.')
     expect(text('ui/submit.md')).not.toContain('- Data:')
   })
@@ -201,25 +203,45 @@ describe('the check', () => {
   })
 })
 
-describe('copy.mjs', () => {
+describe('copy.ts', () => {
   const folder = mkdtempSync(join(tmpdir(), 'ui-site-'))
   afterAll(() => rmSync(folder, { recursive: true, force: true }))
+
+  test('is right by its own types, with nothing but Bun\'s beside it, and every name in it stands for one thing', () => {
+    const command = text('copy.ts')
+    const { options } = ts.convertCompilerOptionsFromJson({ target: 'ES2022', module: 'ESNext', moduleResolution: 'bundler', lib: ['ES2022'], types: ['bun'], strict: true, exactOptionalPropertyTypes: true, noUncheckedIndexedAccess: true, noUnusedLocals: true, noUnusedParameters: true, erasableSyntaxOnly: true, verbatimModuleSyntax: true, skipLibCheck: true, noEmit: true }, root)
+    const file = join(root, 'copy.ts')
+    const host = ts.createCompilerHost(options)
+    const { getSourceFile } = host
+    host.getSourceFile = (name, language, ...more) => name === file ? ts.createSourceFile(name, command, language) : getSourceFile(name, language, ...more)
+    const program = ts.createProgram([file], options, host)
+    expect(ts.getPreEmitDiagnostics(program).map(({ messageText, start = 0 }) => `${command.slice(0, start).split('\n').length}: ${ts.flattenDiagnosticMessageText(messageText, ' ')}`)).toEqual([])
+    // Two interfaces of one name become one, and the types say nothing about it.
+    const names = program.getSourceFile(file)!.statements.flatMap(statement => ts.isVariableStatement(statement) ? statement.declarationList.declarations.map(({ name }) => name.getText()) : ts.isFunctionDeclaration(statement) || ts.isClassDeclaration(statement) || ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement) ? [statement.name!.text] : [])
+    expect(names.length).toBeGreaterThan(40)
+    expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
+  })
+
+  test('is no video for the browser: what leads to it on a page downloads it', () => {
+    expect(text('agents.html')).toContain('<a href="/ui/copy.ts" download>')
+    expect(text('ui/Button.html')).toContain('<a href="/ui/copy.ts" download>')
+  })
 
   test('is one file that copies from the site it stands on, also from one that says "too many requests" the first time', async () => {
     let first = true
     const server = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch: request => { if (first) { first = false; return new Response('', { status: 429 }) } const content = files.get(new URL(request.url).pathname.slice('/ui/'.length)); return content === undefined ? new Response('', { status: 404 }) : new Response(content as BodyInit) } })
     try {
-      const command = text('copy.mjs')
-      expect(command).not.toMatch(/from '\.\.?\//)
+      const command = text('copy.ts')
+      expect([...command.matchAll(/^import .* from '([^']+)'$/gm)].filter(([, from]) => !from!.startsWith('node:'))).toEqual([])
       expect(command).toContain('/** Writes a file of the collection, unless there is one that somebody may have changed. */')
-      writeFileSync(join(folder, 'copy.mjs'), command)
+      writeFileSync(join(folder, 'copy.ts'), command)
       writeFileSync(join(folder, 'package.json'), '{}')
-      const child = Bun.spawn([process.execPath, 'copy.mjs', 'Badge', '--from', `http://127.0.0.1:${server.port}/ui`], { cwd: folder, stdout: 'pipe', stderr: 'pipe' })
+      const child = Bun.spawn([process.execPath, 'copy.ts', 'Badge', '--from', `http://127.0.0.1:${server.port}/ui`], { cwd: folder, stdout: 'pipe', stderr: 'pipe' })
       expect(await new Response(child.stderr).text()).toBe('')
       expect(await child.exited).toBe(0)
       expect(readFileSync(join(folder, 'src/ui/Badge/Badge.vue'), 'utf8')).toContain('ui-badge')
       // The letters of a look are files of their own: from the same site, whole.
-      const look = Bun.spawn([process.execPath, 'copy.mjs', 'look', 'ledger', '--from', `http://127.0.0.1:${server.port}/ui`], { cwd: folder, stdout: 'pipe', stderr: 'pipe' })
+      const look = Bun.spawn([process.execPath, 'copy.ts', 'look', 'ledger', '--from', `http://127.0.0.1:${server.port}/ui`], { cwd: folder, stdout: 'pipe', stderr: 'pipe' })
       expect(await new Response(look.stderr).text()).toBe('')
       const [font] = [...new Bun.Glob('src/ui/fonts/**/*.woff2').scanSync(folder)]
       expect(readFileSync(join(folder, font!)).subarray(0, 4).toString()).toBe('wOF2')

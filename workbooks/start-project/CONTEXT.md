@@ -5,8 +5,8 @@ texts, `DESIGN.md`, the mechanical rules, the workbooks and skills. One command 
 look, settles what the project had already, fills the contract and looks at the result.
 
 **The command.** With a checkout of govengers/ui (`$GOVENGERS_UI`, else `~/github.com/govengers/ui`):
-`bun <checkout>/scripts/copy.ts start <look> --to <project>`. Without one: `node copy.mjs start <look>` in the project's folder, the
-file fetched from https://govengers.github.io/ui/copy.mjs. Below it is `copy`.
+`bun <checkout>/scripts/copy.ts start <look> --to <project>`. Without one: `bun copy.ts start <look>` in the project's folder, the
+file fetched with `curl -fsSO https://govengers.github.io/ui/copy.ts`. Below it is `copy`.
 
 ## Load
 

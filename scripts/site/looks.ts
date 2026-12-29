@@ -114,8 +114,8 @@ export function lookMarkdown(collection: Collection, look: Look, data = lookData
     data.idea,
     '## Take it',
     [
-      `- New or empty project: \`node copy.mjs start ${look.preset}\` ([copy.mjs](${home}copy.mjs)). It writes the frame, the look with its letters, the rules and a first page.`,
-      `- Project with \`src/ui/\`: \`node copy.mjs look ${look.preset}\`, then in \`src/main.ts\` \`import './ui/fonts/${look.preset}.css'\` and after it \`import './ui/presets/${look.preset}.css'\`, in place of the look that is there.`,
+      `- New or empty project: \`bun copy.ts start ${look.preset}\` ([copy.ts](${home}copy.ts)). It writes the frame, the look with its letters, the rules and a first page.`,
+      `- Project with \`src/ui/\`: \`bun copy.ts look ${look.preset}\`, then in \`src/main.ts\` \`import './ui/fonts/${look.preset}.css'\` and after it \`import './ui/presets/${look.preset}.css'\`, in place of the look that is there.`,
       `- See it: [the sample application in this look](${home}app/starter/?look=${look.preset}).`,
       `- One look for the whole product. Nothing below is changed per page.`,
       `- The product has a colour of its own: ${brandColour(tokens)}`,

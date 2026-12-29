@@ -37,9 +37,9 @@ describe('what an agent is asked for', () => {
   test('a piece says what it brings', async () => {
     const { steps, prompt } = await told('piece', 'ui/Button')
     expect(steps[0]!.file).toBe('ui/Button.md')
-    expect(steps[1]!.run).toBe('node copy.mjs Button')
+    expect(steps[1]!.run).toBe('bun copy.ts Button')
     expect(steps[2]!.does).toMatch(/^That writes [1-9]\d* files, [\d.]+ kB: Button/)
-    expect(prompt).toContain('node copy.mjs Button')
+    expect(prompt).toContain('bun copy.ts Button')
   })
   test('until its files are known, and when they cannot be read, both texts say so instead of counting none', async () => {
     const scope = effectScope()

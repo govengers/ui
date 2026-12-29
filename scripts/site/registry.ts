@@ -1,11 +1,12 @@
 // The files of a piece as JSON, in shadcn's registry-item schema (ui.shadcn.com/schema), so that
 // any tool which reads that can read this. What it has no field for stands in `meta`: the whole
-// copy order, the tokens the files read, the texts they say. copy.mjs works from these.
+// copy order, the tokens the files read, the texts they say. copy.ts works from these (scripts/copy/item.ts).
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { addressOf, home, repository } from '../../demo/src/site/files/prompts'
 import { clientImports } from '../client'
+import type { Item } from '../copy/item'
 import { foundation, type Contract, type Message } from '../contract'
 import { fontFiles } from '../fonts'
 import { startPage, type Look } from '../../demo/src/looks'
@@ -13,42 +14,6 @@ import { stillMissing } from '../not-here'
 import { lookData } from './looks'
 import { withoutNumbers, withoutNumbersInComments } from '../numbers'
 import { isPiece, read, type Collection, type Files } from './collection'
-
-export interface ItemFile { path: string; type: 'registry:file'; target: string; content: string }
-/** A file that is no text: fetched from its address. */
-export interface Asset { path: string; target: string; address: string }
-
-export interface Item {
-  $schema: string
-  name: string
-  type: 'registry:item'
-  title: string
-  description: string
-  categories: string[]
-  dependencies: string[]
-  devDependencies?: string[]
-  registryDependencies: string[]
-  files: ItemFile[]
-  docs: string
-  meta: {
-    commit: string
-    /** Its Markdown page, below the site's root. */
-    page: string
-    tier?: string
-    intent: string[]
-    /** It reads live data through descriptors from `@/api/api`. */
-    livewire: boolean
-    /** Every item to have before, dependencies first, itself last. */
-    order: string[]
-    tokens: string[]
-    messages: Record<string, { en: string; de: string }>
-    assets?: Asset[]
-    /** Values for the %PLACEHOLDERS% of the project's files, from the look. */
-    fill?: Record<string, string>
-    /** Files a project has anyway: these are sections for their end. */
-    append?: string[]
-  }
-}
 
 const schema = 'https://ui.shadcn.com/schema/registry-item.json'
 export const foundationName = 'foundation'
@@ -119,7 +84,7 @@ export function item(collection: Collection, given: Given): Item {
     ...(given.tools ? { devDependencies: versioned(given.tools) } : {}),
     registryDependencies: (given.uses ?? []).map(name => `${home}r/${name}.json`),
     files: given.files.map(file => {
-      const { path, target, content = read(collection, path) } = typeof file === 'string' ? { path: file, target: `src/${file}` } : { ...file }
+      const { path, target, content = read(collection, path) } = typeof file === 'string' ? { path: file, target: file.startsWith('scripts/') ? file : `src/${file}` } : { ...file }
       return { path, type: 'registry:file', target: `~/${target}`, content: stamped(inProject(content, path), path, `${given.name} @ ${collection.commit}`) }
     }),
     docs: `${home}${given.page}`,
@@ -136,7 +101,10 @@ export function stamped(content: string, path: string, from: string): string {
 
 /** A file as a project gets it: the line a recipe brings for a project takes the place of the demonstrator's import under it. */
 export function inProject(content: string, path: string): string {
-  return (path.endsWith('.md') ? withoutNumbers(content) : withoutNumbersInComments(content)).replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
+  const text = path.endsWith('.md') ? withoutNumbers(content) : withoutNumbersInComments(content)
+  // Beside `src/` it is one folder further to the pieces.
+  if (path.startsWith('scripts/')) return text.replaceAll("from '../../ui/", "from '../../src/ui/")
+  return text.replace(/^\/\/ In a project: (import .*)\n.*from '@\/fake\/api'.*\n/gm, (_, statement: string) => `${clientImports(statement)}\n`)
 }
 
 export const textsOf = (messages: readonly Message[]): Item['meta']['messages'] => Object.fromEntries(messages.map(({ key, en, de }) => [key, { en, de }]))

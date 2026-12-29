@@ -17,9 +17,10 @@ A project that has the record goes the same way, without the tables.
 ## The order
 
 1. Commit what is there. Let its type check, tests and build run, and take pictures of three pages at 1280 and 390 pixels: afterwards you compare.
-2. `node copy.mjs --update`, without a name (with a checkout: `bun <checkout>/scripts/copy.ts --update --to <project>`). It takes every
+2. `bun copy.ts --update`, without a name (with a checkout: `bun <checkout>/scripts/copy.ts --update --to <project>`). It takes every
    copy in `src/ui/` at once, and that is the point: pieces of two versions do not fit each other. A file that still says what its commit
    said is replaced. One that was changed in the project stays, with the new version beside it as `<file>.new`.
+   A `copy.mjs` in the project is the same command from before it ran on Bun: delete it, then `curl -fsSO https://govengers.github.io/ui/copy.ts`.
 3. Merge each `.new` file, then delete it. What the project had changed shows
    `curl -s https://raw.githubusercontent.com/govengers/ui/<commit>/ui/format.ts | diff - src/ui/format.ts`: put that into the new text and keep the new first line.
    What the project had taken out may be needed by a newer piece.
@@ -30,7 +31,7 @@ A project that has the record goes the same way, without the tables.
 
 `src/pages/` is yours and stays as it is: a recipe is written once and then belongs to the project. In `vite.config.ts` older projects lack
 `build.cssTarget`: [The build](adding-to-an-app-that-exists.md) says why it is needed. The lint script, the workbooks and the skills a project was
-given at its start stay as well: `node copy.mjs start <look>` in an empty folder writes today's, to take over by hand.
+given at its start stay as well: `bun copy.ts start <look>` in an empty folder writes today's, to take over by hand.
 
 ## Tokens that are gone
 

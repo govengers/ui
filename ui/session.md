@@ -48,7 +48,7 @@ Do not load:
 | other pieces | one piece per need |
 
 It needs a server with govengers/auth: the requests go to `/auth/` directly, not through `@/api/api`, and the server that runs in the browser does not
-answer them. `node copy.mjs start <look> --livewire` writes `src/session.ts` and the routes with it.
+answer them. `bun copy.ts start <look> --livewire` writes `src/session.ts` and the routes with it.
 
 In such a project keep that file and change its `providers` and addresses: `src/router.ts` imports both from it. For an application with a router
 of its own:
@@ -74,6 +74,7 @@ export const session = createSession({
 | `createSession(options)` | the `Session`; make one per app in `src/session.ts` |
 | `safeRedirect(raw, fallback = '/')` | a same-origin path from `route.query.redirect`, else `fallback` |
 | `identityKey(identity)` | `provider:subject`, `impersonator>target` while impersonating, `""` for nobody |
+| `hasRole(identity, role)` | whether they have it, for a route or an entry in a menu; the server refuses all the same. govengers/auth calls the one of administrators `admin` |
 | `AuthError` | a refused auth route: `status` and govengers/auth's closed `code` |
 | types | `SessionIdentity`, `RedirectProvider`, `DevUser`, `PasswordCredentials`, `LoginChallenge`, `SessionOptions` |
 

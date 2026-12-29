@@ -1,6 +1,7 @@
 // The pages of the application. Every route says what it is (`meta`): scripts/app-map.ts makes the
 // agent's map from it. Pages are lazy imports, so this file loads without a browser.
 import { createRouter, createWebHistory, type RouteRecordRaw, type Router } from 'vue-router'
+import { feedback } from './feedback'
 import { loadAnew } from './ui/outdated'
 
 declare module 'vue-router' {
@@ -13,6 +14,8 @@ declare module 'vue-router' {
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: () => import('./pages/Home/Home.vue'), meta: { page: 'home', title: 'Home', intent: 'Start here' } },
+  // Until there is a sign-in it is open to whoever has the prototype; with one it is for administrators alone.
+  ...(feedback.users ? [{ path: '/feedback', name: 'feedback.list', component: () => import('./pages/Feedback/Feedback.vue'), meta: { page: 'feedback.list', title: 'Feedback', intent: 'Read what users sent and decide what becomes of it' } }] : []),
 ]
 
 /** The rows of a list come after the page: until it is as long as it was it cannot be scrolled there. Waits a second at the most, and gives up when somebody scrolls or goes on. */

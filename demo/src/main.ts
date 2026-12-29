@@ -2,6 +2,7 @@ import '../../ui/tokens.css'
 import '../../ui/base.css'
 import '../../ui/motion.css'
 import './look-change.css'
+import { offerCommentary } from './commentary'
 import { looks } from './looks'
 import { place, presets } from './presets'
 import { overview, sampleOf, samples } from './samples'
@@ -24,3 +25,5 @@ else if (place.kind === 'site') void import('./site/start').then(({ start }) => 
 else if (entry === undefined) location.replace(`${base}${overview}`)
 else if (place.kind === 'sample') void import('./samples/start').then(({ start }) => start(entry, place))
 else void import('./samples/frame').then(({ start }) => start(entry, place))
+
+void offerCommentary()

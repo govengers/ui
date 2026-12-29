@@ -10,11 +10,11 @@ in one product and a loud workshop screen in the next.
 
 ## Use it
 
-You need [Bun](https://bun.sh); the copy command itself runs on Node as well. A new project, in an empty folder:
+You need [Bun](https://bun.sh). A new project, in an empty folder:
 
 ```sh
-curl -fsSO https://govengers.github.io/ui/copy.mjs
-node copy.mjs start ledger --name "Kontor"     # in one of the looks
+curl -fsSO https://govengers.github.io/ui/copy.ts
+bun copy.ts start ledger --name "Kontor"       # in one of the looks
 bun install
 bun run dev
 ```
@@ -22,9 +22,9 @@ bun run dev
 Then, there or in a Vite project of your own, what you need next:
 
 ```sh
-node copy.mjs list date                        # what is there for a word, or what to take instead
-node copy.mjs FileUpload Chart                 # pieces, with all they need
-node copy.mjs ListPage --as invoice,invoices   # a whole page for your records
+bun copy.ts list date                          # what is there for a word, or what to take instead
+bun copy.ts FileUpload Chart                   # pieces, with all they need
+bun copy.ts ListPage --as invoice,invoices     # a whole page for your records
 ```
 
 It writes readable files into `src/`, never over one you have changed, and prints what is left to do: a route, a package, a call your server
@@ -45,6 +45,18 @@ Say this to Claude Code, Codex, Cursor or any other that reads files and runs co
 Every page of the site is also a Markdown file, every piece a JSON file with its code. A project that was started this way has the
 rest with it: `DESIGN.md`, the contract of its look; a script that checks it; step-by-step workbooks for a new page and for judging one.
 More, and the skill to install: [for agents](https://govengers.github.io/ui/agents).
+
+## Say what is wrong with it
+
+A project that was started this way takes feedback in two ways from its first day:
+
+- **Developers speak it.** On a development system a microphone waits at the side of the window
+  ([Commentary](https://govengers.github.io/ui/ui/blocks/Commentary)). Walk through the application, talk, and point: "this button is too small".
+  The dev server puts the voice, written down, and what you pointed at into `.feedback/`; your agent does the quick fixes at once and lists what is
+  larger. The words need a key in `OPENROUTER_API_KEY`, or a server of your own. In production it is off, or there for administrators.
+- **The people who use it write it**, with "Send feedback" in the menu of their account, and administrators read it in the application.
+
+The same microphone is on every page of `just demo`, for feedback on this collection.
 
 ## In this repository
 

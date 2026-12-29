@@ -11,7 +11,7 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 23.12.2026 What a script cannot type: an IME (Combobox, Composer), a password manager (LoginForm), a paste from a real spreadsheet (LineItems), a file dragged from the desktop (FileUpload).
 - 29.12.2026 Arabic and Hebrew. Pages from right to left were looked at with English and German words.
 - 29.12.2026 A real livewire server. Demos, samples and new projects run on the one in the browser, the sign-in of `templates/project` ran against a stand-in.
-- 29.12.2026 `npx skills add` and shadcn's CLI on the published files, and the scripts that need a browser (`look`, `touch-probe`, `brand-read`) on Linux and Windows.
+- 29.12.2026 `bunx skills add` and shadcn's CLI on the published files, and the scripts that need a browser (`look`, `touch-probe`, `brand-read`) on Linux and Windows.
 
 ## Known faults
 
@@ -40,6 +40,9 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 The order page of the starter application on a phone: while an order loads, the head keeps no room for its buttons, and what is under them drops 52 px when they come. Which buttons there are depends on the status, which nobody knows yet; the customer's page keeps that room.
 - 29.12.2026 Lathwork, Issues: each tab makes the board or the list anew (`:key`), so it stands empty for about 130 ms at every press. Both read their issues themselves; what they show would have to follow the rows and not the tab, as `of` of SearchTable does it for a table.
 - 29.12.2026 The starter application on a phone: the sentence over the tabs of Orders has two lines on All and one on Unpaid, so the tabs move up under the finger that pressed one.
+- 29.12.2026 `just look`, `just look-distance` and `just touch-probe` hand their flags to a shell a second time (`{{ args }}`), so a selector with quotes or brackets breaks. `[positional-arguments]` with `"$@"` would keep them; until then `bun scripts/look.ts`.
+- 29.12.2026 `just demo` says at every start that a future Vite wants file endings in the imports that lead from `demo/vite.config.ts` (`scripts/pieces/`, `scripts/contract.ts` and what they read). What a project gets has them.
+- 29.12.2026 PaneFoot lifts the toasts for a button of middle size (`--ui-toast-lift`); over a large one they keep 7 px.
 
 ## Ideas
 

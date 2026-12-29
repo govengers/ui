@@ -6,11 +6,13 @@
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
+import { commentaryDesk } from './scripts/commentary/vite.ts'
 
 const backend = process.env['BACKEND_URL'] ?? 'http://localhost:8080'
 
 export default defineConfig({
-  plugins: [vue()],
+  // The desk takes what somebody speaks into the application into `.feedback/`. Only in the dev server.
+  plugins: [vue(), commentaryDesk()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   // The first browsers that know light-dark(), which every colour token is made of (ui/tokens.css), and the popover every
   // panel is; the ones the pieces are made for. For older ones the

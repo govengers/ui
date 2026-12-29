@@ -36,6 +36,8 @@ export interface Card {
   path: string
   /** Path of the .vue file next to the card, if there is one. */
   component?: string
+  /** The folder in `scripts/` that comes along: code for Bun and Vite, which has no place among what a browser gets. */
+  scripts?: string
   /** First paragraph after the heading. */
   summary: string
 }
@@ -87,6 +89,7 @@ export function parseCard(root: string, file: string): Card {
     laws: list(fields['laws']),
     path,
     ...(existsSync(vue) ? { component: relative(root, vue) } : {}),
+    ...(fields['scripts'] ? { scripts: `scripts/${fields['scripts']}` } : {}),
     summary: firstParagraph(body),
   }
 }

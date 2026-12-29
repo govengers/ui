@@ -16,7 +16,7 @@ runs server side.
 
 ## In the project
 
-A project made with `node copy.mjs start <look>` has all that is named here. Another app writes the list of rule 6 where its rules stand, and for step 3
+A project made with `bun copy.ts start <look>` has all that is named here. Another app writes the list of rule 6 where its rules stand, and for step 3
 takes `scripts/app-map.ts` and the script `app-map` out of a project started in an empty folder; it needs `export const routes` in `src/router.ts`.
 
 1. Every page root has `data-page`, every mutating control `data-action` equal to the livewire

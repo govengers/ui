@@ -60,7 +60,7 @@ Do not load:
 
 ## When copying
 
-`node copy.mjs DetailPage --as invoice,invoices` writes it to `src/pages/Invoices/` with `customer` renamed everywhere. Beside a list page its
+`bun copy.ts DetailPage --as invoice,invoices` writes it to `src/pages/Invoices/` with `customer` renamed everywhere. Beside a list page its
 texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts`.
 
 **A record with positions that is written**, a repair or an invoice, needs the smaller part of it: `DetailPage.vue`, `own.ts`, `CustomerDetails.vue` with its

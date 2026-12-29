@@ -28,12 +28,13 @@ mechanical part. Changing it is a decision, written down below with its date.
 | %LIST% | <one per kind of record> |
 | DetailPage | <one record> |
 | SettingsPage | <settings> |
+| Feedback | feedback.list, in every project; `src/feedback.ts` switches it off when somebody asks for that |
 | LoginPage | auth.login, auth.loggedOut, in a project with sign-in |
 
 ## Rules
 
 1. A new page picks a recipe above or gets an exception below before it is built.
-2. What more than one page uses lives in `src/ui/`; a part of one page stands beside it in `src/pages/<Area>/`. Need a component: copy it from govengers/ui first (`node copy.mjs <Name>`);
+2. What more than one page uses lives in `src/ui/`; a part of one page stands beside it in `src/pages/<Area>/`. Need a component: copy it from govengers/ui first (`bun copy.ts <Name>`);
    otherwise write it in `src/ui/<Name>/` in the same style and add it to `src/ui/INDEX.md`.
 3. No colour, length or font that is not a token. Hover styles sit inside
    `@media (hover: hover)`; heights use `dvh`, never `vh`. A hovered, focused, selected or current

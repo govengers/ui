@@ -1,4 +1,4 @@
-// Starts a project as `copy.mjs start` does, in both shapes, and runs its own gates in it: types,
+// Starts a project as `copy.ts start` does, in both shapes, and runs its own gates in it: types,
 // lint, the agent's map, the build. Catches a template that imports what no copy brings, a piece
 // that no longer fits the frame, and an example of a page or of the guide that does not compile.
 // `just template-check`.
@@ -102,7 +102,7 @@ await Promise.all([
     const { files } = (await source.item('mock-server'))!
     mkdirSync(join(target, 'src/api'))
     for (const name of ['runtime.ts', 'vue.ts']) writeFileSync(join(target, 'src/api', name), files.find(file => file.target.endsWith(`src/api/${name}`))!.content)
-    writeFileSync(join(target, 'src/api/api.ts'), readFileSync(join(root, 'scripts/fixtures/api.ts')))
+    for (const name of ['api.ts', 'types.ts', 'filters.ts']) writeFileSync(join(target, 'src/api', name), readFileSync(join(root, 'scripts/fixtures', name)))
     const changelog = join(target, 'changelog')
     const { lines, errors } = parseChangelogs(Object.fromEntries(readdirSync(changelog).map(name => [`/changelog/${name}`, readFileSync(join(changelog, name), 'utf8')])))
     if (errors.length > 0 || lines.length === 0) throw new Error(`the starter changelog does not parse:\n${errors.join('\n')}`)

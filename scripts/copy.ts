@@ -1,15 +1,16 @@
 // The copy command of a checkout: `just copy ListPage --to ../app` takes the files from here, as
-// they are now. The site offers the same command as one file, copy.mjs (scripts/site/command.ts),
+// they are now. The site offers the same command as one file, copy.ts (scripts/site/command.ts),
 // which takes them from the published items.
 
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { home } from '../demo/src/site/files/prompts'
+import type { Item } from './copy/item'
 import { run, type Source } from './copy/run'
 import { stillMissing } from './not-here'
 import { readCollection } from './site/collection'
 import { projectItems } from './site/project'
-import { registry, type Item } from './site/registry'
+import { registry } from './site/registry'
 
 const root = join(import.meta.dir, '..')
 

@@ -9,7 +9,7 @@ Source in TypeScript for Vue 3.5.44 or later that is copied into a project and b
 component library beside it. How things look comes only from CSS custom properties `--ui-*`; a project keeps one look.
 
 **The project has `docs/ui/workbooks/` already:** read its `AGENTS.md` and follow the workbook it names for the task (`copy-piece`,
-`build-page`, `review-ui`, `design-direction` for another look) instead of this page.
+`build-page`, `review-ui`, `work-through-feedback` for what somebody spoke into the application, `design-direction` for another look) instead of this page.
 
 Everything stands under https://govengers.github.io/ui/ as plain files:
 
@@ -22,16 +22,16 @@ Everything stands under https://govengers.github.io/ui/ as plain files:
 | `looks.md`, `looks/<look>.md` | which look for whom; what goes with one |
 | `apps.md`, `apps/<name>.md` | whole sample applications: the pieces behind every view, the source |
 
-**One command copies.** Fetch it once into the project's folder and run it with node or bun:
+**One command copies.** Fetch it once into the project's folder and run it with [Bun](https://bun.sh):
 
 ```sh
-curl -fsSO https://govengers.github.io/ui/copy.mjs
-node copy.mjs --help
+curl -fsSO https://govengers.github.io/ui/copy.ts
+bun copy.ts --help
 ```
 
 It writes files with their folders and keeps the list `src/ui/INDEX.md`. What you or somebody else wrote stays: to `tokens.css`,
 `messages.ts` and `package.json` it only adds what is missing. It prints what is left to do: do that; `--dry` prints it and writes nothing.
-It is one readable file without dependencies.
+It is one readable TypeScript file without dependencies.
 
 Where no command can be run, `r/<Name>.json` has a piece as data: write the files of every item in `meta.order`, the last one is the
 piece itself, to `files[].target` with `~/` read as the project's folder, fetch what `meta.assets` names (the letters of a look) to its `target`,
@@ -43,7 +43,7 @@ project is begun by the command only, its files have gaps that `start` fills in.
 
 1. The look: the person named one, else read `looks.md` and take the row whose "For" fits the people who use the product.
    Say which and why in one sentence. Do not mix looks.
-2. `node copy.mjs start <look> --name "<Product>"` in the project's folder, empty or not. In a folder with files, those stay: the new
+2. `bun copy.ts start <look> --name "<Product>"` in the project's folder, empty or not. In a folder with files, those stay: the new
    version lies beside each as `<file>.new` to merge; `package.json`, `AGENTS.md`, `justfile` and `.gitignore` get what they lack.
 3. `bun install`, `bun run dev`, look at it, then `bun run check` and `bun run lint`.
 4. Fill the lines in angle brackets in `DESIGN.md`. It is the contract every later page is built against.
@@ -58,13 +58,13 @@ The frame (`src/App.vue`) has the areas in `nav`, the most used first, and the p
 To an app with its own styles that wants only this one: `patterns/adding-to-an-app-that-exists.md` first, it has the three
 places to change and leaves the page around it as it is.
 
-1. Find it: `node copy.mjs list <word>` or `llms.txt`. Read its page; check "Use something else when".
-2. `node copy.mjs <Name...>`. What it needs comes along; no need to read those pages unless you call them.
+1. Find it: `bun copy.ts list <word>` or `llms.txt`. Read its page; check "Use something else when".
+2. `bun copy.ts <Name...>`. What it needs comes along; no need to read those pages unless you call them.
 3. Use it as the example on its page does. Props and slots are those of the page, no others. An example may show it among other pieces:
    the command above it copies them, too. Its records and calls are those of an example; put yours in their place.
 4. It works over livewire (`*`): the "Data" line under Copy on its page says where to read what to hand over, mostly a read or a call by its name
    (`live.x`, `calls.y`, `uploads.z` from `@/api/api`), sometimes nothing. Missing ones are added where the data lives: in `src/mock/data.ts`, or on the
-   server, whose generator then writes `src/api/` again. Neither is there: `node copy.mjs mock-server` writes the first.
+   server, whose generator then writes `src/api/` again. Neither is there: `bun copy.ts mock-server` writes the first.
 
 ## Build a page
 
@@ -82,9 +82,10 @@ An app that was not begun with `start` first gets what a recipe expects of the f
    | preferences | `SettingsPage` |
    | sign-in | `LoginPage` |
    | release notes | `Changelog` |
+   | what users sent as feedback, worked through | `Feedback`; a project begun with `start` has it |
    | anything else: a plan, a conversation, a document beside its fields | the view of a sample application, `apps.md` |
 
-2. Read the recipe's page; "When copying" lists every place that is yours to change. `node copy.mjs <Recipe> --dry` writes nothing and
+2. Read the recipe's page; "When copying" lists every place that is yours to change. `bun copy.ts <Recipe> --dry` writes nothing and
    names the reads and calls it takes. The three over one kind of record (`ListPage`, `DetailPage`, `Directory`) come under the name of
    yours: `--as invoice,invoices`.
 3. The data first, in `src/mock/data.ts` (with a server there: name what it lacks, and wait for its client): the record's interface, its rows, its fields, its calls, the exported types.
@@ -128,5 +129,5 @@ An app that was not begun with `start` first gets what a recipe expects of the f
 
 ## Something is missing
 
-`node copy.mjs list <word>` and `not-here.md` say what to take instead. Not there either: build it from the primitives, and say so.
+`bun copy.ts list <word>` and `not-here.md` say what to take instead. Not there either: build it from the primitives, and say so.
 Never import a package for it, never invent a prop.

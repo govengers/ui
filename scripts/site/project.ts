@@ -1,4 +1,4 @@
-// What `node copy.mjs start <look>` writes beside pieces and look: the files of a project from
+// What `bun copy.ts start <look>` writes beside pieces and look: the files of a project from
 // templates/, the frame's pieces, the server that runs in the browser, the workbooks. Two shapes
 // share the most of it: `prototype`, whose data lives in the browser until there is a server, and
 // `livewire`, with sign-in and the generated client.
@@ -6,9 +6,10 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, posix } from 'node:path'
 import { importsOf, messagesOf } from '../contract'
+import type { Item } from '../copy/item'
 import { isPiece, read, type Collection } from './collection'
 import { piecesBase } from './pieces-base'
-import { foundationName, item, textsOf, type Item } from './registry'
+import { foundationName, item, textsOf } from './registry'
 
 const template = (from: string, target: string): { path: string; target: string } => ({ path: `templates/${from}`, target })
 const engine = ['clock', 'engine', 'query', 'rest', 'rules', 'socket', 'store', 'world']
@@ -16,10 +17,10 @@ const engine = ['clock', 'engine', 'query', 'rest', 'rules', 'socket', 'store', 
 export function projectItems(collection: Collection): Item[] {
   const shapes = {
     prototype: [
-      template('prototype/main.ts', 'src/main.ts'), template('prototype/App.vue', 'src/App.vue'), template('prototype/router.ts', 'src/router.ts'), template('prototype/Home.vue', 'src/pages/Home/Home.vue'),
+      template('prototype/main.ts', 'src/main.ts'), template('prototype/App.vue', 'src/App.vue'), template('prototype/router.ts', 'src/router.ts'), template('project/feedback.ts', 'src/feedback.ts'), template('prototype/Home.vue', 'src/pages/Home/Home.vue'),
     ],
     livewire: [
-      ...['main.ts', 'App.vue', 'session.ts', 'router.ts', 'LoginRoute.vue', 'changelog.ts'].map(file => template(`project/${file}`, `src/${file}`)),
+      ...['main.ts', 'App.vue', 'session.ts', 'router.ts', 'feedback.ts', 'LoginRoute.vue', 'changelog.ts'].map(file => template(`project/${file}`, `src/${file}`)),
       template('project/Home.vue', 'src/pages/Home/Home.vue'), template('project/changelog/0.1.md', 'changelog/0.1.md'),
     ],
   }
@@ -47,7 +48,7 @@ export function projectItems(collection: Collection): Item[] {
     item(collection, {
       name: 'mock-server', description: 'A server that runs in the browser: lists, filters, calls and uploads over your own rows', categories: ['project'], page: 'patterns/working-without-a-backend.md',
       files: [
-        template('prototype/data.ts', 'src/mock/data.ts'), ...['api.ts', 'types.ts', 'filters.ts', 'pair.ts'].map(file => template(`prototype/${file}`, `src/api/${file}`)),
+        template('prototype/data.ts', 'src/mock/data.ts'), template('prototype/feedback.ts', 'src/mock/feedback.ts'), ...['api.ts', 'types.ts', 'filters.ts', 'pair.ts'].map(file => template(`prototype/${file}`, `src/api/${file}`)),
         ...engine.map(file => ({ path: `demo/src/fake/${file}.ts`, target: `src/mock/${file}.ts` })), ...['runtime.ts', 'vue.ts'].map(file => ({ path: `demo/src/api/${file}`, target: `src/api/${file}` })),
       ],
     }),
@@ -71,12 +72,12 @@ function docsItem(collection: Collection): Item {
     const path = posix.join(folder, name)
     return statSync(join(collection.root, path)).isDirectory() ? walk(path) : [path]
   })
-  const kept = ['_shared', 'copy-piece', 'build-page', 'review-ui', 'design-direction', 'groom']
+  const kept = ['_shared', 'copy-piece', 'build-page', 'review-ui', 'work-through-feedback', 'design-direction', 'groom']
   return item(collection, {
     name: 'project-docs', description: 'The workbooks for copying, building and reviewing, and the design knowledge they name', categories: ['project'], page: 'agents.md',
     files: [
       ...['workbooks/README.md', ...kept.flatMap(name => walk(`workbooks/${name}`)), ...walk('knowledge'), 'journal/runs/README.md'].map(path => ({ path, target: `docs/ui/${path}` })),
-      ...['ui-copy', 'ui-page', 'ui-review'].map(name => ({ path: `skills/${name}/SKILL.md`, target: `.claude/skills/${name}/SKILL.md` })),
+      ...['ui-copy', 'ui-page', 'ui-review', 'ui-feedback'].map(name => ({ path: `skills/${name}/SKILL.md`, target: `.claude/skills/${name}/SKILL.md` })),
     ],
   })
 }
@@ -87,7 +88,7 @@ function manifest(collection: Collection): string {
   const ours = ['date-fns', 'vue', 'vue-i18n', 'vue-router']
   return JSON.stringify({
     name: '%SLUG%', private: true, type: 'module',
-    scripts: { dev: 'vite', build: 'vue-tsc --noEmit && vite build', check: 'vue-tsc --noEmit', lint: 'bun scripts/ui-lint.ts src/ui src/pages', contrast: 'bun scripts/contrast.ts', 'app-map': 'bun scripts/app-map.ts' },
+    scripts: { dev: 'vite', build: 'vue-tsc --noEmit && vite build', check: 'vue-tsc --noEmit', lint: 'bun scripts/ui-lint.ts src/ui src/pages', contrast: 'bun scripts/contrast.ts', 'app-map': 'bun scripts/app-map.ts', commentary: 'bun scripts/commentary/run.ts' },
     dependencies: Object.fromEntries(ours.map(name => [name, collection.versions.get(name)!.slice(name.length + 1)])),
     devDependencies: Object.fromEntries(tools.map(name => [name, devDependencies[name]!])),
   }, null, 2)
