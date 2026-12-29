@@ -29,7 +29,7 @@ import FileForm from './FileForm.vue'
 import SendBackDialog from './SendBackDialog.vue'
 import type { Decisions } from './useDecisions'
 
-const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; folders: readonly FolderRow[]; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys are meant for this one. */ settled: boolean }>()
+const props = defineProps<{ item: DeskItem; decisions: Decisions; customers: readonly Id[]; folders: readonly FolderRow[]; gone: boolean; narrow: boolean; /** Its name stands on the screen: from now on keys and presses are meant for this one. */ settled: boolean }>()
 defineEmits<{ next: [] }>()
 const { t } = useI18n()
 
@@ -70,6 +70,12 @@ async function toFirstField(): Promise<void> {
   document.querySelector<HTMLElement>('#desk-file input')?.focus()
 }
 const free = computed(() => props.settled && !props.gone && !approval.busy.value)
+/** The next one comes up under a finger that is still pressing: the second half of a double click was meant for the one before. */
+function hold(event: MouseEvent): void {
+  if (props.settled || !(event.target as Element).closest('[data-action]')) return
+  event.preventDefault()
+  event.stopPropagation()
+}
 useShortcuts(() => t('documents.desk.keys.group'), () => [
   { keys: 'a', label: t('documents.desk.keys.approve'), run: () => void approval.submit(), when: free.value && kind.value === 'approve' },
   { keys: 'r', label: t('documents.desk.keys.sendBack'), run: () => { sendingBack.value = true }, when: free.value && kind.value === 'approve' },
@@ -80,13 +86,13 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [
 </script>
 
 <template>
-  <div class="decision">
+  <div class="decision" @click.capture="hold">
     <!-- What else can be done with it stands at the name of the decision: the foot has the answers, in one line. -->
     <PaneHead v-if="!narrow" :title="title">
       <template v-if="!gone && kind === 'approve'" #actions><Button size="sm" variant="ghost" aria-haspopup="dialog" data-action="handOverStep" @click="handingOver = true">{{ t('documents.desk.handOver') }}</Button></template>
       <template v-else-if="!gone && kind === 'file'" #actions><Button size="sm" variant="ghost" data-action="trashDocuments" :label="t('documents.desk.notOurs')" :loading="discarding.busy.value" @click="discarding.submit"><Icon name="trash" /></Button></template>
     </PaneHead>
-    <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, 'onUpdate:modelValue': (now: boolean) => { details = now }, onClose: arrived } : { class: 'body' }">
+    <component :is="narrow ? Sheet : 'div'" v-bind="narrow ? { modelValue: details, title, error: refusal, 'onUpdate:modelValue': (now: boolean) => { details = now }, onClose: arrived } : { class: 'body' }">
       <p v-if="kind === 'reading'" class="reading" role="status"><Icon name="loader-circle" busy />{{ t('documents.parts.reading') }}</p>
       <ApprovePane v-else-if="kind === 'approve'" :item="item" @open="openOther" @shown="toPage" />
       <DuplicatePane v-else-if="kind === 'duplicate'" :item="item" @compare="openOther(item.document.duplicateOf!)" />

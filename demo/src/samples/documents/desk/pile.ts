@@ -8,6 +8,7 @@ import type { DeskItem } from '../world'
 
 export interface PileRow extends ListItem { item: DeskItem }
 
+/** How many are in each half the tabs over the pile say already. */
 export function usePile(): (items: readonly DeskItem[]) => ItemGroup<PileRow>[] {
   const { t } = useI18n()
   const words = useWords()
@@ -23,5 +24,5 @@ export function usePile(): (items: readonly DeskItem[]) => ItemGroup<PileRow>[] 
     const { id, title, from, source, amount } = item.document
     return { id, title, item, text: from || words.value.capital(t(`documents.words.source.${source}`)), ...(amount === null ? {} : { end: words.value.money(amount) }), ...noteOf(item) }
   }
-  return (items) => (['approve', 'file'] as const).map((task) => ({ id: task, label: t(`documents.desk.${task}`), items: items.filter((item) => item.task === task).map(rowOf) }))
+  return (items) => (['approve', 'file'] as const).map((task) => ({ id: task, label: t(`documents.desk.${task}`), count: false, items: items.filter((item) => item.task === task).map(rowOf) }))
 }

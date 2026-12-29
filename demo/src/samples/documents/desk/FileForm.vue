@@ -60,7 +60,7 @@ const sender = document.fields.find(({ value }) => value === document.partner)?.
 <template>
   <form id="desk-file" class="form" v-bind="form">
     <Banner v-if="error" variant="danger">{{ error }}</Banner>
-    <p class="lead">{{ t(`documents.desk.arrived.${document.source}`, { when: words.since(document.arrivedAt) }) }}<template v-if="said"> {{ t(`documents.desk.${said}`) }}</template></p>
+    <p class="lead">{{ t(`documents.desk.arrived.${document.source}`, { when: words.since(document.arrivedAt) }) }}{{ said ? ` ${t(`documents.desk.${said}`)}` : '' }}</p>
     <AskedField v-for="one in parts[0]" :key="one.key" v-model="values[one.key]!" :asked="one" :error="errors[one.key]" :paper="document.paper" :clips="clips" @checked="checked(one.key)" />
     <div v-bind="of(place('title'))"><Field :label="t('documents.desk.name')" :error="errors['title']" required><Input v-model="answers.title" name="title" /></Field></div>
     <div class="beside">

@@ -63,6 +63,7 @@ which pattern of the collection: `../documents.md`.
 | `parts/panes.ts`, `useRoom(box)` | `wide`, `medium` or `narrow`, by the width of the box and never of the window |
 | `parts/step.ts`, `useStep(phone, list, opened)` | the model of Panes: on a phone what is opened from a list is a step for Back, and a link to it opens it |
 | `parts/files.ts`, `useFiles(folder, done)` | files dropped or chosen, on their way into a folder; `parts/UploadRows.vue` shows them |
+| `parts/begun.ts`, `beginOrGoOn(name, make)` | what somebody has begun to fill in and not sent: the form of a document on the desk, a note on a page; it waits while they look elsewhere |
 | `parts/AnswerButtons.vue` | Send back and Approve, the same two wherever a document is decided |
 | `parts/TitleWords.vue` | a name whose numbers do not break into two lines |
 

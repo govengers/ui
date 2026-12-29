@@ -8,6 +8,7 @@ import Field from '../../../../../ui/Field/Field.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
 import { usePlace } from '../parts/place'
+import { useWords } from '../words'
 import type { Asked } from './filing'
 import PageClip from './PageClip.vue'
 
@@ -17,6 +18,7 @@ const value = defineModel<string>({ required: true })
 const emit = defineEmits<{ checked: [] }>()
 const { t } = useI18n()
 const { of } = usePlace()
+const words = useWords()
 
 const inUse = ref(false)
 async function use({ currentTarget }: FocusEvent): Promise<void> {
@@ -29,8 +31,8 @@ const label = (): string => {
   const field = t(`documents.words.field.${props.asked.key}`)
   return props.asked.kind === 'money' ? t('documents.desk.inEuro', { field }) : field
 }
-/** The year is what a faint scan makes two of. */
-const doubt = (): string => t('documents.desk.unsure', { value: value.value.slice(0, 4) })
+/** All of it, as people write it: what was read wrong can be any figure of it. */
+const doubt = (): string => t('documents.desk.unsure', { value: words.value.value({ key: props.asked.key, value: value.value, anchor: null }) })
 </script>
 
 <template>

@@ -53,7 +53,7 @@ async function arrive(): Promise<void> {
   name?.setAttribute('tabindex', '-1')
   name?.focus({ preventScroll: true })
 }
-const { read, folders, all, half, items, current, row, position, gone, open, close, step, decided, undone } = useDesk(() => narrow.value, () => void arrive())
+const { read, folders, all, half, items, current, row, position, gone, open, close, step, decided, undone, arrived } = useDesk(() => narrow.value, () => void arrive())
 const decisions = useDecisions({ decided, undone })
 const left = computed(() => t('documents.desk.left', { n: all.value.length }, all.value.length))
 /** On a phone the pile, or what is open from it: the address knows before the rows are here. */
@@ -75,7 +75,7 @@ watch(() => current.value?.document.id, () => { link.lit.value = undefined })
 const marks = computed(() => (current.value ? marksOf({ fields: current.value.document.fields, changes: current.value.changes, checks: current.value.checks }, t) : []))
 const version = computed(() => current.value && { ...current.value.document, id: `${current.value.document.id}/${current.value.document.version}` })
 
-const { uploads, coming, pick } = useFiles(() => undefined, ({ id }) => open(id))
+const { uploads, coming, pick } = useFiles(() => undefined, ({ id }) => arrived(id))
 
 const tabs = computed(() => halves.map((value) => ({ value, label: t(`documents.desk.${value}`), ...(read.data.value === undefined ? {} : { count: value === 'all' ? all.value.length : all.value.filter(({ task }) => task === value).length }), to: addressOf(route, { show: value }) })))
 const actions = computed<PageAction[]>(() => [{ label: t('documents.desk.upload'), icon: 'upload', action: 'uploadDocument', loading: uploads.busy.value, run: pick }])
@@ -129,7 +129,7 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
           <template #actions><PileStep v-model="row" :items="items" :of="half" :position="position" @step="step" /></template>
         </PaneHead>
         <DocumentPages
-          v-if="current || !narrow" class="pages" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main
+          v-if="current || !narrow" class="pages" :class="{ headed: room === 'wide' }" :title="current?.document.title ?? ''" :version="version" :marks="marks" :link="link" :unread="current?.document.type === null" :slim="narrow" :loading="!current" main
           @focusin="inPages = ($event.target as HTMLElement).matches('[role=region]')" @focusout="inPages = false"
         >
           <template v-if="room === 'wide' && current" #start><h2 ref="heading" tabindex="-1"><RouterLink :to="documentAt(current.document.id)" class="name">{{ current.document.title }}</RouterLink><span class="ui-visually-hidden">, {{ left }}</span></h2></template>
@@ -147,6 +147,8 @@ useShortcuts(() => t('documents.desk.keys.group'), () => [{ keys: 'u', label: t(
 <style scoped>
 .nothing { display: grid; place-content: center; }
 .pages { flex: 1; min-block-size: 0; }
+/* Beside the head of the decision: one line through both. */
+.headed :deep(.ui-page-bar) { min-block-size: var(--ui-pane-head-h); }
 h2 { overflow: hidden; margin: 0; font-size: var(--ui-text-md); text-overflow: ellipsis; white-space: nowrap; }
 .name { color: inherit; text-decoration-line: none; }
 @media (hover: hover) { .name:hover { text-decoration-line: underline; } }

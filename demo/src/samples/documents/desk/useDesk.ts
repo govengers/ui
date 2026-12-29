@@ -34,6 +34,8 @@ export interface Desk {
   decided(id: Id): void
   /** It is back: it opens again. */
   undone(id: Id): void
+  /** It came just now, from this computer: it opens, also from the half it does not belong to. */
+  arrived(id: Id): void
 }
 
 /** `alone`: the pile and a document do not stand side by side, so nothing opens by itself. */
@@ -42,8 +44,8 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   const router = useRouter()
   const read = useLive(live.desk)
   const folders = useLive(live.folders)
-  /** Decided here; the server's rows follow a moment later. */
-  const left = ref(new Set<Id>())
+  /** Decided here, and in which half; the server's rows follow a moment later. */
+  const left = ref(new Map<Id, Half>())
   const all = computed(() => (read.data.value?.items ?? []).filter(({ document }) => !left.value.has(document.id)))
   const half = computed(() => halfOf(route))
   const items = computed(() => (half.value === 'all' ? all.value : all.value.filter(({ task }) => task === half.value)))
@@ -58,8 +60,8 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
   let here = true
   onScopeDispose(() => { here = false })
   /** An undo may come from another page: then nothing here opens. From a pile that is a page of its own it is a step, and Back leads to it. */
-  function open(id: Id | undefined): void {
-    if (here) void router[alone() && current.value === undefined ? 'push' : 'replace'](addressOf(route, { doc: id }))
+  function open(id: Id | undefined, show = half.value): void {
+    if (here) void router[alone() && current.value === undefined ? 'push' : 'replace'](addressOf(route, { doc: id, show }))
   }
 
   watch([items, () => docOf(route), alone, folders.loading], ([rows, wanted], before) => {
@@ -96,13 +98,17 @@ export function useDesk(alone: () => boolean, arrived: () => void): Desk {
     decided(id) {
       // One half is worked through before the other, as the list does it.
       const next = heirOf(id, (['approve', 'file'] as const).map((task) => ({ items: items.value.filter((item) => item.task === task).map(({ document }) => document) })), () => true)
-      left.value = new Set([...left.value, id])
+      left.value = new Map([...left.value, [id, half.value]])
+      // The answer can take a moment, and by then the person has another one before them: that one stays.
+      if (current.value === undefined ? alone() : current.value.document.id !== id) return
       open(next)
       void nextTick(arrived)
     },
     undone(id) {
-      left.value = new Set([...left.value].filter((each) => each !== id))
-      open(id)
+      const from = left.value.get(id)
+      left.value = new Map([...left.value].filter(([each]) => each !== id))
+      open(id, from === half.value ? from : 'all')
     },
+    arrived: (id) => open(id, half.value === 'approve' ? 'all' : half.value),
   }
 }

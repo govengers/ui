@@ -2,7 +2,7 @@
 // it back to where it was, and what stands beside the page points at the page.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
-import { all, button, key, marked, openView, press, sized, submit, text, write, type Open } from '../acting'
+import { all, button, key, marked, openView, press, sized, submit, text, wide, write, type Open } from '../acting'
 
 const open = (path = '/desk', options: Parameters<typeof openView>[1] = {}): Promise<Open> => openView(path, options)
 let unsized: () => void
@@ -52,6 +52,27 @@ describe('a decision', () => {
     expect(rows(root)).toHaveLength(7)
   })
 
+  test('a double click decides one, too: its second half lies over the next document', async () => {
+    const { root } = await open()
+    const approve = (): HTMLElement => root.querySelector<HTMLElement>('[data-action="approveDocument"]')!
+    await press(approve())
+    await press(approve())
+    expect(rows(root)).toHaveLength(8)
+    await settled()
+    await press(approve())
+    expect(rows(root)).toHaveLength(7)
+  })
+
+  test('answered late, it leaves the one on the screen that the person has gone on to', async () => {
+    const { root } = await open()
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    root.querySelector<HTMLElement>('[data-action="approveDocument"]')!.click()
+    await press(root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press'))
+    await settle(12)
+    expect(rows(root)).toHaveLength(8)
+    expect(current(root)).toBe('Receiver B2, inspection January 2027')
+  })
+
   test('a document can be filed from its first moment: its folder comes with it', async () => {
     const { root, engine } = await open()
     root.querySelector<HTMLElement>('[data-row="DOC-1192"] .ui-item__press')!.click()
@@ -86,10 +107,21 @@ describe('a decision', () => {
   })
 })
 
+test('on a phone the refusal stands on the panel that was answered in, not behind it', async () => {
+  const restore = wide(390)
+  const { root, engine } = await open('/desk?doc=DOC-0412')
+  await press(root.querySelector<HTMLElement>('.finding'))
+  const { id, version } = engine.context.tables.routes.find(({ document: of, state }) => of === 'DOC-0412' && state === 'open')!
+  engine.context.update('routes', id, { version: version + 1 })
+  await press(button('Approve', document.querySelector('dialog[open]')!))
+  restore()
+  expect(text(document.querySelector('dialog[open]'))).toContain('Lease Ostertor cold hall has a version 5 by now. Look at it before you answer.')
+})
+
 describe('the post', () => {
   test('a field shows its place on the page, the doubtful one says why; filed it is in the folder', async () => {
     const { root, engine } = await open('/desk?doc=DOC-1192')
-    expect(text(root.querySelector('.unsure'))).toContain('Read as 2029, the scan is faint. Please check.')
+    expect(text(root.querySelector('.unsure'))).toContain('Read as 8 Jan 2029, the scan is faint. Please check.')
     // Reading it again is the work, so it stands first, with its line of the page.
     expect(all('#desk-file input', root)[0]!.getAttribute('name')).toBe('nextInspection')
     expect(all('#desk-file .strip', root)).toHaveLength(1)
@@ -111,6 +143,15 @@ describe('the post', () => {
     expect(root.querySelector('#desk-file .unsure')).toBeNull()
     expect(all('#desk-file input', root)[0]!.getAttribute('name')).toBe('nextInspection')
     expect(all('#desk-file .strip', root)).toHaveLength(1)
+  })
+
+  test('what was filled in is still there after a look at another document', async () => {
+    const { root } = await open('/desk?doc=DOC-1191')
+    await write('title', 'Letter of the port authority')
+    await key('k')
+    expect(current(root)).not.toBe('Letter of the port authority')
+    await key('j')
+    expect(root.querySelector<HTMLInputElement>('#desk-file [name="title"]')!.value).toBe('Letter of the port authority')
   })
 
   test('its tags are read, too, and filed as they stand', async () => {

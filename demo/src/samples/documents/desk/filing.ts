@@ -1,8 +1,10 @@
 // The filing form as data: what it asks for a type, what it begins with, what it sends. The folder
-// follows the other answers until somebody chooses one.
+// follows the other answers until somebody chooses one. What was filled in waits while another document is
+// open, for somebody looks up in one paper what is missing in the next; and it is there again after Undo.
 import { computed, reactive, ref, type ComputedRef, type Ref } from 'vue'
 import { askedFields, fieldKind, type FieldKind } from '../model/fields'
 import type { DocumentType, Field, FieldKey, Id } from '../model/types'
+import { beginOrGoOn } from '../parts/begun'
 import { usualFolder } from '../rules/recognise'
 import type { ShownDocument } from '../world'
 import type { Filing } from './useDecisions'
@@ -30,10 +32,12 @@ export interface FilingForm {
 }
 
 export function useFiling(document: ShownDocument, given: { customers: () => readonly Id[]; exists: (folder: Id) => boolean }): FilingForm {
-  const answers = reactive({ title: document.title, type: document.type, partner: document.partner, date: document.date, tags: [...document.tags] })
-  const values = reactive<Record<string, string>>(Object.fromEntries(document.fields.map(({ key, value }) => [key, value])))
-  const looked = reactive(new Set<FieldKey>())
-  const chosen = ref<Id | null>()
+  const { answers, values, looked, chosen } = beginOrGoOn(`filing ${document.id}`, () => ({
+    answers: reactive({ title: document.title, type: document.type, partner: document.partner, date: document.date, tags: [...document.tags] }),
+    values: reactive<Record<string, string>>(Object.fromEntries(document.fields.map(({ key, value }) => [key, value]))),
+    looked: reactive(new Set<FieldKey>()),
+    chosen: ref<Id | null>(),
+  }))
   const asked = computed(() => (answers.type === null ? [] : askedFields[answers.type] ?? []).map((key): Asked => {
     const read = document.fields.find((field) => field.key === key)
     return { key, kind: fieldKind(key), anchor: read?.anchor ?? null, unsure: looked.has(key) ? undefined : read?.unsure, doubtful: read?.unsure !== undefined }
