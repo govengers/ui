@@ -138,9 +138,9 @@ export function provideUndo(): Undo {
   const offerIfLast = (step: Step): void => {
     if (last('done') === step || offer?.step === step || !offer?.item || !toasts.includes(offer.item)) offerUndo(step)
   }
-  const offerRedo = (step: Step): void => say(step, step.undone ?? t('ui.undone', { change: step.text }), press('ui.redo', () => send(step, 'done')))
+  const offerRedo = (step: Step): void => say(step, step.undone ?? t('ui.undone', { change: quoted(step.text) }), press('ui.redo', () => send(step, 'done')))
   /** A part of it stands and could not be taken back: that is a step like any other, or nobody could reach it again. */
-  const nameOf = (step: Step): string => (step.part ? t('ui.changePartly', { ...step.part, change: step.text }) : step.text)
+  const nameOf = (step: Step): string => (step.part ? t('ui.changePartly', { ...step.part, change: quoted(step.text) }) : step.text)
   const sayPartly = (step: Step, reason: unknown): void => sayFailed(step, nameOf(step), errorText(reason, t), press('ui.undo', () => send(step, 'undone')))
 
   async function change<T>(wanted: Change<T>): Promise<boolean> {
@@ -191,7 +191,7 @@ export function provideUndo(): Undo {
       if (wanted.onFailure === 'throw') throw failure
       drop(steps, step)
       // After `clear()` nothing of before is done again.
-      sayFailed(step, wanted.failed ?? (wanted.text && t('ui.changeFailed', { change: wanted.text })), errorText(failure, t), began === age && isTemporary(failure) ? press('ui.retry', () => change(wanted)) : undefined)
+      sayFailed(step, wanted.failed ?? (wanted.text && t('ui.changeFailed', { change: quoted(wanted.text) })), errorText(failure, t), began === age && isTemporary(failure) ? press('ui.retry', () => change(wanted)) : undefined)
       return false
     } finally {
       void nextTick(back)
@@ -238,7 +238,7 @@ export function provideUndo(): Undo {
       else await step.back()
     } catch (failure) {
       const reason = failure instanceof Partly ? failure.reason : failure
-      const change = step.text
+      const change = quoted(step.text)
       const message = failure instanceof Partly ? t('ui.undoPartly', { n: failure.all - failure.left.length, all: failure.all, change }) : t(to === 'done' ? 'ui.redoFailed' : 'ui.undoFailed', { change })
       // The server said no and would say it again; the steps before this one are still good.
       if (!isTemporary(reason)) drop(steps, step)
@@ -253,7 +253,7 @@ export function provideUndo(): Undo {
     if (step.part) {
       // Done again it would do all of it, and that never happened.
       drop(steps, step)
-      if (!overtaken) say(step, t('ui.undonePartly', { change: step.text }))
+      if (!overtaken) say(step, t('ui.undonePartly', { change: quoted(step.text) }))
       return
     }
     // Asked for again already: that press goes on with it.
@@ -310,6 +310,9 @@ export function useUndo(): Undo {
   if (!history) throw new Error('useUndo() found no history: call provideUndo() in the setup of the application\'s root component')
   return history
 }
+
+/** For between the marks of a message: a name in it that has marks of its own gets single ones, Undone: “‘Season posters A2’ deleted”. */
+const quoted = (text: string): string => text.replace(/“([^“”]*)”/g, '‘$1’').replace(/„([^„“]*)“/g, '‚$1‘')
 
 function drop<One>(steps: One[], step: One): void {
   const at = steps.indexOf(step)

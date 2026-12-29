@@ -34,6 +34,14 @@ function app() {
 }
 
 describe('a change', () => {
+  test('a name in quotation marks has single ones inside the marks of the message', async () => {
+    const { history, offer } = app()
+    await history.change({ text: '“Season posters A2, two colours” deleted', do: () => undefined, undo: () => undefined })
+    await history.undo()
+    expect(offer()[0]![0]).toBe('Undone: “‘Season posters A2, two colours’ deleted”')
+    await history.change({ text: '„Plakate A2“ gelöscht', do: () => Promise.reject(refusal('x')), undo: () => undefined })
+    expect(offer().at(-1)![0]).toStartWith('Not done: “‚Plakate A2‘ gelöscht”')
+  })
   test('happens in the press itself, is offered back for ten seconds, and goes back with one press', async () => {
     const { history, archived, put, offer } = app()
     const going = put('R-1')
