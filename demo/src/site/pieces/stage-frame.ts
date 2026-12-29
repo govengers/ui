@@ -58,8 +58,11 @@ export function propsIn(text: string | null | undefined): Record<string, unknown
   } catch { return {} }
 }
 
+/** No frame is higher than this, in px: more is nowhere on one screen. */
+export const tallest = 820
+
 export type ToStage = { to: 'stage'; state: Partial<StageState> }
-export type FromStage = { from: 'stage'; ready?: true; height?: number; failed?: string }
+export type FromStage = { from: 'stage'; ready?: true; height?: number; /** An open panel with what it belongs to: where both begin and end, from the top of the frame. */ room?: { from: number; to: number }; failed?: string }
 
 /** The address of the stage alone. `?bare=1` is the site without its frame, as for a sample application. */
 export function stageAddress(base: string, state: Pick<StageState, 'piece' | 'example'> & Partial<StageState>): string {

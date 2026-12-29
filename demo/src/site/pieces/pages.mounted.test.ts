@@ -219,4 +219,18 @@ describe('the controls beside the stage', () => {
     const view = open('ui/Table')
     expect(view.root.querySelector('.needs')?.textContent).toContain('node copy.mjs Table EmptyState Input undo')
   })
+  test('a panel that needs more room than the frame has gets it, until another width stands there', async () => {
+    const view = open('ui/DateField')
+    await settle()
+    const frame = view.root.querySelector<HTMLIFrameElement>('iframe')!
+    const said = async (data: object): Promise<string> => {
+      window.dispatchEvent(Object.assign(new Event('message'), { origin: location.origin, source: frame.contentWindow, data: { from: 'stage', ...data } }))
+      await settle()
+      return frame.style.height
+    }
+    expect([await said({ height: 448 }), await said({ room: { from: 49, to: 524 } }), await said({ height: 448 }), await said({ room: { from: 49, to: 300 } }), await said({ room: { from: 49, to: 2000 } })]).toEqual(['496px', '524px', '524px', '524px', '820px'])
+    view.root.querySelectorAll<HTMLInputElement>('.widths input').forEach(input => { if (input.value === '390') input.click() })
+    await settle()
+    expect(frame.style.height).toBe('520px')
+  })
 })

@@ -9,7 +9,7 @@ import Select from '../../../../ui/Select/Select.vue'
 import { density, look, looks, motion, theme, titleOf } from '../appearance'
 import SegmentedControl from '../../../../ui/SegmentedControl/SegmentedControl.vue'
 import { phone } from '../screen'
-import { sayTurned, stageAddress, untouched, type FromStage, type StageState, type ToStage, type Turned } from './stage-frame'
+import { sayTurned, stageAddress, tallest, untouched, type FromStage, type StageState, type ToStage, type Turned } from './stage-frame'
 import type { Entry } from './types'
 
 const props = withDefaults(defineProps<{
@@ -63,7 +63,19 @@ const page = computed(() => props.entry.tier === 'page')
 const sheets = computed(() => props.entry.opens && (width.value !== 'full' || small.value))
 /** Room for what opens below its trigger, and the screen of a phone where the width is that of one. */
 const least = computed(() => (width.value === '390' || sheets.value ? 520 : props.entry.behind === 'press' ? 480 : props.entry.opens ? 340 : 240))
-const height = computed(() => (page.value ? 680 : Math.min(820, Math.max(least.value, content.value + 48))))
+/** What a panel that was opened needed. It stays when the panel closes, or the page would jump with every press. */
+const room = ref(0)
+const height = computed(() => (page.value ? 680 : Math.min(tallest, Math.max(least.value, content.value + 48, room.value))))
+watch(() => [props.entry.path, props.example, width.value, run.value], () => { room.value = 0 })
+/** The frame has grown under a finger: the page scrolls until all of the panel is in sight, and its trigger still is. */
+async function show({ from, to }: { from: number; to: number }): Promise<void> {
+  await nextTick()
+  if (!frame.value || document.activeElement !== frame.value) return
+  const { top } = frame.value.getBoundingClientRect()
+  const roof = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+  const down = Math.min(top + to - window.innerHeight, top + from - roof)
+  if (down > 0) window.scrollBy({ top: down, behavior: 'instant' })
+}
 
 function tell(): void {
   frame.value?.contentWindow?.postMessage({ to: 'stage', state: JSON.parse(JSON.stringify(state.value)) as StageState } satisfies ToStage, location.origin)
@@ -72,6 +84,7 @@ function hear(event: MessageEvent<FromStage>): void {
   if (event.origin !== location.origin || event.source !== frame.value?.contentWindow || event.data?.from !== 'stage') return
   if (event.data.ready) { ready.value = true; tell() }
   if (event.data.height !== undefined) content.value = event.data.height
+  if (event.data.room && event.data.room.to > height.value) { room.value = event.data.room.to; void show(event.data.room) }
 }
 watch(state, tell, { deep: true })
 watch(() => [props.entry.path, props.example], () => { run.value = 0 })

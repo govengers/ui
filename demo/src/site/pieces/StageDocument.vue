@@ -11,7 +11,7 @@ import { preset } from '../../presets'
 import { override } from './overrides'
 import { hush, stay } from './quiet'
 import { wantsRoom } from './room'
-import type { FromStage, StageState, ToStage } from './stage-frame'
+import { tallest, type FromStage, type StageState, type ToStage } from './stage-frame'
 
 const props = defineProps<{ start: StageState }>()
 const state = reactive({ ...props.start })
@@ -85,6 +85,35 @@ async function open(): Promise<void> {
   if (behind === 'hover') button?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
   else button?.click()
 }
+/** Where the example stood when a panel found too little room: it stays there while the frame grows, under the pointer that pressed. */
+const held = ref<number>()
+watch(() => [state.piece, state.example, state.run], () => { held.value = undefined })
+let across = window.innerWidth
+/** A panel that fits neither under nor over its trigger would lie over it, or lose its end: the frame gets as high as it takes. In an
+    application the page scrolls for that, and a frame has nothing to scroll. */
+function makeRoom(): void {
+  if (window.parent === window || !box.value) return
+  const open = [...document.querySelectorAll<HTMLElement>('[popover][id][data-placement]:popover-open')].filter(({ dataset }) => dataset['placement'] !== 'start' && dataset['placement'] !== 'end')
+  if (across !== window.innerWidth && open.length === 0) held.value = undefined
+  across = window.innerWidth
+  const wants = open.flatMap(panel => {
+    const trigger = document.querySelector(`[aria-controls="${CSS.escape(panel.id)}"][aria-expanded="true"]`)
+    if (!trigger) return []
+    const { maxHeight } = panel.style
+    panel.style.maxHeight = ''
+    const needs = panel.offsetHeight
+    panel.style.maxHeight = maxHeight
+    const { top, bottom } = trigger.getBoundingClientRect()
+    return needs + 12 > Math.max(top, window.innerHeight - bottom) ? [{ from: top + window.scrollY, to: bottom + window.scrollY + needs + 24 }] : []
+  })
+  if (wants.length === 0) return
+  const [start, end] = [Math.min(...wants.map(({ from }) => from)), Math.ceil(Math.max(...wants.map(({ to }) => to)))]
+  // Where the highest frame is too low for it the example goes up as far as that takes, but stays on the stage.
+  const top = box.value.offsetTop
+  held.value = Math.max(Math.min(top, 16), top - Math.max(0, end - tallest))
+  const up = top - held.value
+  say({ from: 'stage', room: { from: start - up, to: end - up } })
+}
 // What opens or starts by itself leaves the focus on the page around it, until somebody is at work here.
 hush(window.parent !== window)
 stay()
@@ -102,15 +131,17 @@ const observer = new ResizeObserver(([size]) => {
 onMounted(() => {
   window.addEventListener('message', hear)
   for (const name of touches) window.addEventListener(name, speak, true)
+  window.addEventListener('toggle', makeRoom, true)
+  window.addEventListener('resize', makeRoom)
   observer.observe(box.value!)
   say({ from: 'stage', ready: true })
   void open()
 })
-onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const name of touches) window.removeEventListener(name, speak, true); observer.disconnect() })
+onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const name of touches) window.removeEventListener(name, speak, true); window.removeEventListener('toggle', makeRoom, true); window.removeEventListener('resize', makeRoom); observer.disconnect() })
 </script>
 
 <template>
-  <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide && !entry.behind ? '' : undefined" :data-behind="entry?.behind && state.example === 0 ? '' : undefined">
+  <main class="stage" :data-page="entry?.tier === 'page' ? '' : undefined" :data-wide="entry?.wide && !entry.behind ? '' : undefined" :data-behind="entry?.behind && state.example === 0 ? '' : undefined" :style="held === undefined ? undefined : { alignContent: 'start', gridTemplateRows: 'none', paddingBlockStart: `${held}px` }">
     <div ref="box" class="box" :data-roomy="roomy || undefined">
       <EmptyState v-if="failed" kind="failed" title="This example does not start" :description="failed" />
       <component :is="view" v-else-if="view" :key="`${state.piece} ${state.example} ${state.run}`" />
