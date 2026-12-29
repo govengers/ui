@@ -47,3 +47,10 @@ test('a PageHeader in a pane stands on the ground of the pane', async () => {
   const css = await Bun.file(new URL('Panes.css', import.meta.url)).text()
   expect(/\.ui-panes > :deep\(\.ui-pane\) \{([^}]*)\}/.exec(css)?.[1]).toContain('--ui-header-ground: var(--_pane-ground);')
 })
+
+test('what covers a phone stands above the bars of the shell from the first moment, and under the word that the line is cut', async () => {
+  const heights = async (file: string): Promise<number[]> => [...(await Bun.file(new URL(file, import.meta.url)).text()).matchAll(/ z-index: calc\(var\(--ui-z-sticky\) \+ (\d+)\)/g)].map(([, above]) => Number(above))
+  const covers = Number(/\[data-covers\] \{[^}]*z-index: calc\(var\(--ui-z-sticky\) \+ (\d+)\)/.exec(await Bun.file(new URL('./Panes.css', import.meta.url)).text())?.[1])
+  expect(covers).toBeGreaterThan(Math.max(...await heights('../AppShell/AppShell.css')))
+  expect(covers).toBeLessThan(Math.max(...await heights('../blocks/ConnectionBanner/ConnectionBanner.vue')))
+})
