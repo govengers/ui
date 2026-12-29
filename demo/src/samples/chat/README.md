@@ -26,7 +26,7 @@ one file your change is about; `../chat.md` says which view shows which pattern.
 | What a conversation needs on the screen, without markup | `talk.ts` (messages, draft, send), `reading.ts` (where the new ones begin, read after a second) |
 | A phone or not, and how much room a conversation has | `room.ts`: `usePhone`, `useAlone`, `useWidth`; an open conversation covers the frame of a phone by `covers="opened"` of Panes |
 | The guided story, by hand and as a test | `story.ts`, its sentences in `messages/story.ts` |
-| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList`, whose rows a finger pulls aside on a phone), `Conversation.vue` (channel, direct, thread beside it, else what there is to know in `about/`: `derive/about.ts` says what was settled in a channel; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row). `Channels.vue` with `channels/` (`rows.ts`: tab, search and order in the address; `NewChannel.vue`, open at `?new=<name>`). `Notifications.vue` with `notifications/` (`rules.ts`: every change; `aloud.ts`: the settings as sentences; `WouldHave.vue`: what they would have done) |
+| Views | `views/`: `CatchUp.vue` with `catchup/` (`triage.ts`: what is open and what comes next; `lines.ts`: a row; `ItemList`, whose rows a finger pulls aside on a phone), `Conversation.vue` (channel, direct, thread beside it, else what there is to know in `about/`: `derive/about.ts` says what was settled in a channel; on a phone the list of conversations before it, `/chats`). One route, so that a channel keeps its place while a thread comes and goes. `Files.vue` with `files/` (`FileTable`, `FileTiles` for pictures, `FileList` where a table has no room), `Search.vue` with `search/` (`looking.ts`: what is asked and what came back; `typed.ts`: "from:petra"; `rows.ts`: a result as a row). `Channels.vue` with `channels/` (`rows.ts`: the two groups, search and order in the address; `NewChannel.vue`, open at `?new=<name>`). `Notifications.vue` with `notifications/` (`rules.ts`: every change; `aloud.ts`: the settings as sentences; `WouldHave.vue`: what they would have done) |
 
 ## The shared parts
 
@@ -81,7 +81,7 @@ the message under the keys. What it is made of:
 
 `documents/` holds what the Button Download saves: the pages of `drawings/`, printed to PDF by a browser at 100%, and a
 small workbook. Is a drawing or `data/papers.ts` changed, print them again: open the file large, move its `.ui-paper` pages
-alone into the body with animations off, and print each on a page of its own size.
+alone into the body with animations off, and print each on a page of its own size, with the styles of the screen.
 
 ## Check
 
