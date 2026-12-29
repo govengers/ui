@@ -11,11 +11,11 @@ export const messages = {
       story: {
         goal: 'Find a late order, look at it and mark it as paid',
         open: 'The number beside Orders is what waits for payment right now. Open the orders.',
-        tab: 'Each tab is one step of an order. These are the ones waiting for money, the oldest first.',
+        tab: 'Each tab is one step of an order. Open this one: it has those that wait for money, the longest wait first.',
         late: 'This one is late. Open it.',
         pay: 'The money has come in: mark it as paid. The start page, the customer and the number in the navigation follow at once.',
         paid: 'Marked as paid. What you do here can be taken back: with Undo in the message, or with the keys {keys}.',
-        paidByHand: 'Marked as paid. What you do here can be taken back: with Undo in the message.',
+        paidByHand: 'Paid. What you do here can be taken back for ten seconds: with Undo in the message.',
       },
       signIn: {
         title: 'Sign in',
@@ -142,11 +142,11 @@ export const messages = {
       story: {
         goal: 'Eine überfällige Bestellung finden, ansehen und als bezahlt markieren',
         open: 'Die Zahl neben „Bestellungen“ ist das, was gerade auf Zahlung wartet. Öffne die Bestellungen.',
-        tab: 'Jeder Reiter ist ein Schritt einer Bestellung. Diese hier warten auf Geld, die ältesten zuerst.',
+        tab: 'Jeder Reiter ist ein Schritt einer Bestellung. Öffne diesen: Hier steht, was auf Geld wartet, am längsten zuerst.',
         late: 'Diese ist überfällig. Öffne sie.',
         pay: 'Das Geld ist da: Markiere sie als bezahlt. Übersicht, Kunde und die Zahl in der Navigation folgen sofort.',
         paid: 'Als bezahlt markiert. Was du hier tust, lässt sich zurücknehmen: mit „Rückgängig“ in der Meldung oder mit den Tasten {keys}.',
-        paidByHand: 'Als bezahlt markiert. Was du hier tust, lässt sich zurücknehmen: mit „Rückgängig“ in der Meldung.',
+        paidByHand: 'Bezahlt. Was du hier tust, lässt sich zehn Sekunden lang zurücknehmen: mit „Rückgängig“ in der Meldung.',
       },
       signIn: {
         title: 'Anmelden',

@@ -9,8 +9,8 @@ const told = (key: Exclude<keyof typeof messages.en.starter.story, 'goal'>) => (
   return messages[german ? 'de' : 'en'].starter.story[key].replace('{keys}', isApple() ? '⌘ Z' : german ? 'Strg Z' : 'Ctrl Z')
 }
 
-/** The third step of the order is done; on a phone its steps are one line. */
-const paid = '[data-page="orders.detail"] :is(.ui-steps__step:nth-child(3)[data-state="done"], .ui-steps__brief:has(.ui-steps__bar:nth-child(3)[data-state="done"]))'
+/** The third step of the order is done; on a phone its steps are one line about the next one, and the sum says it. */
+const paid = '[data-page="orders.detail"] :is(.ui-steps__step:nth-child(3)[data-state="done"], tr[data-paid])'
 
 export const story: Story = {
   goal: messages.en.starter.story.goal,
