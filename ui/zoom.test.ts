@@ -112,6 +112,23 @@ test('a pinch follows both fingers and stops a little past the last step', async
   expect(chosen.value).toBe(6)
 })
 
+test('two fingers that only push take the place under them along', async () => {
+  const { zoom, box, chosen } = mountBox(2)
+  box.scrollBy = ((x: number, y: number) => { box.scrollLeft += x; box.scrollTop += y }) as never
+  box.scrollLeft = box.scrollTop = 500
+  touch(box, 'touchstart', [[100, 200], [200, 200]])
+  touch(box, 'touchmove', [[150, 240], [250, 240]])
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await settle(1)
+  expect([chosen.value, box.scrollLeft, box.scrollTop]).toEqual([2, 450, 460])
+  // Further, and apart as well: what lay between them at first lies between them now.
+  touch(box, 'touchmove', [[130, 200], [330, 200]])
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  await settle(1)
+  const share = (500 + 150 - 10) / zoom.width.value * 2
+  expect([chosen.value, (box.scrollLeft + 230 - 10) / zoom.width.value]).toEqual([4, share])
+})
+
 test('something fitted below the smallest step gets no larger when it should get smaller', async () => {
   const { zoom, chosen } = mountBox('whole', { width: 800, height: 11_000 })
   await settle(1)
@@ -135,6 +152,28 @@ test('a mouse pulls with the pointer that took hold, and lets go with the box', 
   view = undefined
   send('pointermove', 70, 1)
   expect(by.length).toBe(2)
+})
+
+test('letting go after a pull presses nothing; a click does, also one of an unsteady hand', async () => {
+  const { box } = mountBox(3)
+  box.scrollBy = (() => undefined) as never
+  let presses = 0
+  box.addEventListener('click', () => presses++)
+  const press = (by: number): void => {
+    const send = (type: string, x: number, on: EventTarget) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerType: 'mouse', pointerId: 1, clientX: x, clientY: 0 }))
+    send('pointerdown', 100, box)
+    send('pointermove', 100 + by, window)
+    send('pointerup', 100 + by, window)
+    box.click()
+  }
+  press(2)
+  expect(presses).toBe(1)
+  press(40)
+  expect(presses).toBe(1)
+  // Let go outside of the window no click comes: the next one is a press again.
+  await settle(1)
+  box.click()
+  expect([presses, box.dataset['pulling']]).toEqual([2, undefined])
 })
 
 test('a fit leaves the scroll-padding free, something larger may take it before it is beyond the box', async () => {

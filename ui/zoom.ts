@@ -115,7 +115,8 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
     const share = before && { x: (point.x - before.left) / before.width, y: (point.y - before.top) / before.height }
     chosen.value = typeof next === 'number' ? Math.min(limits.most, Math.max(Math.min(limits.least, fitted('whole', size.value, room.value)), next)) : next
     await nextTick()
-    if (!view || !thing || !share) return
+    // Another picture may stand there by now.
+    if (!view || !thing?.isConnected || !share) return
     const after = thing.getBoundingClientRect()
     view.scrollLeft += after.left + share.x * after.width - point.x
     view.scrollTop += after.top + share.y * after.height - point.y
@@ -136,22 +137,27 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
 
   // Touch events and not pointer events: the browser takes the pointers for itself as soon as it scrolls,
   // and scrolling with one finger stays its business.
-  let pinch: { far: number; scale: number } | undefined
+  /** `at` is where the middle of the two fingers was last: what lies there goes along with them. */
+  let pinch: { far: number; scale: number; at: Point } | undefined
   let finger: { x: number; y: number; at: number } | undefined
   let tapped: { x: number; y: number; at: number } | undefined
   const spread = ({ touches: [a, b] }: TouchEvent): { far: number; at: Point } => ({ far: Math.hypot(a!.clientX - b!.clientX, a!.clientY - b!.clientY), at: { x: (a!.clientX + b!.clientX) / 2, y: (a!.clientY + b!.clientY) / 2 } })
   function touchstart(event: TouchEvent): void {
-    if (event.touches.length === 2) pinch = { far: spread(event).far, scale: scale.value }
+    if (event.touches.length === 2) pinch = { ...spread(event), scale: scale.value }
     const one = event.touches[0]
     finger = one && event.touches.length === 1 ? { x: one.clientX, y: one.clientY, at: event.timeStamp } : undefined
   }
   function touchmove(event: TouchEvent): void {
     if (!pinch || event.touches.length !== 2) return
     if (event.cancelable) event.preventDefault()
+    const held = pinch
     const { far, at } = spread(event)
-    const wanted = pinch.scale * (far / pinch.far)
     cancelAnimationFrame(frame)
-    frame = requestAnimationFrame(() => void to(wanted, at))
+    frame = requestAnimationFrame(() => {
+      if (held.at.x !== at.x || held.at.y !== at.y) box.value?.scrollBy(held.at.x - at.x, held.at.y - at.y)
+      held.at = at
+      void to(held.scale * (far / (held.far || 1)), at)
+    })
   }
   /** The browser took the fingers: no tap, no pinch, and none to go on from. */
   function touchcancel(): void {
@@ -185,15 +191,21 @@ export function useZoom(box: Readonly<Ref<HTMLElement | null>>, options: ZoomOpt
       last = now
     }
     const end = (now: PointerEvent): void => {
-      if (now.pointerId === event.pointerId) letGo()
+      if (now.pointerId !== event.pointerId) return
+      const pulled = view.dataset['pulling'] !== undefined
+      letGo()
+      if (!pulled) return
+      // Letting go after a pull is no press on what lies there.
+      const swallow = (click: Event): void => { click.preventDefault(); click.stopPropagation() }
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      setTimeout(() => window.removeEventListener('click', swallow, true))
     }
     letGo = () => {
       letGo = () => undefined
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', end)
       window.removeEventListener('pointercancel', end)
-      // The click that follows still finds it: letting go after a pull is no press.
-      setTimeout(() => delete view.dataset['pulling'])
+      delete view.dataset['pulling']
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', end)

@@ -89,5 +89,5 @@ None of its own: which part of a page listens is the piece's business. The usual
 - A box whose height follows its content needs
   `scrollbar-gutter: stable`, or the scrollbar and the fit chase each other.
 - A pinch goes up to 600%, further than the steps.
-- `on.pointerdown` sets `data-pulling` on the box while a mouse pulls; it is still there in the click that follows, so
-  that letting go is no press.
+- `on.pointerdown` sets `data-pulling` on the box while a mouse pulls, for the cursor. The click that follows a pull goes
+  nowhere: letting go is no press on what lies under it.
