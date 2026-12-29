@@ -61,7 +61,7 @@ export function createSampleApp({ sample, context, history, locale = 'en', laten
   })
   const app = createApp(SampleRoot, { sample, tour }).use(i18n)
   if (sample.world !== undefined) runWorld(sample, context, app, latency)
-  const story = sample.story === undefined ? undefined : createStory(sample.story, { router, clock: context.clock })
+  const story = sample.story === undefined ? undefined : createStory(sample.story, { router, clock: context.clock, tour: tour !== undefined })
   app.provide('story', story)
   // Last: the first view is resolved with it, and its guards may ask for the engine.
   app.use(router)

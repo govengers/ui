@@ -22,6 +22,8 @@ export interface StoryRun {
   readonly done: Readonly<ShallowRef<boolean>>
   /** The step's target did not come: the view is not in the state the step counts on. */
   readonly lost: Readonly<ShallowRef<boolean>>
+  /** The Tour block leads through the steps: the story only begins, and ends when the Tour says so. */
+  readonly led: boolean
   start(): Promise<void>
   /** Ends the step: does what it asks for when the person did not (Go), then the next one begins. */
   go(): Promise<void>
@@ -39,7 +41,16 @@ const stepsOf = (story: Story): StoryStep[] => story.steps.filter(({ when }) => 
 
 const pause = (milliseconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, milliseconds))
 
-export function createStory(story: Story, { router, clock, patience = 6000 }: { router: Pick<Router, 'push' | 'currentRoute'>; clock: Pick<Clock, 'now' | 'set'>; patience?: number }): StoryRun {
+export interface StoryOptions {
+  router: Pick<Router, 'push' | 'currentRoute'>
+  clock: Pick<Clock, 'now' | 'set'>
+  patience?: number
+  /** There is a Tour block. It does not know a clock: a story that sets one goes through its steps itself. */
+  tour?: boolean
+}
+
+export function createStory(story: Story, { router, clock, patience = 6000, tour = false }: StoryOptions): StoryRun {
+  const led = tour && story.steps.every((step) => step.clock === undefined)
   const current = shallowRef<RunningStep>()
   const done = shallowRef(false)
   const lost = shallowRef(false)
@@ -69,6 +80,8 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     while (resolveTarget(step.target)?.isConnected !== true && performance.now() < until) await pause(50)
     if (mine !== turn) return
     lost.value = resolveTarget(step.target) === null
+    // Two that go on would open the next page under each other.
+    if (led) return show()
     if (step.wait && !lost.value) return enter(index + 1)
     show()
     if (lost.value) void arrive(step, mine, index)
@@ -93,7 +106,7 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
   const next = (): Promise<void> => (current.value === undefined ? Promise.resolve() : enter(current.value.number))
 
   return {
-    current, done, lost, next,
+    current, done, lost, led, next,
     get steps() { return steps },
     running: computed(() => current.value !== undefined),
     start() {

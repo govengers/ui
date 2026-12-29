@@ -14,7 +14,7 @@ afterEach(() => { view?.unmount(); view = undefined; document.body.replaceChildr
 test('run by the Tour block, its last step ends the story as done; closed before that, it is not', async () => {
   document.body.append(Object.assign(document.createElement('main'), { innerHTML: '<button data-action="pay">Pay</button>' }))
   const story = { goal: 'Pay', steps: [{ target: { action: 'pay' }, say: 'Pay it' }] }
-  const run: StoryRun = createStory(story, { router: { currentRoute: { value: { fullPath: '/' } }, push: async () => undefined } as never, clock: { now: Date.now, set: () => undefined } })
+  const run: StoryRun = createStory(story, { router: { currentRoute: { value: { fullPath: '/' } }, push: async () => undefined } as never, clock: { now: Date.now, set: () => undefined }, tour: true })
   let tour!: (name: 'done' | 'close') => void
   const Tour = defineComponent({ props: ['plan', 'acts'], emits: ['done', 'close'], setup: (_, { emit }) => { tour = emit; return () => h('p', 'Tour') } })
   view = mount(StoryRunner, () => ({ run, story, tour: Tour }))
@@ -46,7 +46,7 @@ test('the Tour of the page itself leads through it: every step is said, a press 
   try {
     document.body.append(Object.assign(document.createElement('main'), { innerHTML: '<button data-action="open">Open</button><button data-action="pay">Pay</button>' }))
     const story = { goal: 'Pay', steps: [{ target: { action: 'open' }, say: 'Open it' }, { target: { action: 'pay' }, say: 'Pay it' }] }
-    const run: StoryRun = createStory(story, { router: { currentRoute: { value: { fullPath: '/' } }, push: async () => undefined } as never, clock: { now: Date.now, set: () => undefined } })
+    const run: StoryRun = createStory(story, { router: { currentRoute: { value: { fullPath: '/' } }, push: async () => undefined } as never, clock: { now: Date.now, set: () => undefined }, tour: true })
     view = mount(StoryRunner, () => ({ run, story, tour: RealTour }))
     await run.start()
     const said: (string | undefined)[] = []
@@ -61,4 +61,21 @@ test('the Tour of the page itself leads through it: every step is said, a press 
   } finally {
     HTMLElement.prototype.showPopover = showPopover
   }
+})
+
+test('a step that is over when something is there leaves its page once, when the Tour does: the story does not go ahead of it', async () => {
+  const went: string[] = []
+  const at = { value: { fullPath: '/' } }
+  const router = { currentRoute: at, push: async (path: string) => { went.push(path); at.value = { fullPath: path } } }
+  document.body.append(Object.assign(document.createElement('main'), { innerHTML: '<p id="card">Radio</p>' }))
+  const story = { goal: 'Move it', steps: [
+    { target: { selector: '#card' }, say: 'Move it', keys: ['ArrowRight'], until: { selector: '#card[data-moved]' } },
+    { path: '/next', target: { selector: '#card' }, say: 'And on', look: true },
+  ] }
+  const run: StoryRun = createStory(story, { router: router as never, clock: { now: Date.now, set: () => undefined }, tour: true })
+  view = mount(StoryRunner, () => ({ run, story, tour: defineComponent({ props: ['plan', 'acts'], setup: () => () => h('p', 'Tour') }) }))
+  await run.start()
+  document.querySelector<HTMLElement>('#card')!.dataset['moved'] = ''
+  await wait(200)
+  expect([went, run.current.value?.number]).toEqual([[], 1])
 })

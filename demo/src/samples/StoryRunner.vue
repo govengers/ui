@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Draws a running story: a Spotlight on each step, which a press on its target, a change of its
-// field or the button moves on. With a `tour` (the collection's Tour block) that runs the story, as
-// long as the story does not set the clock: it takes `plan`, a DrivePlan, and emits `done` and `close`.
+// field or the button moves on. A story that is `led` runs on the `tour`, the collection's Tour block:
+// it takes `plan`, a DrivePlan, and emits `done` and `close`.
 import { computed, onBeforeUnmount, onMounted, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { resolveTarget } from '../../../ui/agent/types'
@@ -15,7 +15,7 @@ const { t } = useI18n()
 const step = computed(() => props.run.current.value)
 const label = computed(() => (!step.value ? undefined : step.value.number === step.value.total ? t('ui.done') : step.value.look || props.run.lost.value ? t('ui.next') : t('ui.go')))
 
-const Tour = computed(() => (props.story.steps.some((each) => each.clock !== undefined) ? undefined : props.tour))
+const Tour = computed(() => (props.run.led ? props.tour : undefined))
 
 /** The person did what the step asks: seen before the application acts on it, gone on after. */
 function heard(event: Event): void {
