@@ -75,6 +75,14 @@ test('dockBubble: below on a desktop, above on a phone, and not on the target', 
   expect(dockBubble(box(20, 20, 200, 44), bubble, phone).top).toBe(712)
 })
 
+test('dockBubble: above the toasts, whose Undo it may be about, not on them', () => {
+  const toast = box(712, 16, 358, 62)
+  expect(dockBubble(box(20, 20, 200, 44), bubble, phone, toast).top).toBe(580)
+  // Beside it on a wide screen, or with none there, nothing changes.
+  expect(dockBubble(null, bubble, view, box(700, 700, 280, 60)).top).toBe(668)
+  expect(dockBubble(box(20, 20, 200, 44), bubble, phone, box(0, 0, 0, 0)).top).toBe(712)
+})
+
 test('ringOf: outside the target, and whole at the edge of the screen', () => {
   expect(ringOf(box(100, 100, 50, 20), 2, view)).toEqual(box(98, 98, 54, 24))
   expect(ringOf(box(0, 0, 1000, 50), 2, view)).toEqual(box(2, 2, 996, 50))

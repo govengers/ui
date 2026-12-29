@@ -343,7 +343,10 @@ test('Tab passes over what cannot be reached by it', async () => {
   end()
 })
 
-test('what the page moves out of sight again is brought back, until the person scrolls; also in a pane that covers a phone', async () => {
+test.each([
+  ['in a pane that covers a phone', '<div style="position: fixed"><div style="overflow-y: auto"><button id="far" type="button">Far</button></div></div>'],
+  ['on a bar that sticks to the lower edge, once the page has come to it', '<div style="position: sticky; bottom: 0"><button id="far" type="button">Far</button></div>'],
+])('what the page moves out of sight again is brought back, until the person scrolls: %s', async (_, html) => {
   const { scrollIntoView, getBoundingClientRect } = HTMLElement.prototype
   const boxAt = (top: number, width: number, height: number) => ({ x: 0, y: top, top, left: 0, width, height, right: width, bottom: top + height }) as DOMRect
   let at = 2000
@@ -353,7 +356,7 @@ test('what the page moves out of sight again is brought back, until the person s
   const size = ['clientHeight', 'clientWidth'].map((name) => [name, Object.getOwnPropertyDescriptor(document.documentElement, name)] as const)
   for (const [name] of size) Object.defineProperty(document.documentElement, name, { value: name === 'clientWidth' ? 390 : 700, configurable: true })
   try {
-    const { end } = stage('<div style="position: fixed"><div style="overflow-y: auto"><button id="far" type="button">Far</button></div></div>', { target: target('far') })
+    const { end } = stage(html, { target: target('far') })
     await wait(60)
     expect(brought).toBe(1)
     // The list goes to its end a moment later.

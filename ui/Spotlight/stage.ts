@@ -102,8 +102,8 @@ export function useStage(options: StageOptions) {
       }
       // The page does not move it, a list in it does: a dialog, an open menu, a pane that covers the page of a phone.
       if ((position === 'fixed' || position === 'sticky') && (inner || node.matches('dialog'))) return { top, left, width: right - left, height: bottom - top }
-      // A bar that sticks and has nothing to scroll.
-      if (position === 'fixed' || position === 'sticky') return null
+      // A bar that stays, and one that sticks and is there. One whose place the page has not reached is still below it.
+      if (position === 'fixed' || (position === 'sticky' && reaches(target.getBoundingClientRect(), view))) return null
     }
     const page = getComputedStyle(document.documentElement)
     top = Math.max(top, view.top + (Number.parseFloat(page.scrollPaddingTop) || 0))
@@ -230,7 +230,7 @@ export function useStage(options: StageOptions) {
     const phone = view.width < narrow
     const beside = goal ? !options.edge() && !(aside && phone && !goal.around) : !aside && told !== false
     const words = box ? wordsAround(element!, box) : { above: 0, below: 0 }
-    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view) : placeBubble(goal?.ring ?? null, size, view, {
+    const { top, left, side: went } = !beside ? dockBubble(goal?.ring ?? null, size, view, document.querySelector('.ui-toast')?.getBoundingClientRect()) : placeBubble(goal?.ring ?? null, size, view, {
       // Beside a panel, or a field of a form, so that what comes next stays in sight; on a phone over it, where no keyboard comes up.
       side: options.side() ?? side ?? (aside || goal?.around || (element && inForm(element)) ? (phone ? 'top' : 'right') : undefined),
       around: goal?.around,
@@ -299,6 +299,9 @@ export function useStage(options: StageOptions) {
   onBeforeUnmount(stop)
   return { start, stop, turn, arrived, element: () => element }
 }
+
+/** All of it is on the screen, from top to bottom. */
+const reaches = (box: DOMRect, view: Box): boolean => box.top >= view.top && box.bottom <= view.top + view.height
 
 /** A box in a text field's frame, and a tick box with its words, look like one thing to a person. */
 function shapeOf(element: HTMLElement): HTMLElement {

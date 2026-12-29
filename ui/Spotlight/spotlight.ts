@@ -68,11 +68,15 @@ export function placeBubble(target: Box | null, bubble: Size, view: Box, options
   return { top: hidden(high) < hidden(low) ? high : low, left, side: undefined }
 }
 
-/** Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is. */
-export function dockBubble(target: Box | null, bubble: Size, view: Box): Spot {
+/**
+ * Out of the way: at the lower edge, on a phone at the upper one, because the thumb works below; on the other one where the target is.
+ * What the page has just said stays readable: at the lower edge the bubble stands above the toasts.
+ */
+export function dockBubble(target: Box | null, bubble: Size, view: Box, toasts?: Box | undefined): Spot {
   const left = view.left + (view.width - bubble.width) / 2
   const upper = { top: view.top + bubbleEdge, left, side: undefined }
-  const lower = { top: view.top + view.height - bubble.height - bubbleEdge, left, side: undefined }
+  const low = { top: view.top + view.height - bubble.height - bubbleEdge, left, side: undefined }
+  const lower = toasts && overlap({ ...low, ...bubble }, toasts) ? { ...low, top: Math.max(upper.top, toasts.top - bubble.height - bubbleEdge) } : low
   const [first, second] = view.width < narrow ? [upper, lower] : [lower, upper]
   return target && overlap({ ...first, ...bubble }, target) ? second : first
 }
