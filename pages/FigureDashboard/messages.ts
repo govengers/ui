@@ -40,7 +40,7 @@ export const messages = {
     largest: 'Largest customers',
     share: 'Their share of the twelve months',
     others: '{n} other customer | {n} other customers',
-    allCustomers: 'All {n} customers',
+    allCustomers: 'Orders of all {n} customers',
   } } },
   de: { home: { figure: {
     title: 'Umsatz',
@@ -82,6 +82,6 @@ export const messages = {
     largest: 'Größte Kunden',
     share: 'Ihr Anteil an den zwölf Monaten',
     others: '{n} weiterer Kunde | {n} weitere Kunden',
-    allCustomers: 'Alle {n} Kunden',
+    allCustomers: 'Bestellungen aller {n} Kunden',
   } } },
 }

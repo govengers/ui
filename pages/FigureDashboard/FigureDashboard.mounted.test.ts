@@ -88,7 +88,7 @@ test('in the first month the money that is there leads, and nothing says that th
 
 test('before the first payment nobody hides that the open orders could not be read', async () => {
   let refuse = true
-  const { orders } = starter.tables
+  const orders = starter.tables.orders!
   const view = mount(FigureDashboard as Component, () => ({}), {}, createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...orders, item: (row) => { if (refuse) throw new Refusal('internal'); return orders.item!(row) } } } }, { latency: 0 }))
   const { store } = view.engine
   const owed = store.tables.orders.find(order => order.status === 'open')!
