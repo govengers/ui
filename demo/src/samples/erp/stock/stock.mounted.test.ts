@@ -84,7 +84,7 @@ describe('places', () => {
   })
   test('who gets it is told in the order of the days', async () => {
     const { engine } = await open('/stock?view=places&item=A-03-2')
-    for (const { id, claims } of engine.context.rows('bins')) expect([id, claims.map(({ day }) => day)]).toEqual([id, claims.map(({ day }) => day).toSorted()])
+    for (const { id, claims } of engine.context.rows('bins')) expect([id, claims.map(({ day }) => day)]).toEqual([id, claims.map(({ day }) => day).sort()])
   })
   test('a lot within its limits is released, and a free place is asked what goes in', async () => {
     const { engine } = await open('/stock?view=places&item=C-03-1')
