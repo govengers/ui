@@ -38,7 +38,7 @@ defineExpose({ approve: () => card.value?.approve(), decline: () => card.value?.
     ref="card" bare stays :title="question"
     :by="{ name: order.by }" :asked-at="order.sentAt ?? undefined" :due="order.decideWhy === 'contract' ? order.decideBy?.slice(0, 10) : undefined"
     :approve-label="t('erp.buy.approve', { amount: words.money(order.total) })" :decline-label="t('erp.buy.return')"
-    reason="required" :reason-label="t('erp.buy.why', { by: order.by })" v-model:written="written" :reasons="reasons" :decide="decide" action="approvePurchase" decline-action="returnPurchase"
+    reason="required" :reason-label="t('erp.buy.why', { by: order.by })" v-model:why="written" :reasons="reasons" :decide="decide" action="approvePurchase" decline-action="returnPurchase"
   ><p class="verdict"><RecordText :text="verdict(purchase, words)" /></p><PurchaseFacts :purchase="purchase" /></DecisionCard>
 </template>
 

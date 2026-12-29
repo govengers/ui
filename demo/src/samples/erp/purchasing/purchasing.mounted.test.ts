@@ -116,6 +116,8 @@ describe('what needs a yes', () => {
     await go('/purchasing?tab=approve&item=PO-3324')
     expect(root.querySelector('textarea')).toBeNull()
     await go('/purchasing?tab=approve&item=PO-3325')
+    await readIt()
+    await press(button('Send back', root))
     expect([root.querySelector('textarea')?.value, root.querySelector<HTMLElement>('.ui-decision-card [type="submit"]')?.dataset['action']]).toEqual(['Wait for the February list.', 'returnPurchase'])
   })
   test('a price that goes up on a day has to be answered the day before', async () => {

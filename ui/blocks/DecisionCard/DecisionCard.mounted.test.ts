@@ -430,10 +430,10 @@ test('another decision in the same place starts anew: nothing written for the la
   expect(sent).toEqual([{ approved: false }])
 })
 
-test('a page that keeps what was written has it there again, with the field open; sent, it is gone, under the name of its own call', async () => {
+test('sent, the reason is no longer the page\'s to keep, and it goes under the name of its own call', async () => {
   const [shown, kept] = [ref('crane'), reactive<Record<string, string>>({})]
   const sent: Decision[] = []
-  const { root } = mount(() => h(DecisionCard as Component, { key: shown.value, title: `Hire the ${shown.value}?`, action: 'approveHire', declineAction: 'returnHire', decide: async (decision: Decision) => { sent.push(decision) }, written: kept[shown.value] ?? '', 'onUpdate:written': (words: string) => { kept[shown.value] = words } }))
+  const { root } = mount(() => h(DecisionCard as Component, { key: shown.value, title: `Hire the ${shown.value}?`, action: 'approveHire', declineAction: 'returnHire', decide: async (decision: Decision) => { sent.push(decision) }, why: kept[shown.value] ?? '', 'onUpdate:why': (words: string) => { kept[shown.value] = words } }))
   await settle()
   button(root, 'Decline').click()
   await settle()
@@ -445,6 +445,9 @@ test('a page that keeps what was written has it there again, with the field open
   await settle()
   expect(root.querySelector('textarea')).toBeNull()
   shown.value = 'crane'
+  await settle()
+  await read()
+  button(root, 'Decline').click()
   await settle()
   expect(root.querySelector('textarea')?.value).toBe('The one of the harbour is free.')
   await read()
