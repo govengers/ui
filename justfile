@@ -34,7 +34,7 @@ lint:
 template-check:
     bun scripts/template-check.ts
 
-# All tests in four workers, about half a minute, here and in the remote CI: what one file changes in the document is put back
+# All tests in four workers, one to three minutes, here and in the remote CI: what one file changes in the document is put back
 # before the next one (scripts/test/pristine.ts). While you work, name the folder: bun test ui/Table.
 test:
     bun test --parallel=4 --no-isolate --timeout=30000 scripts ui pages demo/src
