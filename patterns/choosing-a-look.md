@@ -23,8 +23,8 @@ measures it, and copies the instruction for a coding agent.
 | `soft` | Products a small team opens a few times a day: few things at once, said in whole sentences. | sidebar | round tiles | MosaicDashboard | ListPage |
 | `paper` | Hospitality, services and documents: warm, calm, one sheet to read at a time. | top | herringbone | FigureDashboard | ListPage |
 | `slate` | Technical products and consoles, where many rows and several panes are in view at once. | bar | signals | WatchDashboard with `arrange="panes"` | ListPage |
-| `ledger` | Finance, law and administration: columns that add up, ruled like an account book. | top | account book | FigureDashboard | ListPage |
-| `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard | ListPage |
+| `ledger` | Finance, law and administration: columns that add up, ruled like an account book. | top | account book | FigureDashboard with `arrange="account"` | ListPage |
+| `signal` | Workshops, warehouses and events: read from a step away, pressed with gloves on. | tiles | loading bays | MosaicDashboard with `arrange="next"` | ListPage |
 | `harbour` | Operations, dispatch and monitoring: open all day, what waits for somebody comes first. | sidebar | depth lines | WatchDashboard | ListPage |
 | `orchard` | Clubs, communities and shops, where people look for a face or a place. | top | planting plan | MosaicDashboard with `pictures` | Directory |
 
