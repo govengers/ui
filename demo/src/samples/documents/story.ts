@@ -51,7 +51,8 @@ function read(place: Room): StoryStep[] {
     step('[data-action="fileDocument"]', 'file'),
     // Nobody has to press the link in the message: it is gone after ten seconds. On a phone the next form lies over the areas.
     ...(phone ? [step('.ui-toast__message a', 'filing', { wait: true })] : [step('nav a[href*="/library"]', 'filed')]),
-    step('[data-page="library"] [data-key="DOC-1192"]', phone ? 'rowPhone' : 'row', { path: receiver, look: true }),
+    // In a list on a phone it would lie behind the areas.
+    phone ? step('[data-page="document"] .ui-page-header', 'filedPhone', { path: '/documents/DOC-1192', look: true }) : step('[data-page="library"] [data-key="DOC-1192"]', 'row', { path: receiver, look: true }),
     ...(phone ? [withDue(step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroyPhone', { path: '/retention' }), 'destroyPhone')] : [withDue(step('nav a[href*="/retention"]', 'retention'), 'retention'), step('[data-page="retention"] .ui-action-bar [data-action="destroyDocuments"]', 'destroy', { path: '/retention' })]),
     { ...withDue(step('dialog [name="confirm"]', 'number'), 'number'), get value() { return due() } },
     step('dialog [data-action="destroyDocuments"]', 'sure'),
