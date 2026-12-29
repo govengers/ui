@@ -36,21 +36,22 @@ export function useEdge(): { place: Ref<Place>; onPointerdown: (event: PointerEv
         if (!pulled && Math.hypot(now.clientX - x, now.clientY - y) < 6) return
         if (!pulled) box.setPointerCapture?.(now.pointerId)
         pulled = true
-        const left = now.clientX < innerWidth / 2
-        move({ side: left === (getComputedStyle(box).direction === 'rtl') ? 'end' : 'start', at: (now.clientY - from) / innerHeight })
+        const left = now.clientX < window.innerWidth / 2
+        move({ side: left === (getComputedStyle(box).direction === 'rtl') ? 'end' : 'start', at: (now.clientY - from) / window.innerHeight })
       }
       // Letting go is no press on what lies under the pointer; the click comes after it.
       const letGo = (): void => { setTimeout(drop) }
       const press = (click: Event): void => { if (pulled) { click.stopPropagation(); click.preventDefault() } }
       drop()
-      box.addEventListener('pointermove', pull)
-      box.addEventListener('pointerup', letGo)
-      box.addEventListener('pointercancel', letGo)
+      // The first step may lead out of it; from then on it holds the pointer, also over a frame.
+      window.addEventListener('pointermove', pull)
+      window.addEventListener('pointerup', letGo)
+      window.addEventListener('pointercancel', letGo)
       box.addEventListener('click', press, true)
       drop = () => {
-        box.removeEventListener('pointermove', pull)
-        box.removeEventListener('pointerup', letGo)
-        box.removeEventListener('pointercancel', letGo)
+        window.removeEventListener('pointermove', pull)
+        window.removeEventListener('pointerup', letGo)
+        window.removeEventListener('pointercancel', letGo)
         box.removeEventListener('click', press, true)
       }
     },

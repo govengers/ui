@@ -35,6 +35,8 @@ const recorder = props.recorder ?? commentary
 const { state } = recorder
 const live = computed(() => state.phase === 'recording' || state.phase === 'paused')
 const open = ref(false)
+/** A browser that a script drives has nobody who speaks, and its pictures are of the page. */
+const nobody = !props.preview && navigator.webdriver === true
 
 // ---- What is pointed at ----
 
@@ -53,9 +55,14 @@ const frame = computed(() => (aimed.value ? { insetInlineStart: 0, insetBlockSta
 // ---- Start, stop, mark ----
 
 const about = () => ({ app: props.app ?? location.host, build: props.version, language: locale.value, problems: props.problems, aim })
+const end = ref<InstanceType<typeof Button> | null>(null)
 async function start(choice: Choice): Promise<void> {
   await recorder.start({ ...about(), ...choice })
-  if (live.value) open.value = false
+  if (!live.value) return
+  open.value = false
+  await nextTick()
+  // The panel has gone with the press that started it.
+  ;(end.value?.$el as HTMLElement | undefined)?.focus()
 }
 const stop = async (): Promise<void> => {
   await recorder.finish()
@@ -95,30 +102,22 @@ const time = computed(() => `${Math.floor(spoken.value / 60)}:${String(spoken.va
 
 const { place, onPointerdown, onKeydown } = useEdge()
 const root = ref<HTMLElement | null>(null)
-const end = ref<InstanceType<typeof Button> | null>(null)
 async function raise(): Promise<void> {
   await nextTick()
   if (!props.preview && !root.value?.matches(':popover-open')) root.value?.showPopover?.()
 }
 onMounted(raise)
 watch(topModal, raise, { flush: 'post' })
-// The panel goes with the press that started it.
-watch(live, async (is) => {
-  if (!is || !open.value) return
-  await nextTick()
-  ;(end.value?.$el as HTMLElement | undefined)?.focus()
-}, { flush: 'post' })
-
 const said = computed(() => (state.trouble === 'gone' ? t('ui.commentaryGone') : state.silent ? t('ui.commentarySilent') : ''))
 const status = computed(() => ({ idle: '', starting: '', recording: t('ui.commentaryRuns'), paused: t('ui.commentaryPaused'), handing: t('ui.commentaryHanding'), done: '' })[state.phase])
 </script>
 
 <template>
-  <Teleport :to="topModal ?? 'body'" :disabled="preview || !topModal">
+  <Teleport v-if="!nobody" :to="topModal ?? 'body'" :disabled="preview || !topModal">
     <div ref="root" class="ui-commentary" data-commentary :popover="preview ? undefined : 'manual'" :data-preview="preview || undefined">
       <div v-if="frame" class="ui-commentary__frame" :data-done="aimed?.done || undefined" :style="frame" />
       <div class="ui-commentary__edge" :data-phase="state.phase" :data-side="place.side" :style="{ '--_at': place.at }" @pointerdown="onPointerdown" @keydown="onKeydown">
-        <Popover v-if="!live" v-model="open" :title="state.phase === 'done' ? t(state.handed?.to === 'file' ? 'ui.commentarySaved' : 'ui.commentaryHanded') : t('ui.commentary')" :placement="place.side === 'end' ? 'start' : 'end'" @close="again">
+        <Popover v-if="!live" v-model="open" :title="state.phase === 'done' ? t(state.handed?.to === 'file' ? 'ui.commentarySaved' : 'ui.commentaryHanded') : t('ui.commentary')" :placement="place.side === 'end' ? 'start' : 'end'">
           <template #trigger="{ toggle: press, expanded }">
             <Button variant="ghost" class="ui-commentary__tab" :label="state.phase === 'handing' ? t('ui.commentaryHanding') : t('ui.commentary')" keys="mod+shift+k" :loading="state.phase === 'handing'" v-bind="expanded" @click="press"><template #icon><Icon name="mic" /></template></Button>
           </template>
@@ -166,7 +165,7 @@ const status = computed(() => ({ idle: '', starting: '', recording: t('ui.commen
 [data-phase="paused"] .ui-commentary__voice { color: var(--ui-muted); }
 .ui-commentary__voice[data-silent] { color: var(--ui-warning); }
 .ui-commentary__level { inline-size: 1.5rem; block-size: 0.25rem; border-radius: var(--ui-radius-pill); background: var(--ui-surface-3); overflow: hidden; }
-.ui-commentary__level > span { display: block; block-size: 100%; background: currentColor; transform-origin: left; scale: var(--_level) 1; transition: scale 100ms linear; }
+.ui-commentary__level > span { display: block; block-size: 100%; background: currentColor; transform-origin: left; scale: var(--_level) 1; transition: scale var(--ui-duration-fast) linear; }
 [dir="rtl"] .ui-commentary__level > span { transform-origin: right; }
 .ui-commentary__time { font-size: var(--ui-text-xs); font-variant-numeric: tabular-nums; cursor: grab; }
 .ui-commentary__stop :deep(.ui-icon) { color: var(--ui-danger); }

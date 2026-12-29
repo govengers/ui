@@ -1,8 +1,6 @@
 // The desk in the dev server: takes a commentary from the page, writes it into `.feedback/` of the project
-// and has it written down. Only while developing (`apply: 'serve'`), only from its own pages. In vite.config.ts:
-//
-//   import { commentaryDesk } from './src/ui/blocks/Commentary/desk/vite'
-//   plugins: [vue(), commentaryDesk()]
+// and has it written down. Only while developing (`apply: 'serve'`), only from its own pages. In vite.config.ts
+// `plugins: [vue(), commentaryDesk()]`; the card has the whole of it.
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { join } from 'node:path'
 import { writeDown } from './desk'

@@ -113,7 +113,7 @@ const tabMemory = (): Tools['memory'] => { try { return sessionStorage } catch {
 interface Now { head: Head; wishes: Wishes; log?: Log | undefined; ear?: Ear | undefined; pictures?: Pictures | undefined; targets: Target[]; parts: number; seen: string; tick?: ReturnType<typeof setInterval>; writing: Promise<unknown> }
 
 export function createRecorder(given: Partial<Tools> = {}): Recorder {
-  const tools: Tools = { clock, keep: openKeep, hear, pictures: startPictures, deliver, save, memory: undefined, mine: onlyHere, view: globalThis as unknown as Window, ...given }
+  const tools: Tools = { clock, keep: openKeep, hear, pictures: startPictures, deliver, save, memory: undefined, mine: onlyHere, view: typeof window === 'undefined' ? (globalThis as unknown as Window) : window, ...given }
   const memory = (): Tools['memory'] => given.memory ?? tabMemory()
   const state = shallowReactive<State>({ phase: 'idle', spoken: 0, since: undefined, level: 0, silent: false, pictures: false, taken: 0, marks: 0, trouble: undefined, handed: undefined, refused: undefined, left: [] })
   let kept: Promise<Keep> | undefined
@@ -170,8 +170,8 @@ export function createRecorder(given: Partial<Tools> = {}): Recorder {
       now.seen = problem.at
       now.log?.add({ kind: 'problem', at: Math.max(0, Date.parse(problem.at) - Date.parse(now.head.startedAt)), text: wordsOf(problem) })
     }
-    const fresh = now.log?.fresh()
-    if (fresh && (fresh.events.length || fresh.targets.length || fresh.pointer.length)) write(now, { file: 'log', data: JSON.stringify(fresh) })
+    // Also when nothing happened: it is the last sign of life of somebody who only speaks.
+    if (now.log) write(now, { file: 'log', data: JSON.stringify({ at: at(now), ...now.log.fresh() }) })
     now.head.seen = tools.clock()
     now.writing = now.writing.then(async () => (await keep()).head(now.head)).catch(() => undefined)
   }
@@ -341,11 +341,11 @@ function read(rows: readonly Row[]): Omit<Recording, keyof Head> & { files: File
   for (const { file, data } of rows) {
     if (typeof data !== 'string') pieces.set(file, [...(pieces.get(file) ?? []), data])
     else if (file === 'log') {
-      const { events, targets, pointer } = JSON.parse(data) as typeof log
+      const { at, events, targets, pointer } = JSON.parse(data) as typeof log & { at: number }
       log.events.push(...events)
       log.targets.push(...targets)
       log.pointer.push(...pointer)
-      last = Math.max(last, ...events.map((event) => ('until' in event ? event.until : event.at)), pointer.at(-1)?.[0] ?? 0)
+      last = at
     } else {
       const part = JSON.parse(data) as Partial<Part>
       if (part.file === undefined) { const open = parts.at(-1); if (open) open.until = part.until ?? last }

@@ -137,6 +137,7 @@ pieces, too). No match here:
 - ui/Citation: A number behind a sentence that opens its source, also in an agent's text (citations)
 - ui/Spotlight: Points at one thing on the page, with a sentence (coach mark)
 - ui/blocks/AgentDock*: The app's agent: its answers with sources, its work, approvals, guided plans (chatbot)
+- ui/blocks/Commentary: A developer uses the page and says what they think; voice, pointer and presses become tasks for the agent (think aloud)
 - ui/blocks/Tour: Leads a person through a plan on the real page (product tour)
 
 ## Accounts
@@ -171,6 +172,7 @@ pieces, too). No match here:
 - ui/scroll.ts: A box goes to a place in it in the time of the look, and stops under a hand (scroll to)
 - ui/selection.ts: Which rows are ticked: one, a range with Shift, all of them (shift click)
 - ui/shortcuts.ts: Every key of the app in one registry: silent in fields and under dialogs, listed behind the question mark (hotkey)
+- ui/stage.ts: Says whether this is a development system or production, and who sees a tool that is meant for developers (environment)
 - ui/steady.ts: A second press never runs what took the first one's place (double click)
 - ui/submit.ts: One call behind a form or a button, sent once, with every failure as a sentence where it belongs (submit form)
 - ui/swipe.ts: Something a finger pushes away, a sheet down, a toast to the side, or lets go so that it comes back (pull down)
