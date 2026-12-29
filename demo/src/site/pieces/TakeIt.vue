@@ -86,6 +86,8 @@ pre { margin: 0; padding: var(--ui-space-3) var(--ui-space-2) var(--ui-space-3) 
 .others > summary { display: flex; align-items: center; gap: var(--ui-space-2); padding-block: var(--ui-space-3); color: var(--ui-ink-2); cursor: pointer; list-style: none; }
 .others > summary::-webkit-details-marker { display: none; }
 .sign { color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+/* On the first line, however many names follow. */
+.others > summary > .sign { flex: none; align-self: flex-start; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 .others[open] > summary > .sign { rotate: 90deg; }
 .others > :is(.step, table) { margin-inline-start: var(--ui-space-6); width: auto; }
 table { width: 100%; margin-block-end: var(--ui-space-3); border-collapse: collapse; }

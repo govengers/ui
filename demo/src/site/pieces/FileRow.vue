@@ -27,14 +27,15 @@ async function open(event: Event): Promise<void> {
 </template>
 
 <style scoped>
-summary { display: flex; align-items: center; gap: var(--ui-space-2); min-height: 2rem; padding-block: var(--ui-space-1); cursor: pointer; list-style: none; font-size: var(--ui-text-sm); }
+summary { --_h: 2rem; display: flex; align-items: center; gap: var(--ui-space-2); padding-block: calc((var(--_h) - 1lh) / 2); cursor: pointer; list-style: none; font-size: var(--ui-text-sm); }
 summary::-webkit-details-marker { display: none; }
 summary code { min-width: 0; color: var(--ui-ink); overflow-wrap: anywhere; }
-.sign { color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
+/* On the first line of a path that breaks. */
+.sign { flex: none; align-self: flex-start; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); transition: rotate var(--ui-duration-fast) var(--ui-ease); }
 .file[open] .sign { rotate: 90deg; }
 .size { margin-inline-start: auto; color: var(--ui-muted); white-space: nowrap; }
 .code { --code-most: 30rem; margin-block: var(--ui-space-1) var(--ui-space-3); border: var(--ui-border-width) solid var(--ui-border); border-radius: var(--ui-radius-control); }
 p { padding-block-end: var(--ui-space-3); color: var(--ui-danger); font-size: var(--ui-text-sm); }
 @media (hover: hover) { summary:hover code { text-decoration: underline; } }
-@media (pointer: coarse) { summary { min-height: var(--ui-touch-min); } }
+@media (pointer: coarse) { summary { --_h: var(--ui-touch-min); } }
 </style>
