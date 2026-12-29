@@ -67,7 +67,7 @@ const en = {
     kinds: { all: 'All', image: 'Images', drawing: 'Drawings', document: 'Documents' }, show: 'Kinds of files', search: 'Search files', name: 'Name', where: 'Posted in', whereMore: '{place} and {n} more', direct: 'Direct message', details: 'Details', look: 'Show it large',
     failed: 'The files could not be loaded.', none: 'No files yet', noneText: 'What anybody attaches to a message in your conversations stands here.', clear: 'Show all files', drop: 'Let go to upload',
   },
-  narrow: { from: 'From', in: 'In', at: 'Time' },
+  narrow: { from: 'Sender', in: 'Conversation', at: 'Time' },
   share: {
     title: 'Share a file', act: 'Share', to: 'To', where: 'Post in', toHint: 'A person or a channel', text: 'Message', done: 'Shared with {name}',
     readers: '{n} person will see it | {n} people will see it', readersGuest: '{n} person will see it, {name} as a guest | {n} people will see it, {name} as a guest', guest: '{name} is a guest: {role}',
@@ -168,7 +168,7 @@ const de: typeof en = {
     kinds: { all: 'Alle', image: 'Bilder', drawing: 'Zeichnungen', document: 'Dokumente' }, show: 'Arten von Dateien', search: 'Dateien suchen', name: 'Name', where: 'Steht in', whereMore: '{place} und {n} weitere', direct: 'Direktnachricht', details: 'Details', look: 'Groß zeigen',
     failed: 'Die Dateien ließen sich nicht laden.', none: 'Noch keine Dateien', noneText: 'Was jemand in deinen Unterhaltungen an eine Nachricht hängt, steht hier.', clear: 'Alle Dateien zeigen', drop: 'Loslassen zum Hochladen',
   },
-  narrow: { from: 'Von', in: 'In', at: 'Zeit' },
+  narrow: { from: 'Absender', in: 'Unterhaltung', at: 'Zeit' },
   share: {
     title: 'Datei teilen', act: 'Teilen', to: 'An', where: 'Posten in', toHint: 'Eine Person oder ein Kanal', text: 'Nachricht', done: 'Mit {name} geteilt',
     readers: '{n} Person sieht es | {n} Personen sehen es', readersGuest: '{n} Person sieht es, {name} als Gast | {n} Personen sehen es, {name} als Gast', guest: '{name} ist Gast: {role}',

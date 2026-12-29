@@ -161,7 +161,8 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
           <Tabs v-if="looks" v-model="kind" :items="tabs" :label="t('chat.results.show')" />
           <p class="ui-visually-hidden" role="status">{{ looks && !busy && !waits && !failed ? t('chat.results.count', found[kind].length) : '' }}</p>
 
-          <div v-if="nothing && !error" class="none">
+          <EmptyState v-if="failed" class="none" kind="failed" :title="error"><template #action><Button @click="looking.retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+          <div v-else-if="nothing && !error" class="none">
             <EmptyState :query="query || undefined" :filters="chips.map((chip) => chip.words)">
               <template v-if="costly" #action><Button @click="without(costly.key)">{{ t('chat.results.without', { filter: costly.words, n: costly.found }, costly.found) }}</Button></template>
               <template v-else-if="chips.length > 0" #action><Button @click="clauses = []">{{ t('chat.results.withoutAll') }}</Button></template>
@@ -171,7 +172,7 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
             v-else ref="list" class="rows" :label="looks ? t('chat.results.list') : t('chat.results.title')" :level="2" :of="`${looks} ${kind} ${best} ${query}`" :groups="waits || failed ? [] : groups" :model-value="alone ? null : marked?.id ?? null"
             :loading="waits || busy" :loading-rows="6" :error="error" @retry="looking.retry" @update:model-value="choose" @open="press" @keydown.esc.stop="field()?.focus()"
           >
-            <template #empty><p class="hint begin">{{ t('chat.results.begin') }}</p></template>
+            <template #empty><p class="hint">{{ t('chat.results.begin') }}</p></template>
             <template #lead="{ item }"><span v-if="item.file" class="thumb"><FilePicture :file="item.file" fills /></span><Avatar v-else-if="item.face" v-bind="item.face" size="sm" /><Icon v-else :name="item.sign!" /></template>
             <template #title="{ item }"><span class="by"><span class="named"><Marked :text="item.title" :query="item.kind === 'message' || item.kind === 'recent' ? '' : query" /></span><span v-if="item.place" class="place">{{ item.place }}</span></span></template>
             <template #text="{ item }"><span v-if="item.said" class="said"><Marked :text="item.said" :query="query" /></span></template>
@@ -198,8 +199,9 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
 
 <style scoped>
 .search { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-3); }
-.bar :deep(.ui-filter-bar__search) { flex: 1 1 20rem; max-width: 40rem; }
-.order { width: 11rem; }
+/* Field, filters and order on one line, also beside an open pane. */
+.bar :deep(.ui-filter-bar__search) { flex: 1 1 12rem; max-width: 40rem; }
+.order { width: 10rem; }
 /* The rows begin where the words of the field begin, their ground reaches to the edge of the pane. */
 .rows { --ui-row-py: var(--ui-space-3); margin-inline: calc(-1 * var(--ui-space-4)); }
 /* A place that takes a line of its own begins where the name does. */
@@ -209,6 +211,5 @@ useShortcuts(() => t('chat.results.title'), () => [{ keys: '/', label: t('chat.r
 .said { display: -webkit-box; overflow: hidden; color: var(--ui-ink-2); line-height: 1.4; white-space: normal; text-wrap: pretty; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .thumb { display: block; width: 2.25rem; height: 1.75rem; overflow: hidden; border-radius: var(--ui-radius-sm); }
 .none { padding-block: var(--ui-space-4); }
-.begin { padding-inline: var(--ui-space-4); }
 .hint { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 </style>

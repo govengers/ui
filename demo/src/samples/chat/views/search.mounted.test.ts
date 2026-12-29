@@ -52,6 +52,21 @@ describe('the search', () => {
     expect(root.querySelectorAll('[role=tab]')).toHaveLength(2)
   })
 
+  test('a German types von:, too, and the chip says it as a sentence', async () => {
+    const { root, router } = await open('', { locale: 'de' })
+    await type(root, 'von:petra glass ')
+    await answer()
+    expect(router.currentRoute.value.query).toMatchObject({ from: 'petra' })
+    expect(said(root.querySelector('main .ui-filter-chip'))).toStartWith('Absender ist Petra Halloran')
+  })
+
+  test('that failed says so like every other list, and tries again', async () => {
+    const { root } = await open('?q=glass', { show: 'error' })
+    await answer()
+    expect(said(root.querySelector('main .ui-empty-state'))).toStartWith('The search did not answer.')
+    expect([...root.querySelectorAll('main button')].filter((each) => said(each) === 'Retry')).toHaveLength(1)
+  })
+
   test('with filters keeps the row one was at, for the way back', async () => {
     const { root, router } = await open('?q=glass&from=petra')
     await answer()
@@ -69,7 +84,7 @@ describe('the search', () => {
   test('with nothing left it names the filter without which the most would be there', async () => {
     const { root } = await open('?q=ramp&from=petra&in=deliveries')
     const without = [...root.querySelectorAll('main button')].find((each) => said(each).startsWith('Show 3'))!
-    expect(said(without)).toBe('Show 3 without “From is Petra Halloran”')
+    expect(said(without)).toBe('Show 3 without “Sender is Petra Halloran”')
     ;(without as HTMLElement).click()
     await answer()
     expect(rows(root)).toHaveLength(3)

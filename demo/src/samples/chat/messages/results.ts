@@ -12,7 +12,7 @@ const de: typeof en = {
   title: 'Suchen', field: 'Alles durchsuchen', show: 'Was gefunden wurde', list: 'Treffer', around: 'Im Zusammenhang', aroundText: 'Was um einen Treffer herum gesagt wurde, steht hier.', open: 'Öffnen',
   kinds: { messages: 'Nachrichten', files: 'Dateien', people: 'Personen', channels: 'Kanäle' },
   has: 'Nachricht', hasKinds: { file: 'mit Datei', decision: 'mit Entscheidung', reaction: 'mit Reaktion', mention: 'mit deinem Namen' },
-  order: 'Reihenfolge', newest: 'Neueste zuerst', best: 'Beste Treffer', threadIn: 'Thread in {place}',
+  order: 'Reihenfolge', newest: 'Neueste oben', best: 'Beste Treffer', threadIn: 'Thread in {place}',
   begin: 'Hier stehen dann deine letzten Suchen und Nachrichten, die dich erwähnen.', recent: 'Zuletzt gesucht', naming: 'Nachrichten, die dich erwähnen', hint: 'Mit von:petra, in:drawings oder has:datei und einem Leerzeichen grenzt du die Suche ohne Maus ein.',
   count: 'Nichts gefunden | {n} Treffer | {n} Treffer', without: '{n} ohne „{filter}“ zeigen', withoutAll: 'Ohne Filter suchen',
   offline: 'Keine Verbindung. Die Suche geht weiter, wenn sie wieder da ist.', failed: 'Die Suche hat nicht geantwortet.', all: 'Nachrichten nach „{text}“ durchsuchen', here: '{name} nach „{text}“ durchsuchen', within: 'In {name} suchen',
