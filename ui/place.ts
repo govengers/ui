@@ -80,6 +80,8 @@ function line(from: number, size: number, length: number, align: 'start' | 'cent
  * `transform-origin` of a panel that grows out of its trigger.
  */
 export function place(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions = {}): void {
+  // Held back by the last time, it would be measured too low, and lie over its anchor once it has more room.
+  panel.style.maxHeight = ''
   lay(anchor, panel, options)
 }
 
@@ -138,15 +140,14 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
     left = line(box.left, box.width, width, align, rtl)
     const shown = Math.min(height, room)
     top = goes === 'top' ? box.top - gap - shown : bottom + gap
-    // Over its anchor, or held by a field in it while the anchor scrolled away: it stays in the screen.
-    if (goes === 'over' || bottom < roof || box.top > floor) top = clamp(top, roof + screenEdge, Math.max(roof + screenEdge, floor - screenEdge - shown))
+    // Also over its anchor, at a pointer beside the edge, or held by a field in it while the anchor scrolled away.
+    top = clamp(top, roof + screenEdge, Math.max(roof + screenEdge, floor - screenEdge - shown))
   }
 
   left = Math.round(clamp(left, screenEdge, Math.max(screenEdge, screen - width - screenEdge)))
   if (went) top = clamp(top, roof + screenEdge, Math.max(roof + screenEdge, floor - height - screenEdge))
   top = Math.round(top)
-  panel.dataset['placement'] = side
-  panel.dataset['align'] = align
+  for (const [name, value] of [['placement', side], ['align', align]] as const) if (panel.dataset[name] !== value) panel.dataset[name] = value
   set(style, 'max-height', `${room}px`)
   set(style, 'top', `${top}px`)
   set(style, 'left', `${left}px`)
@@ -156,10 +157,18 @@ function lay(anchor: Element | Box, panel: HTMLElement, options: PlaceOptions, b
   return { side, room, needs }
 }
 
-/** The height a panel wants: one that fills its `max-height` wants what it did before it was held back, else more than it has. */
-function natural({ offsetHeight, style }: HTMLElement, before?: Went): number {
-  if (offsetHeight < parseFloat(style.maxHeight || 'Infinity') - 1) return offsetHeight
-  return before && before.needs >= offsetHeight ? before.needs : offsetHeight + 2
+/** The height a panel wants. One that is held back by its `max-height` wants what it did before. */
+function natural(panel: HTMLElement, before?: Went): number {
+  const { offsetHeight, style } = panel
+  const { maxHeight } = style
+  const held = parseFloat(maxHeight || 'Infinity')
+  if (offsetHeight < held - 1) return offsetHeight
+  if (before && before.needs > held) return before.needs
+  // It just fits, or has grown into all of its room: only without the limit it says which.
+  style.maxHeight = ''
+  const needs = panel.offsetHeight
+  style.maxHeight = maxHeight
+  return needs
 }
 
 /** Writes only what changed: `follow` places every frame. */

@@ -58,6 +58,16 @@ describe('above and below', () => {
     expect(run(low, [200, 100], { placement: 'bottom' })).toMatchObject({ side: 'top', top: '646px' })
     expect(run({ left: 100, top: 10, width: 80, height: 40 }, [200, 100], { placement: 'top' }).side).toBe('bottom')
   })
+  test('placed a second time it is measured anew, so it never lies over its anchor; at a pointer beside the edge it keeps its distance', () => {
+    const panel = fake({ left: 0, top: 0, width: 200, height: 600 })
+    Object.defineProperty(panel, 'offsetWidth', { value: 200 })
+    Object.defineProperty(panel, 'offsetHeight', { get: () => Math.min(600, parseFloat(panel.style.maxHeight || 'Infinity')) })
+    place(fake({ left: 100, top: 400, width: 80, height: 40 }), panel)
+    expect(where(panel)).toMatchObject({ side: 'top', top: '8px', room: '388px' })
+    place(fake({ left: 100, top: 500, width: 80, height: 40 }), panel)
+    expect(where(panel)).toMatchObject({ side: 'top', top: '8px', room: '488px' })
+    expect(run({ left: 100, top: 2, width: 0, height: 0 }, [200, 100], { gap: 0 })).toMatchObject({ side: 'bottom', top: '8px' })
+  })
   test('the edges or the middles line up; matchWidth sets the least width', () => {
     const anchor = { left: 500, top: 100, width: 80, height: 40 }
     expect(run(anchor, [200, 100], { align: 'start' }).left).toBe('500px')
@@ -292,6 +302,26 @@ describe('follow', () => {
     expect([panel.dataset['placement'], panel.style.maxHeight]).toEqual(['bottom', '200px'])
     await wait(60)
     expect(panel.dataset['placement']).toBe('bottom')
+    stop()
+  })
+
+  test('one that just fits and then grows gets a side on which it fits, and nothing is written while nothing changes', async () => {
+    const anchor = fake({ left: 100, top: 548, width: 80, height: 40 })
+    let height = 200
+    const panel = fake({ left: 0, top: 0, width: 200, height })
+    Object.defineProperty(panel, 'offsetWidth', { value: 200 })
+    Object.defineProperty(panel, 'offsetHeight', { get: () => Math.min(height, parseFloat(panel.style.maxHeight || 'Infinity')) })
+    const stop = follow(() => anchor, panel, () => ({ whole: true }), () => undefined)
+    expect([panel.dataset['placement'], panel.style.maxHeight]).toEqual(['bottom', '200px'])
+    height = 300
+    await wait(40)
+    expect([panel.dataset['placement'], panel.style.maxHeight, panel.style.top]).toEqual(['top', '536px', '244px'])
+    let written = 0
+    const watch = new MutationObserver((records) => { written += records.length })
+    watch.observe(panel, { attributes: true })
+    await wait(40)
+    watch.disconnect()
+    expect(written).toBe(0)
     stop()
   })
 
