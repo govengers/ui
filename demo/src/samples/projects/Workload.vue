@@ -10,7 +10,7 @@ import PageHeader, { type PageAction } from '../../../../ui/PageHeader/PageHeade
 import Panes from '../../../../ui/Panes/Panes.vue'
 import Tabs from '../../../../ui/Tabs/Tabs.vue'
 import { useTab } from '../../../../ui/Tabs/tabs'
-import { useAddress } from '../../../../ui/address'
+import { textIn, useAddress } from '../../../../ui/address'
 import LoadGrid from '../../../../ui/blocks/LoadGrid/LoadGrid.vue'
 import type { LoadItem, LoadMove, LoadPeriod, LoadRow } from '../../../../ui/blocks/LoadGrid/load'
 import { goOnAt } from '../../../../ui/focus'
@@ -54,6 +54,8 @@ const periods = computed(() => weeks.value.map(({ week, cycle }, index): LoadPer
   const dates = words.span(week, fridayOf(week))
   return { key: week, label: named ?? dates, note: [named && dates, cycle !== null && t('projects.cycleNumber', { number: cycle })].filter(Boolean).join(', '), now: index === 0 }
 }))
+/** On a phone one week is seen at a time: the way back from an issue leads to the same one. */
+const week = computed({ get: () => textIn(query.value, 'week'), set: (key) => write({ week: key === weeks.value[0]?.week ? undefined : key }) })
 /** Whose rows they are is known before what stands in them. */
 const rows = computed(() => (load.value?.rows ?? makers(people.value).filter((each) => team.value === 'all' || each.team === team.value).map((each) => ({ person: each, cells: [] }))).map(({ person: { id, name, team: own }, cells }): LoadRow => ({
   id, label: name, group: team.value === 'all' ? t(`projects.teams.${own}`) : undefined,
@@ -139,7 +141,7 @@ const openPerson = ({ id }: LoadRow): void => { void router.push(issuesOf(id)!) 
       <template #main>
         <div ref="body" class="load" :data-inset="(error && !load) || undefined">
           <LoadGrid
-            class="grid"
+            v-model:period="week" class="grid"
             :rows="error && !load ? [] : rows" :periods="periods" :items="items" :label="t('projects.workload.grid')" :heading="t('projects.workload.person')" :unit="t('projects.workload.unit')" height="100%"
             :move="looks ? undefined : move" :refuse="refuse" :tray="issues.size > 0 && (!looks || !wide)" :suggested="suggested" :loading="!load && !error" :error="error ? explain(error) : undefined"
             @preview="hold($event && refuse($event) === undefined ? [$event] : undefined)" @open="openIssue" @open-row="openPerson" @retry="retry"

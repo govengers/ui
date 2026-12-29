@@ -121,6 +121,15 @@ describe('a suggestion', () => {
   })
 })
 
+test('on a phone the week that is seen stands in the address, so the way back leads to it', async () => {
+  Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
+  const { root, router } = await open()
+  await press(button('Next: Next week', root))
+  expect([router.currentRoute.value.query['week'], said(root.querySelector('thead'))]).toEqual(['2027-02-15', expect.stringContaining('Next week') as never])
+  await press(button('Previous: This week', root))
+  expect(router.currentRoute.value.query['week']).toBeUndefined()
+})
+
 test('what is still open from a week that is over waits to be planned again, it is not gone', async () => {
   const page = await open()
   page.engine.context.update('issues', 'FW-219', { week: '2027-02-01' })
