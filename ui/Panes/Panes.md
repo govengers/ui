@@ -72,7 +72,8 @@ Do not load:
 With 70rem of its own all three stand side by side. With less there are two: the list and the main one, or, once it was
 called, the side one in the place of the list, so that what is open and what belongs to it are read together. Its X, Escape
 or the way back to the list bring the list again. Where the main and the side one do not fit either (under 44rem, or without
-a list), and with `over="list"`, the one that is called lies over the main one until somebody goes on there. Under 42rem
+a list), and with `over="list"`, the one that is called lies over the main one until somebody goes on there; a list goes with a
+press or the focus in the side one, too, and with a press elsewhere on the page. Under 42rem
 there is one at a time. A list and a main one alone change at 42rem; with your own sizes it is their sums.
 
 ## Events

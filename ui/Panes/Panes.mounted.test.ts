@@ -194,6 +194,30 @@ test('a list over the main one goes with open("main"), also where the page keeps
   expect(document.activeElement?.closest('[data-pane]')).toBe(root.querySelector('[data-pane="main"]'))
 })
 
+test('a list over the main one goes as well when somebody goes on beside it, in the side one or elsewhere on the page', async () => {
+  width = 800
+  const { seen, button, press, root, pane, now } = await panes({ at: 'side', props: { over: 'list', side: { label: 'Paper', closes: true } } })
+  const down = async (on: Element): Promise<void> => { on.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await settle() }
+  const list = async (): Promise<void> => { await press(button('Show Jobs')); expect(seen()).toEqual(['list', 'main', 'side']) }
+  expect(seen()).toEqual(['main', 'side'])
+  await list()
+  await down(pane('side'))
+  // Nobody has closed the paper: Escape would have, with the list still there.
+  expect([seen(), now.at, now.closed]).toEqual([['main', 'side'], 'side', []])
+  await list()
+  pane('side').focus(); await settle()
+  expect([seen(), now.at, document.activeElement === pane('side')]).toEqual([['main', 'side'], 'side', true])
+  await list()
+  await down(document.body)
+  expect([seen(), now.closed]).toEqual([['main', 'side'], []])
+  // A menu that hangs over the page belongs to whoever opened it.
+  await list()
+  const menu = root.appendChild(document.createElement('div'))
+  menu.setAttribute('popover', '')
+  await down(menu)
+  expect(seen()).toEqual(['list', 'main', 'side'])
+})
+
 test('the pane that holds the focus stays when the room gets smaller', async () => {
   const { seen, pane, now } = await panes({ at: 'main' })
   pane('side').focus()

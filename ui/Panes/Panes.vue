@@ -233,12 +233,28 @@ watch(seen, (now, was) => {
 function onFocusin(): void {
   inside.value = holder()
   if (inside.value === 'main') dismiss()
+  else if (inside.value === 'side') passList('side')
 }
 /** Somebody goes on in the main one: what lies over it goes, for good where it `closes`, and the page hears of it. */
 function dismiss(): void {
   if (places.value.list === 'over') close('list')
   else if (places.value.side === 'over') close('side')
 }
+/** A list that lies over the main one goes as well when somebody goes on beside it: in the side one, where they stay, or elsewhere on the page. */
+function passList(to: PaneName): void {
+  if (places.value.list !== 'over') return
+  if (to !== 'side') return close('list')
+  lies.value = false
+  at.value = 'side'
+}
+function onPress({ target }: PointerEvent): void {
+  // What hangs over the page, a menu or a dialog, belongs to whoever opened it.
+  if (!(target instanceof Element) || target.closest('dialog, [popover]')) return
+  const pane = [...parts].find(([, { holds }]) => holds(target))?.[0]
+  if (pane === 'side' || !root.value?.contains(target)) passList(pane ?? 'main')
+}
+onMounted(() => document.addEventListener('pointerdown', onPress, true))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onPress, true))
 
 const labelOf = (name: PaneName): string => props[name]?.label ?? ''
 const waysOf = (name: PaneName): Ways => {
