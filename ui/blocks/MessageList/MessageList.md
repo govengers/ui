@@ -153,4 +153,8 @@ than three together as a number, a table of more than three rows as "A table wit
   while a message above it grows by 0 px. The browser's own `overflow-anchor` is off, because Safari has none.
 - Mark read, Send again and Delete go with what they did; the message they stood at has the focus then.
 - On paper Mark read is not there.
+- A Composer that changes a message in the slot `text` goes with Save and with Cancel: put the focus into the one below
+  the list then, or the next words are typed into nothing.
+- Delete stands right beside Edit: give it a way back. Keep the message as it was and put Undo into `extras`, which is drawn
+  under a deleted one, too.
 - Put nothing around it that scrolls. The focus ring and the actions reach over its rows, not over its edges.

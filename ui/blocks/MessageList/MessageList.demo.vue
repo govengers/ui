@@ -89,13 +89,29 @@ function save({ text }: ComposerMessage) {
   round.value = edit(round.value, editing.value!, { text, editedAt: new Date().toISOString() })
   endEdit()
 }
+/** The field that was written in goes with the change: one writes on below. */
 function endEdit() {
   drafts.delete(editing.value!)
   editing.value = undefined
+  writer.value?.focus()
 }
 function editLast() {
   const mine = round.value.filter((message) => message.from === 'ines' && !message.deletedAt).at(-1)
   if (mine) startEdit(mine)
+}
+/** Delete stands right beside Edit: for ten seconds the message can be had back as it was, from where it stood. */
+const removed = ref<Message>()
+let offer: ReturnType<typeof setTimeout> | undefined
+function remove(message: Message) {
+  removed.value = message
+  round.value = edit(round.value, message.id, { text: '', deletedAt: new Date().toISOString() })
+  clearTimeout(offer)
+  timers.add(offer = setTimeout(() => { removed.value = undefined }, 10_000))
+}
+function putBack() {
+  const message = removed.value!
+  removed.value = undefined
+  round.value = round.value.map((each) => (each.id === message.id ? message : each))
 }
 
 // A conversation somebody reads further up while it goes on below, with earlier pages above: the round of two vans, stop by stop.
@@ -166,9 +182,13 @@ function recall(id: string) {
   recalled.value = id
   again.value = fates.value.find((message) => message.id === id)!.text
 }
+function endRecall() {
+  recalled.value = undefined
+  desk.value?.focus()
+}
 function sendChanged({ text }: ComposerMessage) {
   const id = recalled.value!
-  recalled.value = undefined
+  endRecall()
   fates.value = edit(fates.value, id, { text })
   sendAgain(id)
 }
@@ -193,14 +213,17 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
           <Composer v-if="editing === message.id" v-model="changed" label="Change the message" name="change" editing autofocus :send="save" @cancel="endEdit" />
           <template v-else><button v-if="message.answers" type="button" class="quote" @click="morning?.show(message.answers)"><Icon name="reply" size="sm" /><span>{{ quoted(message.answers) }}</span></button>{{ message.text }}</template>
         </template>
-        <template #extras="{ message }"><ReactionBar v-if="!message.deletedAt" class="under" :reactions="message.reactions ?? []" action="toggleReaction" @toggle="react(message, $event)" /></template>
+        <template #extras="{ message }">
+          <ReactionBar v-if="!message.deletedAt" class="under" :reactions="message.reactions ?? []" action="toggleReaction" @toggle="react(message, $event)" />
+          <Button v-else-if="removed?.id === message.id" size="sm" class="under" @click="putBack">Undo</Button>
+        </template>
         <template #actions="{ message }"><template v-if="editing !== message.id">
           <Button size="sm" variant="ghost" label="Answer" @click="answer(message)"><template #icon><Icon name="reply" /></template></Button>
           <ReactionPicker v-if="!message.reactions?.length" action="toggleReaction" @pick="react(message, $event)" />
           <CopyButton :value="message.text" size="sm" icon-only />
           <template v-if="message.from === 'ines'">
             <Button size="sm" variant="ghost" label="Edit" data-action="editMessage" @click="startEdit(message)"><template #icon><Icon name="pencil" /></template></Button>
-            <Button size="sm" variant="ghost" label="Delete" data-action="deleteMessage" @click="round = edit(round, message.id, { text: '', deletedAt: new Date().toISOString() })"><template #icon><Icon name="trash" /></template></Button>
+            <Button size="sm" variant="ghost" label="Delete" data-action="deleteMessage" @click="remove(message)"><template #icon><Icon name="trash" /></template></Button>
           </template>
         </template></template>
       </MessageList>
@@ -227,7 +250,7 @@ const state = ref<'empty' | 'loading' | 'failed'>('empty')
     <div class="window">
       <MessageList :messages="office" :author-of="authorOf" me="ines" label="Messages of the office" @retry="sendAgain" @recall="recall" @leave="desk?.focus()">
         <template #text="{ message }">
-          <Composer v-if="recalled === message.id" v-model="again" label="Change the message" name="again" editing autofocus :send="sendChanged" @cancel="recalled = undefined" />
+          <Composer v-if="recalled === message.id" v-model="again" label="Change the message" name="again" editing autofocus :send="sendChanged" @cancel="endRecall" />
           <template v-else>{{ message.text }}</template>
         </template>
       </MessageList>

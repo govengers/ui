@@ -572,6 +572,25 @@ test('a message sent again keeps the focus that was on its Button', async () => 
   expect(document.activeElement).toBe(row(view, 'm2'))
 })
 
+test('also in a browser, which says that the focus leaves the Button while the row is drawn: its actions go then, and it is drawn once more', async () => {
+  const { view, list } = await mountList([say('m1', 'bo'), say('m2', 'ines', { state: 'failed' })])
+  const { removeChild } = Node.prototype
+  const removal = spyOn(Node.prototype, 'removeChild').mockImplementation(function <T extends Node>(this: Node, child: T): T {
+    if (child.contains(document.activeElement)) document.activeElement!.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+    return removeChild.call(this, child) as T
+  })
+  onTestFinished(() => void removal.mockRestore())
+  // By key: the Tab key comes to the message, then to its Button.
+  key(document.body, 'Tab')
+  row(view, 'm2').focus()
+  row(view, 'm2').querySelector('button')!.focus()
+  await settle()
+  expect([document.activeElement!.tagName, row(view, 'm2').hasAttribute('data-active')]).toEqual(['BUTTON', true])
+  list.value = [list.value[0]!, say('m2', 'ines', { state: 'sending' })]
+  await settle()
+  expect(document.activeElement).toBe(row(view, 'm2'))
+})
+
 test('Tab goes from the newest message to what stands behind it, and back into it; without a message it is the browser\'s', async () => {
   const slots = { end: () => [button('Yes, check'), button('No')], empty: () => [button('Which orders are late?'), button('Who is on hold?')] }
   const { view, list } = await mountList(many(1, 3), {}, slots as never)

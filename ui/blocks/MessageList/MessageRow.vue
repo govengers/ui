@@ -51,7 +51,8 @@ const line = ref<HTMLElement | null>(null)
 let held = false
 onBeforeUpdate(() => {
   const at = document.activeElement
-  held = at !== null && at !== row.value && [row, line].some(({ value }) => value?.contains(at))
+  // A control that goes says that the focus left it, and that draws the row once more before it is through.
+  held ||= at !== null && at !== row.value && [row, line].some(({ value }) => value?.contains(at))
 })
 onUpdated(() => {
   if (held && document.activeElement === document.body) row.value?.focus({ preventScroll: true })
