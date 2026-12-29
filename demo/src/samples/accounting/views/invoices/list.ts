@@ -38,7 +38,7 @@ const firstBy: Record<Tab, TableSort> = {
 export function useInvoiceList() {
   const { t } = useI18n()
   const { money, date } = useWords()
-  const at = useAddress('invoices', { tab: 'overdue', q: '', sort: '', age: '', id: '' })
+  const at = useAddress('invoices', { tab: 'overdue', q: '', sort: '', age: '', id: '' }, { key: 'id' })
   const tab = computed((): Tab => tabs.find((each) => each === at.tab) ?? 'overdue')
 
   /** How long the money has been late: a part of the open ones, so choosing one leads there. */

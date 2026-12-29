@@ -22,7 +22,7 @@ atReset(() => { left.value = []; counted.value = true })
 export function usePayments() {
   const { t } = useI18n()
   const { month, date } = useWords()
-  const at = useAddress('bills.pay', { sort: 'due', id: '' })
+  const at = useAddress('bills.pay', { sort: 'due', id: '' }, { key: 'id' })
   const sort = computed({
     get: (): TableSort => ({ key: at.sort.replace(/^-/, ''), direction: at.sort.startsWith('-') ? 'desc' : 'asc' }),
     set: ({ key, direction }: TableSort) => { at.sort = `${direction === 'desc' ? '-' : ''}${key}` },

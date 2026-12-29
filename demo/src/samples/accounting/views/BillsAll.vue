@@ -26,7 +26,7 @@ interface Row { id: string; supplier: string; about: string; number: string; dat
 const { t } = useI18n()
 const { money, date, due } = useWords()
 offerBillListActs()
-const at = useAddress('bills.all', { q: '', sort: '-date', id: '' })
+const at = useAddress('bills.all', { q: '', sort: '-date', id: '' }, { key: 'id' })
 
 const loading = computed(() => reading.value === 'loading')
 const sort = computed({

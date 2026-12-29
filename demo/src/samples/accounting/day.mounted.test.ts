@@ -71,6 +71,20 @@ describe('one application', () => {
     expect([router.currentRoute.value.fullPath, words(document.activeElement)]).toEqual(['/vat/2026-11', 'Check it'])
   })
 
+  test('Back closes the record that was opened over a list and stays on the page', async () => {
+    const { root, router } = await open('/reports')
+    for (const list of ['/invoices', '/bills/all', '/bills/pay', '/reports/accounts/1200']) {
+      await router.push(list)
+      await settle(40)
+      const drawer = (): Element | null => document.querySelector('.ui-detail-drawer__panel[open], .ui-detail-beside')
+      await press(all(root, 'main tbody tr')[2])
+      expect([list, drawer() !== null, router.currentRoute.value.fullPath === list]).toEqual([list, true, false])
+      router.back()
+      await settle(30)
+      expect([router.currentRoute.value.fullPath, drawer()]).toEqual([list, null])
+    }
+  })
+
   test('every page has a title of its own', async () => {
     const { router } = await open()
     const titles: string[] = []

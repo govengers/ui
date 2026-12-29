@@ -47,7 +47,7 @@ const asked = computed(() => String(route.params['month'] ?? ''))
 const month = computed(() => (isPeriod(asked.value) && kindOf(asked.value) === 'month' ? asked.value : workingMonth()))
 /** There are books for it: neither before they start nor a month that has not begun. */
 const known = computed(() => loading.value || (month.value >= firstMonth() && month.value <= runningMonth()))
-const at = useAddress('vat', { open: '', entry: '', blank: '' })
+const at = useAddress('vat', { open: '', entry: '', blank: '' }, { key: 'entry' })
 const opened = computed({ get: () => (at.open === '' ? [] : at.open.split('.')), set: (lines) => { at.open = lines.join('.') } })
 const go = (to: string): void => void router.push({ name: 'vat', params: { month: to }, query: { ...route.query, entry: undefined } })
 
