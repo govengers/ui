@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // The conversations of the last days, one's own and those of colleagues, found by what was written in them.
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter, type RouteLocationRaw } from 'vue-router'
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
@@ -22,10 +22,15 @@ import type { Chat } from './useChat'
 
 const props = defineProps<{ chat: Chat; reading: Reading; /** Nothing stands beside it: it heads the page. */ alone: boolean }>()
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const { state } = useStore()
 const { now, name, time, date } = useWords()
-const search = ref('')
+/** In the address, as on the Desk. */
+const search = computed({
+  get: () => String(route.query['find'] ?? ''),
+  set: (text) => void router.replace({ query: { ...route.query, find: text === '' ? undefined : text } }),
+})
 
 const agentOf = (thread: Id) => get(state.value, 'agents', get(state.value, 'threads', thread).agent)
 const current = computed(() => (props.alone ? null : props.chat.thread.value?.id ?? null))
@@ -51,7 +56,7 @@ defineExpose({ find: () => find.value?.focus() })
     <template #actions><Button size="sm" :to="linkTo('chat.thread', { id: 'new' })!"><template #icon><Icon name="plus" /></template>{{ t('agents.chat.list.new') }}</Button></template>
   </PaneHead>
   <div v-if="some && !reading.failed.value" class="find"><Input ref="find" v-model="search" type="search" name="find" size="sm" :aria-label="t('agents.chat.list.find')" :placeholder="t('agents.chat.list.find')"><template #prefix><Icon name="search" size="sm" /></template></Input></div>
-  <ItemList v-if="!reading.failed.value || tells" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(wayTo(id)) }" @retry="reading.retry">
+  <ItemList v-if="!reading.failed.value || tells" class="rows" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(wayTo(id)) }" @retry="reading.retry">
     <template #lead="{ item }"><AgentMark :agent="agentOf(item.id)" /></template>
     <template #empty>
       <EmptyState v-if="search" :query="search"><template #action><Button size="sm" @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState>
@@ -62,5 +67,7 @@ defineExpose({ find: () => find.value?.focus() })
 
 <style scoped>
 .find { padding: var(--ui-space-3) var(--ui-page-p) var(--ui-space-1); }
+/* Who talks with whom is read whole: that somebody is answering goes under it. */
+.rows { --ui-list-text: auto; }
 .none { margin: 0; padding: var(--ui-space-3) var(--ui-page-p); color: var(--ui-muted); }
 </style>

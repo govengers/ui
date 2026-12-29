@@ -12,9 +12,9 @@ const props = defineProps<{ chat: Chat; thread: Thread }>()
 const { t } = useI18n()
 const { state } = useStore()
 const items = computed<TabItem[]>(() => {
-  const opened = props.chat.opened.value
   const documents = docsOf(state.value, props.thread.id).map(({ id, title }) => ({ value: id, label: title, to: props.chat.toDocument(id) }))
-  return opened?.kind === 'source' && opened.cite !== undefined ? [...documents, { value: opened.id, label: opened.source.name, to: {} }] : documents
+  const source = props.chat.source.value
+  return source === undefined ? documents : [...documents, { value: source.id, label: source.name, to: source.to }]
 })
 </script>
 

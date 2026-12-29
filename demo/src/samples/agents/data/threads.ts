@@ -45,7 +45,7 @@ export const messages: Message[] = [
   message({ id: 'M-4', thread: 'T-1', after: null, from: 'maren', at: nov(19, '09:10'), text: 'Which sailings are at risk on Saturday?' }),
   message({
     id: 'M-5', thread: 'T-1', after: 'M-4', from: 'timetable', at: nov(19, '09:10:02'), ended: nov(19, '09:10:20'), opens: 'D-1', version: 1, steps: ['Read the wind forecast', 'Read the operations manual, 4.2', 'Counted the bookings', 'Wrote the table'],
-    text: `Three. Wind from the north-west reaches ${atRisk[0]!.wind} m/s at 10:00 and ${Math.max(...atRisk.map(({ wind }) => wind))} m/s at 13:00 [1]. Ships do not berth at Tarnholm from ${windLimit} m/s between west and north [2]. That is the ${atRisk.map(({ sailing }) => sailing).join(', ').replace(/, ([^,]*)$/, ' and $1')}: ${riskSum('bookings')} bookings with ${riskSum('guests')} guests [3].`,
+    text: `Three: the ${atRisk.map(({ sailing }) => sailing).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Wind from the north-west reaches ${atRisk[0]!.wind} m/s at 10:00 and ${Math.max(...atRisk.map(({ wind }) => wind))} m/s at 13:00 [1]. Ships do not berth at Tarnholm from ${windLimit} m/s between west and north [2]. That concerns ${riskSum('bookings')} bookings with ${riskSum('guests')} guests [3].`,
     cites: stormCites,
   }),
   message({ id: 'M-6', thread: 'T-1', after: 'M-5', from: 'maren', at: nov(19, '09:12'), text: 'Add the cars, please.' }),

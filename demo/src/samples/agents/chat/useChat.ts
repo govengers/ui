@@ -1,9 +1,8 @@
 // What the address of the chat says: which conversation, and what is open beside it, a document in one
 // of its versions or a source at the passage an answer quotes.
-import { computed, type ComputedRef } from 'vue'
+import { computed, shallowRef, watch, type ComputedRef } from 'vue'
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router'
 import type { Cite, Doc, DocVersion, Id, Moment, Source, Thread } from '../model'
-import { linkTo } from '../routes'
 import { claimOf, isMine, pathOf, type Turn } from '../rules/chat'
 import { find } from '../rules/tables'
 import { useStore } from '../store'
@@ -22,6 +21,8 @@ export interface Chat extends Ways {
   unknown: ComputedRef<boolean>
   path: ComputedRef<Turn[]>
   opened: ComputedRef<Opened | undefined>
+  /** The source that was opened last in this conversation: its tab stays while a document is read. */
+  source: ComputedRef<{ id: Id; name: string; to: RouteLocationRaw } | undefined>
   /** The message a search led to. */
   at: ComputedRef<Id | undefined>
   /** The address says which one it is; without it the newest of one's own stands there. */
@@ -57,6 +58,9 @@ export function useChat(): Chat {
     return { kind: 'source', id: source.id, source, cite: said?.cites.find((cite) => cite.n === Number(n)), claim: said === undefined ? undefined : claimOf(said.text, Number(n)), read: said?.at }
   })
 
+  const last = shallowRef<{ of: Id; id: Id; name: string; to: RouteLocationRaw }>()
+  watch(opened, (now) => { if (now?.kind === 'source' && now.cite !== undefined) last.value = { of: thread.value!.id, id: now.id, name: now.source.name, to: ways.toSource(word(route.query['at']).split('.')[0]!, now.cite) } }, { immediate: true, flush: 'sync' })
+
   function back(address: RouteLocationRaw): void {
     // One step back in the history where that is the same place, so that Back does not open again what was closed.
     const before: unknown = history.state?.back
@@ -66,10 +70,11 @@ export function useChat(): Chat {
 
   return {
     ...ways, beginning, thread, path, opened,
+    source: computed(() => (last.value?.of === thread.value?.id ? last.value : undefined)),
     at: computed(() => path.value.find(({ message }) => message.id === route.query['at'])?.message.id),
     agent: computed(() => find(state.value, 'agents', word(route.query['agent']))?.id),
     unknown: computed(() => !beginning.value && id.value !== '' && thread.value === undefined),
     named: computed(() => id.value !== ''),
-    close: (what) => back(what === 'thread' ? linkTo('chat')! : ways.toThread(thread.value!.id)),
+    close: (what) => back(what === 'thread' ? ways.toList() : ways.toThread(thread.value!.id)),
   }
 }

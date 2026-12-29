@@ -112,7 +112,7 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
 </script>
 
 <template>
-  <PaneHead :level="alone ? 1 : 2" :title="doc.title" :subtitle="doc.versions.length > 1 ? t('agents.chat.document.by', { what: version.what, name: name(version.by), when: when(version.at) }) : `${name(version.by)}, ${when(version.at)}`">
+  <PaneHead :level="alone ? 1 : 2" :title="doc.title" :subtitle="doc.versions.length > 1 && !alone ? t('agents.chat.document.by', { what: version.what, name: name(version.by), when: when(version.at) }) : `${name(version.by)}, ${when(version.at)}`">
     <template #actions><CopyButton :value="version.markdown" :label="t('agents.chat.document.copy')" icon-only size="md" /><Menu :items="menu" :label="t('agents.chat.document.menu')" /></template>
   </PaneHead>
   <DocumentTabs :chat="chat" :thread="thread" />

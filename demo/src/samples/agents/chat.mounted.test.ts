@@ -332,7 +332,7 @@ describe('the chat', () => {
     await write(field(root), 'What about the crew?')
     await send(field(root))
     await pass(here, 20)
-    const older = said(root).find((each) => text(each).includes('Three. Wind from the north-west'))!
+    const older = said(root).find((each) => text(each).includes('Three: the 10:10, 13:20 and 16:30.'))!
     expect(older.querySelector('[data-action="rateAnswer"]')).toBeNull()
     older.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
     await settle(4)
@@ -418,8 +418,29 @@ test('a conversation is found by what was said in it, and the row shows where', 
   expect(all(pane(root, 'list'), 'li a').map(text)).toEqual(['Unread, Fuel price since August15:26... Maren, I am calling Nordkai about the invoice that waits on the Desk.'])
   // It opens there, and the document stays beside it.
   await press(pane(root, 'list').querySelector('li a'))
-  expect(router.currentRoute.value.query).toEqual({ open: 'D-2', at: 'M-3' })
+  expect(router.currentRoute.value.query).toEqual({ find: 'calling Nordkai', open: 'D-2', at: 'M-3' })
   expect(all(pane(root, 'main'), '[aria-current="true"][data-message]').map((each) => each.dataset['message'])).toEqual(['M-3'])
+  expect(all(pane(root, 'list'), 'li a')).toHaveLength(1)
+  // One that is begun is not looked for among those that were found.
+  await press(named(pane(root, 'list'), 'New'))
+  expect(router.currentRoute.value.query).toEqual({})
+  expect(all(pane(root, 'list'), 'li a')).toHaveLength(3)
+})
+test('a link to a search of the conversations opens it', async () => {
+  const { root } = await open('/chat/T-1?find=batteries')
+  expect(pane(root, 'list').querySelector<HTMLInputElement>('input[name="find"]')!.value).toBe('batteries')
+  expect(all(pane(root, 'list'), '[data-row^="T-"]').map((each) => each.dataset['row'])).toEqual(['T-2'])
+})
+test('a source that was opened keeps its tab while a document is read beside the same conversation', async () => {
+  const { root, router } = await open('/chat/T-1?open=manual&at=M-5.2')
+  const tabs = (): string[] => all(pane(root, 'side'), '[role="tab"], .tabs a').map(text)
+  const both = tabs()
+  expect(both).toEqual(['Saturday, 21 Nov: sailings at risk', 'Operations manual'])
+  await press(named(pane(root, 'side'), both[0]!))
+  expect(router.currentRoute.value.query).toEqual({ open: 'D-1' })
+  expect(tabs()).toEqual(both)
+  await press(named(pane(root, 'side'), both[1]!))
+  expect(router.currentRoute.value.query).toEqual({ open: 'manual', at: 'M-5.2' })
 })
 
 /** jsdom lays nothing out: how much room the panes have is said here. */

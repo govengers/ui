@@ -84,7 +84,7 @@ const menu = computed<MenuEntry[]>(() => [
 const problem = ref<string>()
 async function remove(): Promise<void> {
   problem.value = (await act('deleteThread', { thread: props.thread.id }))?.text
-  if (problem.value === undefined) await router.push(linkTo('chat')!)
+  if (problem.value === undefined) await router.push(props.chat.toList())
 }
 /** Writing goes on there; the keyboard of a touch screen stays away until somebody asks for it. */
 const toField = (): void => { if (!matchMedia('(pointer: coarse)').matches) field.value?.focus() }
