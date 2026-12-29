@@ -53,8 +53,10 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
             <p class="place__text">{{ item.text }}</p>
             <PlaceContents :id="item.id" />
           </div>
-          <p class="place__sum">{{ item.end }}</p>
-          <Button class="place__act" :variant="index === 0 ? 'primary' : 'secondary'" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button>
+          <div class="place__foot">
+            <p class="place__sum">{{ item.end }}</p>
+            <Button class="place__act" :variant="index === 0 ? 'primary' : 'secondary'" data-action="shipOrders" :aria-label="t('home.mosaic.toShip.shipOne', { number: item.number })" :loading="shipping.includes(item.id)" @click="ship(item)">{{ t('home.mosaic.toShip.ship') }}</Button>
+          </div>
         </li>
       </ul>
     </Skeleton>
@@ -74,8 +76,7 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
 .place {
   position: relative;
   display: grid;
-  grid-template: "picture picture" auto "words words" 1fr "sum act" auto / minmax(0, 1fr) auto;
-  align-items: center;
+  grid-template: "picture" auto "words" 1fr "foot" auto / minmax(0, 1fr);
   min-width: 0;
   overflow: clip;
   border: var(--ui-border-width) solid var(--ui-card-line);
@@ -100,9 +101,10 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
 .place__link { color: inherit; text-decoration: none; }
 .place__link::after { content: ""; position: absolute; inset: 0; }
 .place__text { margin-block-start: 0.125rem; color: var(--ui-muted); font-size: var(--ui-text-sm); }
-.place__sum { grid-area: sum; padding-inline-start: var(--ui-space-4); }
-.place__act { grid-area: act; position: relative; z-index: 1; margin: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4) 0; }
-[dir="rtl"] .place__act { margin-inline: 0 var(--ui-space-4); }
+/* In a narrow card the Button stands under the sum. Every sum asks for the same room, so all three cards do it at once. */
+.place__foot { grid-area: foot; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); min-width: 0; padding: var(--ui-space-3) var(--ui-space-4) var(--ui-space-4); }
+.place__sum { flex: 1 0 5em; white-space: nowrap; }
+.place__act { position: relative; z-index: 1; }
 
 .place:has(.place__link:active) { background: var(--ui-surface-2); }
 .place__link:focus-visible { outline: none; }
@@ -114,22 +116,21 @@ watch(() => ids().join(), () => { if (list.value?.contains(document.activeElemen
 
 /* The last one has the whole width, its picture beside the words. */
 @container mosaic (min-width: 40rem) {
-  .places__row[data-one] > .place { grid-column: 1 / -1; grid-template: "picture words words" minmax(0, 1fr) "picture sum act" auto / minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .places__row[data-one] > .place { grid-column: 1 / -1; grid-template: "picture words" minmax(0, 1fr) "picture foot" auto / minmax(0, 1fr) minmax(0, 1fr); }
   .places__row[data-one] > .place > .place__picture { aspect-ratio: auto; height: 19rem; }
   .places__row[data-one] > .place > .place__words { padding: var(--ui-space-5) var(--ui-space-6) 0; }
   .places__row[data-one] > .place .place__name { font-size: var(--ui-text-xl); }
-  .places__row[data-one] > .place .place__text, .places__row[data-one] > .place > .place__sum { font-size: var(--ui-text-md); }
-  .places__row[data-one] > .place > .place__sum { padding-inline-start: var(--ui-space-6); }
+  .places__row[data-one] > .place .place__text, .places__row[data-one] > .place .place__sum { font-size: var(--ui-text-md); }
+  .places__row[data-one] > .place > .place__foot { padding-inline-start: var(--ui-space-6); }
 }
 /* A phone: rows, the picture small in front and the Button under the thumb. */
 @container mosaic (max-width: 39.99rem) {
   .places__row { grid-template-columns: minmax(0, 1fr); gap: var(--ui-space-4); }
-  .place { grid-template: "picture words words" 1fr "picture sum act" auto / 4.5rem minmax(0, 1fr) auto; gap: var(--ui-space-1) var(--ui-space-3); overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .place { grid-template: "picture words" 1fr "picture foot" auto / 4.5rem minmax(0, 1fr); gap: var(--ui-space-1) var(--ui-space-3); overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
   .place .place__picture { align-self: start; aspect-ratio: 1; border-radius: min(var(--ui-radius-control), 26%); font-size: var(--ui-text-lg); }
-  .place__words, .place__sum { padding: 0; }
+  .place__words, .place__foot { padding: 0; }
   .place__sum { font-size: var(--ui-text-sm); }
   .place :deep(.contents) { min-height: 1lh; }
-  .place .place__act { margin: 0; }
 }
 @media (pointer: coarse) { .places__more { display: inline-flex; align-items: center; min-width: var(--ui-touch-min); min-height: var(--ui-touch-min); } }
 @media print { .place__act { display: none; } }
