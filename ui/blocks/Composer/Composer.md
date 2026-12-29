@@ -61,12 +61,12 @@ Do not load:
 | `answering` | `boolean` | `false` | an answer is on its way |
 | `stop` | `() => unknown` | - | ends it; without it there is no Stop, and a message still waits |
 | `stopAction` | `string` | - | the call behind `stop` |
-| `hold` | `boolean` | `false` | the answer failed, or asks something first: what waited for it is sent only by hand, also after a later answer |
+| `hold` | `boolean` | `false` | the answer failed, or asks something first: what waited for it is sent only by hand, also after a later answer. Read when `answering` ends; what waits for the connection goes when that is back |
 | `offline` | `boolean` | `false` | there is no connection: a message is taken, waits over the field and goes out when it is back |
 | `triggers` | `readonly ComposerTrigger[]` | - | the signs that open a list |
-| `attach` | `boolean \| string` | `false` | files can be picked, pasted and dropped; a text narrows them as `accept` does |
+| `attach` | `boolean \| string` | `false` | files can be picked, pasted and dropped; a text is the picker's `accept`. What is pasted or dropped comes as it is: check it in `@files` |
 | `formats` | `readonly Format[]` | - | Buttons that write markdown: `['bold', 'italic', 'link', 'code']` |
-| `sendOptions` | `readonly ComposerSendOption[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00". A MenuItem with `send` in place of `run`: it gets the message as `send` does, and the field is emptied when it was taken. It is asked at once, also offline and while somebody answers: nothing sent this way waits. `run` asks something first, then calls `submit(send)` |
+| `sendOptions` | `readonly ComposerSendOption[]` | - | other ways to send, behind an arrow: "Tomorrow at 08:00". A MenuItem with `send` in place of `run`: it gets the message as `send` does, and the field is emptied when it was taken. It is asked at once, also offline, and waits only for files on their way; where Stop stands there is no arrow. `run` asks something first, then calls `submit(send)` |
 | `unfolded` | `boolean` | `false` | on a touch screen the tools stay while nobody writes: one of them says something that counts |
 | `draftKey` | `string` | - | the conversation: keeps what was written under this key, in this browser tab. Another key is another conversation (Gotchas) |
 | `editing` | `boolean` | `false` | Save and Cancel in place of Send |
@@ -76,6 +76,7 @@ Do not load:
 
 `ComposerChip`: `{ id, label, icon?, preview?, hint?, progress?, error?, retryable? }`.
 `progress` from 0 to 1 holds the message back until the file is there; one with an `error` is not sent.
+Keep a chip's `id` from the choice to the answer: one that changes is taken for a file that was taken away, and the message that waited for it is not sent.
 
 `ComposerTrigger`: `{ sign, label, options, first?, icon? }`. `options` is a list or a function that may ask a server. An option writes
 its sign and label, or `insert`, or does something with `run`. `first`: only at the start of the text. `icon`: a Button for it.
