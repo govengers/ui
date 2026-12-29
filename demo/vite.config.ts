@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { pieces } from '../scripts/pieces/plugin'
+import { commentaryDesk } from '../ui/blocks/Commentary/desk/vite'
 import { catalog } from './plugins/catalog'
 import { guidesPlugin } from './plugins/guides'
 import { head } from './plugins/head'
@@ -37,7 +38,7 @@ const chunks = [
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   base: process.env['DEMO_BASE'] ?? '/',
-  plugins: [pieces(root), vue(), catalog(root), guidesPlugin(root), head(root), spaFallback],
+  plugins: [pieces(root), vue(), catalog(root), guidesPlugin(root), head(root), spaFallback, commentaryDesk({ root })],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
