@@ -209,7 +209,10 @@ function clear(): void {
 @container (max-width: 40rem) {
   .finder__head, .finder__wall, .finder__none { padding-inline: var(--ui-space-4); }
   .finder__search { flex-basis: 100%; }
-  .finder__line { flex-basis: 8rem; }
+  /* As high as the longest name and what it means: a line more would push the wall away under the finger that presses. The icon itself is under it, in the size it has. */
+  .finder__line { flex-basis: 8rem; min-height: 3lh; line-height: var(--ui-leading-tight); }
+  .finder__line:has(> .ui-input) { flex: 1 1 100%; flex-wrap: wrap; }
+  .finder__sizes { display: none; }
   .finder__wall { gap: var(--ui-space-3); }
   .finder__group { grid-template-columns: minmax(0, 1fr); }
   .finder__title { line-height: var(--ui-leading); }
@@ -220,5 +223,6 @@ function clear(): void {
   .finder__icon { scroll-margin-block-start: 11.5rem; }
   .finder__icons { margin-inline-start: calc(-1 * var(--_inset)); }
 }
+@container (max-width: 19rem) { .finder__line { min-height: 4lh; } }
 @media (pointer: coarse) { .finder { --_cell: var(--ui-touch-min); } }
 </style>
