@@ -143,7 +143,7 @@ The search box is `<input type="search" name="search">` labelled by `searchLabel
 default); sort headers, row checkboxes and the pager are named by `Table` and `Pagination`. All rows
 together are one tab stop, the arrow keys go through them (the keys are on `Table`'s card), and <kbd>Down</kbd> in the
 search box leads to the first one, of the text that stands in the box: pressed before its rows are there, it waits for
-them. The filters open with
+them. Where a row is current already, that one is from then on. The filters open with
 `data-action="filter"` on every width. Row
 menu items carry `data-action` from
 `MenuItem.action`; bulk buttons in the `bulk` slot carry their own. Sort, page and search in the

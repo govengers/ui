@@ -371,6 +371,14 @@ defineExpose({ clearSearch, clearFilters, walk, loading })
 let leaving: HTMLInputElement | undefined
 watch(typed, () => (leaving = undefined))
 const firstStop = (): HTMLElement | null | undefined => [...(root.value?.querySelectorAll('[data-line]') ?? [])].map(stopOf).find((each) => each !== null)
+/** As with the arrow keys from row to row, what is current goes along: a key of the page would mean another row than Enter. */
+function toFirst(): void {
+  const stop = firstStop()
+  stop?.focus()
+  const key = stop?.closest<HTMLElement>('[data-key]')?.dataset['key']
+  const row = marked.value == null ? undefined : rows.value.find((each) => String(keyOf(each)) === key)
+  if (row !== undefined) marked.value = keyOf(row)
+}
 /** From the search down to the first row it found: the hand stays on the keys. Never to a row of the search before. */
 async function goToRows(event: KeyboardEvent): Promise<void> {
   const box = event.target
@@ -383,11 +391,11 @@ async function goToRows(event: KeyboardEvent): Promise<void> {
     await nextTick()
   }
   if (old.value) leaving = box
-  else firstStop()?.focus()
+  else toFirst()
 }
 watch(old, () => {
   if (old.value || !leaving) return
-  if (document.activeElement === leaving) firstStop()?.focus()
+  if (document.activeElement === leaving) toFirst()
   leaving = undefined
 }, { flush: 'post' })
 /**

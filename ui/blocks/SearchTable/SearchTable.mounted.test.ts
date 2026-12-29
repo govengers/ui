@@ -466,6 +466,25 @@ test('Down in the search leads to the first row, not in a word that is still bei
   expect(down()).toBe('search')
 })
 
+test('Down in the search takes along which row is current, and makes none current where none was', async () => {
+  const current = ref<string | null>(null)
+  table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', searchable: true, current: current.value, 'onUpdate:current': (key: string | null) => { current.value = key } }))
+  await settle()
+  const [first, second] = [...table.root.querySelectorAll<HTMLElement>('tbody [data-key]')].map(({ dataset }) => dataset['key']!)
+  const down = async (): Promise<void> => {
+    const box = table!.root.querySelector<HTMLInputElement>('input[type="search"]')!
+    box.focus()
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+    await settle()
+  }
+  await down()
+  expect(current.value).toBeNull()
+  current.value = second!
+  await settle()
+  await down()
+  expect(current.value).toBe(first!)
+})
+
 test('Down while the search is still on its way waits for its rows, and stays for another letter', async () => {
   table = mount(SearchTable as Component, () => ({ target: live.customers, columns: sortable, rowKey: 'id', searchable: true, rowTo: (row: { id: string }) => `/customers/${row.id}` }))
   await settle()
