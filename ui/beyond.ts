@@ -25,6 +25,7 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
     if (now === at && !anew) return
     at = now
     sight?.disconnect()
+    // The page's own screen and not the one of the window: in a frame that is another, with other coordinates.
     const mine = sight = new IntersectionObserver((entries) => {
       // Of several at once, as when the window changes its size and back, the last one is how it stands.
       const entry = entries.at(-1)
@@ -33,7 +34,7 @@ export function useBeyond(element: Readonly<Ref<HTMLElement | null>>, side: 'top
       const { boundingClientRect: rect, rootBounds: screen } = entry
       const gone = part ? entry.intersectionRatio < 1 : !entry.isIntersecting
       beyond.value = gone && (side === 'top' ? rect.top < (screen?.top ?? 0) : rect.bottom > (screen?.bottom ?? 0))
-    }, { root: box, rootMargin: side === 'top' ? `${-now}px 0px 0px` : `0px 0px ${-now}px`, threshold: part ? [0, 1] : 0 })
+    }, { root: box ?? document, rootMargin: side === 'top' ? `${-now}px 0px 0px` : `0px 0px ${-now}px`, threshold: part ? [0, 1] : 0 })
     sight.observe(element.value)
   }
   function start(): void {

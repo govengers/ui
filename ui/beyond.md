@@ -58,4 +58,5 @@ const gone = useBeyond(title, 'top', () => 56)
 
 - A sticky element never leaves. Watch something that stays where it is, or the element with `part` and an
   edge one pixel further in than where it sticks.
+- In a frame it is measured by the page in the frame, not by the window around it.
 - `edge` is read again when a ref in it changes and when the box changes its size, not when a token does.

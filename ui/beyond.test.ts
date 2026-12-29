@@ -43,6 +43,8 @@ test('out and in again before it was told: the last one counts; what is gone lie
   let beyond!: Ref<boolean>
   view = mount(defineComponent(() => { const element = ref<HTMLElement | null>(null); beyond = useBeyond(element, 'top', () => 56); return () => (there.value ? h('h1', { ref: element }) : h('p')) }))
   await settle(1)
+  // Without a box it is the page. In a frame the browser would otherwise measure by the window around it.
+  expect(options[0]!.root).toBe(document)
   see([entry(false, 10), entry(true, 60)])
   expect(beyond.value).toBe(false)
   see([entry(false, 10)])
