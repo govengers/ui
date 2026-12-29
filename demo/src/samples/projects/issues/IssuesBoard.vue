@@ -29,7 +29,7 @@ const words = useWords()
 const { nameOf } = useDirectory()
 const { explain, deleteIssue } = useCommands()
 
-const columns = computed((): BoardColumn[] => flow.map((key) => ({ key, label: t(marks.status[key].word), ...(key === 'doing' ? { limit: 8 } : key === 'review' ? { limit: 4 } : key === 'done' ? { cap: 6 } : {}) })))
+const columns = computed((): BoardColumn[] => flow.map((key) => ({ key, label: t(marks.status[key].word), ...(key === 'doing' ? { limit: 8 } : key === 'review' ? { limit: 4 } : key === 'done' ? { cap: 6, create: false as const } : {}) })))
 const sort = ['position'] as const
 
 /** The same read as the board's, for the order of J and K and for the keys on a card. */
