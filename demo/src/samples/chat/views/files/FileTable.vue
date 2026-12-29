@@ -60,7 +60,7 @@ const old = (file: FileItem): boolean => replacedBy(state, file.id) !== undefine
     <template #cell-name="{ row }">
       <span class="name" :title="row.name">
         <span class="thumb" :data-lightbox="row.id"><FilePicture :file="row.file" fills /></span>
-        <span class="words" :data-old="old(row.file) || undefined"><span class="start">{{ splitName(row.name)[0] }}</span><span class="end">{{ splitName(row.name)[1] }}</span></span>
+        <span class="words" dir="auto" :data-old="old(row.file) || undefined"><span class="start">{{ splitName(row.name)[0] }}</span><span class="end">{{ splitName(row.name)[1] }}</span></span>
         <span v-if="words.standing(row.file)" class="note"><Icon v-if="!old(row.file)" name="check" size="sm" />{{ words.standing(row.file) }}</span>
       </span>
     </template>
