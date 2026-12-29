@@ -261,6 +261,36 @@ describe('a press means what stood there when it was pressed', () => {
     await went
     expect([history.undoable.value, history.redoable.value]).toEqual(['slow', 'R-1 archived'])
   })
+  test('taken back and done again, and another change is through before either: it is done again all the same, and the later offer stays', async () => {
+    const { history, archived, archive, put, offer, calls } = app()
+    let answer!: () => void
+    await history.change({ text: 'R-1 archived', do: () => archive('R-1'), undo: () => { calls.push('restore R-1'); archived.value = []; return new Promise<void>((resolve) => { answer = resolve }) } })
+    const back = history.undo()
+    const again = history.redo()
+    await settle(1)
+    await put('R-2')
+    answer()
+    await Promise.all([back, again])
+    expect(archived.value).toEqual(['R-2', 'R-1'])
+    expect(offer().map(([message, action]) => [message, action])).toEqual([['R-2 archived', 'Undo']])
+    expect([history.undoable.value, history.redoable.value]).toEqual(['R-2 archived', undefined])
+  })
+  test('a change that is through while another is done again: that one stays a step, and a try that got no answer can be repeated', async () => {
+    const { history, archive, restore, put, calls } = app()
+    let fail!: () => void
+    let tries = 0
+    await history.change({ text: 'R-1 archived', do: () => (tries++ === 1 ? new Promise<string>((_, reject) => { fail = () => reject(new NetworkError('gone')) }) : archive('R-1')), undo: () => restore('R-1') })
+    await history.undo()
+    const again = history.redo()
+    await settle(1)
+    await put('R-2')
+    fail()
+    await again
+    toasts.find(({ action }) => action?.label === 'Retry')!.action!.run()
+    await settle(2)
+    expect(calls.at(-1)).toBe('archive R-1')
+    expect(history.undoable.value).toBe('R-1 archived')
+  })
   test('done again and then taken back, pressed one after the other at once', async () => {
     const { history, put, calls } = app()
     await put('R-1')
@@ -319,6 +349,29 @@ describe('three quick presses', () => {
 })
 
 describe('many at once', () => {
+  test('one of many whose answer was lost is sent again with the same key, so that the server says what it had done', async () => {
+    const { history, archived } = app()
+    /** What the server has answered, by the key of the call. */
+    const known = new Map<string, string>()
+    const asked: [string, string][] = []
+    let lost = true
+    const act = (id: string, key: string): string => {
+      asked.push([id, key])
+      if (!known.has(key)) { known.set(key, `undo ${id}`); archived.value = [...archived.value, id] }
+      if (id === 'B' && lost) { lost = false; throw new NetworkError('gone') }
+      return known.get(key)!
+    }
+    const back: string[] = []
+    const takeBack = (id: string, token: string): void => { back.push(token); archived.value = archived.value.filter((one) => one !== id) }
+    expect(await history.change({ text: '2 archived', ...together(['A', 'B'], act, takeBack) })).toBe(false)
+    expect([archived.value, back]).toEqual([['B'], ['undo A']])
+    toasts.find(({ action }) => action?.label === 'Retry')!.action!.run()
+    await settle(2)
+    expect(asked.map(([id]) => id)).toEqual(['A', 'B', 'A', 'B'])
+    expect([asked[1]![1] === asked[3]![1], asked[0]![1] === asked[2]![1]]).toEqual([true, false])
+    await history.undo()
+    expect([archived.value, back]).toEqual([[], ['undo A', 'undo B', 'undo A']])
+  })
   test('are one step, there and back; back in the opposite order', async () => {
     const { history, archived, calls, archive, restore, offer } = app()
     const ids = ['R-1', 'R-2', 'R-3']

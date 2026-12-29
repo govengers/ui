@@ -79,6 +79,8 @@ const archiveAll = (receipts: Receipt[]) => change({
 back. When that fails as well, the toast says "Only 3 of 6 done" with the reason, its Undo takes those three back, and `change`
 answers false, or rejects with `onFailure: 'throw'`; what stands is in the history either way. Taken back it is over: Redo would do
 all six. On the way back one that is refused does not hold up the others: "Only 5 of 6 undone".
+`act` gets a key as its second argument: give it to the call as its idempotency key. A call without an answer may have
+arrived all the same, and Retry sends it with the same one: the server answers what it had done, and it can be taken back.
 
 ## The history
 
@@ -104,7 +106,7 @@ all six. On the way back one that is refused does not hold up the others: "Only 
 
 - Mind what `do` and `undo` hold on to: they may run after the page they came from is gone. Ids and calls, no
   template refs, no `emit`.
-- A new change ends what could be done again.
+- A new change ends what could be done again, not what was asked for again before it was through.
 - Text in a field has the browser's own history; the keys leave it alone.
 - Presses are worked off one after the other; one that comes while a change is still on its way takes that one back, and the
   button in a toast takes back what its toast names, whatever was begun since. When the

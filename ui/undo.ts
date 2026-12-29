@@ -121,6 +121,10 @@ export function provideUndo(): Undo {
     refusals.delete(step)
   }
   const offerUndo = (step: Step): void => say(step, step.text, press('ui.undo', () => send(step, 'undone')), step.link)
+  /** What was done after it stands on the screen already, and is what the keys mean: that offer stays. */
+  const offerIfLast = (step: Step): void => {
+    if (last('done') === step || offer?.step === step || !offer?.item || !toasts.includes(offer.item)) offerUndo(step)
+  }
   const offerRedo = (step: Step): void => say(step, step.undone ?? t('ui.undone', { change: step.text }), press('ui.redo', () => send(step, 'done')))
   /** A part of it stands and could not be taken back: that is a step like any other, or nobody could reach it again. */
   const nameOf = (step: Step): string => (step.part ? t('ui.changePartly', { ...step.part, change: step.text }) : step.text)
@@ -183,13 +187,13 @@ export function provideUndo(): Undo {
       step.at = 'done'
       newest = Math.max(newest, number)
       // Something new was done: what was taken back before belongs to a past that did not happen.
-      for (const other of steps.filter(({ at, turn }) => at === 'undone' && turn < number)) forget(other)
+      // Not one that was asked for again before this was through: that press counts.
+      for (const other of steps.filter(({ at, side, turn }) => at === 'undone' && side === 'undone' && turn < number)) forget(other)
       const old = steps.filter(({ at }) => at === 'done').sort((one, other) => one.turn - other.turn)
       if (old.length > kept) forget(old[0]!)
       if (partly) sayPartly(step, partly.reason)
-      // Taken back already, before it was there: then it says so in a moment. One that took longer than what was done
-      // after it: the offer on the screen stays the one the keys mean.
-      else if (step.side === 'done' && (last('done') === step || !offer?.item || !toasts.includes(offer.item))) offerUndo(step)
+      // Taken back already, before it was there: then it says so in a moment.
+      else if (step.side === 'done') offerIfLast(step)
     }
     if (partly && wanted.onFailure === 'throw') throw partly.reason
     return !partly
@@ -231,17 +235,19 @@ export function provideUndo(): Undo {
     }
     if (began !== age) return
     step.at = to
-    if (to === 'done') {
-      // Something new came while it was on its way, and took it from the list.
-      if (!steps.includes(step)) steps.push(step)
-      return partly ? sayPartly(step, partly.reason) : offerUndo(step)
+    if (to === 'done') return partly ? sayPartly(step, partly.reason) : offerIfLast(step)
+    const overtaken = newest > turn
+    if (step.part) {
+      // Done again it would do all of it, and that never happened.
+      drop(steps, step)
+      if (!overtaken) say(step, t('ui.undonePartly', { change: step.text }))
+      return
     }
+    // Asked for again already: that press goes on with it.
+    if (step.side === 'done') return
     // Overtaken by a new change on the way back: there is no way forward from here, and its own offer stands.
-    if (newest > turn) return drop(steps, step)
-    if (!step.part) return offerRedo(step)
-    // Done again it would do all of it, and that never happened.
-    drop(steps, step)
-    say(step, t('ui.undonePartly', { change: step.text }))
+    if (overtaken) return drop(steps, step)
+    offerRedo(step)
   }
   // One that is on its way back moves the record itself: it is not over, it is being taken back.
   watch(() => steps.filter((step) => step.at === 'done' && step.side === 'done' && step.over()), (over) => {
@@ -320,12 +326,28 @@ class Partly extends Error {
  * refused, the others are taken back. Where that fails as well (the connection went in the middle), the
  * toast says how many stand, and its Undo takes those back. The way back goes in the opposite order. One that
  * is refused there does not hold up the others; without an answer it stops, and the next try goes on there.
+ * `act` gets a key for its call: a call without an answer may have arrived all the same, and Retry sends it with the
+ * same one, so that a server that knows it answers what it had done, and the way back is known.
  */
-export function together<Item, T>(items: readonly Item[], act: (item: Item) => T, takeBack: (item: Item, result: Awaited<T>) => unknown): { do: () => Promise<Done<Item, T>[]>; undo: (done: Done<Item, T>[]) => Promise<void> } {
+export function together<Item, T>(items: readonly Item[], act: (item: Item, key: string) => T, takeBack: (item: Item, result: Awaited<T>) => unknown): { do: () => Promise<Done<Item, T>[]>; undo: (done: Done<Item, T>[]) => Promise<void> } {
   // Those of now: the list they come from, often what is ticked, holds others when it is done again.
   const these = [...items]
   /** So many stood after the last `do`. */
   let stood = these.length
+  /** The key of each call that was sent and has no answer. */
+  const unanswered = new Map<Item, string>()
+  async function once(item: Item): Promise<Done<Item, T>> {
+    const key = unanswered.get(item) ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+    unanswered.set(item, key)
+    try {
+      const result = await act(item, key)
+      unanswered.delete(item)
+      return { item, result }
+    } catch (failure) {
+      if (!isTemporary(failure)) unanswered.delete(item)
+      throw failure
+    }
+  }
   return {
     undo: async (done) => {
       const over = forgotten
@@ -346,7 +368,7 @@ export function together<Item, T>(items: readonly Item[], act: (item: Item) => T
     },
     do: async () => {
       const over = forgotten
-      const answers = await Promise.allSettled(these.map(async (item) => ({ item, result: await act(item) })))
+      const answers = await Promise.allSettled(these.map(once))
       const done = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value] : []))
       const refused = answers.find((answer) => answer.status === 'rejected')
       stood = done.length

@@ -126,7 +126,7 @@ const { change } = useUndo()
 const known = new Map<string, Customer>()
 async function handOver(keys: readonly TableKey[], owner: string): Promise<void> {
   const rows = keys.map(key => known.get(String(key))).filter(row => row !== undefined && row.owner !== owner) as Customer[]
-  const give = ({ id }: Customer) => connection.value.call(calls.updateCustomer, { id }, { owner })
+  const give = ({ id }: Customer, idempotencyKey: string) => connection.value.call(calls.updateCustomer, { id }, { owner }, { idempotencyKey })
   if (rows.length === 0 || await change({ text: t('customers.list.handedOver', { n: rows.length, owner: names.owner(owner) }, rows.length), ...together(rows, give, (_, { undo }) => connection.value.call(calls.undo, {}, { undo })) })) selected.value = []
 }
 
