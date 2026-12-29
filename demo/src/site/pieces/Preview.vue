@@ -134,8 +134,8 @@ watch([preset, theme, density], tell)
 <style scoped>
 .preview { --_pad: var(--preview-pad, 1.25rem); position: relative; overflow: clip; content-visibility: auto; contain-intrinsic-size: auto 15rem; }
 /* In the middle; what is taller than the picture starts at the top and runs out at the bottom. Its
-   transform also holds what is `position: fixed` inside the picture. */
-.inner { position: absolute; top: 50%; left: 50%; width: max-content; max-width: 30rem; transform: translate(-50%, -50%) scale(var(--_scale)); }
+   transform also holds what is `position: fixed` inside the picture, and what sticks stops at its edge, not at the bar of the site. */
+.inner { --ui-sticky-top: 0px; position: absolute; top: 50%; left: 50%; width: max-content; max-width: 30rem; transform: translate(-50%, -50%) scale(var(--_scale)); }
 /* A panel lies over the whole page, not in the picture. */
 .inner :deep([popover]) { display: none !important; }
 .inner[style*="width"] { max-width: none; }
