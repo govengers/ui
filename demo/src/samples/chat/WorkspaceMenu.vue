@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Icon from '../../../../ui/Icon/Icon.vue'
-import Menu, { type MenuItem } from '../../../../ui/Menu/Menu.vue'
+import Menu, { type MenuEntry } from '../../../../ui/Menu/Menu.vue'
 import { openWorkspace } from './commands/settings'
 import { state } from './state'
 import { useWaiting } from './store'
@@ -14,15 +14,17 @@ const { t } = useI18n()
 const router = useRouter()
 const waiting = useWaiting()
 const name = computed(() => state.workspaces[state.workspace]!.name)
-const items = computed<MenuItem[]>(() => Object.values(state.workspaces).map(({ id, name: label }) => ({
-  label: `${label}, ${t('chat.workspace.waits', waiting.count(id))}`,
-  ...(id === state.workspace ? { icon: 'check' as const } : {}),
-  run: () => {
-    if (id === state.workspace) return
-    openWorkspace({ id })
-    void router.push({ name: 'catchUp' })
-  },
-})))
+const items = computed<MenuEntry[]>(() => [{
+  single: true,
+  items: Object.values(state.workspaces).map(({ id, name: label }) => ({
+    label, detail: t('chat.workspace.waits', waiting.count(id)), checked: id === state.workspace, action: 'openWorkspace',
+    run: () => {
+      if (id === state.workspace) return
+      openWorkspace({ id })
+      void router.push({ name: 'catchUp' })
+    },
+  })),
+}])
 </script>
 
 <template>

@@ -7,8 +7,8 @@ import { notifications } from './messages/notifications'
 
 const en = {
   nav: { catchUp: 'Catch up', chats: 'Chats', files: 'Files', channels: 'Channels', conversations: 'Conversations', directs: 'Direct messages' },
-  workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} waits | {n} wait' },
-  account: { notes: 'Notifications on', paused: 'Paused until {time}', pause: 'Pause until {time}', resume: 'Notifications on again', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
+  workspace: { switch: 'Workspace: {name}. Change it', waits: 'nothing waits | {n} conversation waits | {n} conversations wait' },
+  account: { paused: 'Paused until {time}', pause: 'Pause notifications', until: 'Until {time}', resume: 'Resume notifications', online: 'Show me as online', busy: 'Show me as busy', keys: 'Keyboard shortcuts', light: 'Light theme', dark: 'Dark theme' },
   results: results.en,
   huddle: huddle.en,
   search: { open: 'Search', placeholder: 'Search people, channels, files, messages', conversations: 'Conversations', people: 'People', files: 'Files', messages: 'Messages', valid: 'valid', notJoined: 'Not joined. {purpose}', replaced: 'replaced by rev {revision}' },
@@ -108,8 +108,8 @@ const en = {
 
 const de: typeof en = {
   nav: { catchUp: 'Aufholen', chats: 'Chats', files: 'Dateien', channels: 'Kanäle', conversations: 'Unterhaltungen', directs: 'Direktnachrichten' },
-  workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts wartet | {n} wartet | {n} warten' },
-  account: { notes: 'Benachrichtigungen an', paused: 'Pause bis {time}', pause: 'Pause bis {time}', resume: 'Benachrichtigungen wieder an', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
+  workspace: { switch: 'Arbeitsbereich: {name}. Wechseln', waits: 'nichts wartet | {n} Unterhaltung wartet | {n} Unterhaltungen warten' },
+  account: { paused: 'Pause bis {time}', pause: 'Benachrichtigungen pausieren', until: 'Bis {time}', resume: 'Pause beenden', online: 'Als online zeigen', busy: 'Als beschäftigt zeigen', keys: 'Tastenkürzel', light: 'Helles Design', dark: 'Dunkles Design' },
   results: results.de,
   huddle: huddle.de,
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', notJoined: 'Nicht beigetreten. {purpose}', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },

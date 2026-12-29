@@ -14,7 +14,7 @@ export function useAccount(): ComputedRef<Account> {
   const { t, locale } = useI18n()
   const { theme, shortcutsOpen } = useSample()
   const words = useWords()
-  const { until, items: pauses } = usePause()
+  const { until, entry: pause } = usePause()
   const system = matchMedia('(prefers-color-scheme: dark)')
 
   return computed(() => {
@@ -28,7 +28,7 @@ export function useAccount(): ComputedRef<Account> {
         me.presence === 'online'
           ? { label: t('chat.account.busy'), icon: 'circle-stop', action: 'setPresence', run: () => { setPresence({ presence: 'busy' }) } }
           : { label: t('chat.account.online'), icon: 'circle-check', action: 'setPresence', run: () => { setPresence({ presence: 'online' }) } },
-        ...pauses.value,
+        pause.value,
         { label: t('chat.notifications.open'), icon: 'settings', to: { name: 'notifications' } },
         { label: '-' },
         { label: t(dark ? 'chat.account.light' : 'chat.account.dark'), icon: dark ? 'sun' : 'moon', run: () => { theme.value = dark ? 'light' : 'dark' } },

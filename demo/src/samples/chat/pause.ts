@@ -21,11 +21,14 @@ export function usePause() {
   const until = computed(() => (isPaused(rulesOf(), now.value) ? rulesOf().pausedUntil : undefined))
   const pause = (moment: Moment): void => void act(t('chat.notifications.toast.paused', { time: words.by(moment) }), () => pauseNotifications({ until: moment }))
   const resume = (): void => void act(t('chat.notifications.toast.resumed'), () => pauseNotifications({ until: null }))
-  /** Half an hour, an hour, or until one's hours begin again; while they rest the way back. */
+  /** Half an hour, an hour, or until one's hours begin again. */
   const items = computed<MenuItem[]>(() => {
-    if (until.value !== undefined) return [{ label: t('chat.account.resume'), icon: 'bell', action: 'pauseNotifications', run: resume }]
     const moment = momentOf(now.value)
-    return [later(moment, 30), later(moment, 60), beginsAfter(moment, rulesOf())!].map((time) => ({ label: t('chat.account.pause', { time: words.by(time) }), icon: 'bell-off', action: 'pauseNotifications', run: () => pause(time) }))
+    return [later(moment, 30), later(moment, 60), beginsAfter(moment, rulesOf())!].map((time) => ({ label: t('chat.account.until', { time: words.by(time) }), action: 'pauseNotifications', run: () => pause(time) }))
   })
-  return { until, items, resume }
+  /** The same as one entry of a larger menu; while they rest the way back. */
+  const entry = computed<MenuItem>(() => (until.value === undefined
+    ? { label: t('chat.account.pause'), icon: 'bell-off', items: items.value }
+    : { label: t('chat.account.resume'), icon: 'bell', action: 'pauseNotifications', run: resume }))
+  return { until, items, entry, resume }
 }
