@@ -74,7 +74,7 @@ Do not load:
 | `icon`, `tone` | an icon in place of the dot; `success`, `warning` or `danger` for the few that must be seen |
 | `running` | its mark turns (a comment keeps the face) and its time runs. Send `what` in the present until it is done, then in the past, with the same `id` |
 
-With [Markdown](../Markdown/Markdown.md) (`node copy.mjs Activity Markdown`) in what people write:
+With [Markdown](../Markdown/Markdown.md) (`bun copy.ts Activity Markdown`) in what people write:
 
 ```vue
 <Activity :entries="history" :limit="8" label="History of SO-20418">

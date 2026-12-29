@@ -14,7 +14,7 @@ in, nothing else.
 | a small change to a page | `DESIGN.md`, the page, and for the piece you touch https://govengers.github.io/ui/ui/<Name>.md, for a block `ui/blocks/<Name>.md` |
 
 1. A new page follows a recipe of `DESIGN.md`, or gets a line under "Exceptions" there first.
-2. A piece is copied (`node copy.mjs <Name>`, fetched from https://govengers.github.io/ui/copy.mjs) before one is written. One that has to be written stands in
+2. A piece is copied (`bun copy.ts <Name>`, fetched with `curl -fsSO https://govengers.github.io/ui/copy.ts`) before one is written. One that has to be written stands in
    `src/ui/<Name>/`, in the same manner, with a line in `src/ui/INDEX.md`.
 3. Colours, distances, sizes, times: `var(--ui-*)`. `bun run lint` names what is not.
 4. Data comes through `@/api/api`: a piece gets its reads and calls as props, what a page needs beside them it reads with `useLive`, `useLiveList` and

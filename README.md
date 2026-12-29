@@ -10,11 +10,11 @@ in one product and a loud workshop screen in the next.
 
 ## Use it
 
-You need [Bun](https://bun.sh); the copy command itself runs on Node as well. A new project, in an empty folder:
+You need [Bun](https://bun.sh). A new project, in an empty folder:
 
 ```sh
-curl -fsSO https://govengers.github.io/ui/copy.mjs
-node copy.mjs start ledger --name "Kontor"     # in one of the looks
+curl -fsSO https://govengers.github.io/ui/copy.ts
+bun copy.ts start ledger --name "Kontor"       # in one of the looks
 bun install
 bun run dev
 ```
@@ -22,9 +22,9 @@ bun run dev
 Then, there or in a Vite project of your own, what you need next:
 
 ```sh
-node copy.mjs list date                        # what is there for a word, or what to take instead
-node copy.mjs FileUpload Chart                 # pieces, with all they need
-node copy.mjs ListPage --as invoice,invoices   # a whole page for your records
+bun copy.ts list date                          # what is there for a word, or what to take instead
+bun copy.ts FileUpload Chart                   # pieces, with all they need
+bun copy.ts ListPage --as invoice,invoices     # a whole page for your records
 ```
 
 It writes readable files into `src/`, never over one you have changed, and prints what is left to do: a route, a package, a call your server

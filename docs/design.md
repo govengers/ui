@@ -1765,3 +1765,14 @@ switchable style presets.
   build on another machine were all green. A rule about paths now begins at the root of the repository,
   and `scripts/opens.ts` opens a page of every kind and every sample of the built site in the pipeline,
   before the upload. `just opens` does it here.
+
+- **D208 The published copy command is TypeScript, and Bun runs it.** Everything here is TypeScript for Bun; the command alone was
+  published as JavaScript, its types taken out, so that Node and Deno could run it too. Whoever read it before running it read
+  something nobody had written, and every text had two tools in it. `copy.ts` takes the place of `copy.mjs`: the
+  modules of `scripts/copy/` as they are written, with their types and comments, one after the other. The last one,
+  `published.ts`, fetches from the site and is checked like the rest; before, it was a text inside `scripts/site/command.ts`.
+  A test checks the published file on its own under strict rules with nothing but Bun's types. Another runtime gets one
+  sentence that names Bun. What a reader runs is `bun` and `bunx` everywhere; only the line that adds missing packages follows
+  the lock file of the project. GitHub Pages sends `.ts` as a video: curl does not mind, and the links of the site download
+  the file instead of opening it. `copy.mjs` was published on the same day, so nothing answers under
+  its name. Amends D176.

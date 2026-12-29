@@ -19,7 +19,7 @@ const entry = (card: Contract, from: string): string => `- [${card.name}](${rela
  * then the guides, whose lines stand in patterns.md too; then the modules without their links, which are all alike.
  */
 export function llms(collection: Collection): string {
-  const names = `${stillMissing(collection.cards).flatMap(({ words }) => words).join(', ')}. [What to take for each](not-here.md); \`node copy.mjs list <word>\` says it too.`
+  const names = `${stillMissing(collection.cards).flatMap(({ words }) => words).join(', ')}. [What to take for each](not-here.md); \`bun copy.ts list <word>\` says it too.`
   const steps = [() => llmsWith(collection, notHereList(collection)), () => llmsWith(collection, names), () => llmsWith(collection, names, ['Modules']), () => llmsWith(collection, names, ['Modules', 'Patterns']), () => llmsWith(collection, names, ['Modules', 'Patterns'], true)]
   return steps.map(step => step()).find(text => Buffer.byteLength(text) <= listBudget) ?? steps.at(-1)!()
 }
@@ -43,7 +43,7 @@ function llmsWith(collection: Collection, missing: string, short: readonly Group
     '## How to use it',
     [
       `- Everything on one page, for an agent that builds with it: [the skill](.well-known/agent-skills/govengers-ui/SKILL.md).`,
-      `- [copy.mjs](copy.mjs) copies. Fetch it into the project, then \`node copy.mjs start <look>\` for a new project, \`node copy.mjs <Name...>\` for pieces with all they need, \`node copy.mjs --help\`. By hand: \`r/<Name>.json\` has the files, the order, the tokens and the texts, \`r/look-<look>.json\` the letters too.`,
+      `- [copy.ts](copy.ts) copies, with [Bun](https://bun.sh). \`curl -fsSO ${home}copy.ts\` in the project, then \`bun copy.ts start <look>\` for a new project, \`bun copy.ts <Name...>\` for pieces with all they need, \`bun copy.ts --help\`. By hand: \`r/<Name>.json\` has the files, the order, the tokens and the texts, \`r/look-<look>.json\` the letters too.`,
       '- Read the page of a piece before you use it: when to take it, props, slots, events, gotchas. A name without its page is a guess.',
       `- Looks: [which one for what](looks.md): ${looks.map(look => look.preset).join(', ')}.`,
       `- Whole applications with their views and data: [the samples](apps.md): ${samples.map(({ id, name }) => (id === name.toLowerCase() ? name : `${name} (${id})`)).join(', ')}.`,
@@ -76,7 +76,7 @@ export function looksMarkdown({ looks }: Collection): string {
     '> Eight looks, each a design of its own: letters, frame, colours, shapes and movement. A product keeps one on all its pages.',
     ['| Look | For | Frame | Start page | Main list |', '| --- | --- | --- | --- | --- |', ...looks.map(look => `| [${look.preset}](looks/${look.preset}.md) | ${look.suits} | ${look.shell} | ${startPage(look)} | ${look.list} |`)].join('\n'),
     `Keep the look the person named. Else take the row whose second column fits the people who use the product, whole; of two that fit alike the person chooses. Compare them on one application: ${home}looks`,
-    `\`node copy.mjs start <look>\` sets a project up in it. The product has a brand: the page of a look names the tokens its colour goes into, all of them together. [How to choose](patterns/choosing-a-look.md), with what each look asks of a page.`,
+    `\`bun copy.ts start <look>\` sets a project up in it. The product has a brand: the page of a look names the tokens its colour goes into, all of them together. [How to choose](patterns/choosing-a-look.md), with what each look asks of a page.`,
   ].join('\n\n')}\n`
 }
 
@@ -115,10 +115,10 @@ export function agentsMarkdown({ commit }: Collection): string {
       '| `apps/<name>.md` | one sample application: views, pieces, data, source |',
       '| [checklist.md](checklist.md) | what a page is judged by, from the picture to the code, for who builds and who reviews |',
       '| `r/<Name>.json` | the files of one piece in shadcn\'s registry format, with copy order, tokens and texts |',
-      '| [copy.mjs](copy.mjs) | one file without dependencies that copies pieces and sets a project up |',
+      '| [copy.ts](copy.ts) | one TypeScript file for Bun, without dependencies, that copies pieces and sets a project up |',
     ].join('\n'),
     '## What a new project has',
-    '`node copy.mjs start <look>` writes, and never over a file that is there:',
+    '`bun copy.ts start <look>` writes, and never over a file that is there:',
     [
       '- `src/App.vue`, `main.ts`, `router.ts`, `pages/Home/`: the frame of the look, its areas, a first page',
       '- `src/ui/`: the pieces of the frame, tokens, letters, texts, and `INDEX.md`, the list of what was copied from where',

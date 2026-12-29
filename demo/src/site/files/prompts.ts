@@ -12,7 +12,7 @@ export function addressOf(card: { path: string }): string {
   return card.path.replace(/\.md$/, '').replace(/([^/]+)\/\1$/, '$1')
 }
 
-const copyWith = (what: string): string => `Fetch ${home}copy.mjs (one readable file, no dependencies) and run \`node copy.mjs ${what}\``
+const copyWith = (what: string): string => `Run \`curl -fsSO ${home}copy.ts\` (one readable file for Bun, no dependencies), then \`bun copy.ts ${what}\``
 
 /** The recipes over one kind of record: copied under the name of the person's own. */
 const renamed = new Set(['ListPage', 'DetailPage', 'Directory'])
@@ -50,7 +50,7 @@ export function lookPrompt(preset: string): string {
     `2. ${copyWith(`start ${preset} --name "<the product's name>"`)} in the project's folder; an empty one is fine. It writes the frame, the look with its letters, the rules and a first page, and prints what is left to do.`,
     `3. Do what it prints, start the application and look at it in light and dark, at 1280 and at 390 pixels.`,
     '',
-    `If this project uses govengers/ui already (src/ui/INDEX.md is there), run \`node copy.mjs look ${preset}\` instead of 2 and do what it prints: only the look changes. Ask me for the product's name first, and for its first pages, if I have not said them.`,
+    `If this project uses govengers/ui already (src/ui/INDEX.md is there), run \`bun copy.ts look ${preset}\` instead of 2 and do what it prints: only the look changes. Ask me for the product's name first, and for its first pages, if I have not said them.`,
   ].join('\n')
 }
 

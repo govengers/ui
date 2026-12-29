@@ -31,6 +31,6 @@ describe('looks', () => {
   })
   test('the instruction leads to the page of the look and its one command', () => {
     const text = instruction(looks.find(look => look.preset === 'ledger')!)
-    for (const part of ['/looks/ledger.md', 'node copy.mjs start ledger']) expect(text).toContain(part)
+    for (const part of ['/looks/ledger.md', 'bun copy.ts start ledger']) expect(text).toContain(part)
   })
 })

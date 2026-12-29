@@ -27,6 +27,6 @@ workbooks/<task>/
 - Stages run in order and hand over a few lines of facts. A person may stop after any of them.
 - The last stage of all but `groom` is `_shared/learn`: always one line in the journal, and a report when something was wrong or missing.
 - What changes something outside the repository (a push, a pull request, a deploy) waits for a yes.
-- `copy.mjs start` puts `copy-piece`, `build-page`, `review-ui`, `design-direction`, `groom` and `knowledge/` into a project's `docs/ui/`. There the paths of the
+- `copy.ts start` puts `copy-piece`, `build-page`, `review-ui`, `design-direction`, `groom` and `knowledge/` into a project's `docs/ui/`. There the paths of the
   collection (`ui/<Name>/<Name>.md`, `patterns/<name>.md`) are found in a checkout, or published under https://govengers.github.io/ui/.
 - The skills in `skills/` lead here: each names a workbook and where to begin. `skills/govengers-ui` is the one for a project without any of this.

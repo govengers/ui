@@ -117,7 +117,7 @@ that the search or the tab hides, is told of in a Toast with the way to it; what
 
 ## When copying
 
-1. `node copy.mjs Directory --as member,members` writes it to `src/pages/Members/`, renamed.
+1. `bun copy.ts Directory --as member,members` writes it to `src/pages/Members/`, renamed.
 2. In `members.directory.ts` the read, the tabs, what stands on the card and the routes behind `to`.
 3. Serve `picture` as an address of a picture cut to 16 by 10 (`place`) or to a square (`face`), 440 pixels wide. An original of
    4 MB on each of ninety cards is what makes such a page slow.

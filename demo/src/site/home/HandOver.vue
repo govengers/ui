@@ -8,7 +8,7 @@ import { look, titleOf } from '../appearance'
 import { home } from '../files/prompts'
 import { prompt } from './prompt'
 
-const command = computed(() => `curl -O ${home}copy.mjs && node copy.mjs start ${look.value}`)
+const command = computed(() => `curl -fsSO ${home}copy.ts && bun copy.ts start ${look.value}`)
 </script>
 
 <template>
@@ -27,7 +27,7 @@ const command = computed(() => `curl -O ${home}copy.mjs && node copy.mjs start $
     <div class="way">
       <header>
         <h3>By hand</h3>
-        <p>Run this in the folder, an empty one is fine. It writes the frame, the look {{ titleOf(look) }} and a first page, and says what is left to do.</p>
+        <p>Run this with <a href="https://bun.sh">Bun</a> in the folder, an empty one is fine. It writes the frame, the look {{ titleOf(look) }} and a first page, and says what is left to do.</p>
       </header>
       <div class="text">
         <pre tabindex="0" aria-label="The command">{{ command }}</pre>

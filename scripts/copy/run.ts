@@ -31,12 +31,12 @@ const reserved = new Set('arguments await break case catch class const continue 
 
 const help = `Copies pieces of govengers/ui into a Vue project.
 
-  node copy.mjs <Name...>       components, blocks, page recipes, with all they need, into src/
-  node copy.mjs start <look>    a new project: frame, look, letters, rules, a first page
-  node copy.mjs look <look>     another look: its tokens and letters, and the base styles where they are missing
-  node copy.mjs list [word]     every name, or those a word fits
-  node copy.mjs pieces-base     base styles that stay inside the pieces, for an app that keeps styles of its own
-  node copy.mjs mock-server     live data in the browser, for pieces that need it, without a server
+  bun copy.ts <Name...>         components, blocks, page recipes, with all they need, into src/
+  bun copy.ts start <look>      a new project: frame, look, letters, rules, a first page
+  bun copy.ts look <look>       another look: its tokens and letters, and the base styles where they are missing
+  bun copy.ts list [word]       every name, or those a word fits
+  bun copy.ts pieces-base       base styles that stay inside the pieces, for an app that keeps styles of its own
+  bun copy.ts mock-server       live data in the browser, for pieces that need it, without a server
 
   --to <folder>                 the project, this folder without it
   --as <one>,<many>             ListPage, DetailPage, Directory for your records: --as invoice,invoices
@@ -71,11 +71,11 @@ export async function run(given: readonly string[], source: Source, print: (line
   const [command, look = ''] = words
   if (command === 'list') { await list(source, words.slice(1).join(' '), print); return 0 }
   const start = command === 'start'
-  if ((start || command === 'look') && words.length !== 2) { print(`say which look: node copy.mjs ${command} ledger. They stand on ${source.home}looks.md`); return 1 }
+  if ((start || command === 'look') && words.length !== 2) { print(`say which look: bun copy.ts ${command} ledger. They stand on ${source.home}looks.md`); return 1 }
   const shape = flags.has('--livewire') ? 'livewire' : 'prototype'
   const from = new Map<string, Item>()
   const project = new Project(resolve(flags.get('--to') ?? '.'), { dry: flags.has('--dry'), update, beside: start || update })
-  if (!start && !project.has('package.json')) { print(`no package.json in ${project.root}: run this in the project's folder, or node copy.mjs start <look> for a new one`); return 1 }
+  if (!start && !project.has('package.json')) { print(`no package.json in ${project.root}: run this in the project's folder, or bun copy.ts start <look> for a new one`); return 1 }
 
   const copies = start ? [] : project.copies()
   const older = copies.filter(({ recorded }) => !recorded)
@@ -84,10 +84,10 @@ export async function run(given: readonly string[], source: Source, print: (line
   const all = update && words.length === 0
   const there = all ? await Promise.all([...new Set(copies.map(({ path }) => itemOf(path)))].map(async name => ({ name, item: await source.item(name) }))) : []
   const wanted = start ? [`look-${look}`, `project-${shape}`] : command === 'look' ? [`look-${look}`] : all ? there.filter(({ item }) => item).map(({ name }) => name) : words
-  if (wanted.length === 0) { print(`no copy in ${project.root}/src/ui names its piece and commit in its first line: say which piece, node copy.mjs Button --update`); return 1 }
+  if (wanted.length === 0) { print(`no copy in ${project.root}/src/ui names its piece and commit in its first line: say which piece, bun copy.ts Button --update`); return 1 }
 
   const inside = start || all ? [] : wanted.filter(name => partOfStart.test(name))
-  if (inside.length > 0) { print(`${inside.join(', ')}: part of a new project, node copy.mjs start <look> writes it`); return 1 }
+  if (inside.length > 0) { print(`${inside.join(', ')}: part of a new project, bun copy.ts start <look> writes it`); return 1 }
   const asked = await Promise.all(wanted.map(name => source.item(name)))
   const wrong = wanted.filter((_, index) => asked[index] === undefined)
   if (wrong.length > 0) { print((await Promise.all(wrong.map(name => meant(source, name)))).join('\n')); return 1 }
@@ -283,7 +283,7 @@ function nextSteps(outcome: Outcome): string[] {
   const tool = project.has('pnpm-lock.yaml') ? 'pnpm add' : project.has('yarn.lock') ? 'yarn add' : project.has('package-lock.json') ? 'npm install' : 'bun add'
   const main = project.read('src/main.ts') ?? ''
   const { all, older, left } = outcome
-  if (older.length > 0) steps.push(`${older.length} copies are from before src/ui/copied.json: ${source.home}patterns/updating-older-copies.md says what has another name since then${project.options.update ? '' : '. node copy.mjs --update, without a name, brings all of them up to date'}`)
+  if (older.length > 0) steps.push(`${older.length} copies are from before src/ui/copied.json: ${source.home}patterns/updating-older-copies.md says what has another name since then${project.options.update ? '' : '. bun copy.ts --update, without a name, brings all of them up to date'}`)
   if (project.options.beside) {
     if (project.kept.length > 0) steps.push(`Merge, then delete: ${project.kept.map(path => `${path}.new`).join(', ')}`)
     if (project.unfinished.length > 0) steps.push(`From an earlier run and left as they are: ${project.unfinished.map(path => `${path}.new`).join(', ')}. Once merged and deleted, the same command puts the newest beside yours`)
@@ -291,20 +291,20 @@ function nextSteps(outcome: Outcome): string[] {
   if (left.length > 0) steps.push(`Take the imports of ${left.join(', ')} to where the piece has them now, then delete the files`)
   if (start) {
     // Until its client is there, nothing of a project with a server compiles.
-    if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server that can do this yet: node copy.mjs start <look> into another, empty folder, for here src/LoginRoute.vue and src/session.ts would stay behind')
+    if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server that can do this yet: bun copy.ts start <look> into another, empty folder, for here src/LoginRoute.vue and src/session.ts would stay behind')
     if (wanted.includes('project-livewire')) steps.push('The server runs on http://localhost:8080, or say where: BACKEND_URL=http://localhost:9000 bun run dev. It answers /auth/, /api/ with the socket at /api/v1/socket, and /version for UpdateHint')
     steps.push('bun install', 'bun run dev, open it, then bun run check and bun run lint: both are clean in a fresh project')
     const called = named ? [] : project.written.filter(path => project.read(path)?.includes(nameless))
     if (called.length > 0) steps.push(`The product is called "${nameless}" until you write its name into ${called.join(', ')}`)
     steps.push('DESIGN.md is the contract of the look: fill in the lines in <angle brackets>')
-    steps.push(`Pages: node copy.mjs ListPage --as invoice,invoices copies a recipe for your records${wanted.includes('project-prototype') ? `. The data stands in src/mock/data.ts, ${source.home}patterns/working-without-a-backend.md` : ''}`)
+    steps.push(`Pages: bun copy.ts ListPage --as invoice,invoices copies a recipe for your records${wanted.includes('project-prototype') ? `. The data stands in src/mock/data.ts, ${source.home}patterns/working-without-a-backend.md` : ''}`)
     return steps
   }
   if (added.packages.length > 0) steps.push(`${tool} ${added.packages.join(' ')}`)
   const unplaced = Object.keys(added.unplaced)
   if (unplaced.length > 0) steps.push(`src/ui/messages.ts has no \`ui: {\` block that could be read: add these texts by hand, else the pieces show their keys: ${unplaced.join(' ')}`)
   const bare = !main.includes('ui/tokens.css')
-  if (bare) steps.push(`src/main.ts does not load the styles yet. An app that keeps its own styles: ${project.has('src/ui/pieces-base.css') ? '' : 'node copy.mjs pieces-base, then '}the lines of "The entry file" in ${source.home}patterns/adding-to-an-app-that-exists.md. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
+  if (bare) steps.push(`src/main.ts does not load the styles yet. An app that keeps its own styles: ${project.has('src/ui/pieces-base.css') ? '' : 'bun copy.ts pieces-base, then '}the lines of "The entry file" in ${source.home}patterns/adding-to-an-app-that-exists.md. The whole app in one look: bun copy.ts start <look>, which leaves what is there`)
   const lacks = ['ui/motion.css', ...[...main.matchAll(/ui\/presets\/([\w-]+)\.css/g)].map(([, name]) => `ui/fonts/${name}.css`)].filter(path => project.has(`src/${path}`) && !main.includes(path))
   if (!bare && lacks.length > 0) steps.push(`src/main.ts: import ${lacks.map(path => `'./${path}'`).join(' and ')} between the base styles and the preset: without them nothing moves and the letters are those of the system`)
   if (all) return steps
@@ -323,7 +323,7 @@ function nextSteps(outcome: Outcome): string[] {
   }
   // Also what a copied piece needs only for another one, or for a type.
   const live = items.filter(({ files }) => files.some(({ content }) => content.includes("from '@/api/"))).map(({ name }) => name)
-  if (live.length > 0 && !project.has('src/api/runtime.ts')) steps.splice(added.packages.length > 0 ? 1 : 0, 0, `src/api/ is missing, and ${live.join(', ')} import${live.length > 1 ? '' : 's'} from it: the generator of govengers/livewire writes it${project.has('src/session.ts') ? ' from your server. This project signs in there: without one, start another in an empty folder, node copy.mjs start <look>' : ', or node copy.mjs mock-server one that runs in the browser'}`)
+  if (live.length > 0 && !project.has('src/api/runtime.ts')) steps.splice(added.packages.length > 0 ? 1 : 0, 0, `src/api/ is missing, and ${live.join(', ')} import${live.length > 1 ? '' : 's'} from it: the generator of govengers/livewire writes it${project.has('src/session.ts') ? ' from your server. This project signs in there: without one, start another in an empty folder, bun copy.ts start <look>' : ', or bun copy.ts mock-server one that runs in the browser'}`)
   return steps
 }
 
@@ -366,7 +366,7 @@ async function fitting(source: Source, word: string): Promise<string[]> {
 
 async function meant(source: Source, name: string): Promise<string> {
   const near = await fitting(source, name.replace(/^(look|project)-/, ''))
-  return [`there is no "${name.replace(/^look-/, 'look ')}"`, ...(near.length > 0 ? near.slice(0, 4).map(each => `  ${each}`) : [`  node copy.mjs list names all, ${source.home}llms.txt says what to take for what is not here`])].join('\n')
+  return [`there is no "${name.replace(/^look-/, 'look ')}"`, ...(near.length > 0 ? near.slice(0, 4).map(each => `  ${each}`) : [`  bun copy.ts list names all, ${source.home}llms.txt says what to take for what is not here`])].join('\n')
 }
 
 async function list(source: Source, word: string, print: (line: string) => void): Promise<void> {

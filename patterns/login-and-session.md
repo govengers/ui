@@ -12,7 +12,7 @@ status: ready
 
 Authentication is the one thing outside livewire (D26): govengers/auth's routes set the session
 cookie, and the livewire pair follows the identity. `ui/session.ts` is the only code that
-changes who the app acts as (D56). `node copy.mjs start <look> --livewire` wires it: the files named below are the
+changes who the app acts as (D56). `bun copy.ts start <look> --livewire` wires it: the files named below are the
 ones it writes into `src/`, `session.ts`, `router.ts`, `main.ts`, `App.vue` and `LoginRoute.vue`.
 
 ## Flow

@@ -1,6 +1,6 @@
 // The files of a piece as JSON, in shadcn's registry-item schema (ui.shadcn.com/schema), so that
 // any tool which reads that can read this. What it has no field for stands in `meta`: the whole
-// copy order, the tokens the files read, the texts they say. copy.mjs works from these.
+// copy order, the tokens the files read, the texts they say. copy.ts works from these (scripts/copy/item.ts).
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, posix } from 'node:path'

@@ -1,4 +1,4 @@
-// What `node copy.mjs start <look>` writes beside pieces and look: the files of a project from
+// What `bun copy.ts start <look>` writes beside pieces and look: the files of a project from
 // templates/, the frame's pieces, the server that runs in the browser, the workbooks. Two shapes
 // share the most of it: `prototype`, whose data lives in the browser until there is a server, and
 // `livewire`, with sign-in and the generated client.

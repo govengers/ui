@@ -97,7 +97,7 @@ canonical composition (D32); this guide says what goes where and why.
 </Page>
 ```
 
-The names are those of the recipe's script, which `node copy.mjs ListPage --as invoice,invoices` writes: this is its template without what only a
+The names are those of the recipe's script, which `bun copy.ts ListPage --as invoice,invoices` writes: this is its template without what only a
 customer needs. `open` is `ref<TableKey | null>(null)`: for `SearchTable`, `null` is a closed preview which a press opens, `undefined` says that a
 press goes to the page of the record; `beside` tells whether there is room for both. While a record has no page yet (`hasDetail = false`), a press opens
 the preview, on a phone in a Sheet. `rowMenu` is
@@ -116,7 +116,7 @@ Order the list by what makes a record matter now (the last order, the date it is
 
 Most of it stands in `customers.list.ts` next to the page: `columns`, `facets`, `tabs`, `rowActions(t, { remove })` for the menu of a row, `hasDetail`, and `figures`
 and `facts` of the preview. The page, its form, its texts and its agent actions name the record as well, so the next kind of
-record gets a folder of its own: `node copy.mjs ListPage --as invoice,invoices`. "When copying" on the
+record gets a folder of its own: `bun copy.ts ListPage --as invoice,invoices`. "When copying" on the
 [recipe's card](../pages/ListPage/ListPage.md) lists what is left to change in it.
 
 The texts come in English and German, and `src/main.ts` takes the language of the browser. A product in one language fixes it there, `locale: 'en-GB'`, and

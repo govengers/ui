@@ -1,4 +1,4 @@
-// Starts a project as `copy.mjs start` does, in both shapes, and runs its own gates in it: types,
+// Starts a project as `copy.ts start` does, in both shapes, and runs its own gates in it: types,
 // lint, the agent's map, the build. Catches a template that imports what no copy brings, a piece
 // that no longer fits the frame, and an example of a page or of the guide that does not compile.
 // `just template-check`.

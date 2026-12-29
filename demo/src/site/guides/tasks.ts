@@ -61,11 +61,11 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     return piecePrompt({ name: name.value, path: choice.value, order: copy.value?.map((step) => step.name) })
   })
   const steps = computed<Step[]>(() => {
-    const start = (preset: string): Step => ({ does: 'It fetches one readable file without dependencies and sets the project up with it.', run: `node copy.mjs start ${preset} --name "…"`, file: 'copy.mjs' })
+    const start = (preset: string): Step => ({ does: 'It fetches one readable file for Bun, without dependencies, and sets the project up with it.', run: `bun copy.ts start ${preset} --name "…"`, file: 'copy.ts' })
     if (kind.value === 'collection') return [
       { does: 'It reads one list: every piece in a line, how to copy, and what is not here.', file: 'llms.txt' },
       { does: 'It reads the page of a piece before it uses the piece: when to take it, props, slots, events, an example.', file: 'ui/Button.md' },
-      { does: 'It copies with one command, which brings along what the pieces need, here two of them.', run: 'node copy.mjs Button Table', file: 'copy.mjs' },
+      { does: 'It copies with one command, which brings along what the pieces need, here two of them.', run: 'bun copy.ts Button Table', file: 'copy.ts' },
     ]
     if (kind.value === 'look') return [
       { does: `It reads what ${titleOf(choice.value)} is for: its frame, its start page, its colours with their measured contrast.`, file: `looks/${choice.value}.md` },
@@ -79,7 +79,7 @@ export function useTask(kind: Ref<Kind>, choice: Ref<string>): { prompt: Compute
     ]
     return [
       { does: `It reads the page of ${name.value}: when to take it, props, slots, events and common mistakes.`, file: `${choice.value}.md` },
-      { does: 'It fetches one readable file without dependencies and copies with it.', run: `node copy.mjs ${copied(name.value)}`, file: 'copy.mjs' },
+      { does: 'It fetches one readable file for Bun, without dependencies, and copies with it.', run: `bun copy.ts ${copied(name.value)}`, file: 'copy.ts' },
       { does: `That writes ${written(name.value, copy.value)}. The first piece also brings the tokens, the base styles, the movements and the texts, 4 files more. Files that are there stay as they are; tokens and texts that are missing are added to them.`, file: `r/${name.value}.json` },
     ]
   })

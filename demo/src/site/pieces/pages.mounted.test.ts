@@ -221,7 +221,7 @@ describe('the controls beside the stage', () => {
   test('an example built with more than its piece names the command that brings all of it', () => {
     expect(open('ui/Button').root.querySelector('.needs')).toBeNull()
     const view = open('ui/Table')
-    expect(view.root.querySelector('.needs')?.textContent).toContain('node copy.mjs Table EmptyState Input undo')
+    expect(view.root.querySelector('.needs')?.textContent).toContain('bun copy.ts Table EmptyState Input undo')
   })
   test('a panel that needs more room than the frame has gets it, until another width stands there', async () => {
     const view = open('ui/DateField')

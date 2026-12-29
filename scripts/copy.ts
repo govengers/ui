@@ -1,5 +1,5 @@
 // The copy command of a checkout: `just copy ListPage --to ../app` takes the files from here, as
-// they are now. The site offers the same command as one file, copy.mjs (scripts/site/command.ts),
+// they are now. The site offers the same command as one file, copy.ts (scripts/site/command.ts),
 // which takes them from the published items.
 
 import { readFileSync } from 'node:fs'

@@ -1,6 +1,6 @@
 # Templates
 
-The files `copy.mjs start <look>` (`just copy start <look>` in a checkout) writes into a project beside the pieces and the look. What goes where stands in
+The files `copy.ts start <look>` (`just copy start <look>` in a checkout) writes into a project beside the pieces and the look. What goes where stands in
 `scripts/site/project.ts`; `just template-check` starts both shapes in an empty folder and runs their gates. `%LOOK%`, `%NAME%`, `%LAYOUT%`, `%START%`, `%LIST%`,
 `%SUITS%`, `%LETTERS%`, `%COMMIT%` and `%DATE%` are filled in on the way.
 

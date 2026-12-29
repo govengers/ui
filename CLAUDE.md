@@ -18,7 +18,7 @@ routes a task to its workbook (`workbooks/README.md`); procedure lives there, fa
 | `templates/` | what `scripts/copy.ts start` writes into a new project |
 | `demo/src/site/`, `demo/src/samples/` | the site; the sample applications (`samples/README.md`) |
 | `demo/src/fake/`, `demo/src/api/` | the server in the browser and livewire's client; a project without a server gets both as `src/mock/`, `src/api/`, one with a server has its generator write `src/api/` |
-| `scripts/copy.ts`, `scripts/copy/` | the copy command, here (`just copy`) and published as `copy.mjs` |
+| `scripts/copy.ts`, `scripts/copy/` | the copy command, here (`just copy`) and published as `copy.ts`, one file for Bun |
 | `scripts/site.ts`, `scripts/site/` | the published files beside the site: HTML and Markdown for every page, `llms.txt`, `r/*.json`, the skill |
 | `scripts/` | index, contracts of the cards, contrast, lint, pictures (`look.ts`), touch targets, the mounted-test harness |
 | `docs/design.md` | every decision, numbered; a change is a new number |
