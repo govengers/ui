@@ -22,6 +22,7 @@ import { marks } from '../marks'
 import { priorities, type Issue } from '../model'
 import IssuePicker from '../parts/IssuePicker.vue'
 import { useRoom } from '../room'
+import { effortOf, isOpen } from '../rules/issues'
 import { useWords } from '../words'
 import { live } from '../world'
 import GroupBy from './GroupBy.vue'
@@ -30,6 +31,7 @@ import IssuesBar from './IssuesBar.vue'
 import IssueSigns from './IssueSigns.vue'
 import { useIssueKeys } from './keys'
 import NewRow from './NewRow.vue'
+import { useOnScreen } from './onScreen'
 import { useIssuesView } from './view'
 
 const { t, locale } = useI18n()
@@ -42,16 +44,13 @@ const { projects } = useDirectory()
 const sorts: Partial<Record<string, string>> = { priority: 'weight', assignee: 'assigneeName', project: 'projectName' }
 const order = computed(() => [...(sortTerms(view.sort)?.map((term) => term.replace(/\w+/, (key) => sorts[key] ?? key)) ?? []), 'position'] as ('position')[])
 const list = useLiveList(live.issues, { filter: view.filter, sort: order.value, limit: 500 })
-watch(() => view.filter, (filter) => { list.filter.value = filter })
 watch(order, (sort) => { list.sort.value = sort })
 const issues = computed(() => list.items.value)
 const find = (id: string): Issue | undefined => issues.value.find((issue) => issue.id === id)
-/** Their days: at least so many where some are not estimated, and nothing to say where none is. */
+/** Their days, counted as the headline does: at least so many where some are not estimated, and nothing to say where none is. */
 function sumOf(some: readonly Issue[], figure: (days: number) => string): string | undefined {
-  const issues = some.filter(({ id }) => id !== '')
-  const known = issues.flatMap(({ estimate }) => estimate ?? [])
-  if (known.length === 0) return undefined
-  return `${figure(known.reduce((sum, days) => sum + days, 0))}${known.length < issues.length ? '+' : ''}`
+  const { days, blank } = effortOf(some.filter(({ id }) => id !== ''))
+  return days === 0 ? undefined : `${figure(days)}${blank > 0 ? '+' : ''}`
 }
 
 const { groupOf, groups, patchOf } = useGroups(issues)
@@ -60,9 +59,9 @@ const folded = ref<TableKey[]>([])
 watch(() => view.by, (by) => { folded.value = by === 'status' ? ['done'] : [] }, { immediate: true })
 
 const root = useTemplateRef<HTMLElement>('root')
-/** With less the names give way to the faces, so that a title can be read; the status needs its room, too. */
-const roomFor = { names: useRoom(root, 66), both: useRoom(root, 80) }
-const roomy = computed(() => roomFor[isTold('status') ? 'names' : 'both'].value)
+/** With less room a person is the first name, then the face alone, so that a title can be read; the status needs its room, too. */
+const roomFor = { told: { whole: useRoom(root, 66), first: useRoom(root, 56) }, both: { whole: useRoom(root, 80), first: useRoom(root, 66) } }
+const names = computed(() => { const { whole, first } = roomFor[isTold('status') ? 'told' : 'both']; return whole.value ? undefined : first.value ? 'first' : 'face' })
 const columns = computed((): (TableColumn & ColumnOption)[] => [
   { key: 'id', label: t('projects.fields.id'), figures: true, width: '5.5rem', phone: 'detail' },
   { key: 'title', label: t('projects.fields.issue'), sortable: true, kind: 'text', required: true, phone: 'title' },
@@ -70,9 +69,9 @@ const columns = computed((): (TableColumn & ColumnOption)[] => [
   { key: 'priority', label: t('projects.fields.priority'), sortable: true, width: '6.5rem', from: 54, hideOnPhone: true },
   { key: 'project', label: t('projects.fields.project'), sortable: true, kind: 'text', width: '8.5rem', from: 84, hideOnPhone: true },
   { key: 'reported', label: t('projects.fields.reported'), sortable: true, kind: 'date', width: '11rem', phone: 'detail' },
-  { key: 'assignee', label: t('projects.fields.person'), sortable: true, kind: 'text', width: roomy.value ? '10.5rem' : '5rem', phone: 'detail' },
+  { key: 'assignee', label: t('projects.fields.person'), sortable: true, kind: 'text', width: { whole: '10.5rem', first: '7rem', face: '5rem' }[names.value ?? 'whole'], phone: 'detail' },
   { key: 'estimate', label: t('projects.fields.days'), sortable: 'desc', align: 'end', width: '4.5rem', phone: 'figure' },
-  { key: 'due', label: t('projects.fields.due'), sortable: true, kind: 'date', figures: true, width: '6.5rem', from: view.asPage ? undefined : 54, phone: 'detail' },
+  { key: 'due', label: t('projects.fields.due'), sortable: true, kind: 'date', figures: true, width: '6rem', from: view.asPage ? undefined : 54, phone: 'detail' },
   { key: 'cycle', label: t('projects.fields.cycle'), sortable: true, width: '7rem', from: 74, hideOnPhone: true },
   { key: 'labels', label: t('projects.fields.labels'), width: '9rem', optional: true, hideOnPhone: true },
   { key: 'started', label: t('projects.fields.age'), sortable: true, kind: 'date', figures: true, width: '7rem', optional: true, hideOnPhone: true },
@@ -98,7 +97,10 @@ const change = (some: readonly Issue[], patch: IssuePatch): Promise<unknown> => 
 
 // One line of pickers is all a phone has for them; what is set most seldom goes behind the dots.
 // A report is accepted by itself, with a plan of its own: until then it has no cycle and no status to set.
-const setters = computed(() => (view.tab === 'triage' ? [] : (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => !view.asPage || field !== 'priority')))
+const setters = computed(() => (view.tab === 'triage' ? [] : (['cycle', 'status', 'assignee', 'priority'] as const).filter((field) => (field === 'priority' ? !view.asPage : field !== 'cycle' || unfinished.value.length > 0))))
+/** What is done stays in the cycle it was done in; the button says how many of the ticked ones it moves. */
+const unfinished = computed(() => ticked.value.filter(isOpen))
+const verbOf = (field: 'cycle' | 'status' | 'assignee' | 'priority'): string => (field === 'cycle' && unfinished.value.length < ticked.value.length ? t('projects.board.moveOpen', { n: unfinished.value.length }, unfinished.value.length) : t(view.asPage && field === 'cycle' ? 'projects.fields.cycle' : `projects.board.set.${field}`))
 const deleteThem = computed(() => t('projects.board.deleteMany', { n: ticked.value.length }, ticked.value.length))
 const further = computed((): MenuEntry[] => [
   { label: t('projects.fields.project'), icon: 'folder', items: [...projects.value.map(({ id, name }) => ({ label: name, run: () => void change(ticked.value, { project: id }) })), { label: t('projects.fields.noProject'), run: () => void change(ticked.value, { project: null }) }] },
@@ -117,14 +119,17 @@ function begin(group: TableGroup): void {
 }
 
 // ---- Rows into another group ----
+/** What support reports comes into Triage, and nothing goes back there. */
+const takes = (group: TableKey): boolean => patchOf(group).status !== 'triage'
 const drag = useDrag<TableKey>({
   ghost: 'label',
-  from: (id) => { const issue = view.by === 'none' ? undefined : find(id); return issue && groupOf(issue) },
+  from: (id) => { const issue = view.by === 'none' ? undefined : find(id); return issue && issue.status !== 'triage' ? groupOf(issue) : undefined },
   at(x, y) {
     const line = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-group], [data-key]')
     if (!line || !root.value?.contains(line)) return undefined
     const issue = find(line.dataset['key'] ?? '')
-    return issue ? groupOf(issue) : groups.value?.find(({ key }) => String(key) === line.dataset['group'])?.key
+    const group = issue ? groupOf(issue) : groups.value?.find(({ key }) => String(key) === line.dataset['group'])?.key
+    return group !== undefined && takes(group) ? group : undefined
   },
   step: () => undefined,
   drop: async ({ ids, spot }) => await change(ids.flatMap((id) => find(id) ?? []), patchOf(spot)) !== undefined,
@@ -140,7 +145,8 @@ useIssueKeys(root, {
   more: (focused) => [{ keys: 'x', label: t('projects.board.tick'), run: () => { const id = focused(); if (id !== undefined) selected.value = selected.value.includes(id) ? selected.value.filter((other) => other !== id) : [...selected.value, id] } }],
 })
 const shown = computed(() => (groups.value ?? [undefined]).flatMap((group) => (group === undefined ? issues.value : folded.value.includes(group.key) ? [] : issues.value.filter((issue) => groupOf(issue) === group.key))))
-watch(shown, (now) => { view.ids = now.map(({ id }) => id) }, { immediate: true })
+const { filter } = useOnScreen(() => shown.value.map(({ id }) => id))
+watch(filter, (now) => { list.filter.value = now })
 
 /** A press opens it beside the list; the arrow keys go from row to row, and take the open one along. */
 function go(id: TableKey | null | undefined): void {
@@ -162,7 +168,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       </template>
       <template #selection="{ words: count }">{{ sumOf(ticked, words.days) === undefined ? count : t('projects.board.selected', { words: count, days: sumOf(ticked, words.days) }) }}</template>
       <template #bulk>
-        <IssuePicker v-for="field in setters" :key="field" :field="field" :issues="ticked" :verb="t(view.asPage && field === 'cycle' ? 'projects.fields.cycle' : `projects.board.set.${field}`)" />
+        <IssuePicker v-for="field in setters" :key="field" :field="field" :issues="field === 'cycle' ? unfinished : ticked" :verb="verbOf(field)" />
         <Button v-if="view.tab === 'triage'" size="sm" data-action="bulkDeleteIssues" @click="removeTicked">{{ deleteThem }}</Button>
         <Menu v-else :label="t('projects.board.more')" :items="further" />
       </template>
@@ -171,7 +177,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
       <!-- Under a head Days a figure is enough; a phone has none. -->
       <template #total-estimate="{ rows: some }">{{ sumOf(some, view.asPage ? words.days : (days) => formatNumber(days, locale)) ?? '–' }}</template>
       <template v-if="view.by !== 'none'" #group-actions="{ group }">
-        <Button v-if="patchOf(group.key).status !== 'done'" size="sm" variant="ghost" :label="t('projects.board.newIn', { group: group.label })" @click="begin(group)"><template #icon><Icon name="plus" /></template></Button>
+        <Button v-if="takes(group.key) && patchOf(group.key).status !== 'done'" size="sm" variant="ghost" :label="t('projects.board.newIn', { group: group.label })" @click="begin(group)"><template #icon><Icon name="plus" /></template></Button>
       </template>
 
       <template #cell-title="{ row }">
@@ -182,7 +188,7 @@ const failed = computed(() => (list.error.value ? explain(list.error.value) : un
         </template>
       </template>
       <template v-for="field in (['status', 'priority', 'project', 'assignee', 'estimate', 'due', 'cycle', 'labels'] as const)" :key="field" #[`cell-${field}`]="{ row }">
-        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage || (row.status === 'triage' && (field === 'status' || field === 'cycle'))" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :bare="field === 'assignee' && !roomy && !view.asPage" :align="field === 'estimate' ? 'end' : 'start'" />
+        <IssuePicker v-if="row.id !== '' && !(view.asPage && field !== 'assignee' && row[field] === null)" :field="field" :issues="[row]" named :plain="view.asPage || (row.status === 'triage' && (field === 'status' || field === 'cycle'))" :alone="view.asPage" :quiet="!view.asPage && field !== 'assignee'" :class="{ due: field === 'due' && row.signs.includes('due') }" :short="field === 'assignee' && !view.asPage ? names : undefined" :align="field === 'estimate' ? 'end' : 'start'" />
       </template>
       <template #cell-reported="{ row }">{{ row.reported ? words.Moment(row.reported) : '' }}</template>
       <template #cell-started="{ row }">{{ row.started ? words.day(row.started) : '' }}</template>

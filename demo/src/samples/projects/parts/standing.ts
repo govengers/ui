@@ -27,13 +27,18 @@ export function useStanding() {
     const long = signs.includes('long')
     const running = long && status === 'doing'
     const days = since(age)
-    if (waitsFor.length > 0) return { icon: 'ban', tone: 'warning', text: say(running ? 'waitsLong' : 'waits', { days, others: and(waitsFor) }) }
+    if (waitsFor.length > 0) {
+      const standing = say(running ? 'waitsLong' : 'waits', { days, others: and(waitsFor) })
+      return { icon: 'ban', tone: 'warning', text: holdsUp.length > 0 ? say('holdsToo', { standing, others: and(holdsUp) }) : standing }
+    }
     if (holdsUp.length > 0) return { icon: running ? 'clock' : 'link', tone: 'warning', text: say(running ? 'holdsLong' : 'holds', { days, others: and(holdsUp) }, holdsUp.length) }
     if (status === 'review') return long ? { icon: 'clock', tone: 'warning', text: say('reviewLong', { review: reviewed(issue), days }) } : { icon: 'eye', text: reviewed(issue) }
     return long ? { icon: 'clock', tone: 'warning', text: say('long', { days }) } : undefined
   }
   return {
     of,
+    /** Several issues in words: "HW-88 and HW-91". */
+    and,
     /** The one thing that weighs most, for a row. */
     shortOf(issue: Issue): Standing | undefined {
       const { age, signs, waitsFor, holdsUp } = issue

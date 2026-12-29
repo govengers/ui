@@ -31,10 +31,12 @@ export function useIssueKeys(root: Readonly<Ref<HTMLElement | null>>, { find, ti
     const at = document.activeElement?.closest<HTMLElement>('[data-board-card], [data-key]')
     return (at && root.value?.contains(at) ? at.dataset['boardCard'] ?? at.dataset['key'] : undefined) ?? view.open ?? undefined
   }
-  function ask(field: PlanField, id = focused()): void {
-    const many = ticked?.() ?? []
-    const issues = (id !== undefined && !many.includes(id) ? [id] : many).flatMap((each) => find(each) ?? [])
-    const element = id === undefined ? root.value : elementOf(id)
+  /** `asked`: this one, whatever is ticked. A letter means what the bar above the rows says is ticked, wherever the focus is. */
+  function ask(field: PlanField, asked?: string): void {
+    const many = asked === undefined ? ticked?.() ?? [] : []
+    const id = asked ?? focused()
+    const issues = (many.length > 0 ? many : id === undefined ? [] : [id]).flatMap((each) => find(each) ?? [])
+    const element = (id === undefined ? null : elementOf(id)) ?? root.value
     if (issues.length > 0 && element) pick?.(field, issues, element)
   }
   /** Only to what is drawn: a folded column and one that shows its first cards keep the rest to themselves. */

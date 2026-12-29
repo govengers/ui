@@ -22,8 +22,8 @@ const props = defineProps<{
   issues: readonly Issue[]
   /** In a table: "Status of FW-214", so that no two have the same name. */
   named?: boolean | undefined
-  /** The sign alone, where a column or a neighbour says what it is. */
-  bare?: boolean | undefined
+  /** How much of a person has room: the face alone, or the first name beside it; without it the whole name. */
+  short?: 'face' | 'first' | undefined
   /** What stands on it instead of the value: a verb in a bar. */
   verb?: string | undefined
   /** Nothing around it says which field it is: the value does, "Due tomorrow". */
@@ -96,10 +96,10 @@ defineExpose({ open: () => picker.value?.open() })
   <span v-if="plain" v-bind="$attrs" class="plain"><OptionFace v-if="now[0] && !says" :option="now[0]" />{{ says ?? (now.map((option) => option.label).join(', ') || (quiet ? '–' : noneOf(field))) }}</span>
   <ValuePicker v-else ref="picker" v-bind="$attrs" :model-value="value" :label="label" :options="options" :mixed="differs && !several && chosen === undefined" :none="several ? undefined : noneOf(field)" :placeholder="verb ?? (quiet ? '–' : noneOf(field)) ?? label" :create="create" :name="field"
     :shortcut="keyed ? letter : undefined" :outline="verb !== undefined" :aria-label="verb" :data-action="one ? 'updateIssue' : 'bulkUpdateIssues'" @update:model-value="(next) => set(next as Value | string[])" @close="emit('close')">
-    <template v-if="verb !== undefined || bare || says" #value>
+    <template v-if="verb !== undefined || short || says" #value>
       <span v-if="verb !== undefined" class="verb">{{ verb }}</span>
       <template v-else-if="says">{{ says }}</template>
-      <template v-else-if="now[0]"><OptionFace :option="now[0]" /><span class="ui-visually-hidden">{{ now[0].label }}</span></template>
+      <template v-else-if="now[0]"><OptionFace :option="now[0]" /><span v-if="short === 'first'" class="first" aria-hidden="true">{{ firstNameOf(String(now[0].value)) }}</span><span class="ui-visually-hidden">{{ now[0].label }}</span></template>
     </template>
     <template v-if="field === 'cycle'" #option="{ option }">
       <span class="cycle">
@@ -117,6 +117,8 @@ defineExpose({ open: () => picker.value?.open() })
 <style scoped>
 /* As a ValuePicker has it. */
 .plain { display: inline-flex; align-items: center; gap: var(--ui-space-2); }
+/* As the Table cuts its own texts. */
+.first { overflow: hidden; text-overflow: ellipsis; }
 /* What is done, not a value that is missing. */
 .verb { color: var(--ui-ink); }
 .cycle { display: grid; gap: var(--ui-space-1); min-width: 13rem; padding-block: var(--ui-space-1); }

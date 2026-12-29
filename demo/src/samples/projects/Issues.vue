@@ -74,8 +74,10 @@ useShortcuts(() => t('projects.nav.issues'), () => [
     <div ref="body" class="body">
       <DetailDrawer v-model="view.open" :ids="view.ids" :target="live.issue" sync-query :title="(record: IssueRecord) => titled(record.issue.title)" :gone="t('projects.issue.gone', { id: view.open })" :to="(id) => to('issue', { params: { id } })!">
         <template #list>
-          <IssuesBoard v-if="view.layout === 'board'" :key="view.tab" />
-          <IssuesList v-else :key="`${view.tab} list`" />
+          <KeepAlive>
+            <IssuesBoard v-if="view.layout === 'board'" :key="view.tab" />
+            <IssuesList v-else :key="`${view.tab} list`" />
+          </KeepAlive>
         </template>
         <template #status="{ item }"><span class="id">{{ item.issue.id }}</span></template>
         <template #default="{ item }"><IssueBrief :record="item" /></template>

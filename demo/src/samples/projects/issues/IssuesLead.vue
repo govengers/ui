@@ -4,7 +4,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
-import type { IssueLead, Sum } from '../server/reads'
+import type { Effort } from '../rules/issues'
+import type { IssueLead } from '../server/reads'
 import { useWords } from '../words'
 import { useIssuesView } from './view'
 
@@ -13,6 +14,7 @@ const { t } = useI18n()
 const words = useWords()
 const view = useIssuesView()
 
+const reported = computed(() => { const reports = view.counts?.triage ?? 0; return reports === 0 ? t('projects.board.reportedNone') : t('projects.board.reported', { number: inWords(reports) }, reports) })
 const says = computed(() => {
   const { room, backlog, open } = props.lead
   const reports = view.counts?.triage ?? 0
@@ -20,13 +22,13 @@ const says = computed(() => {
     case 'current': return view.counts?.current === 0 ? t('projects.nav.issues') : t('projects.board.clear')
     case 'next': return room === null ? t('projects.nav.issues') : room === 0 ? t('projects.board.roomNone', { number: props.next }) : t(room > 0 ? 'projects.board.room' : 'projects.board.roomOver', { days: words.days(Math.abs(room)), number: props.next })
     case 'backlog': return summed(backlog, 'backlog')
-    case 'triage': return reports === 0 ? t('projects.board.reportedNone') : t('projects.board.reported', { number: inWords(reports) }, reports)
-    case 'open': return summed(open, 'open')
+    case 'triage': return reported.value
+    case 'open': return open.days + open.blank === 0 && reports > 0 ? reported.value : summed(open, 'open')
   }
   return ''
 })
 /** "16 days of work are in no cycle, 2 issues have no estimate": what nobody has estimated is work, too. */
-function summed({ days, blank }: Sum, tab: 'backlog' | 'open'): string {
+function summed({ days, blank }: Effort, tab: 'backlog' | 'open'): string {
   if (blank === 0) return days === 0 ? t(`projects.board.${tab}None`) : t(`projects.board.${tab}`, { days: words.days(days) })
   return days === 0 ? t(`projects.board.${tab}Blank`, { n: blank }, blank) : `${t(`projects.board.${tab}`, { days: words.days(days) })}, ${t('projects.board.blank', { n: blank }, blank)}`
 }

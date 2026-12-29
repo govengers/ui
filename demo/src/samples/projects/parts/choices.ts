@@ -87,8 +87,9 @@ export function provideChoices(directory: Directory): void {
     },
     made(field, text) {
       if (field === 'labels') return { value: text.trim().toLocaleLowerCase(), label: text.trim().toLocaleLowerCase() }
-      const count = Number(text.replace(',', '.').replace(/[^\d.]/g, ''))
-      return field === 'estimate' && isEstimate(count) ? days(count) : undefined
+      // "3", "0,5", "2 days", "3 T": nothing is made of "-2" or "1/2" that nobody meant.
+      const [, count] = /^(\d+(?:[.,]\d+)?)\s*\p{L}*\.?$/u.exec(text.trim()) ?? []
+      return field === 'estimate' && count !== undefined && isEstimate(Number(count.replace(',', '.'))) ? days(Number(count.replace(',', '.'))) : undefined
     },
   })
 }

@@ -31,6 +31,8 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 | Days, spans and "due today", in both languages | `words.ts`; outside a component `told.ts` |
 | A press or a key that means one thing only: not twice, not the next record that slid under it, not one that is out of sight | `useSteady` and `useUnread` in `issue/actions.ts`, `today/Answer.vue`, `today/shown.ts` |
 | An answer that needs a word: the field asks for it, and what is sent from it is that answer. What was begun belongs to its record and outlives the view | `issue/talk.ts` |
+| A move the server takes back with all it brought along, and a column that says why a card cannot go there | `takeBack` and `bars` in `issues/IssuesBoard.vue` |
+| A board and a list that keep what was half written while the other one is on the screen | `KeepAlive` in `Issues.vue`, `issues/onScreen.ts` |
 | One question, or one small form, the same in the inbox, beside a list and on the page | `rules/today.ts` (`asksOf`), `parts/Asked.vue`, `parts/AcceptFields.vue` |
 | Beside, over the page, or a page of its own: by the room of the part, not by the device | `room.ts`, `issue/opening.ts` |
 | Letters on a card or a row, and in the list behind `?` | `issues/keys.ts` (`useShortcuts`) |
@@ -54,3 +56,5 @@ or `ui/blocks/<Name>/`, its card says how it is used. States of every view: `?sh
 Take the pieces from `ui/`, and from here the way they are put together: `areas.ts`, `commands.ts`, `rules/` and
 `marks.ts` fit any application. `server/`, `seed/` and `world.ts` stand in for a server; in a project the reads and calls
 are generated and the views stay as they are.
+Board and list read up to 500 issues at once and add up what they have read, for a cycle or a backlog of one company that is all there is
+(the seed has 101). Where more can match, take [SearchTable](../../../ui/blocks/SearchTable/SearchTable.md), which reads page by page, and let the server add up.

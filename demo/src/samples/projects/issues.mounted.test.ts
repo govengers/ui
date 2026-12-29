@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { onUnmountAll, settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
 import type { Shown, Tables } from './model'
-import { havingRead } from './testing'
+import { havingRead, unanswered } from './testing'
 
 type Open = OpenSample<Tables, Shown>
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}): Promise<Open> => openSample<Tables, Shown>('projects', path, options)
@@ -33,6 +33,13 @@ async function choose(root: ParentNode | null, name: string, value: string): Pro
   field.dispatchEvent(new Event('change', { bubbles: true }))
   await settle(10)
 }
+/** An entry of a card's menu; they are made when the pointer comes to the card. */
+async function entryOf(root: ParentNode, id: string, words: string): Promise<HTMLElement> {
+  card(root, id).dispatchEvent(new PointerEvent('pointerenter'))
+  await settle(2)
+  return [...card(root, id).querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((each) => said(each).startsWith(words))!
+}
+const menu = async (root: ParentNode, id: string, words: string): Promise<void> => press(await entryOf(root, id, words))
 const option = (words: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((each) => said(each).includes(words))!
 
 describe('the board', () => {
@@ -55,6 +62,87 @@ describe('the board', () => {
     await settle(10)
     expect(said(app.root.querySelector('main h1'))).toBe('One issue waits for FW-214')
     expect(said(card(app.root, 'FW-214'))).toContain('In progress for 10 days, FW-221 waits for it')
+  })
+
+  test('a card says both, what it waits for and what waits for it', async () => {
+    const { root } = await open('/issues')
+    expect(said(card(root, 'FW-214'))).toContain('waits for HW-88, holds up FW-221')
+  })
+
+  test('a day that is taken away is gone from the card at once', async () => {
+    const app = await open('/issues?item=HW-88')
+    const taken = await unanswered(app.engine, async () => {
+      await press(document.querySelector<HTMLElement>('.ui-detail-beside [name="due"], dialog[open] [name="due"]'))
+      await press(option('No due date'))
+    })
+    expect(said(card(app.root, 'HW-88'))).toContain('Rework the antenna match')
+    expect(said(card(app.root, 'HW-88'))).not.toContain('Due')
+    taken()
+    await settle(10)
+    expect(stored(app, 'HW-88').due).toBeNull()
+  })
+
+  test('a move that is taken back leaves the issue, its history and what was asked as they were', async () => {
+    const app = await open('/issues')
+    const { issues, entries } = structuredClone(app.engine.store.tables)
+    await menu(app.root, 'FW-209', 'In progress')
+    expect(stored(app, 'FW-209').status).toBe('doing')
+    await press(button('Undo'))
+    expect(app.engine.store.tables.issues).toEqual(issues)
+    expect(app.engine.store.tables.entries).toEqual(entries)
+  })
+
+  test('Done takes no card that still waits, and says for what', async () => {
+    const app = await open('/issues')
+    const entry = await entryOf(app.root, 'FW-214', 'Done')
+    expect([entry.getAttribute('aria-disabled'), said(entry)]).toEqual(['true', expect.stringContaining('It waits for HW-88.')])
+    expect((await entryOf(app.root, 'HW-88', 'Done')).getAttribute('aria-disabled')).toBeNull()
+  })
+
+  test('what nobody has estimated is counted beside the days', async () => {
+    const app = await open('/issues')
+    app.engine.context.update('issues', 'FW-217', { estimate: null })
+    await settle(10)
+    expect(said(app.root.querySelector('[data-board-column="todo"] .ui-board__sum'))).toBe('11 days, 1 not estimated')
+  })
+
+  test('an issue the filter leaves out leads on to the first of those that are there', async () => {
+    const { root } = await open('/issues?assignee=leyla&item=HW-88')
+    const pane = document.querySelector<HTMLElement>('.ui-detail-beside, dialog[open]')!
+    const [first] = [...root.querySelectorAll<HTMLElement>('[data-board-card]')].map((each) => each.dataset['boardCard'])
+    await press(pane.querySelector<HTMLElement>('[aria-label="Next"], [aria-label^="Next"]'))
+    expect(said(document.querySelector('.ui-detail-beside, dialog[open]'))).toContain(first!)
+  })
+
+  test('a title half written, and one that was refused, are there again after a look at the list and at another tab', async () => {
+    const app = await open('/issues')
+    const column = (): HTMLElement => app.root.querySelector<HTMLElement>('[data-board-column="todo"]')!
+    const write = async (text: string): Promise<void> => {
+      const field = column().querySelector<HTMLTextAreaElement>('textarea')!
+      field.value = text
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      await settle()
+    }
+    await press(button('New issue in To do', column()))
+    await write('Order the screws')
+    app.engine.show('refuse')
+    column().querySelector('textarea')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+    await write('Log the supply')
+    await settle(10)
+    app.engine.show('normal')
+    expect(said(column().querySelector('[data-refused]'))).toContain('Order the screws')
+    await app.router.replace('/issues?layout=list')
+    await settle(10)
+    expect(app.root.querySelector('[data-board-column]')).toBeNull()
+    // The list asks for its own order now, and J goes through its rows.
+    expect(row(app.root, 'FW-217')).toBeTruthy()
+    await app.router.replace('/issues?tab=backlog')
+    await settle(10)
+    expect(app.root.querySelectorAll('[data-key]').length).toBe(6)
+    await app.router.replace('/issues')
+    await settle(10)
+    expect([column().querySelector('textarea')!.value, said(column().querySelector('[data-refused]'))]).toEqual(['Log the supply', expect.stringContaining('Order the screws')])
+    expect(app.root.querySelectorAll('[data-board-column="todo"] [data-board-card]').length).toBe(8)
   })
 
   test('a letter changes the card that has the focus, which keeps it', async () => {
@@ -161,6 +249,68 @@ describe('the list', () => {
     await press(button('Urgent'))
     expect(stored(app, 'FW-219').priority).toBe('urgent')
     expect(said(row(app.root, 'FW-219'))).toContain('Urgent')
+  })
+
+  test('what is done keeps its cycle: the button says how many of the ticked ones it moves', async () => {
+    const app = await open('/issues?layout=list')
+    await press(app.root.querySelector<HTMLElement>('[data-group="done"] button'))
+    for (const id of ['FW-219', 'FW-200']) await press(row(app.root, id).querySelector('input'))
+    const bar = (): HTMLElement => app.root.querySelector<HTMLElement>('.ui-selection-bar')!
+    expect(said(bar())).toContain('Move the open one')
+    await press(bar().querySelector<HTMLElement>('[name="cycle"]'))
+    await press(option('Backlog'))
+    expect([stored(app, 'FW-219').cycle, stored(app, 'FW-200').cycle]).toEqual([null, 29])
+    // Only the one that is done is left.
+    expect([said(bar()), bar().querySelector('[name="cycle"]')]).toEqual([expect.stringContaining('1 selected'), null])
+  })
+
+  test('a letter means the ticked ones, wherever the focus is', async () => {
+    const app = await open('/issues?layout=list')
+    for (const id of ['FW-219', 'APP-138']) await press(row(app.root, id).querySelector('input'))
+    row(app.root, 'FW-217').querySelector<HTMLElement>('[data-stop], a')!.focus()
+    await key('y')
+    await press(option('Cycle 30'))
+    expect(['FW-219', 'APP-138', 'FW-217'].map((id) => stored(app, id).cycle)).toEqual([30, 30, 29])
+  })
+
+  test.each([['-2', undefined], ['1/2', undefined], ['0.3', undefined], ['0,5', 0.5], ['4 days', 4], ['12', 12]])('days typed as "%s"', async (text, days) => {
+    const app = await open('/issues?layout=list')
+    await press(row(app.root, 'FW-217').querySelector<HTMLElement>('[name="estimate"]'))
+    const box = document.querySelector<HTMLInputElement>('[role="combobox"][aria-expanded="true"], input[role="combobox"]')!
+    box.value = text
+    box.dispatchEvent(new Event('input', { bubbles: true }))
+    await settle(10)
+    await key('Enter', box)
+    expect(stored(app, 'FW-217').estimate).toBe(days ?? 1)
+  })
+
+  test('nothing is written into Triage in All open', async () => {
+    const { root } = await open('/issues?tab=open')
+    expect([button('New issue in Triage', root), button('New issue in To do', root)]).toEqual([undefined, expect.anything()])
+  })
+
+  test('a new one that is refused after somebody went on with Tab is there with its reason', async () => {
+    const app = await open('/issues?layout=list')
+    await press(button('New issue in To do', app.root))
+    const field = (): HTMLInputElement | null => app.root.querySelector<HTMLInputElement>('[name="new-title"]')
+    field()!.value = 'Order the screws'
+    field()!.dispatchEvent(new Event('input', { bubbles: true }))
+    const enter = (): Promise<void> => key('Enter', field()!)
+    // Enter that only ends a word of an input method sends nothing.
+    field()!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))
+    expect(field()!.value).toBe('Order the screws')
+    let answer = await unanswered(app.engine, enter)
+    button('New issue in To do', app.root).focus()
+    await settle(10)
+    answer('refuse')
+    await settle(10)
+    expect([field()?.value, said(app.root.querySelector('.new .refused'))]).toEqual(['Order the screws', expect.stringMatching(/\w/)])
+    app.engine.show('normal')
+    answer = await unanswered(app.engine, enter)
+    button('New issue in To do', app.root).focus()
+    answer()
+    await settle(10)
+    expect([field(), app.engine.store.tables.issues.some(({ title }) => title === 'Order the screws')]).toEqual([null, true])
   })
 
   test('a new one is written in its group, one after the other', async () => {
