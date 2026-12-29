@@ -5,16 +5,16 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Button from '../../../../../ui/Button/Button.vue'
 import Dialog from '../../../../../ui/Dialog/Dialog.vue'
-import { formatNumber } from '../../../../../ui/format'
 import { useSubmit } from '../../../../../ui/submit'
-import { formOf, useWords } from '../words'
+import { useWords } from '../words'
 import type { MoveOption } from '../world/hall'
 import MoveDays from './MoveDays.vue'
+import { tooFull } from './tooFull'
 import type { Asked, Making } from './useMaking'
 
 const asked = defineModel<Asked | undefined>({ required: true })
 const props = defineProps<{ move: Making['move'] }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const words = useWords()
 
 /** What it was asked for stays in it on its way out. */
@@ -36,7 +36,7 @@ const follows = computed(() => {
   const { follows: behind, full, ships, late } = choice.value
   const said = [
     ...(behind.length === 0 ? [] : [t('erp.production.dialog.follows', { ops: words.value.list(behind.map((each) => words.value.say('erp.production.dialog.followsOn', { op: each.op, day: each.day }))) }, behind.length)]),
-    ...full.map((cell) => words.value.say('erp.production.overLead', { op: cell.op, day: cell.day, over: formatNumber(cell.over, locale.value) }, formOf(cell.over))),
+    ...(full.length === 0 ? [] : [tooFull(choice.value, words.value)]),
     worse.value === undefined ? words.value.say('erp.production.dialog.still', { day: ships }, late) : late > 0 ? words.value.say('erp.production.dialog.late', { day: ships }, late) : words.value.say('erp.production.dialog.ships', { day: ships }),
   ]
   return said.map((sentence) => (sentence.endsWith('.') ? sentence : `${sentence}.`)).join(' ')

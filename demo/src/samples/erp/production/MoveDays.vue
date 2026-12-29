@@ -13,6 +13,7 @@ import { errorText } from '../../../../../ui/submit'
 import { formOf, useWords } from '../words'
 import { live } from '../world'
 import type { MoveOption } from '../world/hall'
+import { tooFull } from './tooFull'
 import type { Asked } from './useMaking'
 
 const props = defineProps<{ asked: Asked }>()
@@ -33,7 +34,8 @@ watch(moves, (now, before) => {
 const hours = (n: number): string => formatNumber(n, locale.value)
 const options = computed(() => (moves.value?.options ?? []).map((option) => {
   const over = Math.round((option.hours - option.capacity) * 100) / 100
-  const said = [option.day === moves.value?.now ? t('erp.production.dialog.here') : '', over > 0 ? t('erp.production.dialog.over', { over: hours(over) }, formOf(over)) : '', ...option.full.map((cell) => words.value.say('erp.production.over', { op: cell.op, day: cell.day, over: hours(cell.over) }, formOf(cell.over))), option.ships > props.asked.order.ships ? words.value.say('erp.production.dialog.later', { day: option.ships }) : ''].filter(Boolean).join(', ')
+  const own = [option.day === moves.value?.now ? t('erp.production.dialog.here') : '', over > 0 ? t('erp.production.dialog.over', { over: hours(over) }, formOf(over)) : '', option.ships > props.asked.order.ships ? words.value.say('erp.production.dialog.later', { day: option.ships }) : ''].filter(Boolean).join(', ')
+  const said = [own, tooFull(option, words.value)].filter(Boolean).join('. ').replaceAll('..', '.')
   return { value: option.day, label: words.value.weekday(option.day), detail: t('erp.production.hoursOf', { hours: hours(option.hours), capacity: hours(option.capacity) }), description: said || undefined }
 }))
 </script>

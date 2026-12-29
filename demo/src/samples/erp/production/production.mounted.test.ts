@@ -97,8 +97,8 @@ describe('the board', () => {
     await press(day)
     const dialog = [...document.querySelectorAll('dialog')].find((each) => read(each).startsWith('Saw and laser of MO-2215'))!
     const rows = [...dialog.querySelectorAll('label')].map(read)
-    expect(rows.find((row) => row.startsWith('Thu 21 Jan'))).toContain('Powder coating has 1.4 hours too much on 25 Jan, Assembly has 2.8 hours too much on 26 Jan')
-    expect(read(dialog.querySelector('[role="status"]'))).not.toContain('too much')
+    expect(rows.find((row) => row.startsWith('Thu 21 Jan'))).toContain('Too full then: Welding on 22 Jan (+5.6 h), Powder coating on 25 Jan (+1.4 h), Assembly on 26 Jan (+2.8 h) and Test and pack on 27 Jan (+1 h)')
+    expect(read(dialog.querySelector('[role="status"]'))).not.toContain('Too full')
     expect(root).toBeTruthy()
   })
 
