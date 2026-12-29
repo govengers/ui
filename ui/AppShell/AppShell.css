@@ -171,10 +171,12 @@
   padding: var(--ui-space-3) var(--ui-nav-inset);
   scroll-padding-block: var(--ui-space-4);
 }
+/* Not --ui-nav-line: a look may do without that one, and an entry cut off without a line looks broken. */
 .ui-app-shell__side :is(.ui-app-shell__scroll, .ui-app-shell__nav) {
+  --_cut: color-mix(in srgb, var(--_on) 30%, transparent);
   background:
     linear-gradient(var(--ui-nav), var(--ui-nav)) bottom / 100% 1px no-repeat local,
-    linear-gradient(var(--ui-nav-line), var(--ui-nav-line)) bottom / 100% 1px no-repeat scroll;
+    linear-gradient(var(--_cut), var(--_cut)) bottom / 100% 1px no-repeat scroll;
 }
 .ui-app-shell__foot { flex: none; display: flex; flex-direction: column; gap: var(--ui-space-1); padding: var(--ui-space-2) var(--ui-nav-inset); padding-block-end: calc(var(--ui-space-2) + env(safe-area-inset-bottom, 0px)); }
 .ui-app-shell__side .ui-app-shell__nav-footer { padding-inline: calc(var(--_edge) - var(--ui-nav-inset)); }
