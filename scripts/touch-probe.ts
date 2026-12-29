@@ -86,7 +86,8 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
   const entries = (list: { route?: string | undefined; selector: string }[]) =>
     list.flatMap((entry, index) => (entry.route === undefined || entry.route === path ? [{ index, selector: entry.selector }] : []))
   return page.evaluate(({ targets, floor, exempt, known, path, density }) => {
-    const fits = (box: DOMRect) => box.width + 0.01 >= floor && box.height + 0.01 >= floor
+    // The browser lays out in steps of a 64th of a pixel: 43.98 is 44.
+    const fits = (box: { width: number; height: number }) => box.width + 0.05 >= floor && box.height + 0.05 >= floor
     const describe = (element: Element) => {
       const classes = [...element.classList].filter(name => name.startsWith('ui-')).map(name => `.${name}`).join('')
       const name = element.getAttribute('aria-label') ?? element.getAttribute('name') ?? element.textContent?.trim().slice(0, 24) ?? ''
@@ -117,7 +118,7 @@ function offenders(page: Page, path: string, density: Density): Promise<Offender
       const label = element instanceof HTMLInputElement ? element.closest('label') : null
       // The link of a card, its ::after laid over the whole card: that is what a finger meets.
       const over = getComputedStyle(element, '::after')
-      if (over.content !== 'none' && over.position === 'absolute' && over.pointerEvents !== 'none' && parseFloat(over.width) >= floor && parseFloat(over.height) >= floor) continue
+      if (over.content !== 'none' && over.position === 'absolute' && over.pointerEvents !== 'none' && fits({ width: parseFloat(over.width), height: parseFloat(over.height) })) continue
       if (fits(box) || (label?.control === element && fits(label.getBoundingClientRect()))) continue
       out.push({
         route: path,
@@ -146,6 +147,7 @@ if (import.meta.main) {
         const path = route(card)
         await page.goto(`${base}${path}?bare=1`, { waitUntil: 'networkidle' })
         await page.locator(drawnDemo).first().waitFor()
+        await page.evaluate(() => document.fonts.ready.then(() => undefined))
         if (!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches))) throw new Error('the context does not match (pointer: coarse); the probe would measure the fine-pointer sizes')
         for (const density of densities) {
           await page.evaluate(value => {
