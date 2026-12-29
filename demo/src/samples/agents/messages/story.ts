@@ -2,7 +2,7 @@
 export const story = {
   en: {
     goal: 'Answer the most urgent request, then teach the agent to do it alone',
-    leaveOut: '{waiting} things wait for you, the first until {due}. Of its {refunds} refunds one is odd: {guest} travelled after all. Leave it out.',
+    leaveOut: '{waiting} things wait for you, the first is due at {due}. Of its {refunds} refunds one is odd: {guest} travelled after all. Leave it out.',
     pay: '{refunds} became {kept}, and the sum followed. The button says what will happen. Pay them.',
     row: 'Its row went from Your turn to Working. For ten seconds Undo takes everything back. Open it.',
     waits: 'Ten seconds to think again, then the refunds go out one after the other. Stop would hold the rest.',
@@ -11,6 +11,7 @@ export const story = {
     rule: 'It asked because of this rule, and in November the answer was yes {yes} times out of {asked}. Change the rule.',
     alone: 'Let it pay by itself.',
     test: 'Up to {upTo}, for a start: this morning {alone} of {kept} refunds would have gone out alone. Nothing is live yet. Test it on {cases} old cases.',
+    toTest: 'The {cases} cases are being answered already. Go back to them.',
     testing: 'The draft answers all {cases}. A cross is wrong as before, an arrow says what has changed.',
     repair: 'Better overall, and yet {worse} cases are newly wrong: guests who took a later sailing, like {guest}. One sentence repairs it.',
     again: 'The same {cases} once more, now with the sentence.',
@@ -29,6 +30,7 @@ export const story = {
     rule: 'Er hat wegen dieser Regel gefragt, und im November war die Antwort {yes} von {asked} Mal ja. Ändere die Regel.',
     alone: 'Lass ihn allein auszahlen.',
     test: 'Zunächst bis {upTo}: Heute Morgen wären {alone} von {kept} Erstattungen ohne Rückfrage ausgezahlt worden. Noch ist nichts live. Teste ihn an {cases} alten Fällen.',
+    toTest: 'Die {cases} Fälle werden schon beantwortet. Geh zurück zu ihnen.',
     testing: 'Der Entwurf beantwortet alle {cases}. Ein Kreuz ist falsch wie bisher, ein Pfeil sagt, was sich geändert hat.',
     repair: 'Insgesamt besser, und doch sind {worse} Fälle neu falsch: Gäste, die später gefahren sind, wie {guest}. Ein Satz behebt das.',
     again: 'Dieselben {cases} noch einmal, jetzt mit dem Satz.',

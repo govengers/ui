@@ -21,6 +21,9 @@ const rule = (state: State) => setupOf(get(state, 'agents', 'refunds')).tools.fi
 const replay = (state: State) => replayOf(state, 'refunds', setupOf(get(state, 'agents', 'refunds')))
 const verdict = (state: State) => { const test = state.tests.at(-1); return test && verdictOf(compare(state, test)) }
 
+/** Its draft is being tested, or has been. */
+const isTested = (state: State): boolean => (get(state, 'agents', 'refunds').draft?.tested ?? null) !== null
+
 /** What stands in braces, as it is when the sentence is read. */
 export const figures: Record<string, (state: State) => string | number | undefined> = {
   waiting: yourTurn,
@@ -67,7 +70,8 @@ export const story: Story = {
     { target: { selector: `${run} header` }, say: say(howFar), look: true },
     { target: { selector: `${run} [data-link="rule"]` }, say: say('rule') },
     { target: { selector: '[data-tool="pay"] label:has([value="alone"])' }, say: say('alone') },
-    { target: { selector: '.draft [data-action="runTest"]' }, say: say('test') },
+    // Whoever looks back while it is tested finds the way there in the place of the button.
+    { target: { selector: '.draft :is([data-action="runTest"], [data-link="test"])' }, say: say((state) => (isTested(state) ? 'toTest' : 'test')) },
     { target: repair, say: say('testing'), wait: true },
     { target: repair, say: say('repair') },
     { target: publish, say: say('again'), wait: true },

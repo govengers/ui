@@ -53,7 +53,7 @@ const discard = async (): Promise<void> => { refused.value = await act('discardD
         <Button class="aside" variant="ghost" @click="seeing = true">{{ t('agents.agent.draftBar.see') }}</Button>
         <Button class="aside" variant="ghost" data-action="discardDraft" @click="discard">{{ t('agents.agent.draftBar.discard') }}</Button>
         <Menu class="folded" :label="t('agents.agent.draftBar.more')" :items="[{ label: t('agents.agent.draftBar.see'), icon: 'file-diff', run: () => { seeing = true } }, { label: t('agents.agent.draftBar.discard'), icon: 'undo-2', action: 'discardDraft', run: () => void discard() }]" />
-        <Button v-if="stand === 'running' || stand === 'tested'" :variant="stand === 'running' ? 'primary' : 'secondary'" :to="toTest!">{{ t('agents.agent.draftBar.toTest') }}</Button>
+        <Button v-if="stand === 'running' || stand === 'tested'" :variant="stand === 'running' ? 'primary' : 'secondary'" :to="toTest!" data-link="test">{{ t('agents.agent.draftBar.toTest') }}</Button>
         <Button v-if="stand === 'tested' || stand === 'free'" variant="primary" @click="publishing = true">{{ t('agents.agent.publish.open', { n: draft.version }) }}</Button>
         <Button v-else-if="stand !== 'running'" variant="primary" data-action="runTest" :loading="busy" @click="testIt">{{ t('agents.agent.draftBar.test', { cost: euro(testPrice) }) }}</Button>
       </div>

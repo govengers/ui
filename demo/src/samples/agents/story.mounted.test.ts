@@ -1,12 +1,13 @@
 // The guided minute from its first press to its last, with the figures it promises on the way.
 import { expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
+import { resolveTarget, type DriveTarget } from '../../../../ui/agent/types'
 import { openSample } from '../testing'
 import { story as texts } from './messages/story'
 import { yourTurn } from './rules/desk'
 import { get } from './rules/tables'
 import { useStore } from './store'
-import { figures, sentence } from './story'
+import { figures, sentence, story as guided } from './story'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 
@@ -30,7 +31,7 @@ test('decide, watch, teach, prove: what stands on the page is what the story say
   }
 
   await story!.start()
-  expect(says()).toBe('6 things wait for you, the first until 10:00. Of its 14 refunds one is odd: Erik Sand travelled after all. Leave it out.')
+  expect(says()).toBe('6 things wait for you, the first is due at 10:00. Of its 14 refunds one is odd: Erik Sand travelled after all. Leave it out.')
   expect(page()).toContain('€763.90')
   await go()
   expect(says()).toStartWith('14 became 13')
@@ -65,6 +66,23 @@ test('decide, watch, teach, prove: what stands on the page is what the story say
   await story!.go()
   expect(story!.done.value).toBe(true)
 }, 30_000)
+
+test('whoever goes back while it is tested finds the way to the test where the button stood', async () => {
+  const { go } = await openSample('agents', '/agents/refunds')
+  const step = guided.steps[6]!
+  const press = async (target: DriveTarget): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    resolveTarget(target)!.click()
+    await settle(8)
+  }
+  const says = (): string => (typeof step.say === 'string' ? step.say : step.say())
+  await press({ selector: '[data-tool="pay"] [value="alone"]' })
+  expect(says()).toStartWith('Up to €100.00')
+  await press(step.target)
+  await go('/agents/refunds')
+  expect(says()).toBe('The 40 cases are being answered already. Go back to them.')
+  expect(text(resolveTarget(step.target))).toBe('See the test')
+})
 
 test('both languages say the same, with a figure for every place', () => {
   const named = (words: Record<string, string>): string[][] => Object.values(words).map((each) => [...each.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!).sort())
