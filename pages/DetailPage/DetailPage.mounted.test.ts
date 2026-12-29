@@ -196,6 +196,51 @@ test('figures, notes or a sum that do not come are never those of the customer b
   }
 })
 
+/** What a read of `about` brings about this customer waits until `go`. */
+function holding(view: Awaited<ReturnType<typeof open>>, id: string, about: readonly string[]): { go: () => void } {
+  const { connection } = view
+  const subscribe = connection.subscribe.bind(connection)
+  const waiting: (() => void)[] = []
+  let held = true
+  connection.subscribe = ((target, parameters, handlers) => subscribe(target, parameters, about.includes(target.target) && JSON.stringify(parameters).includes(id)
+    ? { ...handlers, next: (state) => void (held ? waiting.push(() => handlers.next?.(state)) : handlers.next?.(state)) }
+    : handlers)) as typeof subscribe
+  return { go: () => { held = false; for (const each of waiting.splice(0)) each() } }
+}
+
+test('whichever comes first, the name or what stands beside it: nothing of one customer is under the name of another', async () => {
+  // cus-085 has ordered nothing, cus-006 has.
+  for (const [from, to] of [['cus-006', 'cus-007'], ['cus-085', 'cus-006']] as const) {
+    const parts = ['customerFigures', 'customerHistory', 'orders', 'ordersSum']
+    const read = (view: Awaited<ReturnType<typeof open>>) => ['.figures', '.orders', '.ui-activity'].map((part) => view.root.querySelector(part)?.textContent ?? '')
+    const own = read(await open(`/customers/${to}`))
+    // The name comes last: until then all of the one before stays.
+    const late = await open(`/customers/${from}`)
+    const before = read(late)
+    const name = holding(late, to, ['customers.item'])
+    await late.router.push(`/customers/${to}`)
+    await settle(12)
+    expect([late.title(), read(late)]).toEqual([late.customer(from)!.name, before])
+    // Nor is a delete told how many orders somebody else has.
+    await press(late.root.querySelector('.ui-menu [data-action="deleteCustomer"]'))
+    expect(late.dialog()!.textContent).toContain('All their orders and the history go with them.')
+    await press(late.button('Cancel', late.dialog()))
+    name.go()
+    await settle(12)
+    expect([late.title(), read(late)]).toEqual([late.customer(to)!.name, own])
+    // The name comes first: nothing stands under it that is not theirs.
+    const early = await open(`/customers/${from}`)
+    const rest = holding(early, to, parts)
+    await early.router.push(`/customers/${to}`)
+    await settle(12)
+    expect(early.title()).toBe(early.customer(to)!.name)
+    expect(read(early).join()).not.toMatch(/€|SO-|No orders yet|wrote/)
+    rest.go()
+    await settle(12)
+    expect(read(early)).toEqual(own)
+  }
+})
+
 test('without their sum the orders on the page are not all of them: the way to all is there, and another try', async () => {
   const down = { now: true }
   const view = await open('/customers/cus-006', {}, refusing('cus-006', down, 'ordersSum'))

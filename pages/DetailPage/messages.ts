@@ -19,8 +19,8 @@ export const messages = {
         to: { onHold: 'Put on hold', churned: 'Mark as churned', active: 'Take off hold', again: 'Reactivate' },
         did: { onHold: '{name} is on hold', churned: '{name} is marked as churned', active: '{name} is active again' },
         ask: {
-          onHold: 'Put {name} on hold?', onHoldText: 'Nothing is shipped to them until somebody takes them off hold.',
-          churned: 'Mark {name} as churned?', churnedText: 'They stay in the list with everything that was ordered, and nobody is reminded of them any more.',
+          onHold: 'Put {name} on hold?', onHoldText: 'Nothing is shipped to them until somebody takes them off hold.', onHoldNot: '{name} was not put on hold',
+          churned: 'Mark {name} as churned?', churnedText: 'They stay in the list with everything that was ordered, and nobody is reminded of them any more.', offHold: 'They are not on hold any more then: what they have paid can be shipped.', churnedNot: '{name} was not marked as churned',
           why: 'Why', whyHint: 'Everybody who opens the customer reads it.',
         },
         figures: {
@@ -68,8 +68,8 @@ export const messages = {
         to: { onHold: 'Pausieren', churned: 'Als abgewandert markieren', active: 'Pause beenden', again: 'Reaktivieren' },
         did: { onHold: '{name} ist pausiert', churned: '{name} ist als abgewandert markiert', active: '{name} ist wieder aktiv' },
         ask: {
-          onHold: '{name} pausieren?', onHoldText: 'Es geht nichts mehr an sie raus, bis jemand die Pause beendet.',
-          churned: '{name} als abgewandert markieren?', churnedText: 'Sie bleiben mit allen Bestellungen in der Liste, und niemand wird mehr an sie erinnert.',
+          onHold: '{name} pausieren?', onHoldText: 'Es geht nichts mehr an sie raus, bis jemand die Pause beendet.', onHoldNot: '{name} wurde nicht pausiert',
+          churned: '{name} als abgewandert markieren?', churnedText: 'Sie bleiben mit allen Bestellungen in der Liste, und niemand wird mehr an sie erinnert.', offHold: 'Pausiert sind sie dann nicht mehr: Was sie bezahlt haben, kann versandt werden.', churnedNot: '{name} wurde nicht als abgewandert markiert',
           why: 'Warum', whyHint: 'Das liest jeder, der den Kunden öffnet.',
         },
         figures: {

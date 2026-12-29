@@ -83,8 +83,8 @@ function ordered({ id, number }: Order): void {
 const confirm = useConfirm()
 async function remove(): Promise<void> {
   const { id, name } = customer.value!
-  // Nobody is told "no orders" because the count did not come, or is still that of the customer before.
-  const n = counting.value || uncounted.value ? undefined : orders.value?.orders
+  // Nobody is told "no orders" because the count did not come, or is that of the customer before or after.
+  const n = counting.value || uncounted.value || id !== props.id ? undefined : orders.value?.orders
   // What was begun goes with them: nobody is asked about it.
   const run = async () => { await connection.value.call(calls.deleteCustomer, { id }, undefined); editing.value = false }
   if (!await confirm({ title: t('customers.detail.deleteTitle', { name }), text: n === undefined ? t('customers.detail.deleteAll') : t('customers.detail.deleteText', { n }, n), action: t('customers.detail.delete'), danger: true, call: 'deleteCustomer', run })) return
@@ -133,20 +133,20 @@ useAgentAction(deleteCustomer, () => remove())
       <Banner v-if="customer && customer.status !== 'active' && customer.reason" :variant="customer.status === 'onHold' ? 'warning' : 'info'" live="off">{{ customer.reason }}</Banner>
       <div class="record" data-panes>
         <!-- Before the first order there are none: two zeros would lead the page. -->
-        <CustomerFigures v-if="!customer || customer.lastOrderAt" :id="id" />
+        <CustomerFigures v-if="!customer || customer.lastOrderAt" :id="id" :seen="seen" />
         <div class="details">
           <Skeleton v-if="pictures && !customer" shape="rect" class="details__picture" height="auto" />
           <img v-else-if="pictures && customer?.picture && customer.picture !== broken" :key="customer.picture" class="details__picture" :src="customer.picture" alt="" @error="broken = customer.picture">
           <CustomerDetails v-model:editing="editing" :customer="customer" :users="users.items.value" />
         </div>
-        <CustomerOrders :id="id" />
+        <CustomerOrders :id="id" :seen="seen" />
         <CustomerHistory :id="id" :seen="seen" :users="users.items.value" />
       </div>
     </template>
 
     <template v-if="customer">
       <NewOrder v-model="ordering" :customer="customer" @created="ordered" />
-      <StatusDialog v-model="asking" :name="customer.name" :to="asked" :act="reason => become(asked, reason, 'throw')" />
+      <StatusDialog v-model="asking" :name="customer.name" :to="asked" :held="customer.status === 'onHold'" :act="reason => become(asked, reason, 'throw')" />
     </template>
   </Page>
 </template>

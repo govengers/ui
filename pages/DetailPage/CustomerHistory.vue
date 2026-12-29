@@ -23,7 +23,7 @@ import type { ActivityEntry } from '../../ui/blocks/Activity/activity'
 import { formatCountry } from '../../ui/format'
 import { errorText, useSubmit } from '../../ui/submit'
 import { useUndo } from '../../ui/undo'
-import { useOwn } from './own'
+import { useBeside } from './own'
 
 /** `seen`: whose page stands on the screen. On the way to the next one it is the one before, and what is written belongs to them. */
 const props = defineProps<{ id: string; seen: string; users: readonly User[] }>()
@@ -34,8 +34,8 @@ const router = useRouter()
 const page = 8
 const limit = ref(page)
 const read = useLive(live.customerHistory, () => ({ id: props.id, limit: String(limit.value) }))
-const data = useOwn(read, () => props.id)
-const { error, loading, retry } = read
+const { data, error, loading } = useBeside(read, () => props.id, () => props.seen)
+const { retry } = read
 
 // What was begun stays with its customer, also while somebody looks something up in an order.
 const begun = (): Map<string, string> => drafts.get(connection.value) ?? drafts.set(connection.value, new Map()).get(connection.value)!

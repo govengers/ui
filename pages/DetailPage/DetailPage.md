@@ -87,17 +87,17 @@ texts and actions are called `DetailPage.messages.ts` and `DetailPage.actions.ts
 
 - **To the next one.** Opened from the list, the head says "3 of 90" and leads on ([RecordNav](../../ui/blocks/RecordNav/RecordNav.md)); the way back is the list
   as it was left. The customer before stays until the next has arrived, so nothing flashes when <kbd>J</kbd> is pressed several times. When the next one is
-  refused, nothing of the one before is left on the page (`own.ts`). A form that
+  refused, nothing of the one before is left on the page; the parts wait for the name they stand under, whichever read comes first (`own.ts`). A form that
   is open closes, what is unsaved is asked about first; a note that was begun waits at its customer. What is
   done meanwhile is done to whoever still stands there.
 - **Taken back, not asked.** Hold, reactivate and notes happen at once and have an Undo in their toast. On hold and churned ask for one
-  thing, the reason: it stands over the page and in the history, beside the note, which stays. Reactivating takes the reason away.
-- **Delete** is final: the question names the customer and how many orders go with them, or "all" where the count is not known.
-- **Edit in place.** The form stands where the facts stood, <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> <kbd>S</kbd> saves, only what was changed is sent. When a colleague
+  thing, the reason: it stands over the page and in the history, beside the note, which stays. Reactivating takes the reason away, and so does marking somebody as churned who was on hold: the question says so.
+- **Delete** is final: the question names the customer and how many orders go with them, or "all" where the count is not known, also while the count is still that of the one before.
+- **Edit in place.** The form stands where the facts stood, <kbd>Ctrl</kbd> or <kbd>Cmd</kbd> <kbd>S</kbd> saves, only what was changed is sent, and Cancel asks once something was typed. When a colleague
   changes the same field meanwhile, it says who and to what, and asks ([LiveForm](../../ui/blocks/LiveForm/LiveForm.md)). `?edit=1` opens it, from
   the menu of the list for example, and leaves the address at once.
 - **The next order is mostly the last one**: the Sheet opens with its articles and numbers, and these stand before the rest of the price
-  list. When another customer is picked after it, what was typed stays and a line says so, with a Button that takes it out; all else is what that one had.
+  list. When another customer is picked after it, what was typed stays and a line says so, with a Button that takes out what was typed for the one before; all else is what that one had.
   Whoever leaves the page while it is sent is told by a toast how it ended.
 
 ## Layout
@@ -118,7 +118,7 @@ is on the first screen. A picture belongs to the details: under them on a phone,
 | the record failed | why, with Retry; nothing else |
 | one part failed | that part says so, with its own Retry; the others stay. Where only the sum of the orders is missing, the link to all of them is there |
 | `NewOrder`: the price list failed | why, with Retry; no sum and nothing to send |
-| `NewOrder`: the last order failed | says so, with Retry; the list can be used |
+| `NewOrder`: the last order failed, or reading it again did | says so, with Retry; the list can be used |
 | `pictures`, and there is none or it does not come | the details alone, no hole |
 
 ## Keys

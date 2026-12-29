@@ -13,13 +13,14 @@ import Figure from '../../ui/Figure/Figure.vue'
 import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import { formatCurrency, formatDateTime, formatNumber } from '../../ui/format'
 import { errorText } from '../../ui/submit'
-import { useOwn } from './own'
+import { useBeside } from './own'
 
-const props = defineProps<{ id: string }>()
+/** `seen`: whose page stands on the screen; on the way to the next one it is the one before. */
+const props = defineProps<{ id: string; seen: string }>()
 const { t, locale } = useI18n({ useScope: 'global' })
 const read = useLive(live.customerFigures, () => ({ id: props.id }))
-const data = useOwn(read, () => props.id)
-const { error, loading, retry } = read
+const { data, error, loading } = useBeside(read, () => props.id, () => props.seen)
+const { retry } = read
 
 const money = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 /** To the cent, where there are any: this one is compared with the orders under it. */
@@ -33,7 +34,7 @@ const owed = computed(() => {
 const owing = computed(() => {
   const { waitingOrders = 0, longestWaiting } = data.value ?? {}
   if (waitingOrders === 1 && longestWaiting) return { name: 'orders.detail', params: { id: longestWaiting } }
-  return waitingOrders > 0 ? { name: 'orders.list', query: { customerId: props.id, tab: 'open' } } : undefined
+  return waitingOrders > 0 ? { name: 'orders.list', query: { customerId: props.seen, tab: 'open' } } : undefined
 })
 const earned = computed(() => (data.value?.revenue ? t('customers.detail.figures.recent', { amount: money(data.value.recent) }) : t('customers.detail.figures.none')))
 
