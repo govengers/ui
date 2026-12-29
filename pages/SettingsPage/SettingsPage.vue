@@ -127,4 +127,8 @@ useAgentAction(updateMe, (params) => connection.value.call(calls.updateMe, {}, p
   .settings-page[data-sections="list"] .settings-page__list { display: none; }
   .settings-page[data-sections="list"] :deep(.ui-page-header__tabs) { display: block; }
 }
+/* A part of one pane fills the row: at the end of its text there is no other pane, so no line either. */
+@container style(--ui-page-blocks: touch) {
+  .settings-page__body > :deep(:not(.company)) { --_pane-ring: none; }
+}
 </style>
