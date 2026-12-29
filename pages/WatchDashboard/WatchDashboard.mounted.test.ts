@@ -2,7 +2,7 @@
 // can be taken back, the address says whose, and what cannot be read is never drawn as nothing to do.
 import { expect, test } from 'bun:test'
 import { defineComponent, h, type Component } from 'vue'
-import { key, mount, settle } from '../../scripts/test/mount'
+import { key, mount, settle, type StarterEngine } from '../../scripts/test/mount'
 import { toasts } from '../../ui/Toast/toast'
 import { needsPerGroup } from '../../demo/src/fake/watch'
 import { waited } from './needs'
@@ -35,9 +35,15 @@ test('the reason is there on every screen and never cut, also in the two lines o
   for (const { dataset, textContent } of cells) expect([dataset.phone, dataset.wrap, textContent !== '']).toEqual(['detail', 'true', true])
 })
 
+/** To those who are on hold nothing is shipped: what they pay waits for nobody here. */
+function nobodyOnHold({ store }: StarterEngine): void {
+  for (const { id } of store.tables.customers.filter(({ status }) => status === 'onHold')) store.update('customers', id, { status: 'active', reason: '' })
+}
+
 test('a step moves its row on: paid it waits to be shipped, shipped it is gone, and Undo brings it back', async () => {
   toasts.length = 0
   const { root, engine } = mount(WatchDashboard as Component)
+  nobodyOnHold(engine)
   await settle(8)
   const { late, waiting, stopped } = heads(root) as Record<'late' | 'waiting' | 'stopped', number>
   const id = rowsOf(root)[0]!.dataset['key']!
@@ -57,7 +63,8 @@ test('a step moves its row on: paid it waits to be shipped, shipped it is gone, 
 })
 
 test('after a step one goes on with the next row, not with the one that moved down under another step', async () => {
-  const { root } = mount(WatchDashboard as Component)
+  const { root, engine } = mount(WatchDashboard as Component)
+  nobodyOnHold(engine)
   await settle(8)
   const [first, second] = rowsOf(root).map((row) => row.dataset['key']) as [string, string]
   const step = root.querySelector<HTMLButtonElement>(`[data-key="${first}"] [data-action="payOrders"]`)!
@@ -66,6 +73,16 @@ test('after a step one goes on with the next row, not with the one that moved do
   await settle(8)
   expect(root.querySelector(`[data-key="${first}"] [data-action="shipOrders"]`)).not.toBeNull()
   expect([document.activeElement?.closest<HTMLElement>('[data-key]')?.dataset['key'], (document.activeElement as HTMLElement).dataset['action']]).toEqual([second, 'payOrders'])
+})
+
+test('what somebody on hold has paid is no parcel to be shipped', async () => {
+  const { root, engine } = mount(WatchDashboard as Component)
+  await settle(8)
+  const { late, waiting, stopped } = heads(root) as Record<'late' | 'waiting' | 'stopped', number>
+  const { id } = engine.context.rows('orders').find((order) => order.late && order.held)!
+  root.querySelector<HTMLButtonElement>(`[data-key="order:${id}"] [data-action="payOrders"]`)!.click()
+  await settle(8)
+  expect(heads(root)).toEqual({ late: late - 1, stopped, waiting })
 })
 
 test('Mine leaves what waits for the reader, and stands in the address', async () => {
@@ -255,6 +272,7 @@ test('the longest step of a pane keeps its room in every group of it, so that th
 test('a step in a pane works as in the list, and a pane whose last row has left stays and says so', async () => {
   toasts.length = 0
   const { root, engine } = mount(Panes)
+  nobodyOnHold(engine)
   await settle(8)
   const before = numbers(root)
   const { orders } = engine.store.tables
