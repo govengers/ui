@@ -129,7 +129,7 @@ describe('what is written above it', () => {
     const run = axisOf({ scale: 'elapsed', from: 0, to: 252_000, calendar: every })
     expect(labels(headOf(run, 800, 'en-GB').ticks)).toEqual(['0s', '30s', '1m', '1m 30s', '2m', '2m 30s', '3m', '3m 30s', '4m'])
     expect(elapsedText(1840, 'en-GB')).toBe('1.8s')
-    expect(elapsedText(250, 'de-DE')).toMatch(/^250\s?ms$/)
+    expect(['de-DE', 'en-GB'].map((locale) => [250, 1840, 65_000, 9_600_000].map((ms) => elapsedText(ms, locale)))).toEqual([['250ms', '1,8s', '1m 05s', '2h 40m'], ['250ms', '1.8s', '1m 05s', '2h 40m']])
     expect(elapsedText(7_199_000, 'en-GB')).toBe('2h')
   })
 })

@@ -212,15 +212,15 @@ export function clockOptions(locale: string): { hour: 'numeric' | '2-digit'; min
   return { hour: new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12 === true ? 'numeric' : '2-digit', minute: '2-digit' }
 }
 
-/** "0s", "250ms", "1m 30s", "2h": how long after the start. `step` drops what is always the same. */
+/** "0s", "250ms", "1m 30s", "2h": how long after the start, with the letters of `formatSpan` in every language. `step` drops what is always the same. */
 export function elapsedText(ms: number, locale: string, step = ms): string {
-  const say = (value: number, unit: string): string => new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'narrow', maximumFractionDigits: 1 }).format(value)
-  if (ms === 0) return say(0, step < 1000 && step > 0 ? 'millisecond' : step < hour ? 'second' : 'hour')
-  if (ms < 1000) return say(Math.round(ms), 'millisecond')
-  if (ms < minute) return say(ms / 1000, 'second')
-  const [large, small] = ms < hour ? ['minute', 'second'] as const : ['hour', 'minute'] as const
+  const say = (value: number, unit: 'ms' | 's' | 'm' | 'h'): string => `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value)}${unit}`
+  if (ms === 0) return say(0, step < 1000 && step > 0 ? 'ms' : step < hour ? 's' : 'h')
+  if (ms < 1000) return say(Math.round(ms), 'ms')
+  if (ms < minute) return say(ms / 1000, 's')
+  const [large, small] = ms < hour ? ['m', 's'] as const : ['h', 'm'] as const
   const size = ms < hour ? minute : hour
   const rest = Math.round((ms % size) / (size / 60))
   const whole = Math.floor(ms / size)
-  return rest === 0 ? say(whole, large) : rest === 60 ? say(whole + 1, large) : `${say(whole, large)} ${say(rest, small)}`
+  return rest === 0 ? say(whole, large) : rest === 60 ? say(whole + 1, large) : `${say(whole, large)} ${String(rest).padStart(2, '0')}${small}`
 }
