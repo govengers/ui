@@ -5,12 +5,12 @@ import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
+import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName } from '../../../../../ui/Panes/panes'
-import Skeleton from '../../../../../ui/Skeleton/Skeleton.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import { useAct } from '../act'
 import { followThread } from '../commands/decide'
@@ -135,7 +135,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
     >
       <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :alone="alone" @write="talk?.write()" /></template>
       <template #main>
-        <div v-if="loading.state.value === 'loading'" class="coming"><Skeleton shape="row" :count="4" /></div>
+        <MessageList v-if="loading.state.value === 'loading'" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
         <Talk
           v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone" :place="shown" :loading="reading" :new-from="newFrom"
           :send-options="waits ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
@@ -159,6 +159,6 @@ useShortcuts(() => t('chat.keys.list'), () => [
 </template>
 
 <style scoped>
-.coming { padding: calc(var(--ui-pane-head-h) + var(--ui-space-4)) var(--ui-page-p); }
+.coming { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; padding-block-start: var(--ui-pane-head-h); }
 .none { flex: 1; display: grid; place-items: center; margin: 0; padding: var(--ui-page-p); color: var(--ui-muted); }
 </style>
