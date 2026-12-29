@@ -29,6 +29,10 @@ from the bottom with its own search field.
 </Field>
 ```
 
+The page has a `live.customers` for this; a new project begins with `live.users`. `OptionSearch` is a type of `@/ui/OptionList/options`,
+`connection` is `useLiveConnection()` from `@/api/vue`. An option is `{ value, label, hint?, note?, icon?, tone?, avatar?, group?, disabled? }`: `hint` at the end of the row and
+searched too, `note` a second line, `avatar` a picture's address or `true` for initials ([listbox](../listbox.md)). Where the person may choose again, take `selected` from `@select`.
+
 ```ts
 const customer = computed(() => order.value && { value: order.value.customer.id, label: order.value.customer.name })
 const searchCustomers: OptionSearch = async (text, signal) => {
@@ -136,7 +140,8 @@ came. The rows change at once. The sheet slides up.
 
 ## Agent
 
-One step: `fill` writes the text, waits for the list, also from a server, chooses the option of that name or `value` and leaves the field. An option it cannot
+One step: `fill` writes the text, waits for the list, also from a server, chooses the option of that name and leaves the field; a `value` only where the search finds the record by it, for it is typed
+like a name. An option it cannot
 find stops the plan and says so.
 
 ```ts
@@ -162,8 +167,7 @@ find stops the plan and says so.
 - A search starts 150 ms after the last key, at once on opening. A newer text aborts the older
   signal and only the newest answer counts, also when the search ignores the signal. The old rows
   stay until then: no key takes one, a press does, because it means the row that was seen.
-- The value cannot be cleared while the field is `required`: no X. An emptied required field still
-  emits `null`, and the browser refuses the submit.
+- `required` takes the X from a chosen value and lets the browser refuse the submit. An emptied field still emits `null`: the model has to take it.
 - X and Retry are not tab stops: emptying the field and Enter do the same from the keyboard.
 - What the field says about a text stands in the [Field](../Field/Field.md) around it. Without one there is
   only the red line, so give a Combobox in a filter bar a Field with `hide-label`.
