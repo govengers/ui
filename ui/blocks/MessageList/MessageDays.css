@@ -14,7 +14,7 @@
 /* The day begins with the new ones: one line says both, where the three words have room on it. A long date has none on a phone (MessageDays.vue). */
 @container ui-messages (width >= 24rem) {
   .ui-messages__day[data-new]:not([data-plain])::before { border-color: var(--ui-accent); }
-  .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news) { position: relative; justify-content: space-between; height: 1.5rem; margin-block-start: -1.5rem; }
+  .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news) { position: relative; justify-content: space-between; height: 1.5rem; margin-block: -1.5rem calc((var(--ui-touch-min) - 1.5rem) / 2); /* What a finger presses is higher than the line. */ }
   .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news::after) { display: none; }
   .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news > *) { background: var(--ui-surface); }
   .ui-messages__day[data-new]:not([data-plain]) > :deep(.ui-messages__news > :first-child) { padding-inline-end: var(--ui-space-3); }
