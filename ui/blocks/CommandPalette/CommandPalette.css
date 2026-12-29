@@ -11,6 +11,8 @@
   border: var(--ui-border-width) solid var(--ui-raised-line);
   border-radius: var(--ui-radius-card);
   background: var(--ui-raised);
+  /* From the ink, as in a Dialog: a raised ground can have the very grey of the page's own rules. */
+  --ui-divider: color-mix(in srgb, var(--ui-ink) 16%, transparent);
   color: var(--ui-ink);
   box-shadow: var(--ui-shadow-lg);
   /* Not under [open] alone: a display on the closed one would overrule the browser's display: none. */
