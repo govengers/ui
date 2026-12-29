@@ -239,8 +239,8 @@ defineExpose({
 .from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .from :deep(a) { color: inherit; }
 /* What one came for, right under the name of the channel: until when, then what. */
-.urgent { flex: none; display: flex; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
-.urgent p { display: grid; flex: 1; min-width: 0; margin: 0; font-variant-numeric: tabular-nums; }
+.urgent { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-3); padding: var(--ui-space-2) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); }
+.urgent p { display: grid; flex: 1 1 0; min-width: min(100%, 8rem); margin: 0; font-variant-numeric: tabular-nums; }
 .urgent strong { font-weight: var(--ui-weight-semibold); }
 .urgent span { color: var(--ui-ink-2); font-size: var(--ui-text-sm); }
 .urgent > * { flex: none; }
