@@ -14,7 +14,7 @@ test('the tabs count what the lists show, and the open ones add up', async () =>
   expect(tabs(root)).toEqual(['Open 13', 'Late 5', 'Ready to ship 1', 'Drafts 1', 'Shipped 10'])
   expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
   expect(engine.context.rows('sales').filter((order) => order.status === 'confirmed').reduce((sum, order) => sum + order.total, 0)).toBe(111_012.7)
-  expect(read(rowOf(root, 'SO-4121'))).toContain('Promised 19 Jan28 Jan9 days late7741-Aretz8 WB-1500, 8 DR-4€11,792.80')
+  expect(read(rowOf(root, 'SO-4121'))).toContain('Promised 19 Jan28 Jan9 days late 7741-Aretz8 WB-1500, 8 DR-4€11,792.80')
   await go('/sales?tab=late')
   expect(texts(root, 'tbody tr').map((row) => /SO-\d+/.exec(row)![0])).toEqual(['SO-4121', 'SO-4124', 'SO-4125', 'SO-4130', 'SO-4127'])
 })
@@ -48,9 +48,23 @@ test('of two deliveries of one order the late one is the one that is said, with 
   const { promised, ships, daysLate, trucks } = engine.context.shown('sales', 'SO-4121')
   expect([trucks.length, daysLate]).toEqual([2, 9])
   expect([promised, ships]).toEqual([trucks[0]!.promised, trucks[0]!.ships])
-  expect(read(rowOf(root, 'SO-4121'))).toContain('one of 2 deliveries')
+  expect(read(rowOf(root, 'SO-4121'))).toContain('9 days late one of 2 deliveries')
   await go('/sales/SO-4121')
   expect(read(root.querySelector('.answer'))).toContain('Ships on 28 Jan, 9 days late.One of 2 deliveries, promised for 19 Jan. The other one ships on 1 Feb.')
+})
+
+test('of two deliveries the packed one is shipped alone, and the page says what is left', async () => {
+  const { root, engine } = await open('/sales/SO-4141')
+  const [drawers, lamps] = engine.store.tables.sales.find(({ id }) => id === 'SO-4141')!.lines
+  engine.context.update('sales', 'SO-4141', { promised: 14, lines: [{ ...drawers!, promised: 1 }, { ...lamps!, quantity: 60, promised: 14 }] })
+  await settle(12)
+  expect(read(root.querySelector('.answer h2'))).toBe('One delivery is packed and ready to ship.')
+  await press(button('Ship this delivery', root))
+  expect(read(document.querySelector('.ui-toast'))).toContain('One delivery of SO-4141 shipped.')
+  expect(read(root.querySelector('.answer'))).toContain('Ships on 1 Feb, as promised.The other delivery has left already.')
+  expect(button('Ship this delivery', root)).toBeUndefined()
+  await press(button('Undo', document))
+  expect(read(root.querySelector('.answer h2'))).toBe('One delivery is packed and ready to ship.')
 })
 
 test('what has left says when it did, and whether that was as promised', async () => {

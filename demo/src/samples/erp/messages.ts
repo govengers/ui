@@ -35,7 +35,7 @@ export const messages = {
         empty: { open: 'No open orders', late: 'Every open order ships as promised', ready: 'Nothing is packed and waiting', drafts: 'No drafts', shipped: 'Nothing has been shipped yet', cancelled: 'No order was cancelled' },
         gone: 'There is no order {order}', notHere: 'Nothing under {tab}', elsewhere: 'One order under {tab} matches. | {n} orders under {tab} match.', showTab: 'Show under {tab}',
         shipsLate: 'Ships on {day}, 1 day late. | Ships on {day}, {n} days late.', shipsOnTime: 'Ships on {day}, as promised.', shipInParts: 'Ships on {days}, as promised.', isReady: 'Packed and ready to ship.', isDraft: 'Not confirmed yet.', isShipped: 'Shipped.', isCancelled: 'Cancelled.', shippedOn: 'Shipped on {day}.', shippedOnTime: 'Shipped on {day}, as promised.', cancelledOn: 'Cancelled on {day}.',
-        wasPromised: 'Promised for {day}.', partPromised: 'One of {n} deliveries, promised for {day}.', otherShips: 'The other one ships on {days}.', oneLeft: 'The other one has left already.', partReady: 'One delivery is packed and ready to ship.', wasWanted: 'Wanted by {day}.', waitsFor: 'It waits for',
+        wasPromised: 'Promised for {day}.', partPromised: 'One of {n} deliveries, promised for {day}.', otherShips: 'The other one ships on {days}.', oneLeft: 'The other delivery has left already.', partReady: 'One delivery is packed and ready to ship.', wasWanted: 'Wanted by {day}.', waitsFor: 'It waits for',
         madeIn: 'Made in', fromStock: 'From stock', net: 'Net total', contact: 'Contact', deliverTo: 'Deliver to', terms: 'Terms', net30: '{n} days net', takenBy: 'Taken by',
       },
 
@@ -234,7 +234,7 @@ export const messages = {
         empty: { open: 'Keine offenen Aufträge', late: 'Jeder offene Auftrag geht wie zugesagt raus', ready: 'Nichts steht gepackt bereit', drafts: 'Keine Entwürfe', shipped: 'Noch nichts versendet', cancelled: 'Kein Auftrag wurde storniert' },
         gone: 'Einen Auftrag {order} gibt es nicht', notHere: 'Nichts unter {tab}', elsewhere: 'Ein Auftrag unter {tab} passt. | {n} Aufträge unter {tab} passen.', showTab: 'Unter {tab} zeigen',
         shipsLate: 'Geht am {day} raus, 1 Tag zu spät. | Geht am {day} raus, {n} Tage zu spät.', shipsOnTime: 'Geht am {day} raus, wie zugesagt.', shipInParts: 'Geht am {days} raus, wie zugesagt.', isReady: 'Gepackt und versandbereit.', isDraft: 'Noch nicht bestätigt.', isShipped: 'Versendet.', isCancelled: 'Storniert.', shippedOn: 'Versendet am {day}.', shippedOnTime: 'Versendet am {day}, wie zugesagt.', cancelledOn: 'Storniert am {day}.',
-        wasPromised: 'Zugesagt für {day}.', partPromised: 'Eine von {n} Lieferungen, zugesagt für {day}.', otherShips: 'Die andere geht am {days} raus.', oneLeft: 'Die andere ist schon raus.', partReady: 'Eine Lieferung ist verpackt und versandbereit.', wasWanted: 'Gewünscht bis {day}.', waitsFor: 'Er wartet auf',
+        wasPromised: 'Zugesagt für {day}.', partPromised: 'Eine von {n} Lieferungen, zugesagt für {day}.', otherShips: 'Die andere geht am {days} raus.', oneLeft: 'Die andere Lieferung ist schon raus.', partReady: 'Eine Lieferung ist verpackt und versandbereit.', wasWanted: 'Gewünscht bis {day}.', waitsFor: 'Er wartet auf',
         madeIn: 'Gefertigt in', fromStock: 'Vom Lager', net: 'Summe netto', contact: 'Kontakt', deliverTo: 'Lieferung an', terms: 'Zahlung', net30: '{n} Tage netto', takenBy: 'Aufgenommen von',
       },
 
