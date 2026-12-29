@@ -43,7 +43,7 @@ label, li { margin: 0; }
 `).replace(/^(?=.)/gm, '  ')}  label { font-weight: inherit; }
   label:where(${outermost}) { font-weight: var(--ui-weight-normal); }
 }
-${base.slice(until).replaceAll(/(:root(?:\[[^\]]+\]|:not\([^)]+\))) \*(?=[,: ])/g, `$1 ${piece}`).replaceAll(/ scroll-behavior: auto !important;/g, '')}`
+${base.slice(until).replaceAll(/(:root(?:\[[^\]]+\]|:not\([^)]+\))?) \*(?=[,: ])/g, `$1 ${piece}`).replaceAll(/ scroll-behavior: auto !important;/g, '')}`
 }
 
 /**

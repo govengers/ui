@@ -105,4 +105,4 @@ img, svg { display: block; max-width: 100%; }
 
 /* Paper shows one moment. The browser lays the page out anew for it, and what fades in from then on is printed
    at its start: as an empty place. */
-@media print { *, *::before, *::after { animation: none !important; } }
+@media print { :root *, :root *::before, :root *::after { animation: none !important; } }
