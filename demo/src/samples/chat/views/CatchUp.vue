@@ -24,7 +24,7 @@ import { useToastsOver } from '../parts/lift'
 import Talk from '../parts/Talk.vue'
 import { addressOf } from '../places'
 import { tight, useWidth } from '../room'
-import { useLoading, type Loading } from '../server'
+import { useLoading } from '../server'
 import { state } from '../state'
 import { lines } from '../store'
 import { useTalking } from '../talking'
@@ -43,14 +43,13 @@ const phone = usePhone()
 const alone = computed(() => (panes.value === null ? phone.value : panes.value.room === 'narrow'))
 useToastsOver(() => (alone.value ? undefined : (panes.value?.$el as Element | undefined)?.querySelector<HTMLElement>('[data-pane="list"]')))
 const loading = useLoading()
-/** When the list could not be read, the one that stands there still opens. */
-const reading: Loading = { state: ref('ready'), retry: loading.retry }
 const triage = useTriage(() => alone.value)
 const { open, entry, place, newFrom, tab } = triage
-/** Read once it stays: a second try takes nothing away from who is writing. */
-const fresh = ref(true)
-watch(loading.state, (now) => { if (now !== 'loading') fresh.value = false }, { immediate: true })
-const waiting = computed(() => fresh.value && loading.state.value === 'loading')
+/** Not here yet, or it could not be read: then no conversation is said to wait, and none stands open. */
+const waiting = computed(() => loading.state.value !== 'ready')
+/** Also during a second try: on a phone the list stays, where it is said and asked for again. */
+const failed = ref(false)
+watch(loading.state, (now) => { if (now !== 'loading') failed.value = now === 'failed' })
 
 /** Nobody has written anything yet: the first channel is where one begins. */
 const first = computed(() => (Object.keys(state.messages).length === 0 ? lines.value[0]?.conversation.id : undefined))
@@ -105,7 +104,7 @@ watch([open, alone], async ([id, single], [before, was]) => {
 
 /** On a phone the pane that is seen; the address says what is open, so the way back of the browser closes it. */
 const pane = computed<PaneName>({
-  get: () => (alone.value && place.value !== undefined ? 'main' : 'list'),
+  get: () => (alone.value && place.value !== undefined && !failed.value ? 'main' : 'list'),
   set(name) {
     if (name !== 'list' || !alone.value || place.value === undefined) return
     if (typeof history.state?.back === 'string') router.back()
@@ -163,9 +162,10 @@ useShortcuts(() => t('chat.keys.list'), () => [
     >
       <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :waits="waiting" :alone="alone" :first="alone ? first : undefined" @write="talk?.write()" /></template>
       <template #main>
-        <MessageList v-if="waiting" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
+        <MessageList v-if="loading.state.value === 'loading'" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
+        <div v-else-if="waiting" />
         <Talk
-          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone || short" :away="pane === 'list' && alone" :place="shown" :loading="reading" :new-from="newFrom" :go-to="entry?.item.message"
+          v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone || short" :away="pane === 'list' && alone" :place="shown" :loading="loading" :new-from="newFrom" :go-to="entry?.item.message"
           :send-options="waits && !asks ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: sendAndFinish }] : undefined"
           @read="triage.read" @seen="triage.seen" @unread="unread"
         >

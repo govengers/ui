@@ -278,11 +278,13 @@ describe('the states', () => {
     expect(root.querySelector('.ui-item-list')!.getAttribute('aria-busy')).toBe('true')
     expect(root.querySelectorAll('.ui-item')).toHaveLength(0)
   })
-  test('a list that could not be read says so, and what is open stays readable', async () => {
+  test('a list that could not be read says so and nothing else: no number, no rows, no conversation, also after Retry', async () => {
     const { root } = await open('/catch-up', { show: 'error' })
+    const shows = (): unknown[] => [heading(root), said(root.querySelector('.rows [role=alert] p')), root.querySelectorAll('.ui-item').length, said(root.querySelector('[data-pane="main"]'))]
     await answered()
-    expect(said(root.querySelector('.rows'))).toContain('The list could not be loaded.')
-    expect(said(root.querySelector('.talk h2'))).toBe('Showcase 7: side panel cracked in transit')
+    expect(shows()).toEqual(['Catch up', 'The list could not be loaded.', 0, ''])
+    await press(labelled(root, 'Retry'))
+    expect(shows()).toEqual(['Catch up', 'The list could not be loaded.', 0, ''])
   })
   test('an empty workspace says what will stand here', async () => {
     const { root } = await open('/catch-up', { show: 'empty' })

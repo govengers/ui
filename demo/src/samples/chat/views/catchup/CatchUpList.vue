@@ -19,7 +19,7 @@ import EntryLines from './EntryLines.vue'
 import { useLines, type Row } from './lines'
 import type { Tab, Triage } from './triage'
 
-const props = defineProps<{ triage: Triage; loading: Loading; /** Nothing is there yet. */ waits: boolean; /** The list has the screen for itself: a phone. */ alone: boolean; /** Nobody has written yet, and nothing stands beside it: where one begins. */ first?: Id | undefined }>()
+const props = defineProps<{ triage: Triage; loading: Loading; /** Nothing is there yet, or it could not be read. */ waits: boolean; /** The list has the screen for itself: a phone. */ alone: boolean; /** Nobody has written yet, and nothing stands beside it: where one begins. */ first?: Id | undefined }>()
 const emit = defineEmits<{ write: [] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -95,7 +95,7 @@ defineExpose({
         <template #text="{ item }"><EntryLines :row="item" /></template>
         <template #groupEnd="{ group }"><Button v-if="group.id === 'others'" size="sm" variant="ghost" data-action="markRead" @click="triage.markRead(rest)">{{ t('chat.catchUp.othersRead') }}</Button></template>
       </ItemList>
-      <Button v-if="first && tab === 'waiting'" class="first" :to="addressOf({ conversation: first })">{{ t('chat.talk.write', { name: words.where(first) }) }}</Button>
+      <Button v-if="first && !waits && tab === 'waiting'" class="first" :to="addressOf({ conversation: first })">{{ t('chat.talk.write', { name: words.where(first) }) }}</Button>
     </div>
   </section>
 </template>
