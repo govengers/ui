@@ -27,7 +27,7 @@ const sentence = computed(() => {
     if (orders.length > 0) return say(fixes.length > 0 ? 'noPick' : 'someLate', { total }, orders.length)
     return shortage.waits.length > 0 ? say('noPickHall', { orders: words.value.list(shortage.waits) }, shortage.waits.length) : say('noPickSoon')
   }
-  return orders.length === 0 ? draft.short === 0 ? say('covers') : say('stillShort', { quantity: draft.short, unit }) : draft.late === 0 ? say('allBack', {}, orders.length) : say('someLate', { total: draft.lateTotal }, draft.late)
+  return orders.length === 0 ? draft.short === 0 ? say('wouldCover') : say('stillShort', { quantity: draft.short, unit }) : draft.late === 0 ? say('allBack', {}, orders.length) : say('wouldStay', { total: draft.lateTotal }, draft.late)
 })
 const cost = computed(() => {
   const { draft, fixes } = props.detail
@@ -35,14 +35,18 @@ const cost = computed(() => {
   if (draft.cost === 0) return t('erp.shortages.nothingMore')
   return words.value.say(fixes.some((fix) => fix.key === 'order') ? 'erp.shortages.spends' : 'erp.shortages.extra', { cost: draft.cost })
 })
-/** The first of them says it: the operations after it follow from the same move. */
-const over = computed(() => (props.unanswered ? undefined : props.detail.draft?.overload[0]))
+/** One is said as it is, of several how many there are: which ones stands at the fix that causes them. */
+const over = computed(() => {
+  const [first, ...more] = props.unanswered ? [] : props.detail.draft?.overload ?? []
+  if (first === undefined) return undefined
+  return t('erp.shortages.toSettle', { what: more.length === 0 ? words.value.say('erp.shortages.over', { ...first }) : t('erp.shortages.overMany', { n: more.length + 1 }) })
+})
 </script>
 
 <template>
   <p class="sum" role="status" :aria-busy="behind || undefined">
     <strong>{{ sentence }}</strong> {{ cost }}
-    <span v-if="over" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
+    <span v-if="over" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ over }}</span>
   </p>
 </template>
 

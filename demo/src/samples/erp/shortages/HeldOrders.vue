@@ -39,8 +39,10 @@ function track({ promised, ships, then }: HeldUp) {
 
 <style scoped>
 .held { margin: 0; padding: 0; list-style: none; color: var(--ui-ink); font-size: var(--ui-text-sm); }
-li { padding-block: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
+li { position: relative; padding-block: var(--ui-space-1); border-block-start: var(--ui-border-width) solid var(--ui-divider); }
 p { margin: 0; }
+/* The whole line leads to the order: a finger does not have to meet its number. */
+.who :deep(.record)::after { content: ""; position: absolute; inset: 0; }
 .who { display: flex; flex-wrap: wrap; column-gap: var(--ui-space-2); }
 strong { font-weight: var(--ui-weight-medium); }
 .note, .promised { color: var(--ui-muted); }
@@ -58,6 +60,6 @@ li:not([data-side]) .said { position: absolute; inline-size: 1px; block-size: 1p
 .delay { inline-size: calc(var(--_to) - var(--_from)); background: var(--ui-danger); transition: inline-size var(--ui-duration-move) var(--ui-ease-out); }
 /* As the bars above are left behind by a fix. */
 .was { inline-size: calc(var(--_was) - var(--_from)); border: 1px solid var(--ui-ink-2); border-inline-start: 0; }
-.wish { inset-block-start: 0.1em; block-size: 1.2em; margin-inline-start: -1px; border-inline-start: 2px solid var(--ui-ink); }
-@media (forced-colors: active) { .delay { border: 1px solid; } }
+.wish { inset-block-start: 0.1em; block-size: 1.2em; inline-size: 2px; margin-inline-start: -1px; background: var(--ui-ink); }
+@media (forced-colors: active) { .delay, .wish { border: 1px solid; } }
 </style>

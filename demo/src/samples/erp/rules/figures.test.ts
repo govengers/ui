@@ -83,7 +83,7 @@ describe('fixes for the lifting columns', () => {
   test('four are offered, each with its day, its cost and what it does alone', () => {
     const state = seed()
     expect(fixesFor(state, 'AC-650').map((fix) => [fix.key, short(fix.day), fix.cost, 4 - lateFor(plan(withFixes(state, [fix]).state), 'AC-650').length])).toEqual([
-      ['transfer', '13.01.', 0, 2], ['express', '18.01.', 186, 1], ['second', '20.01.', 302.4, 1], ['later', '26.01.', 0, 0],
+      ['transfer', '13.01.', 0, 2], ['express', '18.01.', 186, 1], ['second', '20.01.', 364.4, 1], ['later', '26.01.', 0, 0],
     ])
   })
   test('the cheapest of the 16 mixes brings all four back for 186.00', () => {

@@ -64,10 +64,10 @@ const covered = computed(() => {
   return orders.value.length < waited.value.length || orders.value.some(({ then }) => then.late > 0) ? t('erp.shortages.covers') : t('erp.shortages.coveredAll', { n: waited.value.length }, waited.value.length)
 })
 const title = computed(() => t(`erp.shortages.${orders.value.length === 0 ? 'balance' : props.detail.shortage === null ? 'balanceBefore' : 'balanceHeld'}`))
-/** What a fix asked too much of is still to be settled when the part is covered. The first of them says it: the operations after it follow from the same move. */
-const strain = computed(() => props.detail.strain[0])
+/** What a fix asked too much of is still to be settled when the part is covered. */
+const strain = computed(() => props.detail.strain.map((each) => words.value.say('erp.shortages.strain', { ...each })).join(' '))
 
-/** The figures are those of other ticks. For a moment that is the way it goes; later it is said. */
+/** The figures are those of other ticks. For a moment that is the way it goes; later it is said, and the button waits. */
 const behind = computed(() => [...picks.value].sort().join() !== [...(props.detail.draft?.fixes ?? [])].sort().join())
 const unanswered = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -91,7 +91,7 @@ async function run(work: () => Promise<boolean>): Promise<void> {
   if (document.activeElement === document.body) root.value?.focus({ preventScroll: true })
 }
 /** Nobody applies what he has not read: the second click of a double click, or one before the figures of these ticks are here. */
-const unread = (event?: MouseEvent): boolean => (event?.detail ?? 0) > 1 || (behind.value && !unanswered.value)
+const unread = (event?: MouseEvent): boolean => (event?.detail ?? 0) > 1 || behind.value
 const apply = (keys: readonly FixKind[]): Promise<void> => run(() => send('applyFixes', { body: { item: props.detail.item, fixes: keys.map((key) => ({ key })) }, facts: { name: props.detail.name }, count: keys.length }))
 
 const promising = ref(false)
@@ -131,7 +131,7 @@ useShortcuts(() => t('erp.shortages.title'), () => [
           <p role="status"><Icon name="circle-check" />{{ covered }}</p>
           <Button v-if="next" size="sm" :to="{ query: { part: next.item } }">{{ t('erp.shortages.next', { name: next.name }) }}</Button>
         </div>
-        <p v-if="strain" class="strain"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ words.say('erp.shortages.strain', { ...strain }) }} <RouterLink to="/production">{{ t('erp.shortages.toPlan') }}</RouterLink></span></p>
+        <p v-if="strain" class="strain"><Icon name="triangle-exclamation-point" size="sm" /><span>{{ strain }} <RouterLink to="/production">{{ t('erp.shortages.toPlan') }}</RouterLink></span></p>
       </div>
       <dl><div v-for="place in places" :key="place.key"><dt>{{ t(`erp.shortages.${place.key}`) }}</dt><dd>{{ words.quantity(place.amount, detail.unit) }}</dd></div></dl>
     </header>
@@ -148,7 +148,7 @@ useShortcuts(() => t('erp.shortages.title'), () => [
   <PaneFoot v-if="detail.shortage">
     <FixBar class="lead" :detail="detail" :behind="behind" :unanswered="unanswered" />
     <Button v-if="other" class="go" :disabled="locked || busy" @click="other.run?.()">{{ other.label }}</Button>
-    <Button v-if="main" class="go" variant="primary" data-next :data-action="main.action" :to="main.to" :disabled="locked" :loading="busy" @click="main.run?.($event)">{{ main.label }}</Button>
+    <Button v-if="main" class="go" variant="primary" data-next :data-action="main.action" :to="main.to" :disabled="locked" :loading="busy || unanswered" @click="main.run?.($event)">{{ main.label }}</Button>
   </PaneFoot>
   <PromiseDates v-model="promising" :orders="detail.orders" />
 </template>

@@ -4,7 +4,7 @@
 import { itemOf, suppliers } from '../data/catalogue'
 import { ops, type Op, type ProductionOrder, type State } from '../data/model'
 import { Draft, nextId, type Change } from './changes'
-import { proposalFor } from './buying'
+import { freightFor, proposalFor } from './buying'
 import { coverage, plan, round, sum, type Coverage, type Plan } from './plan'
 import { isWithin, measuredIn } from './stock'
 
@@ -78,8 +78,10 @@ export function fixesFor(state: State, item: string): Fix[] {
     ] })
   }
   if (second !== undefined && !state.purchases.some((order) => order.supplier === second.supplier && order.status !== 'received')) {
-    fixes.push({ key: 'second', day: second.lead, cost: round((second.price - itemOf(item).cost) * second.quantity), data: { quantity: second.quantity, unit, supplier: second.supplier, price: second.price, more: round(second.price - itemOf(item).cost), amount: round(second.price * second.quantity) }, changes: (now) => [
-      { table: 'purchases', insert: { id: nextId('PO', now.purchases), supplier: second.supplier, status: 'ordered', by: 'marit', charges: [], lines: [{ item, quantity: second.quantity, price: second.price, due: second.lead }] } },
+    const goods = round(second.price * second.quantity)
+    const freight = freightFor(second.supplier, goods)
+    fixes.push({ key: 'second', day: second.lead, cost: round((second.price - itemOf(item).cost) * second.quantity + freight), data: { quantity: second.quantity, unit, supplier: second.supplier, price: second.price, more: round(second.price - itemOf(item).cost), amount: round(goods + freight), freight }, changes: (now) => [
+      { table: 'purchases', insert: { id: nextId('PO', now.purchases), supplier: second.supplier, status: 'ordered', by: 'marit', charges: freight > 0 ? [{ kind: 'freight', amount: freight }] : [], lines: [{ item, quantity: second.quantity, price: second.price, due: second.lead }] } },
     ] })
   }
   fixes.push(...later(state, cover))

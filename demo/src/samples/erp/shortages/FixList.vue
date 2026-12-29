@@ -35,7 +35,7 @@ const effect = ({ alone }: ShownFix): string => (alone === 0 ? t('erp.shortages.
         <span class="what">
           <span class="title">{{ titleOf(fix, t, words) }}</span>
           <span class="note">{{ note(fix) }}</span>
-          <span v-for="over in fix.overload.filter((each) => each.op !== 'pack')" :key="over.op" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
+          <span v-for="over in fix.overload" :key="`${over.op} ${over.day}`" class="over"><Icon name="triangle-exclamation-point" size="sm" />{{ words.say('erp.shortages.over', { ...over }) }}</span>
         </span>
         <span class="day"><span class="named">{{ t('erp.shortages.since') }}&nbsp;</span>{{ words.day(fix.day) }}</span>
         <span class="cost">{{ fix.cost === 0 ? t('erp.shortages.free') : words.money(fix.cost) }}</span>

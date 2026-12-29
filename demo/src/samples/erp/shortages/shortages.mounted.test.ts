@@ -23,7 +23,7 @@ describe('the morning', () => {
     const { root, engine } = await open()
     const before = JSON.stringify(engine.store.tables)
     await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
-    expect(text(root, '.sum')).toBe('2 orders stay late, €20,872.30. No extra cost.')
+    expect(text(root, '.sum')).toBe('2 orders would stay late, €20,872.30. No extra cost.')
     expect(texts(root, '.moved')).toEqual(['19 Jan', '28 Jan'])
     // The chart shows what it would make of the worst day, over what it is without.
     expect(text(root, '.ui-chart')).toContain('Before')
@@ -35,7 +35,7 @@ describe('the morning', () => {
   test('ends with no late order after two steps, and Undo takes both back', async () => {
     const { root, router, go } = await open()
     await press(main(root))
-    expect(text(root, '.sum')).toBe('All 4 orders ship as promised. €186.00 on top. Still to settle: Assembly on 26 Jan with 26.8 of 24 h')
+    expect(text(root, '.sum')).toBe('All 4 orders would ship as promised. €186.00 on top. Still to settle: 2 days with more work than hours')
     await press(main(root))
     expect(line(root)).toStartWith('1 customer order will ship late, €5,979.00.')
     expect(count(root)).toBe('3')
@@ -46,7 +46,7 @@ describe('the morning', () => {
     expect(texts(root, '.held .ships')).toEqual(['19 Janas promised', '21 Janas promised', '26 Janas promised', '28 Janas promised'])
     expect(root.querySelectorAll('.held .was')).toHaveLength(4)
     // What the fix cost the others is still to be settled, and is said until it is.
-    expect(text(root, '.strain')).toBe('Assembly on 26 Jan has 26.8 h of work for 24 h. Open the plan')
+    expect(text(root, '.strain')).toBe('Assembly on 26 Jan has 26.8 h of work for 24 h. Test and pack on 27 Jan has 9 h of work for 8 h. Open the plan')
     await press(root.querySelector<HTMLElement>('.covered a'))
     expect(text(root, '.why')).toContain('60 pcs of PO-3318 have stood at dock 2 since 07:10, not booked in.')
     // Whoever is at the dock counts them: the way there is the button here.
@@ -84,10 +84,21 @@ describe('the morning', () => {
     await settle(1)
     main(root).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))
     await settle(12)
-    expect(text(root, '.sum')).toStartWith('All 4 orders ship as promised.')
+    expect(text(root, '.sum')).toStartWith('All 4 orders would ship as promised.')
     expect(engine.store.tables.history.some(({ kind }) => kind.startsWith('fix.'))).toBe(false)
     expect(engine.store.tables.purchases).toHaveLength(before)
   })
+
+  test('nor before what it would do has been worked out, however long that takes', async () => {
+    const { root, engine } = await open()
+    engine.show('slow')
+    await press(root.querySelector<HTMLInputElement>('[name="fix-transfer"]'))
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    main(root).click()
+    await new Promise((resolve) => setTimeout(resolve, 2600))
+    expect(engine.store.tables.history.some(({ kind }) => kind.startsWith('fix.'))).toBe(false)
+    expect(text(root, '.sum')).toStartWith('2 orders would stay late')
+  }, 10_000)
 
   test('what is ticked for another part stays when the one before it is carried out', async () => {
     const { root, engine, go } = await open('/?part=TU-6060')
@@ -127,7 +138,7 @@ describe('the morning', () => {
   test('a lot inside its limits is released, an order that waits is approved', async () => {
     const { root, go, router } = await open('/?part=TU-6060')
     await press(root.querySelector<HTMLInputElement>('[name="fix-release"]'))
-    expect(text(root, '.sum')).toBe('The gap is closed. No extra cost.')
+    expect(text(root, '.sum')).toBe('The gap would be closed. No extra cost.')
     await press(main(root))
     expect(text(root, '.covered p')).toBe('Production can go on as planned.')
     await go('/?part=TP-1500')
