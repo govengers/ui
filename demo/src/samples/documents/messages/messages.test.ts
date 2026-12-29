@@ -2,6 +2,7 @@
 // somebody outside.
 import { expect, test } from 'bun:test'
 import { messages } from '.'
+import { stopped } from '../words'
 
 const textsOf = (node: unknown, path: string): [string, string][] => (typeof node === 'string' ? [[path, node]] : Object.entries(node as object).flatMap(([key, value]) => textsOf(value, `${path}.${key}`)))
 const [en, de] = [textsOf(messages.en['documents'], ''), textsOf(messages.de['documents'], '')]
@@ -17,4 +18,9 @@ test('the German ones say du, and Sie only to somebody outside', () => {
   const formal = de.filter(([path, text]) => !path.includes('.guest.') && /[\wäöüß,;:–-]+ (?:Sie|Ihnen|Ihre?[nmrs]?)\b/.test(text))
   expect(formal).toEqual([])
   expect(de.filter(([path, text]) => path.includes('.guest.') && /\b(?:du|dich|dir|dein\w*)\b/i.test(text))).toEqual([])
+})
+
+test('a day with a short month, or a reason that is a sentence, ends with one full stop', () => {
+  expect(stopped('Fällig 20. Jan..')).toBe('Fällig 20. Jan.')
+  expect(stopped('Grund der Sperre: Schadensfall 2020, noch offen.. Danach')).toBe('Grund der Sperre: Schadensfall 2020, noch offen. Danach')
 })

@@ -5,7 +5,7 @@ import { ApiError, type MutationTarget } from '@/api/runtime'
 import { useLiveConnection } from '@/api/vue'
 import { useUndo, type Change } from '../../../../ui/undo'
 import { calls } from './world'
-import { useWords } from './words'
+import { stopped, useWords } from './words'
 
 type Answer = Record<string, unknown>
 export interface Command<Parameters, Body> {
@@ -50,7 +50,7 @@ export function useCommand(): Commands {
     const key = `documents.refused.${reason}`
     if (reason === undefined || !te(key, 'en')) return failure
     const { at, until, ...rest } = about
-    const message = t(key, { ...rest, ...(at === undefined ? {} : { at: words.value.since(at) }), ...(until === undefined ? {} : { until: words.value.day(until) }) })
+    const message = stopped(t(key, { ...rest, ...(at === undefined ? {} : { at: words.value.since(at) }), ...(until === undefined ? {} : { until: words.value.day(until) }) }))
     return new ApiError(failure.status, { code: failure.code, message })
   }
   async function send<Parameters extends object, Body>(call: MutationTarget<Parameters, Body, any>, params: Parameters, body: Body): Promise<Answer> {

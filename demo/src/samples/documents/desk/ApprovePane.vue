@@ -8,7 +8,7 @@ import Checklist from '../../../../../ui/blocks/Checklist/Checklist.vue'
 import type { Check } from '../../../../../ui/blocks/Checklist/checklist'
 import type { Id } from '../model/types'
 import { routeSteps } from '../parts/route'
-import { useWords } from '../words'
+import { stopped, useWords } from '../words'
 import type { DeskItem } from '../world'
 import ChangeList from '../parts/ChangeList.vue'
 import FactList from './FactList.vue'
@@ -43,7 +43,7 @@ const facts = computed(() => {
 <template>
   <div class="asked">
     <div class="who">
-      <p>{{ t('documents.desk.asked', { person: route.askedByName, when: words.since(route.at) }) }} <span v-if="!within" :class="{ late: route.overdue }">{{ t('documents.desk.dueLine', { due: words.due(route.due) }) }}</span></p>
+      <p>{{ t('documents.desk.asked', { person: route.askedByName, when: words.since(route.at) }) }} <span v-if="!within" :class="{ late: route.overdue }">{{ stopped(t('documents.desk.dueLine', { due: words.due(route.due) })) }}</span></p>
       <p v-if="route.message" class="message"><q>{{ route.message }}</q></p>
     </div>
     <Checklist v-if="checks.length > 0" :title="t('documents.desk.checks.title')" :checks="checks" @settle="openOther">

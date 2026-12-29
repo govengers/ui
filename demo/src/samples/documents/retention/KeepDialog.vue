@@ -10,7 +10,7 @@ import Textarea from '../../../../../ui/Textarea/Textarea.vue'
 import { useNow } from '../../../../../ui/now'
 import { useSubmit } from '../../../../../ui/submit'
 import { dayOf, yearOf } from '../model/time'
-import { useWords } from '../words'
+import { stopped, useWords } from '../words'
 import type { ShownDocument } from '../world'
 import { useKeeping, type Act } from './useKeeping'
 
@@ -28,7 +28,7 @@ const description = computed(() => {
   if (props.act === 'longer') return undefined
   if (props.act === 'hold') return t(`documents.retention.keep.holdText${one.value ? '' : 'Many'}`)
   const { hold, due, keepUntil } = one.value!
-  return t(`documents.retention.keep.${due ? 'releaseText' : keepUntil === null ? 'releaseOpen' : 'releaseKept'}`, { reason: hold!.reason, day: keepUntil === null ? '' : words.value.day(keepUntil) })
+  return stopped(t(`documents.retention.keep.${due ? 'releaseText' : keepUntil === null ? 'releaseOpen' : 'releaseKept'}`, { reason: hold!.reason, day: keepUntil === null ? '' : words.value.day(keepUntil) }))
 })
 /** A period ends with a year, so what is kept longer comes up again with the others in a January. */
 const thisYear = computed(() => yearOf(dayOf(now.value.getTime())))

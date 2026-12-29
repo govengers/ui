@@ -11,6 +11,9 @@ import { dayOf, daysBetween } from './model/time'
 import type { Cents, Day, Field, Id, Moment, Person } from './model/types'
 import type { Effect } from './rules/compare'
 
+/** "Fällig 20. Jan." has its full stop already, and so has a reason that somebody wrote as a sentence. */
+export const stopped = (sentence: string): string => sentence.replaceAll('..', '.')
+
 export interface Words {
   /** Words of a sentence that stand alone: "Scanned". */
   capital(text: string): string
