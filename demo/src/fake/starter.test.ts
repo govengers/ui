@@ -92,7 +92,7 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
   test('what waits is what the open orders are worth, late ones included', async () => {
     const open = (await getOrders(client, { filter: { where: { field: 'status', op: 'eq', value: 'open' } } })).items
     const late = (await getOrders(client, { filter: { where: { field: 'late', op: 'eq', value: true } } })).items
-    expect(await getOrdersWaiting(client)).toEqual({ orders: open.length, total: sum(open, (order) => order.total), late: late.length, lateTotal: sum(late, (order) => order.total) })
+    expect(await getOrdersWaiting(client)).toEqual({ orders: open.length, total: sum(open, (order) => order.total), late: late.length, lateTotal: sum(late, (order) => order.total), at: expect.any(String) })
     expect(open.length).toBeGreaterThan(late.length)
     expect(late.length).toBeGreaterThanOrEqual(onHold.length)
   })

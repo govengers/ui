@@ -390,6 +390,8 @@ export interface OrdersWaiting {
   total: number
   late: number
   lateTotal: number
+  /** When it was counted. A link to the late ones asks for what was due until then, so there are as many as were counted. */
+  at: string
 }
 
 /** Past its date, broken off, or waiting for one of us: in this order somebody is needed. */

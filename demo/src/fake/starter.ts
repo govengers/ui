@@ -469,7 +469,7 @@ export const starter = define({
       const open = context.rows('orders').filter((order) => order.status === 'open')
       const sum = (orders: readonly Order[]): number => orders.reduce((total, order) => total + cents(order.total), 0) / 100
       const late = open.filter((order) => order.late)
-      return { orders: open.length, total: sum(open), late: late.length, lateTotal: sum(late) }
+      return { orders: open.length, total: sum(open), late: late.length, lateTotal: sum(late), at: context.now() }
     }),
   },
   calls,
