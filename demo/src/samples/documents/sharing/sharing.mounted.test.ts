@@ -12,7 +12,7 @@ beforeEach(() => { narrow = wide(); alone(true) })
 afterEach(() => { narrow(); alone(false) })
 
 const rows = (root: ParentNode): HTMLElement[] => [...root.querySelectorAll<HTMLElement>('.ui-table__row')]
-const titles = (root: ParentNode): string[] => rows(root).map((each) => text(each.querySelector('.title')))
+const names = (root: ParentNode): string[] => rows(root).map((each) => text(each.querySelector('.title')))
 const record = (root: ParentNode): HTMLElement => root.querySelector('.ui-detail-beside:not(.ui-detail-beside-leave-active)')!
 const dialog = (): HTMLElement => [...document.querySelectorAll<HTMLElement>('dialog[open]')].at(-1)!
 const hartig = '/s/b3wfy9pdz6c5kn'
@@ -20,10 +20,14 @@ const hartig = '/s/b3wfy9pdz6c5kn'
 describe('the links', () => {
   test('the one that ends first stands on top, and it says how much can be seen', async () => {
     const { root, go } = await openView('/sharing')
-    expect(titles(root)).toEqual(['Temperature logs Ostertor, December', 'Lighting plan hall 2', 'Annual accounts 2025', 'Inspection reports Nordhafen'])
+    expect(names(root)).toEqual(['Brunnhuber Eiskrem, quality', 'Lohrmann & Sohn', 'Dr. Pauline Hartig, tax adviser', 'Prüfbüro Eckwardt'])
+    // Under each what they see, and what keeps it from others where something does.
+    expect(rows(root).map((each) => text(each.querySelector('.words')))).toEqual(['Brunnhuber Eiskrem, qualityTemperature logs Ostertor, December', 'Lohrmann & SohnLighting plan hall 2', 'Dr. Pauline Hartig, tax adviserAnnual accounts 2025With a password, to read only', 'Prüfbüro EckwardtInspection reports Nordhafen, 4 documents'])
+    // Four are seen at once: neither a field to look for one nor a line that counts them again.
+    expect(root.querySelector('input[type="search"], .ui-pagination')).toBeNull()
     expect(text(root.querySelector('.ui-page-header'))).toContain('7 documents can be seen from outside. One link ends tomorrow: Brunnhuber Eiskrem, quality.')
     await go('/sharing?tab=ended')
-    expect(titles(root)).toEqual(['Lease Ostertor cold hall'])
+    expect(names(root)).toEqual(['Kanzlei Osterkamp, lawyer of the landlord'])
   })
   test('ended at once, and Undo gives the same address back', async () => {
     const { root, engine } = await openView('/sharing?item=logs-ostertor')
@@ -31,9 +35,9 @@ describe('the links', () => {
     expect(record(root).querySelector<HTMLInputElement>('[name="link"]')!.value).toEndWith(`/s/${token}`)
     await press(button('End now', record(root)))
     expect(said()).toContain('The link for Brunnhuber Eiskrem, quality has ended')
-    expect(titles(root)).toHaveLength(3)
+    expect(names(root)).toHaveLength(3)
     await press(button('Undo'))
-    expect(titles(root)[0]).toBe('Temperature logs Ostertor, December')
+    expect(names(root)[0]).toBe('Brunnhuber Eiskrem, quality')
     expect(engine.context.shown('shares', 'logs-ostertor')).toMatchObject({ active: true, token })
   })
   test('a newer version since: what changed is one press away, and so is showing it to them', async () => {
@@ -54,7 +58,7 @@ describe('the links', () => {
     await submit('dialog[open] form')
     expect(said()).toContain('ends on Feb 11, 2027')
     expect(engine.context.shown('shares', 'logs-ostertor').ends).toBe('2027-02-11')
-    expect(titles(root).indexOf('Temperature logs Ostertor, December')).toBe(2)
+    expect(names(root).indexOf('Brunnhuber Eiskrem, quality')).toBe(2)
   })
   test('an ended one is shared again: the dialog knows what and for whom, and ends with a new link', async () => {
     const { root, engine } = await openView('/sharing?tab=ended&item=lease-v3')
@@ -107,7 +111,7 @@ describe('the page behind a link', () => {
     expect(text(root)).toContain('Dr. Pauline Hartig, tax adviser sees this page after typing the password Fischmarkt-22.')
     expect(engine.context.shown('shares', 'accounts-2025').opened).toBe(3)
     await press(button('Back to Sharing', root))
-    expect(titles(root)).toHaveLength(4)
+    expect(names(root)).toHaveLength(4)
   })
   test('several documents: one lies open, the address knows which', async () => {
     const { root, router, engine } = await openView('/s/m8tgh4r2qxv7ep')

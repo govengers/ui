@@ -23,10 +23,10 @@ const words = useWords()
 const acts = useShareActs()
 const link = computed(() => acts.addressOf(props.share.token))
 const facts = computed((): Description[] => {
-  const { forWhom, by, byName, at, active, ends, endedOn, password, download, note } = props.share
+  const { title, items, by, byName, at, active, ends, endedOn, password, download, note } = props.share
   const fact = (key: string, value: string, more: Partial<Description> = {}): Description => ({ key, label: t(`documents.sharing.fact.${key}`), value, ...more })
   return [
-    fact('who', forWhom),
+    ...(items.length === 1 ? [fact('what', title)] : []),
     active ? fact('ends', words.value.day(ends)) : fact('ended', words.value.day(endedOn!)),
     fact('by', t('documents.sharing.byWhen', { person: words.value.person({ id: by, name: byName }), day: words.value.day(dayOf(at)) })),
     password === null ? fact('password', t('documents.sharing.fact.noPassword')) : fact('password', password, { copy: true }),
@@ -53,7 +53,7 @@ const old = computed(() => props.share.outdated)
     </div>
     <template v-else>
       <section>
-        <h3>{{ t('documents.sharing.shared') }}</h3>
+        <h3>{{ share.title }}</h3>
         <ul><li v-for="item in share.items" :key="item.id"><RouterLink :to="acts.previewOf(share, item.id)"><DocumentCell :page="item.page" :title="item.title" /></RouterLink></li></ul>
       </section>
       <DescriptionList :items="facts" :columns="1" />

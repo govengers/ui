@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// "Who outside can still see our papers?" Every link with whom it is for, whether they have looked, and
-// when it ends; the one that ends first stands on top. One opens beside the list with its address.
+// "Who outside can still see our papers?" The answer is a name: every link by whom it is for, with the
+// page they see, whether they have looked, and when it ends; the one that ends first stands on top. One
+// opens beside the list with its address.
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -8,6 +9,7 @@ import { useLive } from '@/api/vue'
 import Badge from '../../../../../ui/Badge/Badge.vue'
 import Button from '../../../../../ui/Button/Button.vue'
 import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
+import Icon from '../../../../../ui/Icon/Icon.vue'
 import type { MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
 import PageHeader, { type PageAction } from '../../../../../ui/PageHeader/PageHeader.vue'
@@ -17,7 +19,7 @@ import DetailDrawer from '../../../../../ui/blocks/DetailDrawer/DetailDrawer.vue
 import SearchTable from '../../../../../ui/blocks/SearchTable/SearchTable.vue'
 import { useNow } from '../../../../../ui/now'
 import { useShortcuts } from '../../../../../ui/shortcuts'
-import { dayOf, plusDays } from '../model/time'
+import { dayOf, daysBetween, plusDays } from '../model/time'
 import type { Id } from '../model/types'
 import DocumentCell from '../parts/DocumentCell.vue'
 import { useWords } from '../words'
@@ -50,12 +52,17 @@ const filter = computed(() => ({ where: { and: [{ field: 'active', op: 'eq', val
 const columns = computed((): TableColumn[] => {
   const label = (key: string): string => t(`documents.sharing.column.${key}`)
   return [
-    { key: 'title', label: label('what') },
-    { key: 'forWhom', label: label('who'), wrap: true, width: '30%', from: 40 },
+    { key: 'forWhom', label: label('who') },
     { key: 'lastOpened', label: label('last'), width: '10rem', sortable: 'desc', kind: 'date', from: 50 },
     kind.value === 'active' ? { key: 'ends', label: label('ends'), width: '7.5rem', sortable: true, kind: 'date', phone: 'figure' } : { key: 'endedOn', label: label('ended'), width: '9rem', sortable: 'desc', kind: 'date', phone: 'figure' },
   ]
 })
+/** A handful is seen at once: the search comes with more than that, or with an address that has one. */
+const many = computed(() => (head.data.value?.active ?? 0) + (head.data.value?.ended ?? 0) > 12 || route.query['search'] !== undefined)
+/** After a week the day is enough. */
+const looked = (at: string): string => (daysBetween(dayOf(at), dayOf(now.value.getTime())) > 6 ? words.value.until(dayOf(at)) : words.value.when(at))
+/** What keeps it from the rest of the world; a link that anybody may open and save says nothing. */
+const guard = ({ password, download }: ShownShare): string | undefined => (password !== null || !download ? t(`documents.sharing.guard.${password === null ? 'read' : download ? 'password' : 'both'}`) : undefined)
 const defaultSort = computed(() => (kind.value === 'active' ? { key: 'ends', direction: 'asc' as const } : { key: 'endedOn', direction: 'desc' as const }))
 
 // ---- the open one ----
@@ -108,15 +115,15 @@ useShortcuts(() => t('documents.sharing.title'), () => [
       <template #tabs><Tabs :items="tabs" :model-value="kind" :label="t('documents.sharing.title')" /></template>
     </PageHeader>
 
-    <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['shares.item']" :title="(row) => row.title" :gone="t('documents.sharing.gone')" sync-query>
+    <DetailDrawer v-model="open" :walk="list?.walk" :item="current" :target="live['shares.item']" :title="(row) => row.forWhom" :gone="t('documents.sharing.gone')" sync-query>
       <template #list>
         <SearchTable :key="kind" ref="list" v-model:open="open" :target="live.shares" :filter="filter" :columns="columns" row-key="id" :default-sort="defaultSort" :row-actions="menuOf"
-          searchable :search-label="t('documents.sharing.search')" :caption="t('documents.sharing.title')" :noun="(n) => t('documents.sharing.noun', n)" sync-query>
-          <template #cell-title="{ row }">
-            <DocumentCell :page="row.items[0]?.page" :title="row.title" :note="row.items.length > 1 ? t('documents.sharing.documents', { n: row.items.length }, row.items.length) : undefined"><span class="who">{{ row.forWhom }}</span></DocumentCell>
+          :searchable="many" :search-label="t('documents.sharing.search')" :caption="t('documents.sharing.title')" :noun="(n) => t('documents.sharing.noun', n)" :known-total="head.data.value?.[kind]" sync-query>
+          <template #cell-forWhom="{ row }">
+            <DocumentCell large :pile="row.items.length > 1" :page="row.items[0]?.page" :title="row.forWhom" :note="row.items.length > 1 ? t('documents.sharing.several', { title: row.title, n: row.items.length }) : row.title"><span v-if="guard(row)" class="guard"><Icon name="lock" size="sm" />{{ guard(row) }}</span></DocumentCell>
           </template>
           <template #cell-lastOpened="{ row }">
-            <template v-if="row.lastOpened"><time :datetime="row.lastOpened">{{ words.when(row.lastOpened) }}</time><span v-if="row.opened > 1" class="times">{{ t('documents.sharing.times', { n: row.opened }, row.opened) }}</span></template>
+            <template v-if="row.lastOpened"><time :datetime="row.lastOpened" :title="words.when(row.lastOpened)">{{ looked(row.lastOpened) }}</time><span v-if="row.opened > 1" class="times">{{ t('documents.sharing.times', { n: row.opened }, row.opened) }}</span></template>
             <span v-else class="never">{{ t('documents.sharing.never') }}</span>
           </template>
           <template #cell-ends="{ row }"><span :class="{ soon: soon(row.ends) }">{{ words.until(row.ends) }}</span></template>
@@ -151,7 +158,5 @@ useShortcuts(() => t('documents.sharing.title'), () => [
 /* Far from the one that gives more. */
 .end { margin-inline-end: auto; }
 .soon { color: var(--ui-warning-ink); font-weight: var(--ui-weight-medium); }
-/* Where the column for it has no room, whom it is for stands under what it is. */
-.who { display: none; color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); white-space: normal; }
-@container (max-width: 39.99rem) { .who { display: block; } }
+.guard { display: flex; align-items: center; gap: var(--ui-space-1); color: var(--ui-ink-2); font-weight: 400; font-size: var(--ui-text-sm); white-space: normal; }
 </style>
