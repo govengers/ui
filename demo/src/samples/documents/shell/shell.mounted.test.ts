@@ -35,6 +35,19 @@ test('the bell speaks the language of whoever reads it', async () => {
   expect(overdue).toMatchObject({ title: 'Storage agreement 2027 (Delwick) ist überfällig', body: 'Wartet auf Henrik Aldag.' })
 })
 
+test('the search over everything tells two of the same name apart by where they stand', async () => {
+  await openView('/desk')
+  await key('k', { ctrlKey: true })
+  const field = document.querySelector<HTMLInputElement>('.ui-command-palette [role="combobox"]')!
+  field.value = 'forklift lease january 2027'
+  field.dispatchEvent(new Event('input', { bubbles: true }))
+  await new Promise((resolve) => setTimeout(resolve, 400))
+  const found = all('.ui-command-palette [role="option"]').map(text).filter((row) => row.includes('Jan 4, 2027'))
+  expect(found).toHaveLength(2)
+  expect(new Set(found).size).toBe(2)
+  expect(found.join()).toContain('Waits for you')
+})
+
 test('in the search the slash has one meaning in the list of keys, and the guided minute starts from the menu of the person', async () => {
   const { root } = await openView('/search')
   await key('?')

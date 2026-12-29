@@ -6,7 +6,7 @@ import { me, personOf } from '../model/people'
 import type { Words } from '../words'
 import type { ShownDocument } from '../world'
 
-type Say = (key: string, named?: Record<string, unknown>) => string
+export type Say = (key: string, named?: Record<string, unknown>) => string
 
 /** null: approved, or simply filed. In a row a colleague is called by the first name, everybody here knows who that is. */
 export function standing({ state, hold, waitingFor: names }: ShownDocument, t: Say, inRow = false): (Pick<Mark, 'icon' | 'tone'> & { text: string }) | null {

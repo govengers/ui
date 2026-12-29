@@ -40,7 +40,7 @@ const waiting = useLive(live.counts)
 const counts = computed(() => ({ desk: waiting.data.value?.desk }))
 
 const searching = ref(false)
-const groups = computed(() => [documentGroup(t('documents.shell.documents'), words.value)])
+const groups = computed(() => [documentGroup(words.value, t)])
 function go({ id }: { id: Id }): void {
   const hit = hitOf(id)
   void router.push(hit !== undefined && onDesk(hit) ? { name: 'desk', query: { doc: id } } : documentAt(id, placeOf(hit?.passages[0], hit?.q ?? '')))
