@@ -53,6 +53,7 @@ const items = computed<MenuEntry[]>(() => [{
   color: inherit;
   font: inherit;
 }
-.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Its last word tells it from the project of the same name: in a narrow column it has a second line. */
+.name { display: -webkit-box; min-width: 0; overflow: hidden; line-height: var(--ui-leading-tight); text-align: start; white-space: normal; text-wrap: balance; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 @media (hover: hover) { .workspace:hover { background: var(--ui-nav-list-hover, var(--ui-surface-2)); } }
 </style>

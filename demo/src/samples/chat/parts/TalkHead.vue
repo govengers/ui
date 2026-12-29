@@ -62,7 +62,7 @@ const about = computed(() => {
     <template #subtitle>
       <span class="under">
         <button v-if="open" type="button" class="news asked" @click="emit('asked', open.id)"><span>{{ words.wanted(open.decision) }}</span></button>
-        <span v-else class="line"><template v-if="outcome"><Icon name="flag" size="sm" :label="t('chat.outcome.label')" />{{ words.settled(outcome) }}</template>
+        <span v-else class="line" :data-way="(brief && place.thread !== undefined && !outcome) || undefined"><template v-if="outcome"><Icon name="flag" size="sm" :label="t('chat.outcome.label')" />{{ words.settled(outcome) }}</template>
         <template v-else-if="beside && place.thread !== undefined">{{ t('chat.talk.threadBeside', talk.count.value) }}</template>
         <RouterLink v-else-if="brief && place.thread !== undefined" :to="addressOf({ conversation: place.conversation }, place.thread)">{{ words.where(place.conversation) }}</RouterLink>
         <i18n-t v-else-if="place.thread !== undefined" :keypath="news ? 'chat.talk.threadIn' : 'chat.talk.thread'" :plural="talk.count.value" scope="global">
@@ -90,5 +90,5 @@ const about = computed(() => {
 @media (hover: hover) { .news:hover { text-decoration: underline; text-underline-offset: 0.2em; } }
 /* The line above cuts for itself, so that a finger finds "8 new" beyond its letters. */
 .head :deep(.ui-pane-head__subtitle) { overflow: visible; }
-@media (pointer: coarse) { .news::after { content: ""; position: absolute; inset: calc((100% - var(--ui-touch-min)) / 2) calc(var(--ui-space-3) * -1); } }
+@media (pointer: coarse) { .line[data-way] { overflow: visible; } .line[data-way] a { position: relative; } .line[data-way] a::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc((100% - var(--ui-touch-min)) / 2); } .news::after { content: ""; position: absolute; inset: calc((100% - var(--ui-touch-min)) / 2) calc(var(--ui-space-3) * -1); } }
 </style>
