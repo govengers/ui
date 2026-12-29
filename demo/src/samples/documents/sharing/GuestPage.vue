@@ -45,6 +45,17 @@ let key: string | null = null
 const seen = ref<string>()
 const newer = computed(() => door.data.value?.state === 'open' && seen.value !== undefined && door.data.value.versions !== seen.value)
 
+/** What is not shared any more goes at once, also while it is read; something newer waits until the person asks for it. */
+const fewer = ref(false)
+const many = (versions = ''): number => versions.split(',').filter(Boolean).length
+watch(() => (door.data.value?.state === 'open' ? door.data.value.versions : undefined), (now) => {
+  if (now === undefined || opened.value === undefined || many(now) >= many(seen.value)) return
+  enter(key, true).then(() => { fewer.value = true }, (reason: unknown) => {
+    opened.value = undefined
+    failure.value = reason
+  })
+})
+
 /** True when it opened; each time is a visit, but not to see `again` what lies open. */
 async function enter(password: string | null, again = false): Promise<boolean> {
   const { open, content } = await connection.value.call(calls.openShare, { id: props.token }, { password, again })
@@ -71,7 +82,10 @@ const broken = computed(() => door.error.value ?? preview?.error.value ?? failur
 function retry(): void {
   if (door.error.value) door.retry()
   else if (preview?.error.value) preview.retry()
-  else openAlone()
+  else {
+    failure.value = undefined
+    openAlone()
+  }
 }
 
 const state = computed(() => {
@@ -103,10 +117,12 @@ const facts = computed(() => ({ person: '', company: company.name, day: '', ...(
       </Banner>
     </template>
 
+    <template v-else-if="state === 'open' && fewer" #banners><Banner wide data-stays icon="file-text">{{ t('documents.sharing.guest.fewer', facts) }}</Banner></template>
+
     <GuestPages v-if="state === 'open' && content" :content="content" :line="t('documents.sharing.guest.from', facts)" />
     <Page v-else width="content" data-page="share" class="outside">
       <div v-if="state === 'loading'" class="waits"><Skeleton width="60%" height="2rem" /><Skeleton :lines="3" /></div>
-      <GuestDoor v-else-if="state === 'locked'" :person="facts.person" :company="company.name" :enter="enter" />
+      <GuestDoor v-else-if="state === 'locked'" :person="facts.person" :enter="enter" />
       <EmptyState v-else-if="state === 'ended'" page kind="not-found" :title="t('documents.sharing.guest.ended', facts)" :description="t('documents.sharing.guest.endedText', facts)">
         <template #action><Button :href="`mailto:${company.email}?subject=${encodeURIComponent(t('documents.sharing.guest.subject', facts))}`">{{ t('documents.sharing.guest.write', { company: company.short }) }}</Button></template>
       </EmptyState>

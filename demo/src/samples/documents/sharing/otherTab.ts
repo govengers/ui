@@ -9,7 +9,7 @@ import { live, type Shown } from '../world'
 import { visit } from '../world/calls/sharing'
 import { tell } from '../world/news'
 
-type Told = { ask: string } | { share: Share; documents: DocumentRow[]; versions: Version[] } | { opened: string }
+type Told = { ask: string } | { share: Share; documents: DocumentRow[]; versions: Version[] } | { opened: string } | { gone: string }
 /** Longer than another tab of this browser needs. */
 const patience = 300
 
@@ -30,7 +30,8 @@ export function answerOtherTabs(): void {
   const elsewhere = new Set<string>()
   function answer(asked: string): void {
     const share = tables.shares.find(({ token }) => token === asked)
-    if (share === undefined) return
+    // Made and taken back with Undo: where it lies open nobody else would say so.
+    if (share === undefined) return elsewhere.has(asked) ? say({ gone: asked }) : undefined
     elsewhere.add(asked)
     const shared = (id: string): boolean => share.documents.some((each) => each.id === id)
     say({ share, documents: tables.documents.filter(({ id }) => shared(id)), versions: tables.versions.filter(({ document }) => shared(document)) })
@@ -56,6 +57,7 @@ export function askOtherTabs(token: string): { asked: Ref<boolean>; opened: () =
     for (const row of rows) context.update(table, row.id, row as never) ?? context.insert(table, row as never)
   }
   const say = open((told) => {
+    if ('gone' in told && told.gone === token) for (const { id } of context.tables.shares.filter((share) => share.token === token)) context.remove('shares', id)
     if (!('share' in told) || told.share.token !== token) return
     put('documents', told.documents)
     put('versions', told.versions)

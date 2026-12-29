@@ -121,6 +121,21 @@ test('a document is shared from its own page, as long as it is filed', async () 
   expect(button('Share', root)).toBeUndefined()
 })
 
+test('several are called after the first of them until somebody types a name: one that was taken out does not name the others', async () => {
+  const { root } = await openView('/library/leases')
+  for (const box of [...root.querySelectorAll<HTMLInputElement>('tbody tr[data-key] input[type="checkbox"]')].slice(0, 3)) await press(box)
+  await press(button('Share', root))
+  const name = (): string => dialog().querySelector<HTMLInputElement>('[name="title"]')!.value
+  const chosen = (): string[] => [...dialog().querySelectorAll('.ui-field-token__words')].map(text)
+  const [first, second] = chosen()
+  expect(name()).toBe(first!)
+  await press(dialog().querySelector<HTMLElement>('.ui-field-token__remove'))
+  expect(name()).toBe(second!)
+  await write('title', 'For the lawyer', dialog())
+  await press([...dialog().querySelectorAll<HTMLElement>('.ui-field-token__remove')].at(-1))
+  expect(dialog().querySelector('[name="title"]')).toBeNull()
+})
+
 describe('the page behind a link', () => {
   test('says who shares something, and what it is only after the password', async () => {
     const { root, engine } = await openView(hartig)
@@ -189,6 +204,19 @@ describe('the page behind a link', () => {
     expect(text(root)).not.toContain('newer version')
     expect(engine.context.shown('shares', 'logs-ostertor').opened).toBe(before)
   })
+  test('what is not shared any more is gone from a page that lies open, without a press and without a visit', async () => {
+    const { root, engine } = await openView('/s/m8tgh4r2qxv7ep')
+    const { documents } = engine.context.get('shares', 'inspections-nordhafen')
+    const before = engine.context.shown('shares', 'inspections-nordhafen').opened
+    const listed = (): number => root.querySelectorAll('nav button').length
+    expect(listed()).toBe(4)
+    engine.context.update('shares', 'inspections-nordhafen', { documents: documents.slice(1) })
+    await key('Shift')
+    await settle(8)
+    expect(listed()).toBe(3)
+    expect(text(root)).toContain('Henrik Aldag no longer shares everything that was here.')
+    expect(engine.context.shown('shares', 'inspections-nordhafen').opened).toBe(before)
+  })
   test('ended while somebody has it, never been: both say what to do, neither what it was', async () => {
     const { root, go, engine } = await openView('/s/t2vd8bmx4rqh7g')
     expect(text(root)).toContain('This link ended on 11 Jan 2027')
@@ -234,6 +262,33 @@ describe('a link that was made in another tab', () => {
     await press(button('End now', record(root)))
     await moment()
     expect(heard.at(-1)!.share!.revokedAt).not.toBeNull()
+    other.close()
+  })
+  test('is gone there when making it is undone here', async () => {
+    alone(false)
+    const { engine } = await openView('/sharing')
+    engine.context.insert('shares', { ...engine.context.get('shares', 'lighting-hall-2'), id: 'new', token: 'new-link' })
+    const [other, heard] = [new Channel('aktenried'), [] as { gone?: string }[]]
+    other.onmessage = ({ data }) => void heard.push(data)
+    other.postMessage({ ask: 'new-link' })
+    await moment()
+    engine.context.remove('shares', 'new')
+    await key('Shift')
+    await moment()
+    expect(heard.at(-1)).toEqual({ gone: 'new-link' })
+    other.close()
+  })
+  test('that lies open is unknown as soon as it is told so', async () => {
+    alone(false)
+    const { root } = await openView('/s/x7kq2mvn84hrtb')
+    await new Promise((resolve) => setTimeout(resolve, 350))
+    await settle(8)
+    expect(text(root.querySelector('h1'))).toBe('Temperature logs Ostertor, December')
+    const other = new Channel('aktenried')
+    other.postMessage({ gone: 'x7kq2mvn84hrtb' })
+    await moment()
+    await settle(8)
+    expect(text(root)).toContain('There is nothing at this address')
     other.close()
   })
   test('is asked for by the page behind it', async () => {

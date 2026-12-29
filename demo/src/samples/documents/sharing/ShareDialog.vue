@@ -50,8 +50,10 @@ const search: OptionSearch = async (text, signal) => {
 const ids = computed({
   get: () => chosen.value.map(({ value }) => value),
   set: (values) => {
+    const own = name.value !== '' && name.value !== chosen.value[0]?.label
     chosen.value = values.map((value) => chosen.value.find((each) => each.value === value) ?? found.get(String(value))!)
-    name.value = chosen.value.length > 1 ? name.value || chosen.value[0]!.label : ''
+    // Nobody has typed it: then it is called after the first of those that are left.
+    if (!own) name.value = chosen.value.length > 1 ? chosen.value[0]!.label : ''
   },
 })
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // One link beside the list: the address itself, what they see through it, and when they did.
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Banner from '../../../../../ui/Banner/Banner.vue'
@@ -33,14 +33,17 @@ const facts = computed((): Description[] => {
     ...(note ? [fact('note', note)] : []),
   ]
 })
-/** The last ones; the others are a number. */
-const visits = computed(() => [...props.share.visits].reverse().slice(0, 5))
+/** The last ones, and all of them after a press. */
+const few = 5
+const all = ref(false)
+watch(() => props.share.id, () => { all.value = false })
+const visits = computed(() => [...props.share.visits].reverse().slice(0, all.value ? undefined : few))
 const old = computed(() => props.share.outdated)
 </script>
 
 <template>
   <div class="share">
-    <Field v-if="share.active" :label="t('documents.sharing.fact.link')" :hint="t('documents.sharing.unknown')">
+    <Field v-if="share.active" :label="t('documents.sharing.fact.link')" :hint="t(`documents.sharing.${share.password === null ? 'unknown' : 'unknownLocked'}`)">
       <div class="link"><Input :model-value="link" name="link" readonly /><CopyButton :value="link" size="md" variant="secondary" icon="link" :label="t('documents.sharing.act.copy')" icon-only /></div>
     </Field>
     <Banner v-if="share.active && old.length > 0" variant="warning" live="off">
@@ -63,7 +66,7 @@ const old = computed(() => props.share.outdated)
       <h3>{{ t('documents.sharing.visits') }}</h3>
       <ol v-if="visits.length > 0"><li v-for="{ at } in visits" :key="at"><time :datetime="at">{{ words.capital(words.since(at)) }}</time></li></ol>
       <p v-else>{{ t('documents.sharing.noVisits') }}</p>
-      <p v-if="share.visits.length > visits.length">{{ t('documents.sharing.before', { n: share.visits.length - visits.length }, share.visits.length - visits.length) }}</p>
+      <Button v-if="share.visits.length > few" size="sm" variant="ghost" :aria-expanded="all" @click="all = !all">{{ all ? t('documents.sharing.fewer') : t('documents.sharing.before', { n: share.visits.length - visits.length }, share.visits.length - visits.length) }}</Button>
     </section>
   </div>
 </template>
@@ -79,5 +82,5 @@ a { display: block; padding-block: var(--ui-space-2); border-radius: var(--ui-ra
 @media (hover: hover) { a:hover { text-decoration: underline; } }
 p { margin: 0; color: var(--ui-ink-2); }
 ol { display: grid; gap: var(--ui-space-1); margin: 0; padding: 0; list-style: none; }
-ol + p { margin-block-start: var(--ui-space-1); }
+ol + .ui-button { margin-block-start: var(--ui-space-1); margin-inline-start: calc(-1 * var(--ui-space-2)); }
 </style>

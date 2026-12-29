@@ -6,8 +6,9 @@ import Button from '../../../../../ui/Button/Button.vue'
 import Field from '../../../../../ui/Field/Field.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import { useSubmit } from '../../../../../ui/submit'
+import { company } from '../model/people'
 
-const props = defineProps<{ person: string; company: string; /** True when it was the right one. */ enter: (password: string) => Promise<boolean> }>()
+const props = defineProps<{ person: string; /** True when it was the right one. */ enter: (password: string) => Promise<boolean> }>()
 const { t } = useI18n()
 const password = ref('')
 const wrong = ref(0)
@@ -22,14 +23,17 @@ const { form, busy, error } = useSubmit(async () => {
 
 <template>
   <form v-bind="form" class="door">
-    <h1>{{ t('documents.sharing.guest.locked', { person, company }) }}</h1>
+    <h1>{{ t('documents.sharing.guest.locked', { person, company: company.name }) }}</h1>
     <div ref="field">
       <Field :label="t('documents.sharing.guest.password')" :hint="t('documents.sharing.guest.ask', { person })" :error="wrong === 0 ? undefined : wrong < 3 ? t('documents.sharing.guest.wrong') : t('documents.sharing.guest.wrongAgain', { person })" required>
         <Input v-model="password" type="password" name="password" autocomplete="off" autofocus />
       </Field>
     </div>
     <p v-if="error" role="alert">{{ error }}</p>
-    <Button type="submit" variant="primary" data-action="openShare" :loading="busy">{{ t('documents.sharing.guest.open') }}</Button>
+    <div class="ways">
+      <Button type="submit" variant="primary" data-action="openShare" :loading="busy">{{ t('documents.sharing.guest.open') }}</Button>
+      <Button variant="ghost" :href="`mailto:${company.email}?subject=${encodeURIComponent(t('documents.sharing.guest.askSubject'))}`">{{ t('documents.sharing.guest.write', { company: company.short }) }}</Button>
+    </div>
   </form>
 </template>
 
