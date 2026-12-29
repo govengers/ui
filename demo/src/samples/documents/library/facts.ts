@@ -14,7 +14,8 @@ export function standing({ state, hold, waitingFor: names }: ShownDocument, t: S
   if (state === 'approved' || state === 'filed') return null
   const { icon, tone, word } = stateMarks[state]
   const waitingFor = inRow ? names?.replace(/(\S+) [^,]+/g, '$1') : names
-  const text = waitingFor && state === 'inApproval' ? (names === personOf(me).name ? t('documents.library.waitsYou') : t('documents.library.waits', { person: waitingFor })) : waitingFor && state === 'sentBack' ? t('documents.library.back', { person: waitingFor }) : t(word)
+  if (state === 'inApproval' && names === personOf(me).name) return { icon, tone: 'warning', text: t('documents.library.waitsYou') }
+  const text = waitingFor && state === 'inApproval' ? t('documents.library.waits', { person: waitingFor }) : waitingFor && state === 'sentBack' ? t('documents.library.back', { person: waitingFor }) : t(word)
   return { icon, tone, text }
 }
 export function keptFor({ keepUntil, retention, due }: ShownDocument, words: Words, t: Say): string | undefined {

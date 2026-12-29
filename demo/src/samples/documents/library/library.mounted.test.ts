@@ -78,6 +78,7 @@ describe('the way through the folders', () => {
       await go('/library/leases')
       expect(heads()).toContain('Runs until')
       expect(text(row('Lease Ostertor cold hall').querySelector('.lines'))).toContain('Waits for you')
+      expect(row('Lease Ostertor cold hall').querySelector('.standing')!.getAttribute('data-tone')).toBe('warning')
       // Nothing is pushed out of the trash: where a document lay says the preview.
       await go('/library/trash')
       expect(heads()).toEqual(['Select all', 'Name', 'From', 'In the trash since', 'Actions'])

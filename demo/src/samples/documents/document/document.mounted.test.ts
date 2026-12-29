@@ -22,12 +22,16 @@ describe('what waits for me', () => {
     const { root } = await openView('/documents/DOC-0412')
     expect(text(root.querySelector('h1'))).toBe('Lease Ostertor cold hall')
     expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for you, due 20 Jan')
+    // Amber waits for whoever looks at it; at a colleague it is on its way.
+    const tone = (): string | undefined => root.querySelector<HTMLElement>('.ui-page-header .ui-badge')?.dataset['variant']
+    expect(tone()).toBe('warning')
     expect(chosen(root)).toBe('Approval')
     expect(text(panel(root))).toContain('Rent 18,400.00 19,136.00 EUR')
     expect(text(panel(root))).toContain('€736.00 more a month (+4.0%)')
     await key('a')
     expect(said()).toContain('Lease Ostertor cold hall approved, Marta Wieczorek decides next')
     expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for Marta Wieczorek, due 20 Jan')
+    expect(tone()).toBe('info')
     expect(chosen(root)).toBe('Approval')
     await press(button('Undo'))
     expect(text(root.querySelector('.ui-page-header'))).toContain('Waits for you')

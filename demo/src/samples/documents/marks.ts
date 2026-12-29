@@ -1,11 +1,12 @@
 // One mark for each state and each type, for every view: the icon, the tone and the key of the word.
-// Colour never stands alone, and the normal case (approved, filed, a passed step) stays quiet.
+// Colour never stands alone, and the normal case (approved, filed, a passed step) stays quiet: amber waits for
+// a person who looks at it, `info` is on its way at somebody else.
 import type { IconName } from '../../../../ui/Icon/icons'
 import type { DocumentState, DocumentType } from './model/types'
 
 export interface Mark {
   icon: IconName
-  tone: 'neutral' | 'accent' | 'info' | 'success' | 'warning' | 'danger'
+  tone: 'neutral' | 'info' | 'warning' | 'danger'
   /** The key of its word in messages/words.ts. */
   word: string
 }
@@ -13,7 +14,7 @@ const mark = (icon: IconName, tone: Mark['tone'], word: string): Mark => ({ icon
 
 export const stateMarks: Record<DocumentState, Mark> = {
   reading: mark('loader-circle', 'neutral', 'state.reading'),
-  incoming: mark('inbox', 'accent', 'state.incoming'),
+  incoming: mark('inbox', 'warning', 'state.incoming'),
   draft: mark('pencil', 'neutral', 'state.draft'),
   inApproval: mark('clock', 'info', 'state.inApproval'),
   approved: mark('check', 'neutral', 'state.approved'),
