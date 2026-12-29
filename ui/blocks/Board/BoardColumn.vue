@@ -31,6 +31,8 @@ const props = defineProps<{
   folded: boolean
   /** A card would land here. */
   aimed: boolean
+  /** Why the card that is held over it cannot go here. */
+  barred?: string | undefined
   loading: boolean
   /** Not all cards are loaded: a column without one says nothing. */
   partial: boolean
@@ -110,9 +112,9 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
 </script>
 
 <template>
-  <div ref="root" class="ui-board__column" :data-board-column="column.key" :data-folded="folded || undefined" :data-aimed="aimed || undefined" :data-single="single || undefined">
+  <div ref="root" class="ui-board__column" :data-board-column="column.key" :data-folded="folded || undefined" :data-aimed="aimed || undefined" :data-barred="barred !== undefined || undefined" :data-single="single || undefined">
     <button v-if="folded" type="button" class="ui-board__strip" aria-expanded="false" data-board-fold @click="fold">
-      <Icon name="chevrons-right" size="sm" class="ui-board__fold" />
+      <Icon :name="barred === undefined ? 'chevrons-right' : 'ban'" size="sm" class="ui-board__fold" />
       <span v-if="!loading" class="ui-board__count" :class="{ 'ui-changed': changed }"><Badge v-if="over" size="sm" variant="warning" aria-hidden="true">{{ figure }}</Badge><span v-else aria-hidden="true">{{ figure }}</span></span>
       <span class="ui-board__label">{{ column.label }}</span>
       <span v-if="!loading" class="ui-visually-hidden">, {{ said }}</span>
@@ -143,6 +145,7 @@ const makes = computed(() => t('ui.newCardIn', { what: props.board.createLabel.v
         <slot name="actions" :column="column" />
       </div>
       <BoardNew v-if="writing?.open && creates" :model-value="writing.title" :problem="writing.problem" :label="makes" :placeholder="board.createLabel.value" @update:model-value="write" @add="fresh.add(column.key)" @close="closeNew" />
+      <p v-if="barred !== undefined" class="ui-board__bar"><Icon name="ban" size="sm" />{{ barred }}</p>
       <div class="ui-board__scroll ui-fade-end" data-board-scroll>
         <ol class="ui-board__cards" :aria-labelledby="id" :aria-busy="loading || undefined">
           <template v-if="loading">

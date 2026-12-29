@@ -481,6 +481,96 @@ describe('a move', () => {
   })
 })
 
+describe('a move the server takes back itself', () => {
+  type Row = Shop['store']['tables']['repairs'][number]
+  let before: Row[] = []
+  let answers: unknown[] = []
+  /** As a server with a history does it: the whole row as it was, not only its column and its place. */
+  const takeBack = async (answer: Repair): Promise<void> => {
+    answers.push(answer.stage)
+    const was = before.pop()!
+    shop.store.update('repairs', was.id, was)
+  }
+  const carried = async (id: string, right: number): Promise<void> => {
+    before.push(structuredClone(shop.store.tables.repairs.find((row) => row.id === id)!))
+    await carry(id, right)
+    await settle()
+    // What a move brings along at the server.
+    shop.store.update('repairs', id, { hours: 9 })
+    await settle()
+  }
+  beforeEach(() => { before = []; answers = [] })
+
+  test('has all that it had, and the focus stays with the card', async () => {
+    await open({ takeBack })
+    const { hours } = shop.store.tables.repairs.find(({ id }) => id === 'r-1187')!
+    await carried('r-1187', 1)
+    key(document.body, 'z', { ctrlKey: true })
+    await settle()
+    expect(shop.store.tables.repairs.find(({ id }) => id === 'r-1187')).toMatchObject({ stage: 'stand', hours })
+    expect([answers, focused()]).toEqual([['ride'], 'r-1187 grip'])
+    key(document.body, 'z', { ctrlKey: true, shiftKey: true })
+    await settle()
+    expect(stageOf('r-1187')).toBe('ride')
+  })
+  test('two go back one after the other, and neither goes over what somebody else did', async () => {
+    await open({ takeBack })
+    await carried('r-1192', 1)
+    await carried('r-1192', 1)
+    for (const stage of ['parts', 'in'] as const) {
+      key(document.body, 'z', { ctrlKey: true })
+      await settle()
+      expect(stageOf('r-1192')).toBe(stage)
+    }
+    shop.store.update('repairs', 'r-1192', { stage: 'ready', rank: 5 })
+    await settle()
+    key(document.body, 'z', { ctrlKey: true, shiftKey: true })
+    await settle()
+    expect([stageOf('r-1192'), toasts.at(-1)?.detail]).toEqual(['ready', 'Somebody else has moved it since.'])
+  })
+})
+
+describe('a column a card cannot go into', () => {
+  const why = 'It has not been paid.'
+  const bars = ({ id }: Repair, column: string): string | undefined => (id === 'r-1192' && column === 'parts' ? why : undefined)
+
+  test('is not offered in the menu, and the reason stands there', async () => {
+    await open({ bars })
+    grip('r-1192').closest('[data-board-card]')!.dispatchEvent(new PointerEvent('pointerenter'))
+    await settle(2)
+    const entry = (name: string) => [...view.root.querySelectorAll<HTMLElement>('[data-board-card="r-1192"] [role="menuitemradio"]')].find((item) => item.textContent!.includes(name))!
+    expect([entry('Waiting for parts').getAttribute('aria-disabled'), entry('Waiting for parts').textContent]).toEqual(['true', expect.stringContaining(why)])
+    expect(entry('On the stand').getAttribute('aria-disabled')).toBeNull()
+  })
+  test('with the keys the card stays where it is, and it is said why', async () => {
+    await open({ bars })
+    await carry('r-1192', 1)
+    await settle()
+    expect([stageOf('r-1192'), toasts.map(({ message }) => message)]).toEqual(['in', [why]])
+  })
+  test('held over it with the pointer, it says so and counts nothing; let go, the card is back', async () => {
+    await open({ bars })
+    const box = (left: number, right: number): DOMRect => ({ left, right, top: 0, bottom: 400, width: right - left, height: 400, x: left, y: 0, toJSON: () => null })
+    view.root.querySelector<HTMLElement>('[data-board-strip]')!.getBoundingClientRect = () => box(0, 500)
+    for (const [at, column] of [...view.root.querySelectorAll<HTMLElement>('[data-board-column]')].entries()) column.getBoundingClientRect = () => box(at * 100, (at + 1) * 100)
+    const point = (target: EventTarget, type: string, x: number): void => void target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: x, clientY: 0 }))
+    const count = lane('parts').querySelector('.ui-board__count')!.textContent
+    point(grip('r-1192'), 'pointerdown', 10)
+    point(window, 'pointermove', 30)
+    point(window, 'pointermove', 150)
+    await settle(2)
+    expect([lane('parts').querySelector('.ui-board__bar')?.textContent, lane('parts').hasAttribute('data-aimed'), lane('parts').querySelector('.ui-board__count')!.textContent]).toEqual([why, false, count])
+    point(window, 'pointermove', 250)
+    await settle(2)
+    expect([lane('parts').querySelector('.ui-board__bar'), lane('stand').hasAttribute('data-aimed')]).toEqual([null, true])
+    point(window, 'pointermove', 150)
+    await settle(2)
+    point(window, 'pointerup', 150)
+    await settle()
+    expect([stageOf('r-1192'), lane('parts').querySelector('.ui-board__bar'), toasts.map(({ message }) => message)]).toEqual(['in', null, [why]])
+  })
+})
+
 describe('a move somebody else went on from', () => {
   test('is no longer offered back: that would undo theirs', async () => {
     await open()

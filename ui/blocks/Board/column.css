@@ -14,6 +14,10 @@
   transition: background-color var(--ui-duration-fast) var(--ui-ease);
 }
 .ui-board__column[data-aimed] { background: var(--ui-selected); }
+/* The card in the hand cannot go here: what stands here steps back behind the reason. */
+.ui-board__column[data-barred] > .ui-board__scroll { opacity: 0.45; }
+.ui-board__bar { display: flex; flex: none; gap: var(--ui-space-1); padding: var(--ui-space-1) calc(var(--ui-space-3) + var(--ui-border-width)) 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); line-height: 1.4; }
+.ui-board__bar > :first-child { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 
 .ui-board__header { display: flex; flex: none; align-items: flex-start; gap: var(--ui-space-1); min-height: var(--ui-control-h-sm); container: ui-board-header / inline-size; }
 /* In a narrow column the sum has a line of its own, in every one of them: so all cards begin at one height, and no name is cut for it. */

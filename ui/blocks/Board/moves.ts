@@ -1,7 +1,7 @@
 // What happens when a card is put down somewhere else: it stands there at once, the server is asked, it
 // can be taken back where the application has a history (ui/undo.ts), and when the server says no it goes
 // back and the reason is said on the screen.
-import { nextTick, shallowReactive, type Ref } from 'vue'
+import { nextTick, shallowReactive, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { LiveConnection, LiveStatus, MutationTarget } from '@/api/runtime'
 import { errorText, isTemporary } from '../../submit'
@@ -23,6 +23,8 @@ interface Options<Item extends { id: string }, Params extends object, Body> {
   status: Readonly<Ref<LiveStatus>>
   target: () => MutationTarget<Params, Body, Item>
   args: (item: Item, placement: Placement) => { parameters: Params; body: Body }
+  /** The server's own way back, by what it answered to the move. */
+  takeBack?: () => ((answer: Item) => Promise<unknown>) | undefined
   /** Where a card stands now, as the list has it, and where an answer of the server says it stands: column and rank in one. */
   standsAt: (item: Item) => string | undefined
   placeIn: (item: Item) => string
@@ -103,6 +105,25 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
       if (gone() || movedOn(item)) throw conflict(item)
       return send(item, placement)
     }
+    /** The server takes back all that the move brought along; the card goes when the list says so, and the focus with it. */
+    const takenBack = async (answer: Item, by: (answer: Item) => Promise<unknown>): Promise<void> => {
+      if (gone() || movedOn(item)) throw conflict(item)
+      const focus = options.holdFocus(item)
+      const was = left.get(item.id)
+      left.delete(item.id)
+      // Where the list has it then is where it was left: moved on from there it is somebody else's again.
+      const stop = watch(() => options.standsAt(item), (at) => {
+        left.set(item.id, { at, on: 0, nth: sent })
+        void nextTick(focus)
+      }, { once: true, flush: 'post' })
+      try {
+        await by(answer)
+      } catch (failure) {
+        stop()
+        if (was) left.set(item.id, was)
+        throw failure
+      }
+    }
     let first = true
     const text = t('ui.moveDone', { card, where: from.column === to.column ? options.where(item, to) : options.columnName(to.column) })
     try {
@@ -113,7 +134,10 @@ export function useMoves<Item extends { id: string }, Params extends object, Bod
           first = false
           return send(item, to)
         },
-        undo: () => back(origin(mine)),
+        undo: (answer) => {
+          const by = options.takeBack?.()
+          return by ? takenBack(answer, by) : back(origin(mine))
+        },
         over: () => gone() || movedOn(item),
         onFailure: 'throw',
       })

@@ -54,6 +54,10 @@ const props = withDefaults(defineProps<{
   move: MutationTarget<Params, Body, Item>
   /** Its parameters and body for a placement (column, index, neighbours, rank). */
   moveArgs: (item: Item, placement: Placement) => { parameters: Params; body: Body }
+  /** Takes a move back by what the server answered to it, for one that keeps more of a card than column and rank: the day it was begun, who was asked. Without it the card is moved to where it was. */
+  takeBack?: ((answer: Item) => Promise<unknown>) | undefined
+  /** Why a card cannot go into a column, in words, where that is known before the server says so; undefined: it can. */
+  bars?: ((item: Item, column: string) => string | undefined) | undefined
   /** Why a move was refused, in the words of the application; undefined: the general words (ui/submit.ts). */
   moveError?: ((failure: unknown, item: Item) => string | undefined) | undefined
   /** Makes a card with this title there: every column gets a plus. Rejects when it was refused. */
@@ -220,6 +224,18 @@ const lifted = computed(() => (drag.lift.value === null ? undefined : lookUp(dra
 /** "Backlog, position 2 of 4": the column's other cards plus this one. */
 const where = (spot: Spot, id: string): string => t('ui.cardPosition', { column: columnName(spot.column), n: spot.index + 1, total: without(cardsOf(spot.column), id).length + 1 })
 
+/** The column a card is held over that it cannot go into, and why. */
+const barred = ref<{ column: string; why: string }>()
+function barOf(id: string, column: string): string | undefined {
+  const item = lookUp(id)
+  return item && columnOf(item) !== column ? props.bars?.(item, column) : undefined
+}
+/** Held over it the card has no place there, so let go it goes back; the column says why. */
+function isBarred(id: string, column: string): boolean {
+  const why = barOf(id, column)
+  barred.value = why === undefined ? undefined : { column, why }
+  return why !== undefined
+}
 const columnBox = (key: string): HTMLElement | null => strip.value?.querySelector<HTMLElement>(`[data-board-column="${CSS.escape(key)}"]`) ?? null
 /** So far beside the board still counts, in px; further away a card is let go of, and stays where it was. */
 const reach = 48
@@ -237,15 +253,16 @@ function nameAt(x: number, y: number): string | undefined {
 function spotAt(x: number, y: number, id: string): Target | undefined {
   // On a phone the names above the columns take a card, too.
   const jump = nameAt(x, y)
-  if (jump !== undefined) return aim(cardsOf(jump), id, spotIn(id, { column: jump, index: 0 }))
+  if (jump !== undefined) return isBarred(id, jump) ? undefined : aim(cardsOf(jump), id, spotIn(id, { column: jump, index: 0 }))
   const box = strip.value?.getBoundingClientRect()
-  if (!box || y < box.top - reach || y > box.bottom + reach || x < box.left - reach || x > box.right + reach) return undefined
+  if (!box || y < box.top - reach || y > box.bottom + reach || x < box.left - reach || x > box.right + reach) return void (barred.value = undefined)
   const away = (column: HTMLElement): number => {
     const { left, right } = column.getBoundingClientRect()
     return Math.max(left - x, x - right, 0)
   }
   const column = [...strip.value!.querySelectorAll<HTMLElement>('[data-board-column]')].reduce((near, other) => (away(other) < away(near) ? other : near))
   const key = column.dataset['boardColumn']!
+  if (isBarred(id, key)) return undefined
   return aim(cardsOf(key), id, spotIn(id, { column: key, index: indexAmong(column.querySelectorAll('[data-drag-item]:not([data-lifted="pointer"])'), y) }))
 }
 
@@ -258,6 +275,8 @@ const drag: Drag<Target> = useDrag<Target>({
     const room = new Map(props.columns.map((column) => [column.key, Math.min(without(cardsOf(column.key), id).length, isFolded(column.key) ? Infinity : shownIn(column))]))
     const next = step(props.columns.map((column) => column.key), room, aimed.value, across(key))
     if (!next) return undefined
+    const why = barOf(id!, next.column)
+    if (why !== undefined) return void toast({ message: why })
     passing.value = folded.value.includes(next.column) ? next.column : undefined
     return aim(cardsOf(next.column), id, spotIn(id, next))
   },
@@ -273,7 +292,10 @@ const drag: Drag<Target> = useDrag<Target>({
 })
 watch(drag.lift, (lift) => {
   if (lift) return
+  // Let go of there: the column has no words for it any more, and a folded one had none.
+  if (barred.value) toast({ message: barred.value.why })
   passing.value = undefined
+  barred.value = undefined
   over = undefined
 })
 // Somebody else took it to another column while it is carried: to put it down now would undo theirs, and nobody
@@ -288,6 +310,7 @@ watch(() => (drag.lift.value?.moved && lifted.value ? { id: lifted.value.id, col
 // The end of the connection or a new pair (logout, 4401, account switch): nothing of the old
 // identity stays, not a lift, a word written into a field, or the last announcement naming a card.
 watch([connection, () => status.value === 'ended'], () => {
+  barred.value = undefined
   drag.stop()
   fresh.stop()
 })
@@ -304,6 +327,7 @@ const moves = useMoves<Item, Params, Body>({
   connection, status, columnName,
   target: () => props.move,
   args: (item, placement) => props.moveArgs(item, placement),
+  takeBack: () => props.takeBack,
   standsAt: ({ id }) => (lookUp(id) ? placeIn(lookUp(id)!) : undefined),
   placeIn,
   placed: (item, { column, rank }) => ({ ...(lookUp(item.id) ?? item), [props.columnField]: column, ...(props.rankField === undefined ? {} : { [props.rankField]: rank }) }),
@@ -351,7 +375,10 @@ function menuOf(item: Item): MenuEntry[] {
     // To the top: what was just moved is in sight there, however long the column is.
     {
       heading: t('ui.moveTo'), single: true,
-      items: props.columns.map(({ key, label }) => ({ label, checked: key === from.column, ...(key === from.column ? {} : { action: props.move.name, run: to({ column: key, index: 0 }) }) })),
+      items: props.columns.map(({ key, label }) => {
+        const why = barOf(item.id, key)
+        return { label, checked: key === from.column, ...(key === from.column ? {} : why === undefined ? { action: props.move.name, run: to({ column: key, index: 0 }) } : { disabled: true, hint: why }) }
+      }),
     },
     ...(props.rankField === undefined ? [] : [inColumn]),
     ...(props.cardActions?.(item) ?? []),
@@ -408,6 +435,7 @@ const lanes = computed(() => props.columns.map((column) => {
     coming,
     count: (stood.value.get(column.key) ?? []).length + coming.filter(({ problem }) => problem === undefined).length,
     aimed: drag.lift.value?.by === 'pointer' && aimed.value?.to.column === column.key,
+    barred: barred.value?.column === column.key ? barred.value.why : undefined,
     cards: stood.value.get(column.key) ?? [],
     more: isFolded(column.key) ? 0 : Math.min(portion, Math.max(0, cards.length - shown)),
     entries: loading.value || shown === 0 ? [] : entries(shown < cards.length ? cards.slice(0, shown) : cards, column.key, aimed.value, lifted.value),
