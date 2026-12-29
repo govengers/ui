@@ -70,9 +70,9 @@ describe('catch up', () => {
   test('with a person: what they wait for first, then the threads both are in; a guest has none', () => {
     const petra = sharedWith(state, 'petra', now)
     expect(petra[0]).toMatchObject({ place: { conversation: 'harbour-museum', thread: 'm7' }, asks: { reason: { kind: 'decide' } } })
-    expect(petra.slice(1).every(({ asks }) => asks === undefined)).toBe(true)
-    expect(new Set(petra.map(({ place }) => place.thread)).size).toBe(petra.length)
-    expect(petra.slice(1).map(({ last }) => last.at)).toEqual(petra.slice(1).map(({ last }) => last.at).sort().reverse())
+    expect(petra).toHaveLength(1)
+    // The one with the latest answer first.
+    expect(sharedWith(state, 'ines', now).map(({ place }) => place.thread)).toEqual(['m7', 'w1', 'p1', 'e10'])
     // What Seun wants in his own conversation stands in it.
     expect(sharedWith(state, 'seun', now).some(({ place }) => place.conversation === 'seun')).toBe(false)
     expect(sharedWith(state, 'wiebke', now)).toEqual([])
