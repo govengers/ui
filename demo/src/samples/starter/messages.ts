@@ -14,7 +14,8 @@ export const messages = {
         tab: 'Each tab is one step of an order. These are the ones waiting for money, the oldest first.',
         late: 'This one is late. Open it.',
         pay: 'The money has come in: mark it as paid. The start page, the customer and the number in the navigation follow at once.',
-        paid: 'Paid, with the day. What you do here can be taken back: with Undo in the message, or with the keys {keys}.',
+        paid: 'Marked as paid. What you do here can be taken back: with Undo in the message, or with the keys {keys}.',
+        paidByHand: 'Marked as paid. What you do here can be taken back: with Undo in the message.',
       },
       signIn: {
         title: 'Sign in',
@@ -142,7 +143,8 @@ export const messages = {
         tab: 'Jeder Reiter ist ein Schritt einer Bestellung. Diese hier warten auf Geld, die ältesten zuerst.',
         late: 'Diese ist überfällig. Öffne sie.',
         pay: 'Das Geld ist da: Markiere sie als bezahlt. Übersicht, Kunde und die Zahl in der Navigation folgen sofort.',
-        paid: 'Bezahlt, mit dem Tag dabei. Was du hier tust, lässt sich zurücknehmen: mit „Rückgängig“ in der Meldung oder mit den Tasten {keys}.',
+        paid: 'Als bezahlt markiert. Was du hier tust, lässt sich zurücknehmen: mit „Rückgängig“ in der Meldung oder mit den Tasten {keys}.',
+        paidByHand: 'Als bezahlt markiert. Was du hier tust, lässt sich zurücknehmen: mit „Rückgängig“ in der Meldung.',
       },
       signIn: {
         title: 'Anmelden',

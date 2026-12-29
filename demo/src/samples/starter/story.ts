@@ -21,6 +21,6 @@ export const story: Story = {
     { target: { selector: '[data-page="orders.list"] tbody tr:has(.late) a[href*="/orders/"]' }, say: told('late') },
     { target: { selector: '[data-page="orders.detail"] [data-action="payOrders"]' }, say: told('pay') },
     // There only once the money is in: nobody reads that it worked while it did not.
-    { target: { selector: paid }, say: told('paid'), look: true },
+    { target: { selector: paid }, say: () => told(matchMedia('(pointer: coarse)').matches ? 'paidByHand' : 'paid')(), look: true },
   ],
 }
