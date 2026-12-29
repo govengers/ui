@@ -137,7 +137,8 @@ watch(unsent, ({ length }) => { if (length === 0 && reminder !== undefined) dism
   </section>
   <section>
     <h2>A reminder that goes when it is settled</h2>
-    <div class="both">
+    <!-- The last ones of the page: a message that stays stands over them, not on them. -->
+    <div class="both" data-toasts-above>
       <Button :disabled="unsent.length === 0" @click="closing">Remind me</Button>
       <Button :disabled="unsent.length === 0" @click="sendAll">Send all</Button>
     </div>
@@ -145,7 +146,7 @@ watch(unsent, ({ length }) => { if (length === 0 && reminder !== undefined) dism
 </template>
 
 <style scoped>
-.both { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); }
+.both { display: flex; flex-wrap: wrap; gap: var(--ui-space-2); margin-block-start: calc(-1 * var(--ui-space-2)); padding-block-start: var(--ui-space-2); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-3); max-width: 44rem; margin-block-end: var(--ui-space-3); }
 .invoices { position: relative; max-width: 44rem; margin: 0; padding: 0; list-style: none; border-block: var(--ui-border-width) solid var(--ui-divider); }
 .invoice { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--ui-space-2) var(--ui-space-3); width: 100%; padding-block: var(--ui-space-2); }
