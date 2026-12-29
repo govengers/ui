@@ -51,8 +51,15 @@ export async function press(element: HTMLElement): Promise<Refusal | undefined> 
   const answer = answerTo(control)
   // As under a finger: a dialog that opens now knows where the focus goes back to.
   control.focus({ preventScroll: true })
-  element.click()
+  ;(covers(control, element) ? control : element).click()
   return answer()
+}
+
+/** In the middle of the element lies its control, over all of it as the name in a FileTile does: that is what a finger hits, and a click on the box around it would do nothing. */
+function covers(control: HTMLElement, element: HTMLElement): boolean {
+  if (control === element || !element.contains(control)) return false
+  const { left, top, width, height } = element.getBoundingClientRect()
+  return control.contains(document.elementFromPoint?.(left + width / 2, top + height / 2) ?? null)
 }
 
 /** From one key to the next, so that each can be seen, and how long the page has to follow the last one, in ms. */

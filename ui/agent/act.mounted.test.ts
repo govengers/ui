@@ -265,3 +265,23 @@ test('keys go to the control in the target, then to what holds the focus, and to
   expect(came(until)).toBe(false)
   document.body.replaceChildren()
 })
+
+test('a box that its own button covers is pressed where a finger hits it; a row with a button at its end is pressed itself', async () => {
+  const pressed: string[] = []
+  const on = (name: string) => ({ onClick: () => pressed.push(name) })
+  mount(defineComponent(() => () => [
+    h('div', { 'data-key': 'plan' }, h('button', on('plan'), 'plan.pdf')),
+    h('div', { 'data-key': 'order', ...on('order') }, [h('span', 'SO-10532'), h('button', { onClick: (event: Event) => { event.stopPropagation(); pressed.push('more') } }, 'More')]),
+  ]))
+  const at = (key: string): HTMLElement => document.querySelector<HTMLElement>(`[data-key="${key}"]`)!
+  const under = document.elementFromPoint
+  try {
+    document.elementFromPoint = () => at('plan').querySelector('button')
+    await press(at('plan'))
+    document.elementFromPoint = () => at('order').querySelector('span')
+    await press(at('order'))
+  } finally {
+    document.elementFromPoint = under
+  }
+  expect(pressed).toEqual(['plan', 'order'])
+})
