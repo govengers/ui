@@ -3,7 +3,7 @@
 import * as seed from '../seed'
 import { lastDayOf, sum } from './money'
 import { billGross, invoiceTotals, postBill, postInvoice, postLine, postReceipt } from './posting'
-import type { Bill, Connection, Customer, Entry, Invoice, Line, Match, Note, Period, Person, Posting, Receipt, Rule } from './types'
+import type { Bill, Connection, Customer, Entry, Invoice, Line, Match, Note, Period, Person, Posting, Receipt, Rule, Standing } from './types'
 import { vatFigures } from './vat'
 
 export interface Rows {
@@ -17,6 +17,7 @@ export interface Rows {
   rules: Rule[]
   notes: Note[]
   connections: Connection[]
+  standing: Standing[]
 }
 
 const months = Array.from({ length: 10 }, (_, index) => `2026-${String(index + 1).padStart(2, '0')}`)
@@ -115,6 +116,7 @@ export function startRows(): Rows {
     ],
     notes: seed.questions.map((question, index) => ({ id: `note-${index + 1}`, on: { table: 'entries', id: `e-${question.on}` }, from: 'ines', to: 'nele', at: `${question.date}T16:20`, text: question.text, key: question.on })),
     connections: [{ id: 'bank', until: '2026-12-14', fetchedAt: '2026-12-08T07:10', balance: seed.bankBalance }],
+    standing: seed.expected.map(({ what, ...payment }) => ({ id: what, ...payment })),
   }
 }
 
@@ -124,5 +126,6 @@ export function emptyRows(): Rows {
     customers: seed.customers, lines: [], invoices: [], bills: [], receipts: [], entries: [], rules: [], notes: [],
     periods: ['2026-12', '2027-01'].map((id) => ({ id, state: 'open' })),
     connections: [{ id: 'bank', until: '2027-06-06', fetchedAt: '2026-12-08T07:10', balance: 0 }],
+    standing: [],
   }
 }

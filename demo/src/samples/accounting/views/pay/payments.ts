@@ -9,7 +9,7 @@ import { lowest, type CashDay, type Movement } from '../../rules/cash'
 import { percentOf, sum } from '../../rules/money'
 import { atReset, books, today } from '../../state/books'
 import { cashWith, direct, horizon } from '../../state/cash'
-import { paymentOf, supplierOf, toPay } from '../../state/derived'
+import { paymentOf, supplierOf, toPay, unpaid } from '../../state/derived'
 
 export interface Row { id: string; supplier: string; number: string; due: string; late: boolean; on: string; amount: number; saved: number; discount?: { until: string; amount: number } }
 
@@ -30,11 +30,11 @@ export function usePayments() {
   const rows = computed((): Row[] => {
     const { key, direction } = sort.value
     const way = direction === 'desc' ? -1 : 1
-    return toPay.value.map(({ row, late, open }): Row => {
+    return toPay.value.map(({ row, late }): Row => {
       const { on, amount, saved } = paymentOf(row)
       return {
         id: row.id, supplier: supplierOf(row.supplier)?.name ?? row.supplier, number: row.no, due: row.due, late: late > 0, on, amount, saved,
-        ...(row.discount && row.discount.until >= today() ? { discount: { until: row.discount.until, amount: percentOf(open, row.discount.percent) } } : {}),
+        ...(row.discount && row.discount.until >= today() ? { discount: { until: row.discount.until, amount: percentOf(unpaid(row), row.discount.percent) } } : {}),
       }
     }).sort((a, b) => {
       const [one, other] = [a[key as 'due'] ?? '', b[key as 'due'] ?? '']

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Which bills go out, and is there still enough on the account when wages are due? All of them are
 // ticked to begin with; a tick or another day redraws the account beside them.
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -70,8 +70,14 @@ const byWhat = computed((): TableColumn[] => [
 ])
 
 const dialog = ref<InstanceType<typeof OrderDialog> | null>(null)
-const order = (): void => { if (payments.value.length > 0) dialog.value?.show(payments.value) }
-useShortcuts(() => t('accounting.pay.keys.group'), () => (payments.value.length > 0 ? [{ keys: 'mod+enter', label: t('accounting.pay.keys.order'), inFields: true, run: order }] : []))
+const list = useTemplateRef<HTMLElement>('list')
+/** Not before the books are there, and not while a day that was typed is refused: the old one would go out in its place. */
+function order(): void {
+  const wrong = list.value?.querySelector<HTMLElement>('.goes [aria-invalid="true"]')
+  if (wrong) wrong.focus()
+  else if (!loading.value && payments.value.length > 0) dialog.value?.show(payments.value)
+}
+useShortcuts(() => t('accounting.pay.keys.group'), () => (!loading.value && payments.value.length > 0 ? [{ keys: 'mod+enter', label: t('accounting.pay.keys.order'), inFields: true, run: order }] : []))
 /** The rows went from the upper list to the lower one, and so does the eye. */
 const orderedHead = ref<HTMLElement | null>(null)
 const afterOrder = (): void => { void nextTick(() => orderedHead.value?.focus()) }
@@ -86,7 +92,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
     <NoBills v-if="nothing" />
     <div v-else class="room"><div class="desk">
       <CashLowest class="low" :payments="pay" :loading="loading" />
-      <div class="bills">
+      <div ref="list" class="bills">
         <EmptyState v-if="!loading && rows.length === 0" kind="all-clear" :title="t('accounting.pay.none.title')" :description="none"><template v-if="waitingDocuments.length > 0" #action><Button :to="linkTo('bills')">{{ t('accounting.pay.none.toCheck') }}</Button></template></EmptyState>
         <Table
           v-else v-model:sort="sort" :selected="loading ? [] : chosen" :columns="columns" :rows="loading ? [] : rows" row-key="id" selectable :row-attrs="({ id }) => ({ class: chosen.includes(id) ? 'goes' : 'stays' })" :loading="loading" :loading-rows="5" :caption="t('accounting.pay.caption')"
@@ -94,7 +100,7 @@ const none = computed(() => (waitingDocuments.value.length > 0 ? t('accounting.p
         >
           <template #toolbar><span class="hint" :data-done="payments.length > 0 || undefined">{{ t('accounting.pay.hint') }}</span></template>
           <template #bulk><Button variant="primary" keys="mod+enter" @click="order">{{ t('accounting.pay.dialog.order', { amount: money(total) }) }}</Button></template>
-          <template #cell-due="{ row }"><span class="when" :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="on-phone"><span :class="{ late: row.late }">{{ row.late ? due(row.due) : t('accounting.pay.dueOn', { day: due(row.due) }) }}</span>{{ t('accounting.pay.goesOn', { date: shortDate(row.on) }) }}</span></template>
+          <template #cell-due="{ row }"><span class="when" :class="{ late: row.late }" :title="date(row.due)">{{ due(row.due) }}</span><span class="on-phone"><span :class="{ late: row.late }">{{ row.late ? due(row.due) : t('accounting.pay.dueOn', { day: due(row.due) }) }}</span>{{ chosen.includes(row.id) ? t('accounting.pay.goesOn', { date: shortDate(row.on) }) : '' }}</span></template>
           <template #cell-discount="{ row }"><template v-if="row.discount">{{ row.saved > 0 ? t('accounting.pay.saves', { amount: money(row.saved), date: shortDate(row.discount.until) }) : t('accounting.pay.lost', { amount: money(row.discount.amount) }) }}</template></template>
           <template #cell-on="{ row }"><PayDay v-if="books.bills[row.id]" :bill="books.bills[row.id]!" class="day" size="sm" /></template>
           <template #cell-amount="{ row }">{{ money(row.amount) }}</template>

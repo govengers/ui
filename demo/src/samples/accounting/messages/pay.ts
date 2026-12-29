@@ -6,23 +6,23 @@ const en = {
   dayOf: 'Pay {party} on', saves: '{amount} until {date}', lost: '{amount} lost', today: 'Today, {date}', onDue: 'When it is due, {date}', withDiscount: 'With the discount, {date}',
   order: 'Order payments', sum: '{n} bill | {n} bills', sumOf: '{n} of {all} bills',
   dialog: {
-    title: 'Order {n} payment? | Order {n} payments?', from: 'From: {account}', caption: 'Payments', total: 'Together', order: 'Order {amount}',
+    title: 'Order {n} payment? | Order {n} payments?', from: 'From: {account}', caption: 'Payments', total: 'Total', order: 'Order {amount}',
   },
   ordered: { title: 'Ordered', cancel: 'Cancel', cancelAll: 'Cancel all', note: 'They leave the account on their day. Until then they can be cancelled.' },
   direct: {
-    title: 'Goes out by itself',
+    title: 'Goes out automatically',
     what: { wageTax: 'Wage tax for November', loan: 'Loan instalment', telephone: 'Internet and telephone', social: 'Social security', wages: 'Wages for December', rent: 'Workshop rent, January', vat: 'VAT for {month}', vatOpen: 'VAT for {month}, as the books stand now' },
   },
   cash: {
     title: 'On the account until {date}', lowest: 'Lowest balance if invoices are paid on time', lowestSure: 'Lowest balance without open invoices', on: 'on {date}, when {what} go out', onDay: 'on {date}', today: 'today', wages: 'wages and rent',
-    count: 'Count open invoices when they are due', committed: 'What is committed', withInvoices: 'With open invoices', chart: 'Balance per day until {date}', by: 'Day',
+    count: 'Count open invoices when they are due', committed: 'Fixed payments only', withInvoices: 'With open invoices', chart: 'Balance per day until {date}', by: 'Day',
     short: 'Unless invoices are paid, {amount} will be missing on {date}.',
     overdue: 'Overdue already: {amount}.', remind: 'Remind customers',
   },
   none: {
     title: 'No bill waits to be paid.', check: '{n} document still has to be checked. | {n} documents still have to be checked.', ordered: 'What was ordered goes out on its day.', all: 'Everything is checked and ordered.', toCheck: 'Check documents',
   },
-  done: { ordered: '{n} payment ordered, {amount} | {n} payments ordered, {amount}', cancelled: '{n} order cancelled | {n} orders cancelled', moved: '{party} will be paid on {date}' },
+  done: { ordered: '{n} payment ordered, {amount} | {n} payments ordered, {amount}', cancelled: '{n} order cancelled | {n} orders cancelled', moved: '{party}: pay on {date}' },
   keys: { group: 'Payments', order: 'Order the ticked bills' },
 }
 
@@ -33,23 +33,23 @@ const de: typeof en = {
   dayOf: '{party} bezahlen am', saves: '{amount} bis {date}', lost: '{amount} verloren', today: 'Heute, {date}', onDue: 'Zur Fälligkeit, {date}', withDiscount: 'Mit Skonto, {date}',
   order: 'Zahlungen beauftragen', sum: '{n} Beleg | {n} Belege', sumOf: '{n} von {all} Belegen',
   dialog: {
-    title: '{n} Zahlung beauftragen? | {n} Zahlungen beauftragen?', from: 'Von: {account}', caption: 'Zahlungen', total: 'Zusammen', order: '{amount} beauftragen',
+    title: '{n} Zahlung beauftragen? | {n} Zahlungen beauftragen?', from: 'Von: {account}', caption: 'Zahlungen', total: 'Summe', order: '{amount} beauftragen',
   },
   ordered: { title: 'Beauftragt', cancel: 'Stornieren', cancelAll: 'Alle stornieren', note: 'Sie gehen an ihrem Tag vom Konto ab. Bis dahin lassen sie sich stornieren.' },
   direct: {
-    title: 'Geht von selbst ab',
+    title: 'Geht automatisch ab',
     what: { wageTax: 'Lohnsteuer November', loan: 'Rate des Darlehens', telephone: 'Internet und Telefon', social: 'Sozialversicherung', wages: 'Löhne Dezember', rent: 'Werkstattmiete Januar', vat: 'Umsatzsteuer {month}', vatOpen: 'Umsatzsteuer {month}, nach heutigem Stand' },
   },
   cash: {
     title: 'Auf dem Konto bis {date}', lowest: 'Tiefster Stand bei pünktlicher Zahlung', lowestSure: 'Tiefster Stand ohne offene Rechnungen', on: 'am {date}, wenn {what} abgehen', onDay: 'am {date}', today: 'heute', wages: 'Löhne und Miete',
-    count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Was feststeht', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
+    count: 'Offene Rechnungen zählen, wenn sie fällig sind', committed: 'Nur feste Zahlungen', withInvoices: 'Mit offenen Rechnungen', chart: 'Kontostand je Tag bis {date}', by: 'Tag',
     short: 'Ohne bezahlte Rechnungen fehlen {amount} am {date}.',
     overdue: 'Schon überfällig: {amount}.', remind: 'Kunden erinnern',
   },
   none: {
     title: 'Kein Beleg wartet auf eine Zahlung.', check: '{n} Beleg ist noch zu prüfen. | {n} Belege sind noch zu prüfen.', ordered: 'Was beauftragt ist, geht an seinem Tag ab.', all: 'Alles ist geprüft und beauftragt.', toCheck: 'Belege prüfen',
   },
-  done: { ordered: '{n} Zahlung beauftragt, {amount} | {n} Zahlungen beauftragt, {amount}', cancelled: '{n} Auftrag storniert | {n} Aufträge storniert', moved: '{party} wird am {date} bezahlt' },
+  done: { ordered: '{n} Zahlung beauftragt, {amount} | {n} Zahlungen beauftragt, {amount}', cancelled: '{n} Auftrag storniert | {n} Aufträge storniert', moved: '{party}: Zahlung am {date}' },
   keys: { group: 'Zahlungen', order: 'Angehakte Belege beauftragen' },
 }
 

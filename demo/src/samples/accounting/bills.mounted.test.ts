@@ -3,8 +3,11 @@
 import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { findAction } from '../../../../ui/agent/registry'
+import { unplaceLine } from './commands/bank'
+import { orderPayments } from './commands/bills'
 import { hear } from './commands/questions'
 import { books } from './state/books'
+import { cashWith, direct } from './state/cash'
 import { billState, missingIn, notesOn } from './state/derived'
 import { all, button, key, open, press, type, words } from './testing'
 
@@ -326,6 +329,45 @@ describe('to pay', () => {
     expect(books.bills['b12']!.payOn).toBe('2026-12-18')
   })
 
+  test('a day that is refused holds the order back, and unticked it does not', async () => {
+    const { root } = await open('/bills/pay')
+    await fill(field(root, 'payOn-b12'), '12.12.')
+    await send()
+    expect([document.querySelector('dialog[open]'), document.activeElement]).toEqual([null, field(root, 'payOn-b12')])
+    await press(field(root, 'payOn-b12').closest('tr')!.querySelector<HTMLElement>('input[type="checkbox"]'))
+    await send()
+    expect(words(document.querySelector('dialog[open]'))).toContain('Order 3 payments?')
+  })
+
+  test('before the books are there the key orders nothing', async () => {
+    await open('/bills/pay', { show: 'loading' })
+    await send()
+    expect(document.querySelector('dialog[open]')).toBeNull()
+  })
+
+  test('from a row the key orders, too; an invoice that is due on a Saturday comes in on the Monday after', async () => {
+    const { root } = await open('/bills/pay')
+    all(root, 'main tbody tr')[0]!.focus()
+    await send()
+    expect(words(document.querySelector('dialog[open]'))).toContain('Order 4 payments?')
+    const comes = (date: string): string[] => cashWith([]).find((day) => day.date === date)!.income.map(({ of }) => of)
+    expect([comes('2027-01-02'), comes('2027-01-04')]).toEqual([[], ['RE-2026-0194']])
+  })
+
+  test('what the bank has paid already is not offered a second time', async () => {
+    const { root } = await open('/bills/pay')
+    unplaceLine('t23')
+    await settle(8)
+    expect(billState(books.bills['b07']!)).toBe('approved')
+    expect(rows(root).some((each) => each.includes('L-20388'))).toBe(false)
+    expect(() => orderPayments(['b07'])).toThrow('leftAlready')
+  })
+
+  test('a company that starts today owes nobody wages', async () => {
+    await open('/bills/pay', { show: 'empty' })
+    expect(direct.value).toEqual([])
+  })
+
   test('the discount decides the day, and a later one says what it costs', async () => {
     const { root, go } = await open('/bills')
     await findAction('discardBill')!.run({ bill: 'b15' })
@@ -343,7 +385,7 @@ describe('to pay', () => {
     await send()
     const dialog = all(document, 'dialog').find((each) => words(each.querySelector('h2')).startsWith('Order'))!
     expect(words(dialog)).toContain('Order 4 payments?From: Business account, ending 4471')
-    expect(words(dialog.querySelector('tfoot'))).toBe('Together4,899.31')
+    expect(words(dialog.querySelector('tfoot'))).toBe('Total4,899.31')
     await press(button(dialog, 'Order 4,899.31'))
     await new Promise((resolve) => setTimeout(resolve, 1000))
     await settle(20)

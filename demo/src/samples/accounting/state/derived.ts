@@ -106,6 +106,14 @@ export const aging = computed(() => (['arrived', ...buckets.map(({ key }) => key
 const payable = computed(() => openItems(entries.value, '1600'))
 /** What we still owe on a bill, positive. */
 export const owedOn = (bill: Pick<Bill, 'id'>): number => 0 - (payable.value.get(bill.id) ?? 0)
+/** What lines without a place show, by the invoice or bill they belong to: the money has moved, and the books do not know it yet. */
+export const moved = computed(() => {
+  const all = new Map<string, number>()
+  for (const { placed, match } of lines.value) if (!placed && match?.kind === 'items') for (const { id, amount } of match.items) all.set(id, (all.get(id) ?? 0) + Math.abs(amount))
+  return all
+})
+/** What there is still to pay: what we owe, less what has left the account already. */
+export const unpaid = (bill: Pick<Bill, 'id'>): number => Math.max(0, owedOn(bill) - (moved.value.get(bill.id) ?? 0))
 
 export type BillState = 'check' | 'returned' | 'approved' | 'ordered' | 'paid'
 export function billState(bill: Bill): BillState {
@@ -118,8 +126,8 @@ export const billRows = computed((): BillRow[] => Object.values(books.bills)
   .map((row) => ({ row, state: billState(row), open: owedOn(row), gross: billGross(row), late: daysLate(row.due) }))
   .sort((a, b) => a.row.due.localeCompare(b.row.due) || a.row.id.localeCompare(b.row.id)))
 export const openBills = computed(() => billRows.value.filter(({ open }) => open !== 0))
-/** Approved and paid by us; what the supplier or the card takes by itself is not in the list. */
-export const toPay = computed(() => billRows.value.filter(({ row, state }) => state === 'approved' && row.via === undefined))
+/** Approved and paid by us; what the supplier or the card takes by itself is not in the list, and nothing the bank has paid already. */
+export const toPay = computed(() => billRows.value.filter(({ row, state }) => state === 'approved' && row.via === undefined && unpaid(row) > 0))
 export const toCheck = computed(() => Object.values(books.bills).filter((bill) => bill.stage === 'check').sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)))
 export const inbox = computed(() => Object.values(books.receipts).filter((receipt) => receipt.status === 'inbox'))
 /** Bills and slips somebody has to look at: the number beside Bills. */
@@ -130,13 +138,15 @@ const bankHolidays = new Set(['01-01', '05-01', '12-25', '12-26'])
 export const isBankingDay = (date: string): boolean => ![0, 6].includes(new Date(date).getUTCDay()) && !bankHolidays.has(date.slice(5))
 /** Banks pay on working days: any other day becomes the last one before it. */
 export const bankingDay = (date: string): string => (isBankingDay(date) ? date : bankingDay(addDays(date, -1)))
+/** What somebody else pays on such a day arrives on the first one after it. */
+export const arrivalDay = (date: string): string => (isBankingDay(date) ? date : arrivalDay(addDays(date, 1)))
 /** When a bill goes out and with how much: with the discount as long as it holds, else when it is due. */
 export function paymentOf(bill: Bill): { on: string; amount: number; saved: number } {
   const now = today()
   // A discount that would end after the due date does not move it.
   const due = bill.discount && bill.discount.until >= now && bill.discount.until < bill.due ? bill.discount.until : bill.due
   const on = bill.payOn ?? (bankingDay(due) > now ? bankingDay(due) : now)
-  const open = owedOn(bill)
+  const open = unpaid(bill)
   const saved = bill.discount && on <= bill.discount.until ? percentOf(open, bill.discount.percent) : 0
   return { on, amount: open - saved, saved }
 }

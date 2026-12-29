@@ -1,5 +1,5 @@
 // What can be done with a bill or a slip: check it, send it back, pay it.
-import { billState, isBankingDay, notesOn, paymentOf, supplierOf } from '../state/derived'
+import { accountOf, billState, isBankingDay, notesOn, paymentOf, supplierOf, unpaid } from '../state/derived'
 import { books, freshId, isFiled, mustBeCents, need, Refused, stamp, today, together, write, type Back } from '../state/books'
 import { addDays, daysBetween, monthOf, percentOf } from '../rules/money'
 import { discountFrom, postBill, rateOf } from '../rules/posting'
@@ -131,6 +131,7 @@ export function orderPayments(ids: readonly string[]): Back {
     for (const id of ids) {
       const bill = need('bills', id)
       if (billState(bill) !== 'approved') throw new Refused('orderedAlready', { number: bill.no })
+      if (unpaid(bill) === 0) throw new Refused('leftAlready', { number: bill.no })
       const { on, amount, saved } = paymentOf(bill)
       to.put('orders', { id, on, amount, saved, waived: saved === 0 ? [] : discountFrom(bill, saved), at: stamp() })
     }

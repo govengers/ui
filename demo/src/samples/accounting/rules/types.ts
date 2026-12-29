@@ -161,6 +161,13 @@ export interface Period extends Partial<SentReturn> {
   earlier?: readonly SentReturn[]
 }
 
+/** A payment that leaves by itself: wages, rent, the loan. */
+export interface Standing {
+  id: string
+  date: string
+  amount: number
+}
+
 export interface Connection {
   id: 'bank'
   /** The bank wants to be asked again after this day. */
