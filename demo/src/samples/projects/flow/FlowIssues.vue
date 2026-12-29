@@ -69,8 +69,13 @@ watch(days, async (now) => {
   <p class="ui-visually-hidden" aria-live="polite">{{ shown }}</p>
   <Card v-if="flow === undefined || most !== null || days !== null || flow.late.length > 0" ref="card" class="issues" flush :title="title" :description="about">
     <template v-if="days !== null" #actions><Button size="sm" variant="ghost" @click="days = null">{{ t(most === null ? 'projects.flow.open' : 'projects.flow.back') }}</Button></template>
-    <ItemList ref="list" :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :model-value="open" :follow="false">
+    <ItemList ref="list" class="rows" :label="title" :groups="groups" :of="`${team} ${days}`" :loading="flow === undefined" :loading-rows="3" :model-value="open" :follow="false">
       <template #empty>{{ days === null ? t('projects.flow.lateNone') : t('projects.flow.tookNone', { days: words.days(Number(days)) }) }}</template>
     </ItemList>
   </Card>
 </template>
+
+<style scoped>
+/* Whose it is stays whole beside what holds it up. */
+.rows { --ui-list-text: auto; }
+</style>

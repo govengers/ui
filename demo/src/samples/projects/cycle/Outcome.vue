@@ -21,7 +21,7 @@ const { open, shows } = useOpening()
 
 const now = (issue: Issue): string => (!isOpen(issue) ? t(marks.status[issue.status].word) : issue.cycle === null ? t('projects.cycle.nowBacklog') : t('projects.cycle.nowIn', { number: issue.cycle }))
 const groups = computed((): ItemGroup<IssueItem>[] => [
-  { id: 'moved', label: t('projects.cycle.moved'), items: props.page.rolled.map((issue) => itemOf(issue, now(issue))) },
+  { id: 'moved', label: t('projects.cycle.openNow'), items: props.page.rolled.map((issue) => itemOf(issue, now(issue))) },
   { id: 'done', label: t('projects.marks.done'), folds: true, items: props.page.finished.map((issue) => itemOf(issue, words.day(issue.finished!))) },
 ])
 const list = useTemplateRef<{ focus: (id: string) => void }>('list')

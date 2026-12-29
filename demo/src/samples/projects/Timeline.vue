@@ -119,7 +119,8 @@ useNewIssue(() => opened.value && { project: opened.value.project.id })
 // ---- Moving ----
 
 const datesOf = ({ shifts }: LaneMove): Dates[] => shifts.map(({ id, start, end }) => ({ id, start: String(start), end: String(end) }))
-const preview = (move: LaneMove | undefined): void => hand.hold(move && datesOf(move))
+/** What is refused has no consequence to be told. */
+const preview = (move: LaneMove | undefined): void => hand.hold(move && refuse(move) === undefined ? datesOf(move) : undefined)
 function move(put: LaneMove): Promise<unknown> {
   const { id, shifts: [shift], alone } = put
   // From the menu and the dialog nothing was in the hand before.
