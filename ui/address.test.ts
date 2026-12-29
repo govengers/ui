@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from 'bun:test'
 import { defineComponent, h, nextTick, ref, watch, type Component, type Ref } from 'vue'
-import { useRouter, type Router } from 'vue-router'
+import { RouterView, useRouter, type Router } from 'vue-router'
 import { mount, settle, type Mounted } from '../scripts/test/mount'
 import { patched, textIn, useAddress, type Address } from './address'
 
@@ -27,7 +27,7 @@ async function open(url: string): Promise<{ router: Router; address: Address; mo
     setup() {
       router = useRouter()
       router.addRoute({ path: '/orders', component: { render: () => null } })
-      return () => (ready.value ? [h(Piece as Component, { name: 'status' }), h(Piece as Component, { name: 'sort' })] : null)
+      return () => (ready.value ? [h(Piece as Component, { name: 'status' }), h(Piece as Component, { name: 'sort' }), h(RouterView)] : null)
     },
   }))
   await router.push(url)
@@ -94,6 +94,25 @@ test('on the way to another page nothing is written there, and the piece keeps w
   await router.push('/customers?status=active')
   await settle()
   expect([models.status.value, router.currentRoute.value.fullPath]).toEqual(['open', '/customers?status=active'])
+})
+
+test('a page that opens in the same turn does not begin with what was written for the last one', async () => {
+  const { router, models } = await open('/orders?status=open')
+  let begins: unknown
+  router.addRoute({ path: '/invoices', component: defineComponent({
+    setup() {
+      const { query } = useAddress()
+      begins = query.value
+      return () => null
+    },
+  }) })
+  models.status.value = 'paid'
+  await nextTick()
+  await router.push('/invoices?tab=late')
+  await nextTick()
+  expect(begins).toEqual({ tab: 'late' })
+  await settle()
+  expect(router.currentRoute.value.fullPath).toBe('/invoices?tab=late')
 })
 
 test('moved counts what somebody else did to the address, and a write that was refused; not the own ones', async () => {

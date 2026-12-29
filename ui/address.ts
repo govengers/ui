@@ -51,7 +51,11 @@ function writerOf(router: Router): Writer {
   /** Where somebody else is going at this moment: a tab, a link, the way back. */
   let heading: RouteLocationNormalizedLoaded | undefined
   router.beforeEach((to) => void (heading = to as RouteLocationNormalizedLoaded))
-  router.afterEach(() => (heading = undefined))
+  router.afterEach(() => {
+    heading = undefined
+    // Another page is there: its pieces are set up in the next moment, and what was written for the last one is not theirs.
+    if (router.currentRoute.value.path !== written) pending.value = {}
+  })
   router.onError(() => (heading = undefined))
 
   let timer: ReturnType<typeof setTimeout> | undefined
