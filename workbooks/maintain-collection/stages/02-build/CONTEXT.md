@@ -9,7 +9,7 @@ The place; the closest existing piece as the pattern.
    The native element first. Attributes land on the native control (`inheritAttrs: false` where something lies around it). About 200 lines; a longer file is
    split by job.
 2. `<style scoped>` reads tokens and nothing else, picked by purpose. A state changes colour, never size, weight or place of the control
-   or of what stands beside it; pressed, the label in it may go 1 px down, times `--ui-moves` (`Button`). What appears or goes uses a class of
+   or of what stands beside it; held down, `ui/base.css` shades it (D204), and the label in it may go 1 px down, times `--ui-moves` (`Button`). What appears or goes uses a class of
    `ui/motion.css`, what a person does a hundred times a day does not move, and `prefers-reduced-motion` needs no line of its own: `--ui-motion` does it.
    Dropped without a word: a scoped rule that ends in `:is()` or `:where()` under a part of another component (`[dir="rtl"] :is(.a, .b)`; write both
    out), a second `@property` of the same name (it holds for the whole document, so it belongs to one file), and in Chromium an `overflow-clip-margin` with one axis clipped alone or with a `calc()` for its length.

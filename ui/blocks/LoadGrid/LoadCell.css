@@ -46,7 +46,7 @@
 /* "6 of 4" stays in this order also where the page runs from right to left and its words do not. */
 .ui-load__figures > span, .ui-load__over { unicode-bidi: plaintext; }
 /* Pressed it lists what stands here, by name. */
-button.ui-load__figures { position: relative; margin: 0; padding: 0; background: none; border: 0; color: inherit; font-size: inherit; line-height: inherit; }
+button.ui-load__figures { position: relative; margin: 0; padding: 0; background-color: transparent; border: 0; color: inherit; font-size: inherit; line-height: inherit; }
 button.ui-load__figures::after { content: ""; position: absolute; inset: -0.375rem -0.5rem; }
 @media (hover: hover) { button.ui-load__figures:hover { color: var(--ui-ink); text-decoration: underline; text-underline-offset: 0.2em; } }
 /* A finger has no pointer to find out with that it can be pressed, and it is the way to the names of what is too short for one. */

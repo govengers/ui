@@ -92,6 +92,7 @@ button.ui-avatar-group::before {
 }
 @media (hover: hover) { button.ui-avatar-group:hover::before { opacity: 1; } }
 button.ui-avatar-group[aria-expanded="true"]::before { opacity: 1; }
+button.ui-avatar-group:active:enabled { background: none; }
 button.ui-avatar-group:active::before { background: color-mix(in srgb, var(--ui-ink) 16%, transparent); opacity: 1; transition: none; }
 @media (pointer: coarse) {
   /* On the discs: a width of its own on the button would let a narrow row make it smaller than they are. */

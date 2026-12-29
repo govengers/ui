@@ -307,6 +307,7 @@ function onKeydown(event: KeyboardEvent) {
   .ui-tabs__tab:hover:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-tab-hover); }
 }
 /* Pressed, in the first frame: the ground, and the words give way, never the box. A finger brings no hover before it that darkens them. */
+.ui-tabs__tab:active:not(:disabled, [aria-disabled]) { background: none; }
 .ui-tabs__tab:active:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"]) { color: var(--ui-ink); }
 .ui-tabs__tab:active:not(:disabled, [aria-disabled], [aria-selected="true"], [aria-current="page"])::before { background: var(--ui-surface-3); transition: none; }
 .ui-tabs__tab:active:not(:disabled, [aria-disabled]) > * { translate: 0 calc(var(--ui-moves) * 1px); }

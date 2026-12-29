@@ -289,7 +289,7 @@ defineExpose({ open: show, close: () => close(), focus: () => trigger.value?.foc
 /* The size of a menu; the sheet on a phone keeps the size of the page. */
 .ui-value-picker__panel[popover] { --ui-icon-md: var(--ui-icon-sm); font-size: var(--ui-text-sm); }
 span.ui-value-picker__value { padding-inline-end: var(--ui-space-2); }
-.ui-value-picker__value[data-outline] { max-width: 100%; margin-inline: 0; padding-inline: var(--ui-space-3) var(--ui-space-2); background: var(--ui-surface); border-color: var(--ui-border-strong); color: var(--ui-field-ink); font-size: var(--ui-text-sm); }
+.ui-value-picker__value[data-outline] { max-width: 100%; margin-inline: 0; padding-inline: var(--ui-space-3) var(--ui-space-2); background-color: var(--ui-surface); border-color: var(--ui-border-strong); color: var(--ui-field-ink); font-size: var(--ui-text-sm); }
 .ui-value-picker__value[data-empty] { color: var(--ui-muted); }
 .ui-value-picker__value:disabled { color: var(--ui-muted); cursor: not-allowed; }
 /* Mixed from the ink: it shows on a page, a hovered row and a chosen one. */

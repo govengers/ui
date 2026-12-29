@@ -141,6 +141,7 @@ function onChange(event: Event): void {
   .ui-file-dropzone[data-shape="button"] > .ui-file-dropzone__zone:hover:not([data-state]) .ui-file-dropzone__choose { color: inherit; }
 }
 /* Files are over the window, and then over this. */
+.ui-file-dropzone > :is(.ui-file-dropzone__zone:not([data-state]), .ui-file-dropzone__camera):active { background: var(--ui-surface-3); }
 .ui-file-dropzone__zone:is([data-state="near"], [data-state="over"]) { border-color: var(--ui-accent); color: var(--ui-ink); }
 .ui-file-dropzone__zone[data-state="over"] { background: var(--ui-selected); color: var(--ui-on-selected); outline: 1px dashed var(--ui-accent); outline-offset: 0; }
 .ui-file-dropzone__zone:is([data-state="near"], [data-state="over"]) > .ui-file-dropzone__sign { color: var(--ui-accent); translate: 0 calc(-1 * var(--ui-travel-sm)); }

@@ -1722,3 +1722,11 @@ switchable style presets.
   and the site goes out only when all three have passed. So the command that runs the tests stands
   in two files, `justfile` and `.github/workflows/ci.yml`, and a change to it goes into both. Amends
   D73, D83, D174.
+
+- **D204 Whatever is held down shows it, by one rule.** `ui/base.css` lays a shade of its own ink over
+  the ground of every button and `summary` while a finger or the mouse holds it, and switches off
+  the browser's blue box, which stayed over the sheet the press had opened. A link keeps that box, in
+  the ink of the look, because it leads away. A piece that shows it in its own way sets `background` in
+  its `:active` rule, and `background: none` when a part inside shows it (Switch, Tabs, AvatarGroup).
+  A rule that gives a button its ground at rest and is stronger than one class writes
+  `background-color`, or it takes the shade away. Extends D104.

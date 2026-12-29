@@ -209,6 +209,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   .ui-switch__button:hover:enabled > .ui-switch__track { background: var(--_ground-over); border-color: var(--_line-over); }
 }
 /* Pressed: colour in the first frame, and the thumb gives under the finger. */
+.ui-switch__button:active:enabled { background: none; }
 .ui-switch__button:active:enabled > .ui-switch__track { background: var(--_ground-down); transition: none; }
 .ui-switch__button:active:enabled .ui-switch__thumb { background: var(--_mark-down); scale: calc(1 + var(--ui-moves) * 0.2) 1; }
 

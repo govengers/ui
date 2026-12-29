@@ -159,7 +159,7 @@ const foot = computed(() => [
 .login-page__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--ui-space-5); margin-block-start: auto; padding: var(--ui-space-4) max(var(--ui-page-p), (100% - 26rem) / 2); background: var(--ui-strip); font-size: var(--ui-text-xs); }
 .login-page__foot > * { color-scheme: var(--ui-strip-scheme); color: var(--ui-muted); }
 .login-page__languages { display: flex; gap: var(--ui-space-4); margin-inline-start: auto; }
-.login-page__foot :is(a, button) { display: inline-flex; align-items: center; min-height: var(--ui-space-6); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; cursor: pointer; }
+.login-page__foot :is(a, button) { display: inline-flex; align-items: center; min-height: var(--ui-space-6); padding: 0; border: 0; border-radius: var(--ui-radius-sm); background-color: transparent; font: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent); text-underline-offset: 0.2em; cursor: pointer; }
 .login-page__foot button { color: inherit; }
 .login-page__foot :is(a, button):focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 @media (hover: hover) { .login-page__foot :is(a, button):hover { color: var(--ui-ink); text-decoration-color: currentcolor; } }
