@@ -141,6 +141,71 @@ describe('copy', () => {
     expect(read(mine)).toContain('<!-- mine -->')
   })
 
+  /** A project whose copies are older than the command: files with a commit in their first line, and no record. `was` is what that commit said. */
+  function older(copies: Record<string, { was: string; now?: string }>, main = '') {
+    const { root, read, has } = project({ 'package.json': '{}' })
+    const put = (path: string, text: string): void => { mkdirSync(join(root, path, '..'), { recursive: true }); writeFileSync(join(root, path), text) }
+    put('src/main.ts', main)
+    for (const [path, { was, now = was }] of Object.entries(copies)) put(`src/${path}`, now.replace(/^/, path.endsWith('.vue') ? `<!-- govengers/ui ${path.split('/').at(-2)} @ 9fe8ba1 -->\n` : path.endsWith('.css') ? `/* govengers/ui ${path.slice(3, -4)} @ 9fe8ba1 */\n` : `// govengers/ui ${path.split('/').at(-2)} @ 9fe8ba1\n`))
+    const update = async (...args: string[]): Promise<string> => {
+      const lines: string[] = []
+      await run([...args, '--to', root], { ...source, was: async (commit, path) => (commit === '9fe8ba1' ? copies[path]?.was : undefined) }, line => lines.push(line))
+      return lines.join('\n')
+    }
+    return { root, read, has, put, update }
+  }
+
+  test('--update alone brings every copy in src/ui up to date that still says what its commit said, also without a record', async () => {
+    const { read, has, update } = older({
+      'ui/tokens.css': { was: ':root { --ui-red-500: red; }\n' },
+      'ui/presets/neutral.css': { was: ':root { --ui-accent: blue; }\n' },
+      'ui/Badge/Badge.vue': { was: '<template><b><slot /></b></template>\n' },
+      'ui/Card/Card.vue': { was: '<template><div /></template>\n', now: '<template><div class="mine" /></template>\n' },
+      'ui/Popover/Popover.vue': { was: '<template><div popover /></template>\n' },
+      'ui/Popover/place.ts': { was: 'export const place = 1\n' },
+    }, "import './ui/tokens.css'\nimport './ui/presets/neutral.css'\n")
+    expect(await update('Badge')).toMatch(/6 copies are from before src\/ui\/copied\.json: \S+patterns\/updating-older-copies\.md .* --update, without a name/)
+    const said = await update('--update')
+    expect(read('src/ui/tokens.css')).not.toContain('--ui-red-500')
+    expect(read('src/ui/Badge/Badge.vue')).toContain('ui-badge')
+    expect(said).toMatch(/updated .*look-neutral/)
+    // Changed here: it stays, and what to merge lies beside it.
+    expect(read('src/ui/Card/Card.vue')).toContain('class="mine"')
+    expect(read('src/ui/Card/Card.vue.new')).toContain('ui-card')
+    expect(said).toContain('1. 5 copies are from before')
+    expect(said).toContain('Merge, then delete: src/ui/Card/Card.vue.new\n')
+    // Its piece has it no more: nobody but the project knows who still imports it.
+    expect(has('src/ui/Popover/place.ts')).toBe(true)
+    expect(said).toContain('left over src/ui/Popover/place.ts:')
+    // What the entry file does not load yet.
+    expect(said).toContain("src/main.ts: import './ui/motion.css' and './ui/fonts/neutral.css'")
+  })
+
+  test('after the first --update there is a record: what was merged by hand is asked about again only when there is something newer', async () => {
+    const { root, read, has, put, update } = older({ 'ui/Card/Card.vue': { was: '<template><div /></template>\n', now: '<template><div class="mine" /></template>\n' } })
+    await update('--update')
+    put('src/ui/Card/Card.vue', `${read('src/ui/Card/Card.vue.new')}<!-- mine -->\n`)
+    expect(await update('--update')).toContain('Merge, then delete: src/ui/Card/Card.vue.new')
+    rmSync(join(root, 'src/ui/Card/Card.vue.new'))
+    const said = await update('--update')
+    expect(said).not.toMatch(/kept|Merge|copies are from before/)
+    expect(has('src/ui/Card/Card.vue.new')).toBe(false)
+    expect(read('src/ui/Card/Card.vue')).toContain('<!-- mine -->')
+  })
+
+  test('a commit that cannot be read makes no copy an untouched one, and --update without any copy says so', async () => {
+    const { read, put, update } = older({})
+    expect(await update('--update')).toStartWith('no copy in ')
+    put('src/ui/Badge/Badge.vue', '<!-- govengers/ui Badge @ abcdef1 -->\n<template><b /></template>\n')
+    expect(await update('--update')).toContain('unknown   src/ui/Badge/Badge.vue: the commit in the first line cannot be read')
+    expect(read('src/ui/Badge/Badge.vue')).toContain('<b />')
+  })
+
+  test('a checkout reads what a commit said', async () => {
+    expect(await source.was('HEAD', 'LICENSE')).toContain('Apache License')
+    expect(await source.was('0000000', 'LICENSE')).toBeUndefined()
+  })
+
   test('--update never takes a file the project had before its first copy, however often something was added to it', async () => {
     const { root, copy, read } = project({ 'package.json': '{}' })
     mkdirSync(join(root, 'src/ui'), { recursive: true })
@@ -254,9 +319,9 @@ describe('copy', () => {
   test('a merge that somebody began outlives a second start', async () => {
     const { root, copy, read } = project({ 'package.json': '{}', 'index.html': '<p>mine</p>' })
     await copy('start', 'slate')
-    expect((await copy('start', 'slate')).said).not.toContain('From an earlier start')
+    expect((await copy('start', 'slate')).said).not.toContain('From an earlier run')
     writeFileSync(join(root, 'index.html.new'), '<p>half merged</p>')
-    expect((await copy('start', 'slate')).said).toContain('From an earlier start and left as they are: index.html.new')
+    expect((await copy('start', 'slate')).said).toContain('From an earlier run and left as they are: index.html.new')
     expect(read('index.html.new')).toBe('<p>half merged</p>')
   })
 

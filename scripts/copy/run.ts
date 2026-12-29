@@ -4,7 +4,7 @@
 import { resolve } from 'node:path'
 import type { Item } from '../site/registry'
 import { withIndex, withTexts, withTokens, type Texts } from './merge'
-import { Project } from './project'
+import { Project, type Copy } from './project'
 
 export interface Source {
   /** The published site, for the addresses that are printed. */
@@ -12,6 +12,8 @@ export interface Source {
   item(name: string): Promise<Item | undefined>
   known(): Promise<Known>
   bytes(address: string): Promise<Uint8Array>
+  /** A file of the collection as a commit had it, by its path there: what a copy without a record is compared with. */
+  was(commit: string, path: string): Promise<string | undefined>
 }
 
 export interface Known {
@@ -40,12 +42,12 @@ const help = `Copies pieces of govengers/ui into a Vue project.
   --as <one>,<many>             ListPage, DetailPage, Directory for your records: --as invoice,invoices
   --name <text>                 start: the product's name
   --livewire                    start: with sign-in and data from a govengers/livewire server
-  --update                      bring copies in src/ up to date that nobody has changed
+  --update                      bring copies up to date that nobody has changed; without a name every copy in src/ui/
   --dry                         say what would happen, write nothing
 
 A file of yours is never overwritten. Pieces add their missing tokens, texts and index lines to src/ui/, start adds
 what is missing to package.json, AGENTS.md, justfile and .gitignore and puts a file that differs beside yours as
-<file>.new. --update takes a newer copy where the file is still as it was copied.
+<file>.new. --update takes a newer copy where the file is still as it was copied, and puts it beside yours where it is not.
 `
 
 export async function run(given: readonly string[], source: Source, print: (line: string) => void = console.log): Promise<number> {
@@ -58,7 +60,8 @@ export async function run(given: readonly string[], source: Source, print: (line
     else words.push(word)
   }
   const unknown = [...flags.keys()].filter(flag => ![...valued, ...plain].includes(flag))
-  if (words.length === 0 || flags.has('--help') || flags.has('-h') || unknown.length > 0) {
+  const update = flags.has('--update')
+  if ((words.length === 0 && !update) || flags.has('--help') || flags.has('-h') || unknown.length > 0) {
     print(unknown.length > 0 ? `unknown: ${unknown.join(' ')}\n\n${help}` : help)
     return unknown.length > 0 ? 1 : 0
   }
@@ -70,12 +73,20 @@ export async function run(given: readonly string[], source: Source, print: (line
   const start = command === 'start'
   if ((start || command === 'look') && words.length !== 2) { print(`say which look: node copy.mjs ${command} ledger. They stand on ${source.home}looks.md`); return 1 }
   const shape = flags.has('--livewire') ? 'livewire' : 'prototype'
-  const wanted = start ? [`look-${look}`, `project-${shape}`] : command === 'look' ? [`look-${look}`] : words
   const from = new Map<string, Item>()
-  const project = new Project(resolve(flags.get('--to') ?? '.'), { dry: flags.has('--dry'), update: flags.has('--update'), beside: start })
+  const project = new Project(resolve(flags.get('--to') ?? '.'), { dry: flags.has('--dry'), update, beside: start || update })
   if (!start && !project.has('package.json')) { print(`no package.json in ${project.root}: run this in the project's folder, or node copy.mjs start <look> for a new one`); return 1 }
 
-  const inside = start ? [] : wanted.filter(name => partOfStart.test(name))
+  const copies = start ? [] : project.copies()
+  const older = copies.filter(({ recorded }) => !recorded)
+  // Also without --update for the files that every copy adds to: afterwards they no longer say what their commit said.
+  const unread = await recognise(source, project, update ? older : older.filter(copy => itemOf(copy) === 'foundation'))
+  const all = update && words.length === 0
+  const there = all ? await Promise.all([...new Set(copies.map(itemOf))].map(async name => ({ name, item: await source.item(name) }))) : []
+  const wanted = start ? [`look-${look}`, `project-${shape}`] : command === 'look' ? [`look-${look}`] : all ? there.filter(({ item }) => item).map(({ name }) => name) : words
+  if (wanted.length === 0) { print(`no copy in ${project.root}/src/ui names its piece and commit in its first line: say which piece, node copy.mjs Button --update`); return 1 }
+
+  const inside = start || all ? [] : wanted.filter(name => partOfStart.test(name))
   if (inside.length > 0) { print(`${inside.join(', ')}: part of a new project, node copy.mjs start <look> writes it`); return 1 }
   const asked = await Promise.all(wanted.map(name => source.item(name)))
   const wrong = wanted.filter((_, index) => asked[index] === undefined)
@@ -118,8 +129,20 @@ export async function run(given: readonly string[], source: Source, print: (line
   const as = (text: string): string => (many ? renamed(text, one!, many) : text)
   const added = complete(project, items, from, as)
   project.close()
-  report({ source, project, from, items, wanted, start, look, named: Boolean(flags.get('--name')), added, as, area: many && capital(many) }, print)
+  // What a piece no longer has, or stands elsewhere now.
+  const left = update ? copies.filter(copy => !from.has(copy.path) && (all || order.includes(itemOf(copy)))).map(({ path }) => path) : []
+  report({ source, project, from, items, wanted, start, all, look, named: Boolean(flags.get('--name')), added, as, area: many && capital(many), older, unread, left }, print)
   return 0
+}
+
+/** The item a copy belongs to: before there was a command, the files of the foundation and the looks named themselves. */
+const itemOf = ({ name }: Copy): string => /^(tokens|base|messages)$/.test(name) ? 'foundation' : name.replace(/^presets\//, 'look-')
+
+/** Compares copies without a record with what their commit said. The answer: those whose commit cannot be read. */
+async function recognise(source: Source, project: Project, copies: readonly Copy[]): Promise<string[]> {
+  const originals = await Promise.all(copies.map(async ({ path, commit }) => ({ path, original: await source.was(commit, path.replace(/^src\//, '')) })))
+  for (const { path, original } of originals) if (original !== undefined) project.recognise(path, original)
+  return originals.filter(({ original }) => original === undefined).map(({ path }) => path)
 }
 
 /** What only makes sense together, as `start` writes it; a look has a command of its own. */
@@ -225,12 +248,12 @@ function complete(project: Project, items: readonly Item[], from: ReadonlyMap<st
   return { tokens: tokens.added, texts: texts.added, unplaced: texts.unplaced ? wanted : {}, packages: [...new Set(items.flatMap(item => item.dependencies))].filter(name => !installed.has(name.replace(/(.)@.*$/, '$1'))) }
 }
 
-interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; look: string; /** With `--name`. */ named: boolean; added: Added; as: (text: string) => string; area: string | undefined }
+interface Outcome { source: Source; project: Project; from: ReadonlyMap<string, Item>; items: Item[]; wanted: string[]; start: boolean; /** Every copy in src/ui. */ all: boolean; look: string; /** With `--name`. */ named: boolean; added: Added; as: (text: string) => string; area: string | undefined; /** Copies from before there was a record. */ older: Copy[]; /** Those of them whose commit cannot be read. */ unread: string[]; /** Copies of files the collection no longer has there. */ left: string[] }
 
 const done: Readonly<Record<string, string>> = { written: 'to write', updated: 'to update' }
 
 function report(outcome: Outcome, print: (line: string) => void): void {
-  const { project, from: origin, items, start, added } = outcome
+  const { project, from: origin, items, start, added, unread, left } = outcome
   const { written, updated, kept } = project
   const from = (paths: readonly string[]): string => [...new Set(paths.map(path => origin.get(path)?.name ?? path))].join(', ')
   // A dry run says the same and must not claim to have done it.
@@ -238,11 +261,14 @@ function report(outcome: Outcome, print: (line: string) => void): void {
   say('from', `govengers/ui ${items[0]!.meta.commit} into ${project.root}`)
   if (written.length > 0 || updated.length === 0) say('written', written.length === 0 ? 'nothing, all of it was there' : `${written.length} files: ${start ? 'the project, its frame, the look' : from(written)}`)
   if (updated.length > 0) say('updated', from(updated))
-  if (kept.length > 0) say('kept', `${kept.join(', ')}: ${start ? 'yours stay' : `older or changed here. ${updated.length === 0 ? '--update replaces those nobody changed' : 'Compare with r/<Name>.json by hand'}`}`)
+  if (kept.length > 0) say('kept', `${kept.join(', ')}: ${start ? 'yours stay' : project.options.update ? 'changed here. The new version lies beside each as .new' : 'older or changed here. --update replaces those nobody changed'}`)
+  if (project.options.update && unread.length > 0) say('unknown', `${unread.join(', ')}: the commit in the first line cannot be read, so each counts as changed`)
+  if (left.length > 0) say('left over', `${left.join(', ')}: the collection has these files no more, or in another folder`)
   if (added.tokens.length > 0) say('tokens', `${added.tokens.length} added to src/ui/tokens.css: ${added.tokens.join(' ')}`)
   if (added.texts.length > 0) say('texts', `${added.texts.length} added to src/ui/messages.ts: ${added.texts.join(' ')}`)
-  print('\nLeft to do')
-  nextSteps(outcome).forEach((step, index) => print(`${index + 1}. ${step}`))
+  const steps = nextSteps(outcome)
+  if (steps.length > 0) print('\nLeft to do')
+  steps.forEach((step, index) => print(`${index + 1}. ${step}`))
 }
 
 function nextSteps(outcome: Outcome): string[] {
@@ -250,9 +276,14 @@ function nextSteps(outcome: Outcome): string[] {
   const steps: string[] = []
   const tool = project.has('pnpm-lock.yaml') ? 'pnpm add' : project.has('yarn.lock') ? 'yarn add' : project.has('package-lock.json') ? 'npm install' : 'bun add'
   const main = project.read('src/main.ts') ?? ''
-  if (start) {
+  const { all, older, left } = outcome
+  if (older.length > 0) steps.push(`${older.length} copies are from before src/ui/copied.json: ${source.home}patterns/updating-older-copies.md says what has another name since then${project.options.update ? '' : '. node copy.mjs --update, without a name, brings all of them up to date'}`)
+  if (project.options.beside) {
     if (project.kept.length > 0) steps.push(`Merge, then delete: ${project.kept.map(path => `${path}.new`).join(', ')}`)
-    if (project.unfinished.length > 0) steps.push(`From an earlier start and left as they are: ${project.unfinished.map(path => `${path}.new`).join(', ')}. Once merged and deleted, the same command puts the newest beside yours`)
+    if (project.unfinished.length > 0) steps.push(`From an earlier run and left as they are: ${project.unfinished.map(path => `${path}.new`).join(', ')}. Once merged and deleted, the same command puts the newest beside yours`)
+  }
+  if (left.length > 0) steps.push(`Take the imports of ${left.join(', ')} to where the piece has them now, then delete the files`)
+  if (start) {
     // Until its client is there, nothing of a project with a server compiles.
     if (wanted.includes('project-livewire')) steps.push('src/api/ first: the generator of govengers/livewire writes api.ts, types.ts, filters.ts, runtime.ts and vue.ts from your server. The frame names live.notifications, live.notificationCount, calls.markNotificationRead, calls.markAllNotificationsRead and calls.createFeedback: take the piece out of src/App.vue whose reads your server has not. No server that can do this yet: node copy.mjs start <look> into another, empty folder, for here src/LoginRoute.vue and src/session.ts would stay behind')
     if (wanted.includes('project-livewire')) steps.push('The server runs on http://localhost:8080, or say where: BACKEND_URL=http://localhost:9000 bun run dev. It answers /auth/, /api/ with the socket at /api/v1/socket, and /version for UpdateHint')
@@ -268,7 +299,9 @@ function nextSteps(outcome: Outcome): string[] {
   if (unplaced.length > 0) steps.push(`src/ui/messages.ts has no \`ui: {\` block that could be read: add these texts by hand, else the pieces show their keys: ${unplaced.join(' ')}`)
   const bare = !main.includes('ui/tokens.css')
   if (bare) steps.push(`src/main.ts does not load the styles yet. An app that keeps its own styles: ${project.has('src/ui/pieces-base.css') ? '' : 'node copy.mjs pieces-base, then '}the lines of "The entry file" in ${source.home}patterns/adding-to-an-app-that-exists.md. The whole app in one look: node copy.mjs start <look>, which leaves what is there`)
-  if (wanted[0] === 'look') return steps
+  const lacks = ['ui/motion.css', ...[...main.matchAll(/ui\/presets\/([\w-]+)\.css/g)].map(([, name]) => `ui/fonts/${name}.css`)].filter(path => project.has(`src/${path}`) && !main.includes(path))
+  if (!bare && lacks.length > 0) steps.push(`src/main.ts: import ${lacks.map(path => `'./${path}'`).join(' and ')} between the base styles and the preset: without them nothing moves and the letters are those of the system`)
+  if (all) return steps
   if (look && wanted[0] === `look-${look}` && !bare) {
     steps.push(`src/main.ts: import './ui/fonts/${look}.css' and, after it, './ui/presets/${look}.css' in place of the look that is there; AppShell takes layout="${items.at(-1)!.meta.fill?.['LAYOUT'] ?? 'bar'}"`)
     if (project.has('DESIGN.md')) steps.push(`DESIGN.md: the look, what stands under it and the recipes that go with it, ${source.home}looks/${look}.md`)

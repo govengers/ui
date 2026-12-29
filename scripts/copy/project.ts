@@ -3,7 +3,7 @@
 // `--update` knows which copies nobody has changed since.
 
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 export interface Options {
@@ -15,7 +15,17 @@ export interface Options {
   beside: boolean
 }
 
+/** A copy in src/ui, as its first line names it: `<!-- govengers/ui Button @ 9fe8ba1 -->`. */
+export interface Copy {
+  path: string
+  name: string
+  commit: string
+  /** The record knows it. A copy made before there was a record is known by its first line alone. */
+  recorded: boolean
+}
+
 const record = 'src/ui/copied.json'
+const stamp = /^(?:<!--|\/\/|\/\*) govengers\/ui (\S+) @ ([0-9a-f]{7,40})/
 /** Without the line that says which commit it came from: the same piece from two commits is the same. */
 const bare = (text: string): string => text.replace(/^(?:<!--|\/\/|\/\*) govengers\/ui .*\n/, '')
 const sum = (content: string | Uint8Array): string => createHash('sha256').update(typeof content === 'string' ? bare(content) : content).digest('hex').slice(0, 16)
@@ -50,17 +60,34 @@ export class Project {
     return this.planned.get(path) ?? (existsSync(join(this.root, path)) ? readFileSync(join(this.root, path)) : undefined)
   }
 
+  /** The copies in src/ui, as they are before this run. */
+  copies(): Copy[] {
+    const folder = join(this.root, 'src/ui')
+    const files = existsSync(folder) ? readdirSync(folder, { recursive: true }).map(name => `src/ui/${String(name).replaceAll('\\', '/')}`) : []
+    return files.filter(path => /\.(vue|ts|css)$/.test(path)).sort().flatMap(path => {
+      const [, name, commit] = stamp.exec(this.read(path)!) ?? []
+      return name && commit ? [{ path, name, commit, recorded: this.sums[path] !== undefined }] : []
+    })
+  }
+
+  /** A copy without a record: it still says what its commit said, so nobody has changed it. */
+  recognise(path: string, original: string): void {
+    if (sum(original) === sum(this.read(path)!)) this.sums[path] = sum(original)
+  }
+
   /** Writes a file of the collection, unless there is one that somebody may have changed. */
   copy(path: string, content: string | Uint8Array): void {
     if (!this.has(path)) { this.save(path, content); this.written.push(path); return }
     const now = sum(typeof content === 'string' ? this.read(path)! : this.bytes(path)!)
     if (now === sum(content)) return
     if (this.options.update && this.sums[path] === now) { this.save(path, content); this.updated.push(path); return }
+    const merging = this.bytes(`${path}.new`)
+    // Changed here, and the collection has nothing newer than what was merged into it.
+    if (this.options.update && this.sums[path] === sum(content) && merging === undefined) return
     this.kept.push(path)
     if (!this.options.beside) return
-    const merging = this.bytes(`${path}.new`)
     if (merging !== undefined && !Buffer.from(merging).equals(Buffer.from(content))) this.unfinished.push(path)
-    else this.put(`${path}.new`, content)
+    else { this.put(`${path}.new`, content); this.sums[path] = sum(content) }
   }
 
   /** Writes a file that was put together from the project's own. It counts as a copy nobody has changed only when it was one before: what a project wrote itself is never replaced. */

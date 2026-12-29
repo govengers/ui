@@ -3,7 +3,7 @@
 // their types, then a source that fetches the items from this site.
 
 import ts from 'typescript'
-import { home } from '../../demo/src/site/files/prompts'
+import { home, repository } from '../../demo/src/site/files/prompts'
 import { read, type Collection } from './collection'
 
 const modules = ['merge', 'project', 'run']
@@ -32,6 +32,7 @@ const source = {
     if (!answer) throw new Error(\`\${address.replace(published, home)} is not there\`)
     return new Uint8Array(await answer.arrayBuffer())
   },
+  was: (commit, path) => fetch(\`${repository.replace('github.com', 'raw.githubusercontent.com')}/\${commit}/\${path}\`).then(answer => answer.ok ? answer.text() : undefined, () => undefined),
 }
 
 try { process.exitCode = await run(process.argv.slice(2), source) }
@@ -56,6 +57,7 @@ export function copyCommand(collection: Collection): string {
     '#!/usr/bin/env node',
     `// copy.mjs of govengers/ui @ ${collection.commit}, Apache-2.0. Generated from scripts/copy/ of the repository.`,
     '// It reads files from the site below, writes into the project\'s src/ (and, for `start`, its root), and sends nothing.',
+    '// --update also reads the repository on GitHub: what a copy said that was made before there was a record of copies.',
     ...from, '', ...parts.flatMap(part => [part, '']), site.trim(), '',
   ].join('\n')
 }
