@@ -47,4 +47,5 @@ What nobody has tried yet, the faults that are known, and ideas: one line each, 
 - 29.12.2026 FileUpload that goes on where it was cut off. Today a closed tab loses what is on its way, and the browser asks first.
 - 23.12.2026 AgentCursor could ask before a `fill` in a field that saves on change. It never does (D27), and the card tells a plan to `pause` there.
 - 29.12.2026 The site in German. The pieces and the samples speak it.
-- 29.12.2026 Shorter files: 48 have more than 300 lines, the longest are `ui/drag.ts` (867), `Lanes.vue` (640) and `Board.vue` (591).
+- 29.12.2026 Shorter files: 50 have more than 300 lines, texts, styles, demos and tests not counted. The longest are `ui/drag.ts` (867), `Lanes.vue` (644) and `Board.vue` (598).
+- 29.12.2026 `just look` takes still pictures. Three more commands would find what it cannot: one that films a press frame by frame, one that walks the tour of every sample in every look, one that holds each control and compares the pictures.
