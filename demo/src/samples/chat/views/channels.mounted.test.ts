@@ -147,6 +147,12 @@ test('it finds a person by what they do, and says when what it leads to is gone'
   await press(message)
   expect(router.currentRoute.value.path).toBe('/catch-up')
   expect(toasts.at(-1)?.message).toBe('This is not here any more.')
+  // What was chosen last is read as it is now: nothing of a message that was deleted, a channel by what it is about.
+  await press((await look('released plans'))[0])
+  expect(router.currentRoute.value.path).toBe('/c/drawings')
+  const recent = (await look('')).filter((option) => option.closest('[role="group"]') === document.querySelector('dialog[open] [role="group"]')).map(said)
+  expect(recent.join()).toContain('drawings')
+  expect(recent.join()).not.toContain('offcuts')
 })
 
 test('it names a person once, with the face they have in the list, and what begins with the letters first', async () => {
