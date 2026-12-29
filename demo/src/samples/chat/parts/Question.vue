@@ -6,7 +6,7 @@ import { useI18n } from 'vue-i18n'
 import DecisionCard from '../../../../../ui/blocks/DecisionCard/DecisionCard.vue'
 import type { Decision as Answer, DecisionValue } from '../../../../../ui/blocks/DecisionCard/decision'
 import { useAct } from '../act'
-import { decideRequest, withdrawDecision } from '../commands/decide'
+import { decideRequest, reasonId, saveReason, withdrawDecision } from '../commands/decide'
 import { canWithdraw, contingencyLeft, leftAfter } from '../derive/decisions'
 import { personOf } from '../derive/places'
 import { state } from '../state'
@@ -37,12 +37,14 @@ const answer = computed(() => {
 })
 const id = (): string => props.message.id
 const decide = ({ approved, reason }: Answer): Promise<unknown> => ask(() => decideRequest({ id: id(), status: approved ? 'approved' : 'declined', note: reason }))
+/** Whoever looks something up in the channel before saying why finds it again. */
+const why = computed({ get: () => state.drafts[reasonId(id())]?.text ?? '', set: (text) => void saveReason({ id: id(), text }) })
 const takeBack = (): Promise<unknown> => ask(() => withdrawDecision({ id: id() }))
 </script>
 
 <template>
   <DecisionCard
-    class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
+    v-model:why="why" class="question" :title="decision.title" :values="values" :due="decision.until" :status="decision.status" :answer="answer"
     :approve-label="decision.amount === undefined ? t('chat.decision.approve') : t('chat.decision.approveAmount', { amount: words.money(decision.amount) })" :decline-label="t('chat.decision.decline')"
     :decide="mine ? decide : undefined" :waits-for="mine || message.state !== undefined ? undefined : words.who(decision.of)" :take-back="canWithdraw(state, message) ? takeBack : undefined" action="decideRequest" take-back-action="withdrawDecision"
   />

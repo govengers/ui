@@ -9,7 +9,6 @@ import Icon from '../../../../../../ui/Icon/Icon.vue'
 import type { IconName } from '../../../../../../ui/Icon/icons'
 import type { Standing } from '../../derive/about'
 import { addressOf } from '../../places'
-import { state } from '../../state'
 import type { Id } from '../../types'
 import { useWords } from '../../words'
 
@@ -22,7 +21,7 @@ const all = ref(false)
 const shown = computed(() => (all.value ? props.rows : props.rows.slice(0, few)))
 const icons: Record<Standing['status'], IconName> = { open: 'clock', approved: 'circle-check', declined: 'ban', told: 'flag' }
 function under({ status, by, at, amount }: Standing): string {
-  if (status === 'open') return [amount === undefined ? undefined : words.money(amount), t(by === state.me ? 'chat.about.yours' : 'chat.about.theirs', { name: words.who(by), time: words.by(at) })].filter(Boolean).join(', ')
+  if (status === 'open') return words.wanted({ of: by, until: at, amount })
   return t('chat.outcome.by', { name: words.who(by), time: words.after(at) })
 }
 const textOf = ({ status, text }: Standing): string => words.settled({ text, status: status === 'approved' || status === 'declined' ? status : undefined })

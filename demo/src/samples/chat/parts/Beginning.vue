@@ -9,7 +9,7 @@ import type { Channel } from '../types'
 import { useWords } from '../words'
 import AddPeople from './AddPeople.vue'
 
-const props = defineProps<{ channel: Channel; /** Nobody can write here now, or not you. */ closed: boolean }>()
+const props = defineProps<{ channel: Channel; /** Nobody can write here now, or not you. */ closed: boolean; /** Who is in it stands beside it, with the way to add somebody. */ known?: boolean | undefined }>()
 const emit = defineEmits<{ write: [] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -22,7 +22,7 @@ const adding = ref(false)
     <h2>{{ t(own ? 'chat.about.begunByYou' : 'chat.about.begun', { name: words.who(channel.createdBy), date: words.date(channel.createdAt) }) }}</h2>
     <div v-if="!closed" class="steps">
       <Button variant="primary" @click="emit('write')">{{ t('chat.about.first') }}</Button>
-      <Button @click="adding = true">{{ t('chat.about.addPeople') }}</Button>
+      <Button v-if="!known" @click="adding = true">{{ t('chat.about.addPeople') }}</Button>
     </div>
     <AddPeople v-model="adding" :channel="channel" />
   </section>

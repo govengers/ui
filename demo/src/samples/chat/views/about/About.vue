@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import Button from '../../../../../../ui/Button/Button.vue'
 import PaneHead from '../../../../../../ui/Panes/PaneHead.vue'
 import { filesIn, pinnedIn, standingIn } from '../../derive/about'
+import { urgentIn } from '../../derive/decisions'
 import { isMine, memberCount } from '../../derive/places'
 import AddPeople from '../../parts/AddPeople.vue'
 import FilesLarge from '../../parts/FilesLarge.vue'
@@ -22,7 +23,8 @@ import StandingRows from './StandingRows.vue'
 const props = defineProps<{ channel: Channel }>()
 const { t } = useI18n()
 
-const standing = computed(() => standingIn(state, props.channel.id))
+/** What waits for you most urgently stands under the head of the channel. */
+const standing = computed(() => { const urgent = urgentIn(state, props.channel.id)?.id; return standingIn(state, props.channel.id).filter(({ id }) => id !== urgent) })
 const pins = computed(() => pinnedIn(state, props.channel.id))
 const files = computed(() => filesIn(state, props.channel.id))
 /** So many stand here; all of them on the page of the files. */

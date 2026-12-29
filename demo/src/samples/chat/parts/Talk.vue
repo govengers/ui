@@ -12,6 +12,7 @@ import type { ComposerMessage, ComposerSendOption } from '../../../../../ui/bloc
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
 import { useSample } from '../../sample'
 import { useAct } from '../act'
+import { isNew } from '../commands/receive'
 import { deliver, editMessage, deleteMessage } from '../commands/write'
 import { urgentIn } from '../derive/decisions'
 import { personIn, personOf, placeOf } from '../derive/places'
@@ -55,8 +56,8 @@ const props = defineProps<{
   brief?: boolean | undefined
   /** It stands next to its channel: its head does not name that again, and toasts leave it free. */
   beside?: boolean
-  /** What waits for you here stands beside it already. */
-  told?: boolean
+  /** What there is to know about the channel stands beside it. */
+  known?: boolean
   /** Closed on a phone: it slides out, and is drawn until the next one comes. */
   away?: boolean
   /** Letters act on the message that has the focus. Without it they are left to the page; `again` where they stand in the overview for the conversation beside it. */
@@ -81,7 +82,8 @@ const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
 /** The one other person of a direct conversation. */
 const person = computed(() => (props.place.thread === undefined ? personIn(state, props.place.conversation) : undefined))
-const urgent = computed(() => (props.told || channel.value === undefined ? undefined : urgentIn(state, channel.value.id)))
+/** Its thread may be the one that is open beside it. */
+const urgent = computed(() => { const asked = channel.value && urgentIn(state, channel.value.id); return asked?.thread !== undefined && asked.thread === props.marked ? undefined : asked })
 const { opened: talks } = useTalking()
 const page = useTemplateRef<HTMLElement>('page')
 const covers = useCovers(() => page.value)
@@ -103,11 +105,12 @@ function recall(id: Id): void {
 const editing = ref<Id>()
 const edited = ref('')
 function edit(message: Message): void {
-  edited.value = message.text
+  // Of a talk it is what was noted down.
+  edited.value = message.call?.notes ?? message.text
   editing.value = message.id
 }
 function editLast(): void {
-  const mine = talk.messages.value.filter(({ from, deletedAt, call }) => from === state.me && deletedAt === undefined && call === undefined).at(-1)
+  const mine = talk.messages.value.filter(({ from, deletedAt, call, decision }) => from === state.me && deletedAt === undefined && call === undefined && decision === undefined).at(-1)
   if (mine !== undefined) edit(mine)
 }
 const editor = ref<InstanceType<typeof Composer>>()
@@ -130,7 +133,9 @@ watch(talk.id, () => { editing.value = undefined })
 /** The picture or drawing that is shown large. */
 const large = ref<Id>()
 
-const found = useArrival({ talk, list, loading: () => props.loading.state.value, goTo: () => props.goTo })
+const found = useArrival({ talk, list, loading: () => props.loading.state.value, goTo: () => props.goTo, newFrom: () => props.newFrom })
+/** What could not be read is not there; what one writes meanwhile is. */
+const messages = computed(() => (props.loading.state.value === 'ready' ? talk.messages.value : props.loading.state.value === 'failed' ? talk.messages.value.filter(isNew) : []))
 const toNew = (): void => { if (props.newFrom !== undefined) list.value?.show(props.newFrom) }
 
 // ---- keys ----
@@ -146,7 +151,11 @@ if (props.letters) {
 }
 defineExpose({
   /** To one message, with the focus on it. */
-  show: (id: Id) => list.value?.show(id),
+  async show(id: Id): Promise<void> {
+    talk.reveal(id)
+    await nextTick()
+    list.value?.show(id)
+  },
   /** Into the field one answers in. */
   write: () => field.value?.focus(),
   /** To answer, or to the newest message where nobody can. */
@@ -168,16 +177,16 @@ defineExpose({
     <TalkHead ref="head" :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <!-- The conversation lies over the frame and its banner: the line that is cut is said here. -->
     <Banner v-if="covers && show === 'offline'" variant="warning" wide>{{ t('chat.talk.offline') }}</Banner>
-    <!-- Who opens the channel begins at what is new, and what waits for them may stand far below or in a thread. -->
-    <RouterLink v-if="urgent" class="urgent" :to="addressOf(placeOf(urgent), urgent.id)"><Icon name="clock" size="sm" /><span>{{ words.asked(urgent) }}</span><Icon name="chevron-right" size="sm" /></RouterLink>
+    <!-- Who opens the channel begins at what is new, and what waits for them may stand far below or in a thread: it comes before the photographs. -->
+    <RouterLink v-if="urgent" class="urgent" :to="addressOf(placeOf(urgent), urgent.id)"><Icon name="clock" size="sm" /><span><strong>{{ urgent.decision.title }}</strong> <span class="until">{{ words.wanted(urgent.decision) }}</span></span><Icon name="chevron-right" size="sm" /></RouterLink>
     <MessageList
-      ref="list" :key="talk.id.value" class="messages" :messages="loading.state.value === 'ready' ? talk.messages.value : []" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
+      ref="list" :key="talk.id.value" class="messages" :messages="messages" :author-of="authorOf" :me="state.me" :label="t('chat.talk.log', { name: words.titleOf(place) })"
       :new-from="newFrom" :opening="place.thread" :typing="talk.typing.value.map(({ name }) => name)" :older="older" :loading="loading.state.value === 'loading'" :error="loading.state.value === 'failed' ? t('chat.talk.loadFailed') : undefined" :marked="found ?? marked" :place-key="talk.id.value"
       @update:current="current = $event" @older="talk.loadOlder" @reload="loading.retry" @read="emit('read')" @seen="emit('seen')" @retry="deliver" @recall="recall" @leave="field?.focus()"
     >
       <template #author="{ message }"><PersonName :id="message.from" /></template>
       <template #text="{ message }">
-        <Composer v-if="editing === message.id" ref="editor" v-model="edited" editing :label="t('chat.talk.edit')" name="edited" :triggers="signs" :send="save" action="editMessage" @cancel="editing = undefined" />
+        <Composer v-if="editing === message.id" ref="editor" v-model="edited" editing :label="t(message.call ? 'chat.huddle.editNotes' : 'chat.talk.edit')" name="edited" :triggers="signs" :send="save" action="editMessage" @cancel="editing = undefined" />
         <template v-else>
           <p v-if="place.thread === undefined && message.thread" class="from">
             <i18n-t keypath="chat.send.from" scope="global"><template #title><RouterLink :to="addressOf({ conversation: message.in, thread: message.thread }, message.id)">{{ words.titleOf({ conversation: message.in, thread: message.thread }) }}</RouterLink></template></i18n-t>
@@ -185,9 +194,9 @@ defineExpose({
           <MessageText :text="message.text" />
         </template>
       </template>
-      <template #extras="{ message }"><MessageExtras :message="message" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
+      <template #extras="{ message }"><MessageExtras :message="message" :changing="editing === message.id" :thread="place.thread" :before-new="talk.messages.value[1]?.id === newFrom" @open="large = $event" /></template>
       <template #actions="{ message }"><MessageActions :ref="keep(message.id)" :message="message" :thread="place.thread" @edit="edit(message)" @unread="emit('unread', message.id)" /></template>
-      <template #empty><Beginning v-if="channel" :channel="channel" :closed="talk.closed.value !== undefined" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
+      <template #empty><Beginning v-if="channel" :channel="channel" :known="known" :closed="talk.closed.value !== undefined" @write="field?.focus()" /><FirstWords v-else-if="person" :person="person" /><EmptyState v-else icon="message-square" :title="t('chat.talk.empty')" /></template>
       <template v-if="offered" #end><div class="offered" /></template>
     </MessageList>
     <div ref="foot" class="write">
@@ -195,7 +204,7 @@ defineExpose({
       <HuddleBar v-if="covers && !talks" class="talking" />
       <Write ref="field" :talk="talk" :place="place" :signs="signs" :send-options="sendOptions" @last="editLast" />
     </div>
-    <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files, call }) => [...(files ?? []), ...(call?.file ? [call.file] : [])])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
+    <FilesLarge v-model="large" :files="talk.messages.value.flatMap(({ files, call }) => [...(files ?? []), ...(call?.files ?? [])])" :label="t('chat.file.all', { name: words.titleOf(place) })" />
   </section>
 </template>
 
@@ -204,8 +213,10 @@ defineExpose({
 .from { margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .from :deep(a) { color: inherit; }
 /* The one line one came for, right under the name of the channel. */
-.urgent { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); padding: var(--ui-space-1) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-ink); font-size: var(--ui-text-sm); font-weight: var(--ui-weight-semibold); text-decoration: none; }
-.urgent > span { flex: 1; min-width: 0; text-wrap: pretty; }
+.urgent { flex: none; display: flex; align-items: center; gap: var(--ui-space-2); min-height: var(--ui-control-h); padding: var(--ui-space-1) var(--ui-page-p); border-block-end: var(--ui-border-width) solid var(--ui-divider); color: var(--ui-ink); font-size: var(--ui-text-sm); text-decoration: none; }
+.urgent > span { display: flex; flex: 1; flex-wrap: wrap; gap: 0 var(--ui-space-3); min-width: 0; }
+.urgent strong { font-weight: var(--ui-weight-semibold); }
+.until { font-variant-numeric: tabular-nums; }
 .urgent > .ui-icon { flex: none; color: var(--ui-muted); }
 .urgent:focus-visible { outline-offset: calc(var(--ui-border-width) * -2); }
 @media (hover: hover) { .urgent:hover { background: var(--ui-surface-2); } }

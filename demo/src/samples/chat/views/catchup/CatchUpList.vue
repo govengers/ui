@@ -13,14 +13,13 @@ import PlaceSign from '../../parts/PlaceSign.vue'
 import type { Loading } from '../../server'
 import { addressOf } from '../../places'
 import { state } from '../../state'
-import { lines } from '../../store'
 import type { Id } from '../../types'
 import { useWords } from '../../words'
 import EntryLines from './EntryLines.vue'
 import { useLines, type Row } from './lines'
 import type { Tab, Triage } from './triage'
 
-const props = defineProps<{ triage: Triage; loading: Loading; /** Nothing is there yet. */ waits: boolean; /** The list has the screen for itself: a phone. */ alone: boolean }>()
+const props = defineProps<{ triage: Triage; loading: Loading; /** Nothing is there yet. */ waits: boolean; /** The list has the screen for itself: a phone. */ alone: boolean; /** Nobody has written yet, and nothing stands beside it: where one begins. */ first?: Id | undefined }>()
 const emit = defineEmits<{ write: [] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -29,8 +28,6 @@ const { tab, forYou, later, entries, followed, rest, open } = props.triage
 /** So many still need something; one that was answered stays until one is done with it. */
 const needs = computed(() => forYou.value.filter((entry) => !isAnswered(entry)).length)
 const title = computed(() => (needs.value === 0 && forYou.value.length > 0 ? t('chat.catchUp.settled') : t('chat.catchUp.waiting', needs.value)))
-/** Nobody has written anything yet: the first channel is where one begins. */
-const first = computed(() => (Object.keys(state.messages).length === 0 ? lines.value[0]?.conversation.id : undefined))
 
 const tabs = computed<TabItem[]>(() => [
   { value: 'waiting', label: t('chat.catchUp.tabs.waiting') },
@@ -43,7 +40,7 @@ const nothing = computed(() => {
   if (tab.value !== 'waiting') return t(`chat.catchUp.${tab.value}EmptyText`)
   const next = later.value.find(({ item }) => item.until !== undefined)
   if (next !== undefined) return t('chat.catchUp.nextBackIn', { name: next.person.name, place: words.where(next.place.conversation), when: words.at(next.item.until!) })
-  return Object.keys(state.messages).length === 0 ? t('chat.catchUp.emptyWorkspace') : undefined
+  return Object.keys(state.messages).length === 0 ? t('chat.catchUp.emptyWorkspaceText') : undefined
 })
 const groups = computed<ItemGroup<Row>[]>(() => (tab.value === 'waiting'
   ? [

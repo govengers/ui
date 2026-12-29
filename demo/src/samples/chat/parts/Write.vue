@@ -19,7 +19,7 @@ import { memberCount, personIn } from '../derive/places'
 import { state } from '../state'
 import type { Talk } from '../talk'
 import { momentOf } from '../time'
-import type { Channel, Message, Moment, Place } from '../types'
+import type { Channel, Id, Message, Moment, Place } from '../types'
 import { useWords } from '../words'
 import AskDecision from './AskDecision.vue'
 import { useAttached } from './attached'
@@ -34,7 +34,7 @@ const { t } = useI18n()
 const words = useWords()
 const { ask, act } = useAct()
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
-const { chips, take, filesOf } = useAttached(props.talk, () => props.place)
+const { chips, take, filesOf, settled } = useAttached(props.talk, () => props.place)
 const draft = computed({ get: () => props.talk.draft.value, set: (text) => { props.talk.draft.value = text } })
 /** Its tools stand in one line there: whoever types with a thumb sets nothing in bold. */
 const phone = usePhone()
@@ -44,11 +44,13 @@ const channel = computed<Channel | undefined>(() => { const at = props.talk.conv
 /** Whoever reads this alone: it matters whether they work now. */
 const person = computed(() => personIn(state, props.place.conversation))
 
-/** Off by itself again after each reply: who ticks it means this one. */
-const inChannel = ref(false)
+/** Who ticks it means this one reply in this one thread. */
+const ticked = ref<Record<Id, boolean>>({})
+const inChannel = computed({ get: () => ticked.value[props.talk.id.value] === true, set: (now) => { ticked.value[props.talk.id.value] = now } })
 async function send({ text, chips: sent }: ComposerMessage): Promise<void> {
+  const id = props.talk.id.value
   await ask(() => props.talk.send({ text, files: filesOf(sent), alsoInChannel: inChannel.value }))
-  inChannel.value = false
+  ticked.value[id] = false
 }
 
 // ---- later ----
@@ -56,8 +58,9 @@ const minute = useNow('minute')
 const time = useTemplateRef<InstanceType<typeof PickTime>>('time')
 const empty = computed(() => draft.value.trim() === '' && chips.value.length === 0)
 const sendAt = (at: Moment): ComposerSend => async ({ text, chips: sent }) => {
+  const id = props.talk.id.value
   await act(t('chat.send.planned', { when: words.at(at) }), () => scheduleMessage({ place: props.place, text, files: filesOf(sent), alsoInChannel: inChannel.value, at }), 'throw')
-  inChannel.value = false
+  ticked.value[id] = false
 }
 const later = (at: Moment): void => void composer.value?.submit(sendAt(at))
 const options = computed<ComposerSendOption[]>(() => [
@@ -113,7 +116,7 @@ defineExpose({
     <template v-if="inThread && channel" #below><Checkbox v-model="inChannel" class="also" size="sm" name="alsoInChannel" :label="t('chat.send.also', { name: `#${channel.name}` })" :description="inChannel ? t('chat.send.alsoRead', memberCount(channel)) : undefined" /></template>
   </Composer>
   <PickTime ref="time" :title="t('chat.send.pickTitle')" :go="t('chat.send.pickAction')" action="scheduleMessage" @choose="later" />
-  <AskDecision v-model="asking" :place="place" :draft="draft" :files="talk.files.value" :again="refused" />
+  <AskDecision v-model="asking" :place="place" :draft="draft" :files="chips.filter(({ error }) => error === undefined).map(({ label }) => label)" :take="settled" :again="refused" />
 </template>
 
 <style scoped>

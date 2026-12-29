@@ -10,7 +10,10 @@ interface Shown { talk: Talk; loading: () => Loading['state']['value'] }
 interface List { toEnd(): void; show(id: Id, focus?: boolean): boolean }
 
 /** The message somebody was led to: it stands out for a moment. */
-export function useArrival({ talk, list, loading, goTo }: Shown & { list: Readonly<Ref<List | null>>; goTo: () => Id | undefined }): Ref<Id | undefined> {
+export function useArrival({ talk, list, loading, goTo, newFrom }: Shown & { list: Readonly<Ref<List | null>>; goTo: () => Id | undefined; newFrom: () => Id | undefined }): Ref<Id | undefined> {
+  // What is new may begin further back than what is loaded at first: the line has to have its message.
+  watch(() => [talk.id.value, newFrom()], () => { const from = newFrom(); if (from !== undefined) talk.reveal(from) }, { immediate: true })
+
   /** The question that waits here for you, when it is the last thing said: everything it takes stands on its card. */
   const asked = computed(() => {
     const last = talk.messages.value.at(-1)

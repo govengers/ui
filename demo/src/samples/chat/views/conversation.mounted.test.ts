@@ -27,8 +27,9 @@ describe('a channel', () => {
   test('says under the message what its thread still asks and until when, and what it led to as soon as that is there', async () => {
     const { root } = await open('/c/harbour-museum')
     const about = (): string[] => [...root.querySelectorAll(`[data-message="${question().thread!}"] .outcome`)].map(said)
-    expect(about()).toEqual(['Petra asks you to approve 1,840.00 EUR by 10:00'])
-    expect(root.querySelector(`[data-message="${question().thread!}"] .outcome a`)?.getAttribute('href')).toContain(question().id)
+    // It stands once, under the head of the channel, before the photographs.
+    expect([said(root.querySelector('.urgent')), about()]).toEqual(['Order the pane for showcase 7, express 1,840.00 EUR, your answer by 10:00', []])
+    expect(root.querySelector('.urgent')?.getAttribute('href')).toContain(question().id)
     await decideRequest({ id: question().id, status: 'approved' })
     await settle(12)
     expect(about()).toHaveLength(1)

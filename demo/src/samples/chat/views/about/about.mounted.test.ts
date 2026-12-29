@@ -2,7 +2,9 @@
 import { describe, expect, test } from 'bun:test'
 import { key, settle } from '../../../../../../scripts/test/mount'
 import { openSample } from '../../../testing'
+import { requestDecision } from '../../commands/decide'
 import { state } from '../../state'
+import { on } from '../../time'
 
 const said = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const open = async (path = '/c/harbour-museum') => {
@@ -22,12 +24,17 @@ const press = async (element: Element | null | undefined) => {
 
 describe('beside a channel', () => {
   test('stands what waits for an answer first, then what was settled, each leading to its message', async () => {
-    const { part } = await open()
-    const rows = [...part('Where it stands')!.querySelectorAll('li')]
-    expect(said(rows[0])).toContain('Order the pane for showcase 7, express')
-    expect(said(rows[0])).toContain('your answer by 10:00')
-    expect(rows[0]!.querySelector('a')!.getAttribute('href')).toContain('/c/harbour-museum/t/m7')
+    const { root, part } = await open()
+    // What waits for you stands once, under the head of the channel.
+    const urgent = root.querySelector('.urgent')!
+    expect(said(urgent)).toContain('Order the pane for showcase 7, express')
+    expect(urgent.getAttribute('href')).toContain('/c/harbour-museum/t/m7')
+    requestDecision({ place: { conversation: 'harbour-museum' }, decision: { title: 'Order shims', values: [], of: 'tobias', until: on(19, '12:00') } })
+    for (let tries = 0; tries < 100 && !said(part('Where it stands')).includes('Order shims'); tries++) await new Promise((resolve) => setTimeout(resolve, 5))
+    const rows = [...part('Where it stands')!.querySelectorAll('li')].map(said)
+    expect(rows[0]).toBe('Order shimsTobias Renk answers by 12:00')
     expect(rows.length).toBeGreaterThan(1)
+    expect(rows.join(' ')).not.toContain('express')
   })
 
   test('an answered question moves from what is open to what was settled', async () => {

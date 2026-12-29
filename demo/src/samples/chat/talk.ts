@@ -81,11 +81,12 @@ export function useTalk(place: () => Place) {
   const takeBack = ({ text, files }: { text: string; files?: readonly Id[] | undefined }): void => void writeAgain({ place: place(), text, files })
   let sent: ReturnType<typeof sendMessage> | undefined
   const send = (what: Omit<Sent, 'place'>): ReturnType<typeof sendMessage> => (sent = sendMessage({ place: place(), ...what }))
-  /** Whether what was sent last has got there: not when it was refused, or waits for the line. */
+  /** Whether what was sent last has got there: not when it was refused, waits for the line, or was deleted on its way. */
   async function arrived(): Promise<boolean> {
     const last = sent
     await last?.sending
-    return last !== undefined && state.messages[last.id] !== undefined && state.messages[last.id]!.state === undefined
+    const there = last && state.messages[last.id]
+    return there !== undefined && there.state === undefined && there.deletedAt === undefined
   }
 
   return { id, conversation, thread, root, messages, hidden, fetching, loadOlder, reveal, people, count, typing, closed, draft, files, takeBack, send, arrived }

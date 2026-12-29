@@ -58,6 +58,9 @@ describe('a huddle', () => {
     clock.set(clock.now() + 118_000)
     await press(root, '.ui-pane-foot [data-action=leaveHuddle]')
     expect(pane(root) === undefined).toBe(true)
+    // No step is left in the history that shows the same conversation again.
+    for (let tries = 0; tries < 50 && router.currentRoute.value.fullPath !== '/d/seun'; tries++) await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(router.currentRoute.value.fullPath).toBe('/d/seun')
     expect(said(root.querySelector('.call'))).toBe('Huddle, 2 minutes, Seun and youHM-204_floor-plan_rev-D.pdfPress tour Thursday 16:00.')
     await router.push('/catch-up')
     await settle(12)

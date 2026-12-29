@@ -11,7 +11,7 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import Input from '../../../../../ui/Input/Input.vue'
 import MoneyInput from '../../../../../ui/MoneyInput/MoneyInput.vue'
 import { useSubmit } from '../../../../../ui/submit'
-import { useAct } from '../act'
+import { Said, useAct } from '../act'
 import { requestDecision } from '../commands/decide'
 import { deleteMessage } from '../commands/write'
 import { personOf } from '../derive/places'
@@ -21,7 +21,7 @@ import type { Id, Message, Place } from '../types'
 import DayAndTime from './DayAndTime.vue'
 import { useMoment } from './moment'
 
-const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string; /** They go along with it. */ files: readonly Id[]; /** One that was refused: it is asked again with what stood in it, and goes when it does. */ again?: Message | undefined }>()
+const props = defineProps<{ place: Place; /** What stands in the field already: the question, most of the time. */ draft: string; /** The names of what goes along with it, and those files once all have been taken in. */ files: readonly string[]; take: () => Promise<{ files: readonly Id[]; lost: string[] }>; /** One that was refused: it is asked again with what stood in it, and goes when it does. */ again?: Message | undefined }>()
 const open = defineModel<boolean>({ required: true })
 const { t } = useI18n()
 const { ask } = useAct()
@@ -32,7 +32,7 @@ interface Detail { key: number; label: string; value: string }
 const isEmpty = ({ label, value }: Pick<Detail, 'label' | 'value'>): boolean => label.trim() === '' && value.trim() === ''
 const title = ref('')
 const of = ref<Id | null>(null)
-const { day, time, set, take } = useMoment()
+const { day, time, set, take: moment } = useMoment()
 const amount = ref<number | null>(null)
 const details = ref<Detail[]>([])
 let count = 0
@@ -47,10 +47,14 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   // Half a detail says nothing: what is missing is asked for, not left out without a word.
   const half = details.value.flatMap((detail) => (isEmpty(detail) ? [] : [...(detail.label.trim() === '' ? [`label${detail.key}`] : []), ...(detail.value.trim() === '' ? [`value${detail.key}`] : [])]))
   if (half.length > 0) throw Object.assign(new Error('half a detail'), { fields: Object.fromEntries(half.map((name) => [name, t('ui.fieldMissing')])) })
-  const until = take()
+  const until = moment()
+  const { files, lost } = props.again ? { files: props.again.files ?? [], lost: [] } : await props.take()
+  // Without the offer it is another question: the person decides, a second press sends it as it is.
+  if (lost.length > 0) throw new Said(t('chat.ask.lost', { files: lost.join(', ') }), 409)
   await ask(() => requestDecision({
     place: props.place,
-    files: props.again?.files ?? props.files,
+    files,
+    again: props.again !== undefined,
     text: props.again?.text ?? '',
     decision: {
       title: title.value.trim(), of: of.value!, until,
@@ -61,17 +65,18 @@ const { form, busy, error, errors, clear } = useSubmit(async () => {
   if (props.again) deleteMessage({ id: props.again.id })
   open.value = false
 })
-watch(open, (now) => {
-  if (!now) return
+watch(open, (opens) => {
+  if (!opens) return
   clear()
-  const moment = momentOf(Date.now())
+  const now = momentOf(Date.now())
   const asked = props.again?.decision
   title.value = asked?.title ?? props.draft.trim()
   of.value = asked?.of ?? (people.value.length === 1 ? people.value[0]!.value : null)
   amount.value = asked?.amount ?? null
   details.value = (asked?.values ?? []).map((detail) => ({ key: ++count, ...detail }))
-  set(asked !== undefined && asked.until > moment ? asked.until : usual(moment))
+  set(asked !== undefined && asked.until > now ? asked.until : usual(now))
 })
+const along = computed(() => (props.again ? (props.again.files ?? []).flatMap((id) => state.files[id]?.name ?? []) : props.files))
 /** Whoever reads here can be asked. */
 const people = computed(() => {
   const at = state.conversations[props.place.conversation]
@@ -94,6 +99,7 @@ const people = computed(() => {
           <Button variant="ghost" :label="t('chat.ask.removeDetail')" @click="details = details.filter((each) => each !== detail)"><template #icon><Icon name="x" /></template></Button>
         </div>
       </div>
+      <p v-if="along.length > 0" class="along"><Icon name="paperclip" size="sm" /><span>{{ t('chat.ask.along', { files: along.join(', ') }) }}</span></p>
       <Button v-if="details.length < most" size="sm" class="add" @click="add"><template #icon><Icon name="plus" size="sm" /></template>{{ t('chat.ask.addDetail') }}</Button>
     </div>
     <template #actions="{ close }">
@@ -109,4 +115,6 @@ const people = computed(() => {
 .details { display: grid; gap: var(--ui-space-2); }
 .detail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: var(--ui-space-2); }
 .add { justify-self: start; }
+.along { display: flex; gap: var(--ui-space-2); margin: 0; color: var(--ui-muted); font-size: var(--ui-text-sm); overflow-wrap: anywhere; }
+.along :deep(.ui-icon) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); }
 </style>

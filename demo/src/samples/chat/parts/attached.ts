@@ -45,7 +45,20 @@ export function useAttached(talk: Pick<Talk, 'files'>, place: () => Place) {
   /** The files of these chips; one that was refused or is still on its way has none. */
   const filesOf = (of: readonly ComposerChip[]): Id[] => of.flatMap(({ id }) => [...chipIds].find(([, chip]) => chip === id)?.[0] ?? (state.files[id] ? id : []))
 
-  async function take(picked: readonly File[]): Promise<void> {
+  /** Those that are being taken in right now. */
+  const uploads = new Set<Promise<void>>()
+  /** All that go along, once none is on its way any more. Which of them were refused meanwhile their chips say, and `lost`. */
+  async function settled(): Promise<{ files: readonly Id[]; lost: string[] }> {
+    const waited = onWay.value.filter((each) => isHere(each) && each.chip.error === undefined).map(({ chip }) => chip.id)
+    await Promise.all(uploads)
+    return { files: talk.files.value, lost: onWay.value.filter(({ chip }) => chip.error !== undefined && waited.includes(chip.id)).map(({ chip }) => chip.label) }
+  }
+  function take(picked: readonly File[]): Promise<void> {
+    const upload = takeIn(picked).finally(() => uploads.delete(upload))
+    uploads.add(upload)
+    return upload
+  }
+  async function takeIn(picked: readonly File[]): Promise<void> {
     const at = place()
     await Promise.all(picked.map(async (file) => {
       const id = `chip-${++count}`
@@ -65,5 +78,5 @@ export function useAttached(talk: Pick<Talk, 'files'>, place: () => Place) {
       }
     }))
   }
-  return { chips, take, filesOf }
+  return { chips, take, filesOf, settled }
 }

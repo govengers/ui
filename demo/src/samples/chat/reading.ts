@@ -1,5 +1,5 @@
 // Reading a place: the line where the new messages begin stays while one reads, and it counts as read when its
-// newest message has stood in front of somebody for a second. An open pane is no proof of that: it may still be
+// newest message has stood in front of somebody for a second, or when they say so. An open pane is no proof of that: it may still be
 // loading, or stand further up.
 import { computed, ref, watch, type Ref } from 'vue'
 import { readPlace } from './commands/triage'
@@ -12,6 +12,8 @@ export interface Reading {
   newFrom: Ref<Id | undefined>
   /** The newest message was seen: `seen` of the list. */
   seen(): void
+  /** "Mark read": read to the end, wherever one stands in it. */
+  read(): void
   /** Marked unread by hand from this message on: it stays so while it is on the screen. */
   leaveUnread(from: Id): void
 }
@@ -32,6 +34,12 @@ export function useReading(place: () => Place | undefined): Reading {
     seen() {
       const at = place()
       if (at !== undefined && isMine(state, at.conversation) && left !== id.value) readPlace(at)
+    },
+    read() {
+      const at = place()
+      left = undefined
+      newFrom.value = undefined
+      if (at !== undefined && isMine(state, at.conversation)) readPlace(at)
     },
     leaveUnread(from) {
       left = id.value

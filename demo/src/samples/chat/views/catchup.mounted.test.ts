@@ -269,8 +269,9 @@ describe('the states', () => {
   test('an empty workspace says what will stand here', async () => {
     const { root } = await open('/catch-up', { show: 'empty' })
     expect(heading(root)).toBe('Nothing waits for you')
-    expect(said(root.querySelector('.ui-item-list'))).toContain('Nobody has written here yet')
-    expect(labelled(root.querySelector('.rows')!, 'Message #harbour-museum').getAttribute('href')).toEndWith('/c/harbour-museum')
+    expect(said(root.querySelector('.ui-item-list'))).toContain('Direct messages, mentions and decisions for you will stand here.')
+    expect(said(root.querySelector('[data-pane="main"]'))).toContain('Nobody has written here yet')
+    expect(labelled(root.querySelector('[data-pane="main"]')!, 'Message #harbour-museum').getAttribute('href')).toEndWith('/c/harbour-museum')
   })
   test('in German nothing is left in English', async () => {
     const { root } = await open('/catch-up', { locale: 'de' })

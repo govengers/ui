@@ -67,7 +67,7 @@ export function useTriage(alone: () => boolean) {
     const message = state.messages[id]
     return message && { conversation: message.in, thread: id }
   }
-  const { newFrom, seen, leaveUnread } = useReading(() => place.value)
+  const { newFrom, seen, read, leaveUnread } = useReading(() => place.value)
   watch(open, (id) => {
     reading.value = tab.value === 'waiting' && entry.value === undefined ? [...following(state, now(), places.value), ...others(state, now(), places.value)].find((each) => each.id === id) : undefined
   }, { immediate: true })
@@ -97,7 +97,7 @@ export function useTriage(alone: () => boolean) {
   }
 
   return {
-    tab, forYou, later, done, entries, followed, rest, some, open, entry, place, newFrom, seen,
+    tab, forYou, later, done, entries, followed, rest, some, open, entry, place, newFrom, seen, read,
     choose,
     chooseTab: (next: Tab): void => void go({ tab: next }),
     finish: (id: Id): Promise<void> => leave(id, brief() ? t('chat.item.done') : t('chat.item.finished', { title: titleOf(id) }), () => finishItem({ id })),

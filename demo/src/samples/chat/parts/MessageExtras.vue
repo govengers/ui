@@ -7,7 +7,7 @@ import { RouterLink } from 'vue-router'
 import AvatarGroup from '../../../../../ui/AvatarGroup/AvatarGroup.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import ReactionBar from '../../../../../ui/ReactionBar/ReactionBar.vue'
-import { openIn } from '../derive/decisions'
+import { openIn, urgentIn } from '../derive/decisions'
 import { personOf } from '../derive/places'
 import { addressOf } from '../places'
 import { state } from '../state'
@@ -20,7 +20,7 @@ import Question from './Question.vue'
 import Strangers from './Strangers.vue'
 import { shownReactions, useReact } from './reactions'
 
-const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined; /** The line of the new ones follows it. */ beforeNew?: boolean }>()
+const props = defineProps<{ message: Message; /** The thread that is on the screen; without it a channel is. */ thread?: Id | undefined; /** The line of the new ones follows it. */ beforeNew?: boolean; /** Its words stand in a field meanwhile. */ changing?: boolean | undefined }>()
 const emit = defineEmits<{ open: [file: Id] }>()
 const { t } = useI18n()
 const words = useWords()
@@ -31,8 +31,8 @@ const replies = computed(() => (props.thread === undefined ? (places.value.get(p
 /** Who answered, the first to do so first. */
 const answering = computed(() => [...new Set(replies.value.map(({ from }) => from))].map((id) => ({ id, name: personOf(state, id).name })))
 const outcome = computed(() => state.threads[props.message.id]?.outcome)
-/** Until there is one: the question in the thread that still waits for its answer. */
-const open = computed(() => openIn(replies.value))
+/** Until there is one: the question in the thread that still waits for its answer. The one that is most urgent for you stands under the head of the channel. */
+const open = computed(() => { const asked = openIn(replies.value); return asked?.id === urgentIn(state, props.message.in)?.id ? undefined : asked })
 /** Put aside by itself, and when it comes back. */
 const kept = computed(() => {
   const item = state.items[props.message.id]
@@ -47,7 +47,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 
 <template>
   <template v-if="message.deletedAt === undefined">
-    <CallNote v-if="message.call" :call="message.call" @open="emit('open', $event)" />
+    <CallNote v-if="message.call" :call="message.call" :changing="changing" @open="emit('open', $event)" />
     <MessageFiles v-if="message.files?.length" :files="message.files" @open="emit('open', $event)" />
     <Question v-if="message.decision" :message="message" />
     <ReactionBar v-if="reactions.length > 0" class="marks" :reactions="reactions" action="toggleReaction" @toggle="react(message.id, $event)" />
@@ -84,7 +84,7 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 .outcome { display: flex; gap: var(--ui-space-2); max-width: var(--ui-measure); }
 .outcome :deep(.ui-icon) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
 .label, .by { color: var(--ui-muted); }
-.by { white-space: nowrap; }
+.by { margin-inline-start: var(--ui-space-2); white-space: nowrap; }
 @media (pointer: coarse) {
   .thread a, .outcome a { padding-block: var(--ui-space-3); }
   .outcome:has(> a) :deep(.ui-icon) { margin-block-start: calc(var(--ui-space-3) + (1lh - var(--ui-icon-sm)) / 2); }

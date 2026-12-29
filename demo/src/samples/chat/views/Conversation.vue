@@ -9,6 +9,7 @@ import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
+import PaneFoot from '../../../../../ui/Panes/PaneFoot.vue'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import Panes from '../../../../../ui/Panes/Panes.vue'
 import type { PaneName, SidePane } from '../../../../../ui/Panes/panes'
@@ -20,6 +21,7 @@ import { followThread } from '../commands/decide'
 import { markUnread } from '../commands/triage'
 import ConversationList from '../ConversationList.vue'
 import { isMine, threadOf } from '../derive/places'
+import HuddleBar from '../parts/HuddleBar.vue'
 import HuddleButton from '../parts/HuddleButton.vue'
 import HuddlePane from '../parts/HuddlePane.vue'
 import PeopleButton from '../parts/PeopleButton.vue'
@@ -82,8 +84,16 @@ const pane = computed<PaneName>({
 /** The talk goes on without its pane; a call that nobody took is over with it. */
 function closeTalk(): void {
   if (talking.talk.value?.state === 'unanswered') void talking.leave()
-  void router.replace(addressOf({ conversation: known.value! }))
+  else withoutTalk()
 }
+/** Its pane was a step of its own: with it the step goes, or Back would lead from the conversation to the same conversation. */
+function withoutTalk(): void {
+  const before: unknown = history.state?.back
+  const at = typeof before === 'string' ? router.resolve(before) : undefined
+  if (at?.path === route.path && at.query['side'] === undefined) router.back()
+  else void router.replace(addressOf({ conversation: known.value! }))
+}
+watch(huddling, (now, was) => { if (was && !now && route.query['side'] === 'huddle' && side.value === undefined && known.value !== undefined) withoutTalk() })
 function back(to: RouteLocationRaw): void {
   const before: unknown = history.state?.back
   if (typeof before === 'string' && router.resolve(before).path === router.resolve(to).path) router.back()
@@ -135,7 +145,7 @@ const threadActs = computed<MenuItem[]>(() => [
 const talks = { main: useTemplateRef<InstanceType<typeof Talk>>('mainTalk'), side: useTemplateRef<InstanceType<typeof Talk>>('sideTalk') }
 /** Out of the thread to the message it hangs on; where only one of them has room the thread closes. */
 function out(): void {
-  if (panes.value?.room === 'wide') talks.main.value?.show(side.value!.thread!)
+  if (panes.value?.room === 'wide') void talks.main.value?.show(side.value!.thread!)
   else pane.value = 'main'
 }
 // Whoever opens a thread wants to answer in it, and goes on at its first message when it is closed, however that
@@ -145,7 +155,7 @@ watch(() => side.value?.thread, async (now, was) => {
   await nextTick()
   requestAnimationFrame(() => {
     if (now !== undefined) { if (meant.value === undefined && matchMedia('(pointer: fine)').matches) talks.side.value?.enter() }
-    else if (was !== undefined && wasIn) talks.main.value?.show(was)
+    else if (was !== undefined && wasIn) void talks.main.value?.show(was)
   })
 })
 /** The next conversation with something new, round and round. */
@@ -156,7 +166,7 @@ const nextNew = computed(() => {
 /** Escape in a field: out of the thread, whose draft stays; then what is new here is read. */
 function leaveField(): void {
   if (side.value !== undefined && document.activeElement?.closest('[data-pane="side"]')) pane.value = 'main'
-  else inMain.newFrom.value = undefined
+  else inMain.read()
 }
 useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), () => [
   { keys: 'r', label: t('chat.keys.reply'), run: () => (talks.side.value ?? talks.main.value)?.write(), when: main.value !== undefined },
@@ -175,19 +185,21 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
     >
       <template v-if="phone" #list><PaneHead :title="t('chat.nav.chats')" :level="main ? 2 : 1"><template #actions><Button size="sm" :to="{ name: 'channels' }">{{ t('chat.channels.browse') }}</Button></template></PaneHead><ConversationList class="chats" /></template>
       <template #main>
-        <Talk v-if="shown" ref="mainTalk" letters :level="1" :brief="single" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :told="!single && panes?.isSeen('side') === true && !huddling" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.newFrom.value = undefined" @seen="inMain.seen" @unread="unread(shown, $event, inMain)">
+        <Talk v-if="shown" ref="mainTalk" letters :level="1" :brief="single" :place="shown" :loading="loading" :new-from="inMain.newFrom.value" :known="!single && panes?.isSeen('side') === true && !huddling && side === undefined" :marked="side?.thread" :go-to="side ? undefined : meant" @read="inMain.read" @seen="inMain.seen" @unread="unread(shown, $event, inMain)">
           <template #actions><PeopleButton v-if="channel && !single" :channel="channel" @click="toPeople" /><HuddleButton :conversation="shown.conversation" :short="single || channel !== undefined" :open="huddling" /></template>
         </Talk>
         <div v-else class="none"><h1 class="ui-visually-hidden">{{ t('chat.nav.chats') }}</h1>{{ t('chat.catchUp.choose') }}</div>
       </template>
       <template v-if="beside" #side>
-        <Talk v-if="side" ref="sideTalk" letters="again" :level="single ? 1 : 2" :brief="single" :beside="panes != null && !single" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.newFrom.value = undefined" @seen="inSide.seen" @unread="unread(side, $event, inSide)">
+        <Talk v-if="side" ref="sideTalk" letters="again" :level="single ? 1 : 2" :brief="single" :beside="panes != null && !single" @out="out" :place="side" :loading="loading" :new-from="inSide.newFrom.value" :go-to="meant" @read="inSide.read" @seen="inSide.seen" @unread="unread(side, $event, inSide)">
           <template v-if="single" #actions><Menu :items="threadActs" :label="t('chat.talk.more')" /></template>
           <template v-else #actions><Button variant="ghost" :label="t(follows ? 'chat.thread.follow' : 'chat.thread.followNot')" :data-off="!follows || undefined" data-action="followThread" @click="follow"><template #icon><Icon :name="follows ? 'bell' : 'bell-off'" /></template></Button></template>
         </Talk>
         <HuddlePane v-else-if="huddling" @write="talks.main.value?.write()" />
         <AboutDirect v-else-if="direct" :key="direct.id" :conversation="direct" />
         <About v-else-if="channel" ref="about" :key="channel.id" :channel="channel" />
+        <!-- It covers the field with its bar: mute and leave come along. -->
+        <PaneFoot v-if="single && !side && !huddling && (talking.talk.value || talking.ended.value)"><HuddleBar class="along" /></PaneFoot>
       </template>
     </Panes>
     <DropOverlay v-if="main" :title="t('chat.send.drop', { name: words.titleOf(side ?? main) })" :paste="false" @files="(talks.side.value ?? talks.main.value)?.take($event)" />
@@ -196,5 +208,6 @@ useShortcuts(() => (main.value === undefined ? '' : words.titleOf(main.value)), 
 
 <style scoped>
 .chats { padding: 0 var(--ui-space-2) var(--ui-space-6); }
+.along { flex: 1; }
 .none { display: grid; place-items: center; height: 100%; margin: 0; color: var(--ui-muted); }
 </style>

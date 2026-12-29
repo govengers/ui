@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import MessageList from '../../../../../ui/blocks/MessageList/MessageList.vue'
+import EmptyState from '../../../../../ui/EmptyState/EmptyState.vue'
 import Icon from '../../../../../ui/Icon/Icon.vue'
 import Menu, { type MenuItem } from '../../../../../ui/Menu/Menu.vue'
 import Page from '../../../../../ui/Page/Page.vue'
@@ -24,6 +25,7 @@ import { addressOf } from '../places'
 import { sizes, tight, useAlone, useWidth } from '../room'
 import { useLoading, type Loading } from '../server'
 import { state } from '../state'
+import { lines } from '../store'
 import { useTalking } from '../talking'
 import type { Moment } from '../types'
 import { useWords } from '../words'
@@ -47,6 +49,9 @@ const fresh = ref(true)
 watch(loading.state, (now) => { if (now !== 'loading') fresh.value = false }, { immediate: true })
 const waiting = computed(() => fresh.value && loading.state.value === 'loading')
 
+/** Nobody has written anything yet: the first channel is where one begins. */
+const first = computed(() => (Object.keys(state.messages).length === 0 ? lines.value[0]?.conversation.id : undefined))
+
 const list = useTemplateRef<InstanceType<typeof CatchUpList>>('list')
 const talk = useTemplateRef<InstanceType<typeof Talk>>('talk')
 const later = useTemplateRef<InstanceType<typeof LaterMenu>>('later')
@@ -56,7 +61,9 @@ const answered = computed(() => entry.value !== undefined && isAnswered(entry.va
 /** A question for you is done with its answer. */
 const asks = computed(() => entry.value?.reason.kind === 'decide')
 
-const waits = computed(() => entry.value !== undefined && tab.value === 'waiting')
+/** Nothing is done to what is not on the screen yet. */
+const here = computed(() => place.value !== undefined && !waiting.value)
+const waits = computed(() => here.value && entry.value !== undefined && tab.value === 'waiting')
 const finish = (): void => { if (open.value !== undefined) void triage.finish(open.value) }
 const snooze = (until: Moment | undefined): void => { if (open.value !== undefined) void triage.snooze(open.value, until) }
 const reopen = (): void => { if (open.value !== undefined) void triage.reopen(open.value) }
@@ -64,7 +71,7 @@ const unread = (from?: string): void => { if (open.value !== undefined) void tri
 /** Only what has got there is done; meanwhile somebody may have gone on to the next one. */
 async function sendAndFinish(): Promise<void> {
   const id = open.value
-  if (await talk.value?.submit() && await talk.value?.arrived() && id !== undefined) await triage.finish(id)
+  if (await talk.value?.submit() && await talk.value?.arrived() && id !== undefined && triage.forYou.value.some((each) => each.id === id)) await triage.finish(id)
 }
 /** From anywhere in the view; in the list ItemList has the same keys. */
 function move(step: 1 | -1): void {
@@ -120,15 +127,15 @@ const more = computed<MenuItem[]>(() => {
 
 // The list answers these itself while the focus is in it, and lists them; so they do before anything has the focus.
 useShortcuts(() => t('chat.keys.list'), () => [
-  { keys: ['j', 'arrowdown'], label: t('chat.keys.next'), run: () => move(1), repeat: true },
-  { keys: ['k', 'arrowup'], label: t('chat.keys.previous'), run: () => move(-1), repeat: true },
+  { keys: ['j', 'arrowdown'], label: t('chat.keys.next'), run: () => move(1), repeat: true, when: !waiting.value },
+  { keys: ['k', 'arrowup'], label: t('chat.keys.previous'), run: () => move(-1), repeat: true, when: !waiting.value },
 ], { listed: false })
 useShortcuts(() => t('chat.keys.list'), () => [
-  { keys: 'r', label: t('chat.keys.reply'), run: () => talk.value?.write(), when: place.value !== undefined },
+  { keys: 'r', label: t('chat.keys.reply'), run: () => talk.value?.write(), when: here.value },
   { keys: 'e', label: t('chat.item.done'), run: finish, when: waits.value },
   { keys: 'h', label: t('chat.item.later'), run: () => later.value?.open(), when: waits.value },
-  { keys: 'u', label: t('chat.item.unread'), run: () => unread(), when: place.value !== undefined },
-  { keys: 'mod+j', label: t('chat.keys.firstNew'), run: () => talk.value?.toNew(), when: newFrom.value !== undefined, inFields: true },
+  { keys: 'u', label: t('chat.item.unread'), run: () => unread(), when: here.value },
+  { keys: 'mod+j', label: t('chat.keys.firstNew'), run: () => talk.value?.toNew(), when: here.value && newFrom.value !== undefined, inFields: true },
   { keys: 'mod+shift+enter', label: t('chat.keys.sendDone'), run: () => void sendAndFinish(), when: waits.value && !asks.value, inFields: true },
 ])
 </script>
@@ -139,13 +146,13 @@ useShortcuts(() => t('chat.keys.list'), () => [
       ref="panes" v-model="pane" covers="opened" remember="chat.catchUp"
       :list="{ label: t('chat.nav.catchUp'), size: sizes.list, min: 18, max: 30, bare: true }" :main="{ label: place ? words.titleOf(place) : t('chat.nav.conversations'), of: open, min: sizes.talk, bare: true }"
     >
-      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :waits="waiting" :alone="alone" @write="talk?.write()" /></template>
+      <template #list><CatchUpList ref="list" :triage="triage" :loading="loading" :waits="waiting" :alone="alone" :first="alone ? first : undefined" @write="talk?.write()" /></template>
       <template #main>
         <MessageList v-if="waiting" class="coming" loading :messages="[]" :author-of="() => ({ name: '' })" :label="t('chat.nav.conversations')" />
         <Talk
           v-else-if="shown" ref="talk" :level="alone ? 1 : 2" :brief="alone || short" :away="pane === 'list' && alone" :place="shown" :loading="reading" :new-from="newFrom" :go-to="entry?.item.message"
           :send-options="waits && !asks ? [{ label: t('chat.talk.sendDone'), icon: 'check', action: 'sendMessage', run: () => void sendAndFinish() }] : undefined"
-          @read="newFrom = undefined" @seen="triage.seen" @unread="unread"
+          @read="triage.read" @seen="triage.seen" @unread="unread"
         >
           <template #actions>
             <HuddleButton v-if="direct && !short" :conversation="direct" />
@@ -157,6 +164,7 @@ useShortcuts(() => t('chat.keys.list'), () => [
             <Menu :items="more" :label="t('chat.talk.more')" />
           </template>
         </Talk>
+        <EmptyState v-else-if="first" class="first" icon="message-square" :title="t('chat.catchUp.emptyWorkspace')"><template #action><Button variant="primary" :to="addressOf({ conversation: first })">{{ t('chat.talk.write', { name: words.where(first) }) }}</Button></template></EmptyState>
         <p v-else-if="triage.some.value" class="none">{{ t('chat.catchUp.choose') }}</p>
       </template>
     </Panes>
@@ -165,5 +173,6 @@ useShortcuts(() => t('chat.keys.list'), () => [
 
 <style scoped>
 .coming { --ui-messages-p: var(--ui-page-p); flex: 1; min-height: 0; padding-block-start: var(--ui-pane-head-h); }
+.first { margin: auto; }
 .none { flex: 1; display: grid; place-items: center; margin: 0; padding: var(--ui-page-p); color: var(--ui-muted); }
 </style>
