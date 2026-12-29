@@ -26,14 +26,14 @@ const moves = computed(() => read.data.value)
 watch(moves, (now, before) => {
   if (now === undefined) return
   if (before !== undefined) return void (choice.value = now.options.find((option) => option.day === choice.value?.day))
-  // The next day with room that makes no customer wait longer; where there is none, the person decides.
-  choice.value = now.options.find((option) => option.day > now.now && option.hours <= option.capacity && option.ships <= props.asked.order.ships)
+  // The next day with room, for what goes along as well, that makes no customer wait longer; where there is none, the person decides.
+  choice.value = now.options.find((option) => option.day > now.now && option.hours <= option.capacity && option.full.length === 0 && option.ships <= props.asked.order.ships)
 })
 
 const hours = (n: number): string => formatNumber(n, locale.value)
 const options = computed(() => (moves.value?.options ?? []).map((option) => {
   const over = Math.round((option.hours - option.capacity) * 100) / 100
-  const said = [option.day === moves.value?.now ? t('erp.production.dialog.here') : '', over > 0 ? t('erp.production.dialog.over', { over: hours(over) }, formOf(over)) : '', option.ships > props.asked.order.ships ? words.value.say('erp.production.dialog.later', { day: option.ships }) : ''].filter(Boolean).join(', ')
+  const said = [option.day === moves.value?.now ? t('erp.production.dialog.here') : '', over > 0 ? t('erp.production.dialog.over', { over: hours(over) }, formOf(over)) : '', ...option.full.map((cell) => words.value.say('erp.production.over', { op: cell.op, day: cell.day, over: hours(cell.over) }, formOf(cell.over))), option.ships > props.asked.order.ships ? words.value.say('erp.production.dialog.later', { day: option.ships }) : ''].filter(Boolean).join(', ')
   return { value: option.day, label: words.value.weekday(option.day), detail: t('erp.production.hoursOf', { hours: hours(option.hours), capacity: hours(option.capacity) }), description: said || undefined }
 }))
 </script>

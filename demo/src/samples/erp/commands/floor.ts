@@ -2,18 +2,22 @@
 import { bomOf, itemOf } from '../data/catalogue'
 import { ops, type Op, type ProductionOrder, type State } from '../data/model'
 import { Draft } from '../rules/changes'
-import { coverage, currentOp, round } from '../rules/plan'
+import { coverage, currentOp, round, sum, type Coverage } from '../rules/plan'
 import { Refused } from '../rules/refused'
 import { placeFor, put, take } from '../rules/stock'
+
+/** What lies in the hall and belongs to those who need it before this operation does. */
+export function claimedBefore({ demands }: Pick<Coverage, 'demands'>, { id }: ProductionOrder, op: Op): number {
+  return sum(demands.slice(0, Math.max(0, demands.findIndex((demand) => demand.order === id && demand.op === op))), (demand) => demand.quantity)
+}
 
 /** Pieces of an operation the parts at hand are enough for, those already made included, and the part that sets the limit. */
 export function buildable(state: State, order: ProductionOrder, op: Op): { pieces: number; short?: string } {
   if (order.day[op] <= 0) return { pieces: order.quantity } // the parts of today's work are at the machine
   let result: { pieces: number; short?: string } = { pieces: order.quantity }
   for (const line of bomOf(order.item).filter((each) => each.op === op)) {
-    const { stock, demands } = coverage(state, line.part)
-    const before = demands.slice(0, demands.findIndex((demand) => demand.order === order.id && demand.op === op)).reduce((total, demand) => total + demand.quantity, 0)
-    const pieces = order.made[op] + Math.floor(round(Math.max(0, stock - before) / line.per))
+    const cover = coverage(state, line.part)
+    const pieces = order.made[op] + Math.floor(round(Math.max(0, cover.stock - claimedBefore(cover, order, op)) / line.per))
     if (pieces < result.pieces) result = { pieces, short: line.part }
   }
   return result
@@ -60,7 +64,7 @@ export function reportPieces(state: State, { id, op: counted, good, scrap, reaso
   const draft = new Draft(state)
   const parts = bomOf(order.item)
   // Work done ahead of its day takes its parts now; what is planned for today has them already.
-  if (order.day[op] > 0) for (const line of parts.filter((each) => each.op === op)) take(draft, line.part, round(line.per * good))
+  if (order.day[op] > 0) for (const line of parts.filter((each) => each.op === op)) take(draft, line.part, round(line.per * good), claimedBefore(coverage(state, line.part), order, op))
   if (scrap > 0) for (const line of parts.filter((each) => ops.indexOf(each.op) <= ops.indexOf(op))) take(draft, line.part, round(line.per * scrap))
   const made = { ...order.made, [op]: order.made[op] + good }
   const done = made[op] === order.quantity

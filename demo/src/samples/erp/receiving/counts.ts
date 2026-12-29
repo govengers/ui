@@ -2,7 +2,7 @@
 // page: whoever looks something up in Stock comes back to the same count. What could not be sent waits
 // in the outbox.
 import { reactive } from 'vue'
-import { useSample } from '../../sample'
+import { kept } from '../kept'
 import type { Delivery } from '../world/incoming'
 
 export interface LineCount {
@@ -18,13 +18,7 @@ export interface LineCount {
 export interface Count { lines: Record<string, LineCount>; open: string | null; rest: 'later' | 'close' }
 interface Counts { counts: Record<string, Count> }
 
-const kept = new WeakMap<object, Counts>()
-export function useCounts(): Counts {
-  const sample = useSample()
-  const known = kept.get(sample) ?? reactive<Counts>({ counts: {} })
-  kept.set(sample, known)
-  return known
-}
+export const useCounts = kept(() => reactive<Counts>({ counts: {} }))
 
 /** A count begins at what was ordered: most deliveries are right, and then nobody types a number. */
 export function countOf({ counts }: Counts, { id, lines }: Delivery): Count {

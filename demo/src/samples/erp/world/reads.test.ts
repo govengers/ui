@@ -5,9 +5,11 @@ import { createFakeEngine, type FakeEngine } from '../../../fake/engine'
 import { momentOf, provideSample, type SampleContext } from '../../sample'
 import type { Tables } from '../data/model'
 import { allot, claimsOn } from '../rules/allot'
+import { reportPieces } from '../commands/floor'
 import { coverage, round, sum } from '../rules/plan'
 import { erp } from '.'
 import type { Shown } from './calls'
+import type { Making } from './hall'
 import type { ShownChainLine, WouldShip } from './orderReads'
 import type { StockCard, StockFigures } from './stockReads'
 
@@ -48,6 +50,22 @@ describe('why an order ships on its day', () => {
     expect((await read<WouldShip>('wouldShip', { id: 'SO-4121', lines: 'WB-1500:3,DR-4:8' })).refused).toEqual({ reason: 'begun', data: { order: 'MO-2207' } })
     expect(engine.store.tables).toEqual(before)
   })
+})
+
+test('a step ahead of its day takes its parts from the places it was sent to, not from what others need sooner', async () => {
+  const seen: string[] = []
+  for (const { id } of engine.store.tables.production) {
+    const making = (await read<Making | null>('making', { id }))!
+    const step = making.steps.find((each) => each.op === making.row.op)
+    if (step === undefined || step.needs.length === 0 || step.needs.some((need) => need.at !== 'racks' || need.missing > 0)) continue
+    const { tables } = engine.store
+    const before = new Map(tables.bins.map((bin) => [bin.id, bin.quantity]))
+    const { state } = reportPieces(tables, { id, op: step.op, good: making.row.quantity - step.made, scrap: 0, reason: '' }, new Date(now).toISOString())
+    const taken = [...before].flatMap(([bin, quantity]) => { const left = state.bins.find((each) => each.id === bin)?.quantity ?? 0; return left === quantity ? [] : [`${bin} ${round(quantity - left)}`] })
+    expect([id, ...taken.sort()]).toEqual([id, ...step.needs.flatMap((need) => need.places.map((place) => `${place.id} ${place.quantity}`)).sort()])
+    seen.push(id)
+  }
+  expect(seen.length).toBeGreaterThan(3)
 })
 
 describe('what lies here', () => {

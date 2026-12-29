@@ -55,19 +55,21 @@ export function reliefFor(state: State, { op, day }: Pick<Cell, 'op' | 'day'>): 
   return undefined
 }
 
-export interface Option { day: number; hours: number; capacity: number; ships: number; late: number; /** The operations behind it that go along. */ follows: { op: Op; day: number }[] }
+export interface Option { day: number; hours: number; capacity: number; ships: number; late: number; /** The operations behind it that go along. */ follows: { op: Op; day: number }[]; /** Days these then make too full, or fuller than they are. */ full: Cell[] }
 /** The days an operation could go to, and what each of them comes to: hours there, when the order ships, who then waits. */
 export function optionsFor(state: State, order: ProductionOrder, op: Op, count = 10): Option[] {
   const before = ops[ops.indexOf(op) - 1]
   const first = Math.max(1, before === undefined || isDone(order, before) ? 1 : order.day[before] + 1)
   const promised = promisedDay(state, order)
+  const now = loadOf(state)
   return days.filter((day) => day >= first && day < first + count).map((day): Option => {
     const next = applied(state, shift(order, op, day))
     const forecast = plan(next)
     const { ship, order: moved } = forecast.production.find((each) => each.order.id === order.id)!
     const { hours, capacity } = cellOf(forecast.load, op, day)!
     const behind = ops.slice(ops.indexOf(op) + 1).filter((each) => moved.day[each] !== order.day[each])
-    return { day, hours, capacity, ships: ship, late: promised === undefined ? 0 : Math.max(0, ship - promised), follows: behind.map((each) => ({ op: each, day: moved.day[each] })) }
+    return { day, hours, capacity, ships: ship, late: promised === undefined ? 0 : Math.max(0, ship - promised), follows: behind.map((each) => ({ op: each, day: moved.day[each] })),
+      full: forecast.load.filter((cell) => cell.op !== op && cell.hours > cell.capacity && cell.hours > (cellOf(now, cell.op, cell.day)?.hours ?? 0)) }
   })
 }
 

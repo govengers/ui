@@ -31,17 +31,20 @@ const cutColumns = computed<TableColumn[]>(() => [
 const frames = computed(() => (props.step.state === 'done' ? props.step.made : props.making.row.quantity - props.step.made))
 const cuts = computed(() => props.making.frame.cuts.map((cut) => ({ ...cut, pieces: cut.pieces * frames.value })))
 const metres = computed(() => sum(cuts.value, (cut) => cut.pieces * cut.length) / 1000)
+/** Nothing is fetched for what has its parts already. */
+const title = computed(() => t(props.step.needs.some((need) => need.at !== 'racks') ? 'erp.production.at.needsHere' : 'erp.production.at.needs'))
 const before = computed(() => props.making.steps[props.making.steps.findIndex((step) => step.op === props.step.op) - 1])
 </script>
 
 <template>
   <div class="hand">
-    <Card :title="t('erp.production.at.needs')" flush>
-      <Table v-if="step.needs.length > 0" :columns="columns" :rows="step.needs" row-key="item" :caption="t('erp.production.at.needs')">
+    <Card :title="title" flush>
+      <Table v-if="step.needs.length > 0" :columns="columns" :rows="step.needs" row-key="item" :caption="title">
         <template #cell-name="{ row }"><RecordLink :id="row.item">{{ row.name }}</RecordLink></template>
         <template #cell-quantity="{ row }">{{ words.quantity(row.quantity, row.unit) }}</template>
         <template #cell-place="{ row }">
-          <span class="places">
+          <template v-if="row.at !== 'racks'">{{ t(`erp.production.at.needsAt.${row.at}`) }}</template>
+          <span v-else class="places">
             <RecordLink v-if="row.places.length === 1 && row.missing === 0" :id="row.places[0]!.id" />
             <span v-for="place in row.places.length === 1 && row.missing === 0 ? [] : row.places" :key="place.id"><RecordText :text="t('erp.production.at.placesMore', { quantity: words.quantity(place.quantity, row.unit), place: place.id })" /></span>
             <span v-if="row.missing > 0" :class="{ missing: row.late || !row.ordered }">{{ words.say(!row.ordered ? 'erp.production.at.missingOpen' : row.late ? 'erp.production.at.missingUntil' : 'erp.production.at.comesInTime', { quantity: row.missing, unit: row.unit, day: row.until! }) }}</span>

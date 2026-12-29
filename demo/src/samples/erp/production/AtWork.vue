@@ -18,10 +18,11 @@ import { useSubmit } from '../../../../../ui/submit'
 import { useCommands } from '../commands'
 import { ops } from '../data/model'
 import { useOutbox } from '../outbox'
-import { round, sum } from '../rules/plan'
+import { round } from '../rules/plan'
 import { useWords } from '../words'
 import type { Making, MakingStep } from '../world/hall'
 import PartsMissing from './PartsMissing.vue'
+import { usePieces } from './pieces'
 import Unsent from './Unsent.vue'
 import { useStation } from './useStation'
 
@@ -34,20 +35,21 @@ const n = (value: number): string => formatNumber(value, locale.value)
 
 const id = computed(() => props.making.row.id)
 const { doneAt } = useStation(() => props.making, () => props.step)
-const waiting = computed(() => outbox.of('reportPieces', id.value).filter((each) => each.refused === undefined && each.body.op === props.step.op))
-/** Counted here already, though the plan does not know all of it yet. */
-const made = computed(() => props.step.made + sum(waiting.value, (each) => each.body.good))
+const made = computed(() => props.step.made)
 /** What can still be made: of the order, and with the parts that are there. */
 const left = computed(() => Math.max(0, Math.min(props.making.row.quantity, props.step.enough) - made.value))
 const isFinal = computed(() => made.value === props.making.row.quantity)
 const blocked = computed(() => props.step.state === 'next' && props.step.enough <= props.step.made)
 
 // ---- the count ----
-const good = ref<number | null>(left.value)
-const scrap = ref<number | null>(0)
-const reason = ref<string | null>(null)
-// Somebody reported, here or at another tablet: what is left is counted anew.
-watch(left, (now) => { good.value = now })
+const { pieces, sent } = usePieces(props.making.row.id, props.step.op)
+// All that is left, until somebody says another number: that one stays, also when a colleague reports meanwhile.
+const good = computed({
+  get: () => (pieces.good === undefined ? left.value : pieces.good === null ? null : Math.min(pieces.good, left.value)),
+  set: (value) => { pieces.good = value === left.value ? undefined : value },
+})
+const scrap = computed({ get: () => pieces.scrap, set: (value) => { pieces.scrap = value } })
+const reason = computed({ get: () => pieces.reason, set: (value) => { pieces.reason = value } })
 const reasons = computed(() => (['cut', 'material', 'machine'] as const).map((value) => ({ value, label: t(`erp.production.at.reasons.${value}`) })))
 /** A scrapped piece takes everything that went into it so far a second time. */
 const again = computed(() => {
@@ -60,18 +62,13 @@ const label = computed(() => {
   if (count.value === 0) return t('erp.production.at.nothing')
   return (scrap.value ?? 0) > 0 ? t('erp.production.at.reportScrap', { good: n(good.value ?? 0), scrap: n(scrap.value ?? 0) }) : t('erp.production.at.report', { n: n(count.value) }, count.value)
 })
-const reasonError = ref('')
-watch([reason, scrap], () => { reasonError.value = '' })
-const { form, busy, error } = useSubmit(async () => {
-  if ((scrap.value ?? 0) > 0 && reason.value === null) {
-    reasonError.value = t('erp.production.at.whyError')
-    return
-  }
-  await outbox.send('reportPieces', id.value, { op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: reason.value === null ? '' : t(`erp.production.at.reasons.${reason.value}`) }, scrap.value ?? 0)
-  good.value = left.value
-  scrap.value = 0
-  reason.value = null
+const { form, busy, done, error, errors } = useSubmit(async () => {
+  const clear = sent()
+  await outbox.send('reportPieces', id.value, { op: props.step.op, good: good.value ?? 0, scrap: scrap.value ?? 0, reason: reason.value === null || (scrap.value ?? 0) === 0 ? '' : t(`erp.production.at.reasons.${reason.value}`) }, scrap.value ?? 0)
+  clear()
 })
+/** The button offers the next ones at once: a glove that taps twice does not report them, too. */
+const report = { ...form, onSubmit: (event: Event): void => { if (done.value) event.preventDefault(); else form.onSubmit(event) } }
 
 // ---- the clock ----
 const switching = ref(false)
@@ -120,15 +117,15 @@ defineExpose({ focus })
 
         <PartsMissing v-if="step.enough < making.row.quantity" :step="step" now />
 
-        <form v-if="step.state === 'running' && !isFinal" v-bind="form" class="count">
+        <form v-if="step.state === 'running' && !isFinal" v-bind="report" class="count">
           <div class="counters">
             <Field :label="t('erp.production.at.good')" hide-label><NumberField v-model="good" name="good" size="xl" block :unit="t('erp.production.at.goodUnit')" :min="0" :max="left" /></Field>
             <Field :label="t('erp.production.at.scrap')" hide-label><NumberField v-model="scrap" name="scrap" size="xl" block :unit="t('erp.production.at.scrapUnit')" :min="0" :max="99" /></Field>
           </div>
-          <Field v-if="(scrap ?? 0) > 0" :label="t('erp.production.at.why')" :hint="t('erp.production.at.takes', { parts: again })" :error="reasonError" group><RadioGroup v-model="reason" name="reason" layout="cards" :options="reasons" /></Field>
+          <Field v-if="(scrap ?? 0) > 0" :label="t('erp.production.at.why')" :hint="t('erp.production.at.takes', { parts: again })" :error="errors['reason'] && t('erp.production.at.whyError')" group required><RadioGroup v-model="reason" name="reason" layout="cards" :options="reasons" /></Field>
           <p v-if="error" class="error" role="alert"><Icon name="circle-exclamation-point" size="sm" />{{ error }}</p>
           <div class="buttons">
-            <Button type="submit" variant="primary" size="lg" data-action="reportPieces" :loading="busy" :disabled="count === 0">{{ label }}</Button>
+            <Button type="submit" variant="primary" size="lg" data-action="reportPieces" :loading="busy" :done="done" :disabled="count === 0 && !done">{{ label }}</Button>
             <Button size="lg" data-action="pauseOperation" :disabled="switching" @click="turn('pauseOperation', { reason: '' })"><template #icon><Icon name="pause" /></template>{{ t('erp.production.at.pause') }}</Button>
           </div>
         </form>
@@ -141,7 +138,7 @@ defineExpose({ focus })
           <div class="buttons"><Button variant="primary" size="lg" data-action="startOperation" :loading="switching" @click="turn('startOperation')"><template #icon><Icon name="play" /></template>{{ t('erp.production.at.start', { n: n(left) }, left) }}</Button></div>
         </template>
 
-        <Unsent :order="id" />
+        <Unsent :order="id" :op="step.op" />
       </div>
     </Card>
   </div>

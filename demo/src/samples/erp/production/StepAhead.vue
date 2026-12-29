@@ -8,6 +8,7 @@ import { formatNumber } from '../../../../../ui/format'
 import { useWords } from '../words'
 import type { Making, MakingStep } from '../world/hall'
 import PartsMissing from './PartsMissing.vue'
+import Unsent from './Unsent.vue'
 import { canMove } from './useHall'
 
 const props = defineProps<{ making: Making; step: MakingStep }>()
@@ -31,6 +32,7 @@ const before = computed(() => props.making.steps[props.making.steps.findIndex((s
         <Button v-if="making.row.op" @click="$emit('now')">{{ words.say('erp.production.at.atOnce', { op: making.row.op }) }}</Button>
         <Button v-if="canMove(step)" variant="ghost" @click="$emit('move')">{{ t('erp.production.moveTo') }}</Button>
       </div>
+      <Unsent :order="making.row.id" :op="step.op" />
     </div>
   </Card>
 </template>

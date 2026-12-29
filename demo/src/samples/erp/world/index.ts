@@ -12,7 +12,7 @@ import { approvals, buying, deliveries, purchase } from './incoming'
 import { chain, wouldShip } from './orderReads'
 import { stock, stockCard } from './stockReads'
 import { offers, overview, shortageDetail, shortageRows, toOrder } from './reads'
-import { showBin, showHistory, showItem, showProduction, showPurchase, showSales, showSupplier } from './rows'
+import { showBin, showHistory, showItem, showProduction, showPurchase, showSales, showSupplier, stages } from './rows'
 
 const { read, upload, define } = worldOf<Tables, Shown>()
 
@@ -46,9 +46,9 @@ export const erp = define({
     production: {
       fields: {
         id: { type: 'string', search: true }, item: 'string', name: { type: 'string', search: true }, order: { type: 'string', search: true }, customerName: { type: 'string', search: true }, quantity: 'int',
-        state: { type: 'enum', enum: ['running', 'paused', 'waits', 'released', 'planned', 'finished'] }, op: { type: 'enum', enum: ops }, starts: 'time', ships: 'time', promised: 'time', waitsFor: 'stringArray', hours: 'float',
+        state: { type: 'enum', enum: ['running', 'paused', 'waits', 'released', 'planned', 'finished'] }, stage: { type: 'enum', enum: stages }, parts: { type: 'enum', enum: ['waits', 'there'] }, op: { type: 'enum', enum: ops }, starts: 'time', ships: 'time', promised: 'time', waitsFor: 'stringArray', hours: 'float',
       },
-      sort: ['starts'], facets: ['state', 'item', 'op'], show: showProduction,
+      sort: ['starts'], facets: ['stage', 'parts', 'item', 'op'], show: showProduction,
     },
     purchases: {
       fields: {

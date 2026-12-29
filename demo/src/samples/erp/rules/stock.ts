@@ -14,17 +14,28 @@ function set(draft: Draft, bin: Bin, quantity: number): void {
   draft.add(quantity === 0 ? { table: 'bins', remove: bin.id } : { table: 'bins', id: bin.id, set: { quantity } })
 }
 
-/** Out of the hall, the oldest lot first. */
-export function take(draft: Draft, item: string, quantity: number): void {
-  const bins = draft.state.bins.filter((bin) => bin.item === item && bin.warehouse === 'hall2' && bin.state === 'free').sort((left, right) => left.since - right.since)
-  const have = sum(bins, (bin) => bin.quantity)
-  if (have < quantity) throw new Refused('noStock', { item, quantity: have, unit: itemOf(item).unit })
-  let left = quantity
-  for (const bin of bins) {
-    const from = Math.min(left, bin.quantity)
-    if (from > 0) set(draft, bin, round(bin.quantity - from))
-    left = round(left - from)
+/**
+ * From which places of the hall so much comes, the oldest lot first. `leave`: so much lies in front of it and
+ * belongs to those who need it sooner; what a person is told to fetch and what the books take is the same.
+ */
+export function picks(bins: readonly Bin[], item: string, quantity: number, leave = 0): { bin: Bin; quantity: number }[] {
+  const found: { bin: Bin; quantity: number }[] = []
+  let [skip, left] = [leave, quantity]
+  for (const bin of bins.filter((each) => each.item === item && each.warehouse === 'hall2' && each.state === 'free').sort((one, other) => one.since - other.since)) {
+    const taken = Math.min(left, round(bin.quantity - Math.min(skip, bin.quantity)))
+    skip = round(Math.max(0, skip - bin.quantity))
+    if (taken > 0) found.push({ bin, quantity: taken })
+    left = round(left - taken)
   }
+  return found
+}
+export function take(draft: Draft, item: string, quantity: number, leave = 0): void {
+  const found = picks(draft.state.bins, item, quantity, leave)
+  const have = sum(found, (each) => each.quantity)
+  // Somebody has taken what the others left: then it comes from wherever there is some.
+  if (have < quantity && leave > 0) return take(draft, item, quantity)
+  if (have < quantity) throw new Refused('noStock', { item, quantity: have, unit: itemOf(item).unit })
+  for (const { bin, quantity: from } of found) set(draft, bin, round(bin.quantity - from))
 }
 export function takeFrom(draft: Draft, place: string, quantity: number): Bin {
   const bin = draft.state.bins.find((each) => each.id === place)

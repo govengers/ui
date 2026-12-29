@@ -62,7 +62,7 @@ export function useHall(): Hall {
     return {
       id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.item}`, start: day, end: day,
       load: step.hours, series: order.id, after: index === 0 ? [] : [`${order.id}:${order.steps[index - 1]!.op}`],
-      state: step.state === 'done' ? 'done' : step.state === 'running' || step.state === 'paused' ? 'running' : wait === undefined ? 'planned' : 'waiting',
+      state: step.state === 'done' || step.state === 'running' || step.state === 'paused' ? step.state : wait === undefined ? 'planned' : 'waiting',
       ...(step.state === 'running' || step.state === 'paused' || (step.state === 'next' && step.made > 0) ? { progress: step.made / order.quantity } : {}),
       // Red is for a customer who waits; what only waits for its parts is orange, with the same words on its card.
       // What comes after it has the sign alone: the cause has the colour, and there is one of it.
@@ -103,6 +103,8 @@ export function useHall(): Hall {
     const days = board.value!.days.map(onDay)
     if (order === undefined) return undefined
     if (onDay(day) <= days[0]!) return words.value.say('erp.refused.today', { op })
+    // The plan keeps the steps of an order in their order, whoever moves one of them.
+    if (move.alone && move.conflicts.some((each) => each.after === move.id && orderOf(each.id) === id)) return t('erp.refused.goesAlong')
     const steps = order.steps
     const before = steps[steps.findIndex((step) => step.op === op) - 1]
     if (before === undefined || before.state === 'done' || onDay(before.planned) < onDay(day)) return undefined

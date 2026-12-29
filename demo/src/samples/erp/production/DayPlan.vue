@@ -29,7 +29,7 @@ const { t, locale } = useI18n()
 interface Row extends ListItem { late: boolean; order?: ProductionRow; op?: Op }
 
 const board = computed(() => props.hall.board.value)
-const days = computed(() => (board.value?.days ?? []).slice(0, 12).map(onDay))
+const days = computed(() => (board.value?.days ?? []).map(onDay).filter((each) => each <= props.hall.until.value))
 const day = useTab('day', days)
 const tabs = computed(() => days.value.map((each, index) => ({
   value: each, label: index === 0 ? t('ui.today') : formatDay(each, locale.value, { weekday: 'short', day: 'numeric' }),
@@ -38,7 +38,8 @@ const tabs = computed(() => days.value.map((each, index) => ({
 
 function rowOf(order: ProductionRow, step: Step): Row {
   const wait = step.state === 'done' ? undefined : props.hall.waits.value(step)
-  const made = step.state === 'running' || step.state === 'paused' ? t('erp.production.at.of', { made: step.made, quantity: order.quantity }) : undefined
+  const of = t('erp.production.at.of', { made: step.made, quantity: order.quantity })
+  const made = step.state === 'running' ? of : step.state === 'paused' ? `${t('erp.making.paused')}, ${of}` : undefined
   return {
     id: `${order.id}:${step.op}`, title: `${order.id}, ${order.quantity} ${order.name}`, end: t('erp.production.hours', { n: formatNumber(step.hours, locale.value) }), text: wait ?? made ?? props.hall.held.value(step) ?? props.hall.whom.value(order),
     late: wait !== undefined && order.daysLate > 0, order, op: step.op, to: { name: 'production.detail', params: { id: order.id } },

@@ -23,7 +23,9 @@ import { errorText } from '../../../../../ui/submit'
 import { backTo } from '../../../../../ui/way'
 import { makingMarks } from '../marks'
 import RecordHistory from '../RecordHistory.vue'
+import { useOutbox } from '../outbox'
 import { recordRoute } from '../records'
+import { sum } from '../rules/plan'
 import { useWords } from '../words'
 import { live } from '../world'
 import AtWork from './AtWork.vue'
@@ -32,6 +34,7 @@ import MoveDialog from './MoveDialog.vue'
 import StepAhead from './StepAhead.vue'
 import StepList from './StepList.vue'
 import StepParts from './StepParts.vue'
+import Unsent from './Unsent.vue'
 import { useMaking } from './useMaking'
 
 const props = defineProps<{ id: string }>()
@@ -42,8 +45,18 @@ const words = useWords()
 const act = useMaking()
 
 const read = useLive(live.making, () => ({ id: props.id }))
-/** Undefined while it loads, null when there is no such order. */
-const making = computed(() => (read.data.value?.row.id === props.id || read.data.value === null ? read.data.value : undefined))
+const outbox = useOutbox()
+/**
+ * Undefined while it loads, null when there is no such order. What was counted here and has not arrived yet
+ * counts already, in every part of the page: the step, the list of steps and what is left to cut.
+ */
+const making = computed(() => {
+  const { value } = read.data
+  if (!value) return value
+  if (value.row.id !== props.id) return undefined
+  const waiting = outbox.of('reportPieces', props.id).filter((each) => each.refused === undefined)
+  return { ...value, steps: value.steps.map((step) => ({ ...step, made: step.made + sum(waiting.filter((each) => each.body.op === step.op), (each) => each.body.good) })) }
+})
 const row = computed(() => making.value?.row)
 /** What is made is its name: "MO-2207, 8 Lift bench 1500 × 750", the size on one line. */
 const title = computed(() => (row.value === undefined ? props.id : `${props.id}, ${t('erp.production.makes', { quantity: row.value.quantity, name: row.value.name.replaceAll(' × ', '\u00a0×\u00a0') })}`))
@@ -124,6 +137,7 @@ const failed = computed(() => read.error.value !== undefined)
             <EmptyState kind="all-clear" :title="t('erp.production.at.finished', { quantity: making.row.quantity, name: making.row.name })" :description="making.saleReady === null ? t('erp.production.at.finishedStock') : t(making.saleReady ? 'erp.production.at.finishedFor' : 'erp.production.at.finishedWaits', { order: making.row.order })">
               <template v-if="making.row.order" #action><Button :to="recordRoute(making.row.order)">{{ t('erp.production.at.toOrder', { order: making.row.order }) }}</Button></template>
             </EmptyState>
+            <Unsent :order="id" />
           </Card>
           <AtWork v-else-if="step.op === making.row.op" ref="work" :key="`${id} ${step.op}`" :making="making" :step="step" />
           <StepAhead v-else :making="making" :step="step" @now="chosen = making.row.op" @move="act.asked.value = { order: making.row, op: step.op }" />

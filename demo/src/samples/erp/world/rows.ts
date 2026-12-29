@@ -83,11 +83,14 @@ export function showSales({ tables }: Context): (order: SalesOrder) => SalesRow 
   }
 }
 
-export type MakingState = 'running' | 'paused' | 'waits' | 'released' | 'planned' | 'finished'
+/** Where an order stands, whether its parts are there or not. */
+export const stages = ['running', 'paused', 'released', 'planned', 'finished'] as const
+export type MakingState = (typeof stages)[number] | 'waits'
 export interface Step { op: Op; planned: string; day: string; made: number; hours: number; state: 'done' | 'running' | 'paused' | 'next' | 'open'; waitsFor: { item: string; until: string }[] }
 export interface ProductionRow {
   id: string; item: string; name: string; quantity: number; order: string | null; customerName: string | null; promised: string | null
-  state: MakingState; op: Op | null; starts: string; ships: string
+  /** The one word for it: one that nobody works on and that waits for a part `waits`. */
+  state: MakingState; stage: (typeof stages)[number]; parts: 'waits' | 'there'; op: Op | null; starts: string; ships: string
   /** Days it ships after its promise, weekends and all. */
   daysLate: number
   released: boolean; waitsFor: string[]; hours: number; steps: Step[]
@@ -106,11 +109,12 @@ export function showProduction({ tables }: Context): (order: ProductionOrder) =>
       state: isDone(order, each) ? 'done' : each !== op ? 'open' : running === undefined ? 'next' : running.paused === undefined ? 'running' : 'paused',
       waitsFor: waits.filter((wait) => wait.op === each).map((wait) => ({ item: wait.part, until: dateOf(wait.until) })),
     }))
+    const stage = isFinished(order) ? 'finished' : running?.paused !== undefined ? 'paused' : running !== undefined ? 'running' : order.released ? 'released' : 'planned'
     return {
       id: order.id, item: order.item, name: itemOf(order.item).name, quantity: order.quantity, order: order.order ?? null,
       customerName: sale === undefined ? null : tables.customers.find((each) => each.id === sale.customer)?.name ?? null, promised: promised === null ? null : dateOf(promised),
       daysLate: promised === null ? 0 : span(promised, ship), released: order.released,
-      state: isFinished(order) ? 'finished' : running?.paused !== undefined ? 'paused' : running !== undefined ? 'running' : waits.length > 0 ? 'waits' : order.released ? 'released' : 'planned',
+      state: waits.length > 0 && (stage === 'released' || stage === 'planned') ? 'waits' : stage, stage, parts: waits.length > 0 ? 'waits' : 'there',
       op: op ?? null, starts: dateOf(order.day.saw), ships: dateOf(ship), waitsFor: [...new Set(waits.map((wait) => wait.part))], hours: sum(steps, (step) => step.hours), steps,
     }
   }

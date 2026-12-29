@@ -1,11 +1,12 @@
 // What the views of production read beside the list of orders: the hall by days, the days an operation
 // could go to, and one order as whoever stands at the machine needs it.
-import { buildable } from '../commands/floor'
+import { buildable, claimedBefore } from '../commands/floor'
 import { bomOf, centres, itemOf } from '../data/catalogue'
 import { frames, type Frame } from '../data/frames'
 import { ops, type Op, type ProductionOrder, type State, type Tables } from '../data/model'
 import { nextAt, notReleasable, optionsFor, reliefFor } from '../rules/hall'
-import { coverage, days, isFinished, plan, round, sum } from '../rules/plan'
+import { coverage, days, isDone, isFinished, plan, round, sum } from '../rules/plan'
+import { picks } from '../rules/stock'
 import { notFound } from '../../../fake/query'
 import { showProduction, visitCalendar, type ProductionRow, type Step } from './rows'
 
@@ -48,7 +49,7 @@ export function board({ tables }: Context): Board {
 
 const orderOf = (state: State, id: string): ProductionOrder => state.production.find((order) => order.id === id) ?? notFound()
 
-export interface MoveOption { day: string; hours: number; capacity: number; ships: string; late: number; follows: { op: Op; day: string }[] }
+export interface MoveOption { day: string; hours: number; capacity: number; ships: string; late: number; follows: { op: Op; day: string }[]; /** What goes along makes these days too full. */ full: { op: Op; day: string; over: number }[] }
 export interface Moves {
   id: string; op: Op
   /** Where it is planned now, and the day its parts are there when that is later. */
@@ -62,12 +63,15 @@ export function moves({ tables }: Context, { id = '', op = '' }: { id?: string |
   const waits = plan(tables).production.find((each) => each.order.id === id)!.waits.filter((wait) => wait.op === operation)
   return {
     id, op: operation, now: dateOf(order.day[operation]), partsOn: waits.length === 0 ? null : dateOf(Math.max(...waits.map((wait) => wait.until))),
-    options: optionsFor(tables, order, operation).map((option) => ({ ...option, day: dateOf(option.day), ships: dateOf(option.ships), late: span(option.ships - option.late, option.ships), follows: option.follows.map((each) => ({ op: each.op, day: dateOf(each.day) })) })),
+    options: optionsFor(tables, order, operation).map((option) => ({ ...option, day: dateOf(option.day), ships: dateOf(option.ships), late: span(option.ships - option.late, option.ships), follows: option.follows.map((each) => ({ op: each.op, day: dateOf(each.day) })), full: option.full.map((cell) => ({ op: cell.op, day: dateOf(cell.day), over: round(cell.hours - cell.capacity) })) })),
   }
 }
 
 /** A part an operation takes, and the places to fetch it from, the oldest lot first. */
-export interface Need { item: string; name: string; unit: string; per: number; quantity: number; places: { id: string; quantity: number }[]
+export interface Need { item: string; name: string; unit: string; per: number; quantity: number
+  /** Still in the racks, at the work centre since this morning, or built in. */
+  at: 'racks' | 'centre' | 'used'
+  places: { id: string; quantity: number }[]
   /** What is not in the racks, and the day it is: of what is on order, or if it were ordered today. */
   missing: number; until: string | null; ordered: boolean
   /** Later than the step is planned for. */
@@ -117,30 +121,17 @@ function needsOf(state: State, order: ProductionOrder, op: Op, dateOf: (day: num
   return bomOf(order.item).filter((line) => line.op === op).map((line) => {
     const { name, unit } = itemOf(line.part)
     const quantity = round(line.per * order.quantity)
-    const { demands, stock, supplies } = coverage(state, line.part)
-    const at = demands.findIndex((demand) => demand.order === order.id && demand.op === op)
-    const own = demands[at]
-    // Without a claim it is today's work: its parts were set aside this morning.
-    const before = own === undefined ? 0 : sum(demands.slice(0, at), (demand) => demand.quantity)
-    const here = own === undefined ? quantity : Math.min(own.quantity, Math.max(0, round(stock - before)))
-    const missing = own === undefined ? 0 : round(own.quantity - here)
+    const cover = coverage(state, line.part)
+    const own = cover.demands.find((demand) => demand.order === order.id && demand.op === op)
+    const about = { item: line.part, name, unit, per: line.per, quantity }
+    // Without a claim it is today's work, whose parts were set aside this morning, or it is built in.
+    if (own === undefined) return { ...about, at: isDone(order, op) ? 'used' : 'centre', places: [], missing: 0, until: null, ordered: true, late: false }
+    const before = claimedBefore(cover, order, op)
+    const here = Math.min(own.quantity, Math.max(0, round(cover.stock - before)))
+    const missing = round(own.quantity - here)
     return {
-      item: line.part, name, unit, per: line.per, quantity, places: placesFor(state, line.part, before, here), missing, until: own === undefined || missing === 0 ? null : dateOf(own.covered),
-      ordered: own !== undefined && before + own.quantity <= round(stock + sum(supplies, (supply) => supply.quantity)), late: own !== undefined && own.covered > own.need,
+      ...about, at: 'racks', places: picks(state.bins, line.part, here, before).map(({ bin, quantity: from }) => ({ id: bin.id, quantity: from })), missing, until: missing === 0 ? null : dateOf(own.covered),
+      ordered: before + own.quantity <= round(cover.stock + sum(cover.supplies, (supply) => supply.quantity)), late: own.covered > own.need,
     }
   })
-}
-/** From which places so much is taken when others take theirs first. */
-function placesFor(state: State, item: string, before: number, quantity: number): Need['places'] {
-  const places: Need['places'] = []
-  let skip = before
-  let left = quantity
-  for (const bin of state.bins.filter((each) => each.item === item && each.warehouse === 'hall2' && each.state === 'free').sort((one, other) => one.since - other.since)) {
-    const rest = round(bin.quantity - Math.min(skip, bin.quantity))
-    skip = round(Math.max(0, skip - bin.quantity))
-    const taken = Math.min(left, rest)
-    if (taken > 0) places.push({ id: bin.id, quantity: taken })
-    left = round(left - taken)
-  }
-  return places
 }

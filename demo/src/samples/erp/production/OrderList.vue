@@ -17,6 +17,7 @@ import { makingMarks } from '../marks'
 import ShipDate from '../ShipDate.vue'
 import { useWords } from '../words'
 import { live, type FilterOf } from '../world'
+import { stages } from '../world/rows'
 import type { Hall } from './useHall'
 import type { Making } from './useMaking'
 
@@ -27,7 +28,9 @@ const words = useWords()
 
 const clauses = ref<FacetClause[]>([])
 const facets = computed<FacetDefinition[]>(() => [
-  { key: 'state', label: t('erp.production.columns.state'), values: Object.entries(makingMarks).map(([value, mark]) => ({ value, label: t(mark.word) })) },
+  { key: 'stage', label: t('erp.production.columns.state'), values: stages.map((value) => ({ value, label: t(makingMarks[value].word) })) },
+  // One that runs may wait for a part of a later step: that is a question of its own.
+  { key: 'parts', label: t('erp.production.columns.parts'), values: [{ value: 'waits', label: t(makingMarks.waits.word) }, { value: 'there', label: t('erp.production.columns.partsThere') }] },
   { key: 'item', label: t('erp.production.columns.product'), values: products.filter(isMade).map((value) => ({ value, label: itemOf(value).name })) },
   { key: 'op', label: t('erp.production.columns.step'), values: ops.map((value) => ({ value, label: t(`erp.op.${value}`) })) },
 ])

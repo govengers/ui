@@ -27,7 +27,7 @@ async function fill(root: ParentNode, name: string, value: string): Promise<void
 describe('the board', () => {
   test('says in its head whether every day is doable, and on each bar what it waits for', async () => {
     const { root } = await open()
-    expect(line(root)).toBe('6 of 13 orders wait for parts. No day is too full.')
+    expect(line(root)).toBe('6 of 13 orders wait for parts. As planned, no day is too full.')
     expect(root.querySelectorAll('[data-lane-row]')).toHaveLength(6)
     expect(nameOf(bar(root, 'MO-2207:assemble'))).toContain('Lifting column, 650 mm comes 26 Jan')
     expect(nameOf(bar(root, 'MO-2207:saw'))).toContain('Running')
@@ -50,6 +50,19 @@ describe('the board', () => {
     expect([dayOf('assemble'), dayOf('pack')]).toEqual([assemble, pack])
   })
 
+  test('what comes after it goes along, also for whoever holds Ctrl: then it says so and nothing moves', async () => {
+    const { root, engine } = await open()
+    const before = JSON.stringify(engine.context.tables.production)
+    const moving = bar(root, 'MO-2207:assemble')
+    moving.focus()
+    for (const [name, options] of [[' ', {}], ['ArrowRight', {}], ['ArrowRight', {}], ['Enter', { ctrlKey: true }]] as const) {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options }))
+      await settle(4)
+    }
+    await settle(10)
+    expect([read(root.querySelector('.ui-lanes__note[role="alert"]')), JSON.stringify(engine.context.tables.production) === before]).toEqual(['MO-2207, 8 Lift bench 1500 × 750What comes after it goes along here. Move it without Ctrl or Cmd.', true])
+  })
+
   test('before the step in front of it is done it cannot stand: the reason is said, nothing moves', async () => {
     const { root, engine } = await open()
     const before = JSON.stringify(engine.context.tables.production)
@@ -64,8 +77,29 @@ describe('the board', () => {
     expect(line(root)).toContain('Welding has 9.5 hours too much on 22 Jan')
     expect(foot(root)).toBe('Welding has 9.5 hours too much on 22 Jan. MO-2216 is made for stock and can wait until 26 Jan: 15 of 16 h there.Move MO-2216 to 26 Jan')
     await press(root.querySelector<HTMLElement>('.ui-action-bar [data-action="moveOperation"]'))
-    expect(line(root)).toEndWith('No day is too full.')
+    expect(line(root)).toEndWith('As planned, no day is too full.')
     expect(foot(root)).toContain('Release 2 orders')
+  })
+
+  test('a paused step is paused on the board as well, and each date beside it says what it moves', async () => {
+    const { root, engine } = await open()
+    engine.store.update('production', 'MO-2207', { running: { op: 'saw', since: '2027-01-12T05:45:00.000Z', paused: { at: '2027-01-12T07:00:00.000Z', reason: '' } } })
+    await settle(12)
+    expect([nameOf(bar(root, 'MO-2207:saw')).includes('Paused'), nameOf(bar(root, 'MO-2207:saw')).includes('Running'), bar(root, 'MO-2207:saw').dataset['grip']]).toEqual([true, false, 'none'])
+    await press(bar(root, 'MO-2207:assemble'))
+    const names = [...document.querySelectorAll('.look li button')].map(nameOf)
+    expect([names.length > 2, new Set(names).size === names.length, names.some((name) => name.startsWith('Move Assembly from 15 Jan'))]).toEqual([true, true, true])
+  })
+
+  test('a day that is good for one step and too full for the next is not proposed, and says why', async () => {
+    const { root } = await open('/production?item=MO-2215')
+    const day = [...document.querySelectorAll<HTMLElement>('.look li button')].find((each) => nameOf(each).startsWith('Move Saw and laser'))
+    await press(day)
+    const dialog = [...document.querySelectorAll('dialog')].find((each) => read(each).startsWith('Saw and laser of MO-2215'))!
+    const rows = [...dialog.querySelectorAll('label')].map(read)
+    expect(rows.find((row) => row.startsWith('Thu 21 Jan'))).toContain('Powder coating has 1.4 hours too much on 25 Jan, Assembly has 2.8 hours too much on 26 Jan')
+    expect(read(dialog.querySelector('[role="status"]'))).not.toContain('too much')
+    expect(root).toBeTruthy()
   })
 
   test('what starts within two days goes out into the hall with one press', async () => {
@@ -98,6 +132,8 @@ describe('the same orders otherwise', () => {
     expect(root.querySelectorAll('tbody tr')).toHaveLength(13)
     // One that runs may wait for a part of a later step: the list has as many as the line over it says.
     expect([...root.querySelectorAll('tbody tr')].filter((row) => /waits for parts/i.test(read(row)))).toHaveLength(6)
+    await go('/production?view=list&parts=waits')
+    expect(root.querySelectorAll('tbody tr')).toHaveLength(6)
     await go('/production?view=list&search=Kettwich')
     expect([...root.querySelectorAll('tbody tr')].map((row) => /MO-\d+/.exec(read(row))![0])).toEqual(['MO-2207', 'MO-2218'])
   })
@@ -107,12 +143,15 @@ describe('the same orders otherwise', () => {
     afterEach(() => Object.defineProperty(Element.prototype, 'clientWidth', wide))
     test('one day at a time, each work centre with its hours', async () => {
       Object.defineProperty(Element.prototype, 'clientWidth', { configurable: true, get: () => 390 })
-      const { root, go } = await open('/production?day=2027-01-15')
+      const { root, go, engine } = await open('/production?day=2027-01-15')
       expect(root.querySelector('[data-lane-row]')).toBeNull()
       const list = read(root.querySelector('[role="tabpanel"]'))
       expect(list).toContain('Assembly14.4 of 24 h')
       expect(list).toContain('MO-2207, 8 Lift bench 1500 × 75014.4 hLifting column, 650 mm comes 26 Jan')
       expect(list).toContain('SO-4117 for Ellerbrook College')
+      // To the last day something is planned for: nothing stands beyond the strip.
+      const last = Math.max(...engine.context.tables.production.flatMap((order) => Object.values(order.day)))
+      expect(root.querySelectorAll('[role="tab"]').length).toBeGreaterThan(last)
       await go('/production')
       expect(read(root.querySelector('[role="tab"][aria-selected="true"]'))).toBe('Today')
     })
@@ -173,6 +212,49 @@ describe('at the machine', () => {
     key(document.body, 'p')
     await settle(10)
     expect(step(root)).toContain('Since 06:45.')
+  })
+
+  test('a number somebody entered stays: when a colleague reports, and after a look at another step', async () => {
+    const { root, engine, go } = await open('/production/MO-2207')
+    const good = (): string => root.querySelector<HTMLInputElement>('input[name="good"]')!.value
+    await fill(root, 'good', '1')
+    await fill(root, 'scrap', '1')
+    engine.store.update('production', 'MO-2207', { made: { ...engine.context.tables.production.find(({ id }) => id === 'MO-2207')!.made, saw: 6 } })
+    await settle(10)
+    expect([step(root).includes('6 of 8 done'), good()]).toEqual([true, '1'])
+    await go('/production/MO-2207?step=assemble')
+    await go('/production/MO-2207')
+    expect([good(), root.querySelector<HTMLInputElement>('input[name="scrap"]')!.value]).toEqual(['1', '1'])
+  })
+
+  test('a second tap right after a report does not report the pieces that are still to make', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    await fill(root, 'good', '1')
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(made(engine, 'saw')).toBe(6)
+    await new Promise((resolve) => setTimeout(resolve, 1_600))
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(made(engine, 'saw')).toBe(8)
+  })
+
+  test('without a connection every part of the page counts what is kept, and a wrong number is taken back', async () => {
+    const { root, engine } = await open('/production/MO-2207')
+    engine.show('offline')
+    await settle(10)
+    await fill(root, 'good', '2')
+    await press(root.querySelector<HTMLElement>('[data-action="reportPieces"]'))
+    expect(step(root)).toContain('7 of 8 done')
+    expect(read(root.querySelector('.steps'))).toContain('7 of 8')
+    expect(read(root.querySelector('.parts'))).toContain('For the piece that is still to make')
+    await press(button('Take back', root))
+    expect([step(root).includes('5 of 8 done'), root.querySelector('.unsent')]).toEqual([true, null])
+  })
+
+  test('the parts of today\'s work are not fetched a second time', async () => {
+    const { root } = await open('/production/MO-2207')
+    expect(read(root.querySelector('.parts'))).toStartWith('Parts of this step')
+    expect(read(root.querySelector('.parts'))).toContain('At the work centre')
   })
 
   test('without a connection the count is kept, and sent when the line is back', async () => {
