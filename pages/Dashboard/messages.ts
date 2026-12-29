@@ -4,6 +4,7 @@ export const messages = {
     home: {
       dashboard: {
         failed: 'Some figures could not be loaded.',
+        unread: 'The overview could not be loaded',
         first: {
           title: 'No orders yet',
           text: 'An order begins with who places it. From then on you see here what waits for you and what was ordered.',
@@ -48,6 +49,7 @@ export const messages = {
     home: {
       dashboard: {
         failed: 'Einige Zahlen konnten nicht geladen werden.',
+        unread: 'Die Übersicht konnte nicht geladen werden',
         first: {
           title: 'Noch keine Bestellungen',
           text: 'Eine Bestellung beginnt mit dem, der sie aufgibt. Danach siehst du hier, was auf dich wartet und was bestellt wurde.',

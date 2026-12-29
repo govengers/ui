@@ -38,7 +38,7 @@ export type CustomerColumn = TableColumn & ColumnOption
 export function columns(t: Translate): CustomerColumn[] {
   return [
     { key: 'name', label: t('customers.list.fields.name'), sortable: true, kind: 'text', required: true },
-    { key: 'city', label: t('customers.list.fields.city'), sortable: true, kind: 'text', from: 55 },
+    { key: 'city', label: t('customers.list.fields.city'), sortable: true, kind: 'text', from: 58 },
     { key: 'contact', label: t('customers.list.fields.contact'), sortable: true, kind: 'text', optional: true },
     { key: 'phone', label: t('customers.list.fields.phone'), figures: true, optional: true },
     { key: 'email', label: t('customers.list.fields.email'), sortable: true, kind: 'text', optional: true },

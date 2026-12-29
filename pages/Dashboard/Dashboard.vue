@@ -116,7 +116,7 @@ const jobName = (kind: string): string => (kinds.includes(kind) ? t(`home.dashbo
       <template v-if="stale" #actions><Badge variant="warning" dot>{{ t('ui.stale') }}</Badge></template>
     </PageHeader>
 
-    <EmptyState v-if="down" kind="failed"><template #action><Button :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
+    <EmptyState v-if="down" kind="failed" :title="t('home.dashboard.unread')"><template #action><Button :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template></EmptyState>
     <Banner v-else-if="failure" variant="danger">
       {{ t('home.dashboard.failed') }}
       <template #action><Button size="sm" :loading="trying" @click="retry">{{ t('ui.retry') }}</Button></template>
