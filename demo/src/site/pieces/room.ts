@@ -13,3 +13,12 @@ export function wantsRoom(box: HTMLElement, width: string): boolean {
   style.width = before
   return broad < narrow * 0.75
 }
+
+/**
+ * Whether an example is a form that says how wide it may be. It gets all of that, as in an application:
+ * as wide as its words, its fields would change their width and their place with every value chosen.
+ */
+export function isForm(box: HTMLElement): boolean {
+  const [form, more] = box.children
+  return form !== undefined && more === undefined && getComputedStyle(form).maxWidth.endsWith('px') && form.querySelector('input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea') !== null
+}

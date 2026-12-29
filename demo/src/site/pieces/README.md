@@ -21,6 +21,10 @@ built (`scripts/pieces/`). Nothing about a piece is written here a second time.
   Up to 48rem a long list opens as a sheet from the bottom: there the stage is as high as the screen of a phone (`opens`).
 - **A panel that finds too little room** in the frame, under its trigger and over it, makes the frame grow; the example stays where it stands
   (`makeRoom` in `StageDocument.vue`), and so does a sheet from the bottom that would scroll. No piece has to be named for that.
+- **A picture starts again** when the button of a panel comes back into sight: out of sight the panel had closed, and in a
+  picture nobody can press (`comeBack` in `StageDocument.vue`).
+- **A form that says how wide it may be** (`max-width`, with a field in it) gets that on the stage, as in an application.
+  Anything else is as wide as its words and stands in the middle (`room.ts`).
 - **Something wide** gets two columns and the full stage. It is known by `container-type: inline-size` in its CSS, by
   its tier (pages) or by its name in the short list `known` in the same file.
 - **Something that acts on the whole document** as it starts (a tour, a layer over the page) stands in the list

@@ -12,7 +12,7 @@ import { preset } from '../../presets'
 import LedTo from './LedTo.vue'
 import { override } from './overrides'
 import { hush, stay } from './quiet'
-import { wantsRoom } from './room'
+import { isForm, wantsRoom } from './room'
 import { roomOfSheet, tallest, type FromStage, type StageState, type ToStage } from './stage-frame'
 
 const props = defineProps<{ start: StageState }>()
@@ -95,6 +95,23 @@ async function open(): Promise<void> {
   if (behind === 'hover') button?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
   else button?.click()
 }
+/**
+ * Out of sight a panel closes with its button. A picture is made before anybody has scrolled to it, and
+ * nobody can press in it: the example begins again when the button comes into sight.
+ */
+let away = false
+const sight = new IntersectionObserver(entries => {
+  const { isIntersecting } = entries.at(-1)!
+  if (isIntersecting && away) { sight.disconnect(); state.run += 1 }
+  away = !isIntersecting
+})
+function comeBack({ newState, target }: Event & { newState?: string }): void {
+  const button = (target as HTMLElement).parentElement?.firstElementChild
+  if (newState !== 'closed' || !button || !window.frameElement?.closest('[inert]')) return
+  away = false
+  sight.disconnect()
+  sight.observe(button)
+}
 /** Where the example stood when a panel found too little room: it stays there while the frame grows, under the pointer that pressed. */
 const held = ref<number>()
 watch(() => [state.piece, state.example, state.run], () => { held.value = undefined })
@@ -137,24 +154,25 @@ stay()
 const touches = ['pointerdown', 'keydown', 'focusin'] as const
 const speak = (): void => hush(false)
 watch(() => [state.piece, state.run, state.open], () => void open(), { flush: 'post' })
-/** It gets the width of a form with a list beside it (room.ts). */
+/** It gets the width of a form with a list beside it, and takes as much of that as it may (room.ts). */
 const roomy = ref(false)
 watch(() => [state.piece, state.example], () => { roomy.value = false })
 const observer = new ResizeObserver(([size]) => {
   if (!size) return
-  roomy.value ||= !entry.value?.wide && !entry.value?.behind && wantsRoom(box.value!, 'min(100%, 44rem)')
+  roomy.value ||= !entry.value?.wide && !entry.value?.behind && (isForm(box.value!) || wantsRoom(box.value!, 'min(100%, 44rem)'))
   say({ from: 'stage', height: Math.ceil(size.contentRect.height) })
 })
 onMounted(() => {
   window.addEventListener('message', hear)
   for (const name of touches) window.addEventListener(name, speak, true)
   window.addEventListener('toggle', makeRoom, true)
+  window.addEventListener('beforetoggle', comeBack, true)
   window.addEventListener('resize', makeRoom)
   observer.observe(box.value!)
   say({ from: 'stage', ready: true })
   void open()
 })
-onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const name of touches) window.removeEventListener(name, speak, true); window.removeEventListener('toggle', makeRoom, true); window.removeEventListener('resize', makeRoom); observer.disconnect() })
+onBeforeUnmount(() => { window.removeEventListener('message', hear); for (const name of touches) window.removeEventListener(name, speak, true); window.removeEventListener('toggle', makeRoom, true); window.removeEventListener('beforetoggle', comeBack, true); window.removeEventListener('resize', makeRoom); observer.disconnect(); sight.disconnect() })
 </script>
 
 <template>
