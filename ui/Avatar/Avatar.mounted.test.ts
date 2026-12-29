@@ -54,6 +54,28 @@ test('the letters are there before the picture and after it failed; a new addres
   expect(state()).toEqual(['shown', 'AL', true])
 })
 
+test('a picture that stood here before is asked for at once and stands there from the start', async () => {
+  const show = () => { view = mount(Avatar as Component, () => ({ name: 'Ada Lovelace', src: '/seen.webp' })) }
+  show()
+  expect(part('image')!.getAttribute('loading')).toBe('lazy')
+  part('image')!.dispatchEvent(new Event('load'))
+  await settle(1)
+  view!.unmount()
+  // The browser has it.
+  const image = document.createElement('img').constructor.prototype as object
+  const own = Object.getOwnPropertyDescriptors(image) as Record<string, PropertyDescriptor>
+  Object.defineProperty(image, 'complete', { configurable: true, get: () => true })
+  Object.defineProperty(image, 'naturalWidth', { configurable: true, get: () => 80 })
+  try {
+    show()
+    await settle(1)
+    expect([part('image')!.getAttribute('loading'), part('disc')!.getAttribute('data-picture')]).toEqual(['eager', 'shown'])
+  } finally {
+    Object.defineProperty(image, 'complete', own['complete']!)
+    Object.defineProperty(image, 'naturalWidth', own['naturalWidth']!)
+  }
+})
+
 test('initials: first and last word that is a name', () => {
   const all = {
     'grace': 'G', 'grace hopper': 'GH', 'anna Weber': 'AW', 'anna van der Meer': 'AM', 'Van Morrison': 'VM', 'Émile Zola Durand': 'ÉD', 'E\u0301mile Zola': 'ÉZ', '王小明': '王', 'ليلى حداد': 'ل\u200cح', 'Anna-Lena Weber': 'AW',

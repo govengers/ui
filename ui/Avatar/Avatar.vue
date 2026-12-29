@@ -1,3 +1,8 @@
+<script lang="ts">
+/** Pictures that stood on this page before: the browser has them, and they are asked for at once, not when they come into sight. */
+const seen = new Set<string>()
+</script>
+
 <script setup lang="ts">
 // Avatar: who is meant, small. A person is round, a company or an agent square. Its initials always
 // stand there and the picture comes in over them, so a slow or a broken one leaves no hole. The ground
@@ -27,7 +32,12 @@ const props = withDefaults(defineProps<{
 const { t } = useI18n()
 
 const image = useTemplateRef<HTMLImageElement>('image')
-const picture = ref<'loading' | 'shown' | 'failed'>('loading')
+const known = computed(() => props.src !== undefined && seen.has(props.src))
+const picture = ref<'loading' | 'shown' | 'failed'>(known.value ? 'shown' : 'loading')
+function shown(): void {
+  picture.value = 'shown'
+  if (props.src !== undefined) seen.add(props.src)
+}
 // One from the cache is there at once and does not fade in.
 const look = (): void => { picture.value = image.value?.complete && image.value.naturalWidth > 0 ? 'shown' : 'loading' }
 watch(() => props.src, look, { flush: 'post' })
@@ -45,7 +55,7 @@ const label = computed(() => [props.alt?.trim() || props.name.trim() || unknown.
   <span class="ui-avatar" :data-size="size" :data-kind="kind" :data-photo="photo || undefined" :data-status="status === 'none' ? undefined : status" role="img" :aria-label="label">
     <span class="ui-avatar__disc" :data-tone="sign ? undefined : toneOf(name)" :data-picture="src ? picture : undefined">
       <span class="ui-avatar__initials"><Icon v-if="sign" :name="sign" /><template v-else>{{ letters }}</template></span>
-      <img v-if="src && picture !== 'failed'" ref="image" :key="src" class="ui-avatar__image" :src="src" alt="" loading="lazy" decoding="async" @load="picture = 'shown'" @error="picture = 'failed'">
+      <img v-if="src && picture !== 'failed'" ref="image" :key="src" class="ui-avatar__image" :src="src" alt="" :loading="known ? 'eager' : 'lazy'" :decoding="known ? 'sync' : 'async'" @load="shown" @error="picture = 'failed'">
     </span>
     <Transition name="ui-swap"><span v-if="status !== 'none'" :key="status" class="ui-avatar__status" :data-status="status" /></Transition>
   </span>

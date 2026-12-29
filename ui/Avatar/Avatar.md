@@ -68,7 +68,7 @@ Do not load:
 ## Motion
 
 The picture fades in over the initials (`--ui-duration`), which go in the first quarter of it, once per
-`src` and not when it was in the cache. A new status takes the place of the old one by `ui-swap`. Presence does not pulse: a dot that
+`src` and not when it stood on this page before. A new status takes the place of the old one by `ui-swap`. Presence does not pulse: a dot that
 moves all day in the corner of the eye says nothing more than one that stands still.
 
 ## Texts
