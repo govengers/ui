@@ -40,7 +40,7 @@ function rowOf(order: ProductionRow, step: Step): Row {
   const wait = step.state === 'done' ? undefined : props.hall.waits.value(step)
   const made = step.state === 'running' || step.state === 'paused' ? t('erp.production.at.of', { made: step.made, quantity: order.quantity }) : undefined
   return {
-    id: `${order.id}:${step.op}`, title: `${order.id}, ${order.quantity} ${order.name}`, end: t('erp.production.hours', { n: formatNumber(step.hours, locale.value) }), text: wait ?? made ?? props.hall.whom.value(order),
+    id: `${order.id}:${step.op}`, title: `${order.id}, ${order.quantity} ${order.name}`, end: t('erp.production.hours', { n: formatNumber(step.hours, locale.value) }), text: wait ?? made ?? props.hall.held.value(step) ?? props.hall.whom.value(order),
     late: wait !== undefined && order.daysLate > 0, order, op: step.op, to: { name: 'production.detail', params: { id: order.id } },
   }
 }

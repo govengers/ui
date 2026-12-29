@@ -27,10 +27,15 @@ async function fill(root: ParentNode, name: string, value: string): Promise<void
 describe('the board', () => {
   test('says in its head whether every day is doable, and on each bar what it waits for', async () => {
     const { root } = await open()
-    expect(line(root)).toBe('13 orders running or planned. 6 wait for parts. Every work centre has a doable day.')
+    expect(line(root)).toBe('6 of 13 orders wait for parts. No day is too full.')
     expect(root.querySelectorAll('[data-lane-row]')).toHaveLength(6)
     expect(nameOf(bar(root, 'MO-2207:assemble'))).toContain('Lifting column, 650 mm comes 26 Jan')
     expect(nameOf(bar(root, 'MO-2207:saw'))).toContain('Running')
+    // What comes after a step that waits cannot be on its day either, and says so without the colour of the cause.
+    const pack = bar(root, 'MO-2207:pack')
+    expect(nameOf(pack)).toContain('Not before 27 Jan')
+    expect([pack.dataset['problem'], pack.dataset['state'], pack.querySelector('.ui-icon, svg') !== null]).toEqual([undefined, 'planned', true])
+    expect(nameOf(bar(root, 'MO-2213:pack'))).not.toContain('Not before')
     expect(read(bar(root, 'MO-2216:weld'))).toBe('MO-221620 PT-1800')
   })
 
@@ -59,7 +64,7 @@ describe('the board', () => {
     expect(line(root)).toContain('Welding has 9.5 hours too much on 22 Jan')
     expect(foot(root)).toBe('Welding has 9.5 hours too much on 22 Jan. MO-2216 is made for stock and can wait until 26 Jan: 15 of 16 h there.Move MO-2216 to 26 Jan')
     await press(root.querySelector<HTMLElement>('.ui-action-bar [data-action="moveOperation"]'))
-    expect(line(root)).toEndWith('Every work centre has a doable day.')
+    expect(line(root)).toEndWith('No day is too full.')
     expect(foot(root)).toContain('Release 2 orders')
   })
 
@@ -75,6 +80,9 @@ describe('the board', () => {
     await press(bar(root, 'MO-2207:assemble'))
     expect(router.currentRoute.value.query['item']).toBe('MO-2207')
     expect(read(document.querySelector('.look'))).toStartWith('Ships 28 Jan, 7 days late')
+    expect(read(document.querySelector('.look'))).toContain('Test and packNot before 27 Jan')
+    // The drawer has its own next step at its foot: the one of the plan does not lie over it.
+    expect([root.querySelector('.ui-action-bar') === null, button('Open order', document)?.tagName]).toEqual([true, 'A'])
     await press([...document.querySelectorAll<HTMLElement>('.look li button')].at(-2))
     const dialog = [...document.querySelectorAll('dialog')].find((each) => read(each).startsWith('Assembly of MO-2207'))!
     // On the 26th others would take the columns first: that is said at the day, and the one that is chosen makes nobody wait longer.

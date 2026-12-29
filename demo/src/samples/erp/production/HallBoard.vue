@@ -24,8 +24,8 @@ const router = useRouter()
 const lanes = useTemplateRef('lanes')
 const board = computed(() => props.hall.board.value)
 const orders = computed(() => new Map(props.hall.orders.value.map((order) => [order.id, order])))
-/** So wide that number, quantity and item can be read on it; zooming out shows the whole month. */
-const zoom = ref(1.85)
+/** So wide that number, quantity and item can be read on it, and eleven days stand on a small screen; zooming out shows the whole month. */
+const zoom = ref(1.78)
 /** The table is the list of this page: this is always the board. */
 const view = ref<'lanes' | 'table' | undefined>('lanes')
 

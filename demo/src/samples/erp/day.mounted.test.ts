@@ -42,9 +42,10 @@ async function agree({ root, go, engine }: Open): Promise<Record<string, number>
   expect(root.querySelectorAll('[name^="take-"]')).toHaveLength(buying['To order']!)
 
   await go('/production')
-  const planned = numbers(line(root))[0]!
-  expect(context.rows('production').filter(({ state }) => state !== 'finished')).toHaveLength(planned)
-  return { urgent, late, gate, approve: buying['To approve']!, open: buying['Open orders']!, low: buying['To order']!, sales: sales['Open']!, drafts: sales['Drafts']!, shipped: sales['Shipped']!, planned }
+  const orders = context.rows('production').filter(({ state }) => state !== 'finished')
+  const waiting = orders.filter(({ waitsFor }) => waitsFor.length > 0)
+  expect(line(root)).toStartWith(waiting.length === 0 ? 'No order waits for parts.' : `${waiting.length} of ${orders.length} orders wait`)
+  return { urgent, late, gate, approve: buying['To approve']!, open: buying['Open orders']!, low: buying['To order']!, sales: sales['Open']!, drafts: sales['Drafts']!, shipped: sales['Shipped']!, planned: orders.length }
 }
 
 test('from the first look to the last truck every count agrees, and Undo takes the whole day back', async () => {

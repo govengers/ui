@@ -53,10 +53,11 @@ export function useHall(): Hall {
   const loading = computed(() => board.value === undefined || list.loading.value)
   const failed = computed(() => read.error.value !== undefined || list.error.value !== undefined)
 
-  const { waits, whom, ships } = useHallWords()
+  const { waits, held, whom, ships } = useHallWords()
 
   function barOf(order: ProductionRow, step: Step, index: number): LaneBar {
     const wait = step.state === 'done' ? undefined : waits.value(step)
+    const later = held.value(step)
     const day = onDay(step.planned)
     return {
       id: `${order.id}:${step.op}`, label: `${order.id}, ${order.quantity} ${order.name}`, text: order.id, detail: `${order.quantity} ${order.item}`, start: day, end: day,
@@ -64,7 +65,8 @@ export function useHall(): Hall {
       state: step.state === 'done' ? 'done' : step.state === 'running' || step.state === 'paused' ? 'running' : wait === undefined ? 'planned' : 'waiting',
       ...(step.state === 'running' || step.state === 'paused' || (step.state === 'next' && step.made > 0) ? { progress: step.made / order.quantity } : {}),
       // Red is for a customer who waits; what only waits for its parts is orange, with the same words on its card.
-      ...(wait === undefined ? {} : order.daysLate > 0 ? { problem: wait } : { note: wait, icon: makingMarks.waits.icon }),
+      // What comes after it has the sign alone: the cause has the colour, and there is one of it.
+      ...(wait === undefined ? later === undefined ? {} : { note: later, icon: makingMarks.waits.icon } : order.daysLate > 0 ? { problem: wait } : { note: wait, icon: makingMarks.waits.icon }),
     }
   }
   function leavingOf({ id, customer, short, day, ships: shipped, late, ready, made }: Leaving): LaneBar {
@@ -109,7 +111,7 @@ export function useHall(): Hall {
   }
 
   return {
-    board, orders, rows, from, until, waits, whom, ships, refuse, target,
+    board, orders, rows, from, until, waits, held, whom, ships, refuse, target,
     failed, locked: computed(() => failed.value || status.value === 'reconnecting'), loading: computed(() => !failed.value && loading.value),
     retry: () => { read.retry(); list.retry() },
   }

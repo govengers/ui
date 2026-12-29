@@ -58,7 +58,7 @@ const line = computed(() => {
     const said = words.value.say(index === 0 ? 'erp.production.over' : 'erp.production.lower', { op, day, over: n(over) }, formOf(over))
     return index === 0 || locale.value === 'de' ? said : said.charAt(0).toLowerCase() + said.slice(1)
   })
-  return [t('erp.production.summary', { n: orders }, orders), waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.')].join(' ')
+  return [waiting === 0 ? t('erp.production.noneWaiting') : t('erp.production.waiting', { n: waiting, total: orders }, waiting), load.length === 0 ? t('erp.production.fits') : `${words.value.list(load)}.`.replace('..', '.')].join(' ')
 })
 </script>
 
@@ -87,7 +87,8 @@ const line = computed(() => {
         </template>
       </DetailDrawer>
     </div>
-    <NextStep v-if="board && !empty" :board="board" :making="making" :locked="hall.locked.value" />
+    <!-- An order that is open beside the board has its own next step at its foot, in the same place. -->
+    <NextStep v-if="board && !empty && open === null" :board="board" :making="making" :locked="hall.locked.value" />
     <MoveDialog v-model="making.asked.value" :move="making.move" />
   </Page>
 </template>
