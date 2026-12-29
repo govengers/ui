@@ -77,6 +77,7 @@ function show(anchor: string): void {
 .details { display: grid; gap: var(--ui-space-5); }
 h3 { margin: 0 0 var(--ui-space-1); font-size: var(--ui-text-md); }
 .fixed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-space-2); margin: 0; color: var(--ui-ink-2); font-size: var(--ui-text-sm); text-wrap: pretty; }
+h3 + .fixed { margin-block-end: var(--ui-space-2); }
 .value { display: grid; justify-items: start; min-inline-size: 0; }
 .place { max-inline-size: 100%; padding: 0; border: 0; border-radius: var(--ui-radius-sm); background: none; color: inherit; font: inherit; text-align: start; overflow-wrap: anywhere; cursor: pointer; }
 @media (hover: hover) { .place:hover { color: var(--ui-accent); } }

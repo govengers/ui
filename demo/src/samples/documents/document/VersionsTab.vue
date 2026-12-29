@@ -42,7 +42,7 @@ const restore = (): Promise<boolean> => {
   <div class="versions">
     <ItemList :model-value="String(version.number)" :items="items" :label="t('documents.document.versions.list', { title: data.document.title })" @update:model-value="(id) => id && emit('show', Number(id))" @open="emit('shown')">
       <!-- Only where it is not the current one: that is the one everybody expects. -->
-      <template #title="{ item }">{{ item.title }} <Badge v-if="item.id === String(data.document.inForce)" variant="success">{{ t('documents.document.versions.inForce') }}</Badge></template>
+      <template #title="{ item }">{{ item.title }} <Badge v-if="item.id === String(data.document.inForce)" class="counts" variant="success">{{ t('documents.document.versions.inForce') }}</Badge></template>
       <template #text="{ item }"><span class="said">{{ item.text }}</span></template>
     </ItemList>
     <section class="one">
@@ -62,6 +62,7 @@ const restore = (): Promise<boolean> => {
 /* The rows go from edge to edge of the pane, their words stand under those of the tabs. */
 .versions { --ui-list-p: var(--_edge, var(--ui-space-5)); display: grid; gap: var(--ui-space-4); }
 .versions > :first-child { margin: calc(-1 * var(--_top, 0px)) calc(-1 * var(--_edge, var(--ui-space-5))) 0; }
+.counts { margin-inline-start: var(--ui-space-1); }
 .said { display: block; white-space: normal; text-wrap: pretty; }
 .one { display: grid; gap: var(--ui-space-3); }
 h3 { margin: 0; font-size: var(--ui-text-md); }

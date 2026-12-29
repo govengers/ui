@@ -9,9 +9,10 @@ import { fieldKind } from '../model/fields'
 import { pathText } from '../model/folders'
 import { partners } from '../model/partners'
 import { people } from '../model/people'
-import { documentTypes, type FieldKey } from '../model/types'
+import { documentTypes, type Field, type FieldKey } from '../model/types'
 import { useFacts, type Fact } from '../parts/facts'
-import type { Place } from '../rules/compare'
+import { printDay, printMoney, readPrinted } from '../papers/print'
+import { wordsBefore } from '../rules/compare'
 import { classOf } from '../rules/retention'
 import { useCommand } from '../useCommand'
 import { useWords } from '../words'
@@ -41,20 +42,23 @@ export function useDetails(data: () => DocumentData, since: () => Changes | null
   const text = (key: string, named: Record<string, unknown> = {}): string => t(`documents.document.${key}`, named)
   const companyOptions = partners.map(({ id, name, what }) => ({ value: id, label: name, hint: what }))
 
-  /** What stood at its place in the older version; null when it had none. */
-  function then({ anchor, value }: Fact): string | null {
+  /** What stood at its place in the older version, said as the current one is; null when it had none. */
+  function then({ anchor, value }: Fact, field: Field): string | null {
     const change = since()?.list.find(({ id }) => id === anchor?.split('.')[0])
     if (change === undefined) return value
-    const [{ before, lead, tail }] = change.places as [Place]
-    return before === '' ? null : [lead, before, tail].filter(Boolean).join(' ')
+    const kind = fieldKind(field.key)
+    const before = wordsBefore(change, kind === 'day' ? printDay(field.value) : kind === 'money' ? printMoney(Number(field.value)) : value)
+    const read = before === null || kind === 'text' ? undefined : readPrinted(before.replace(/ EUR$/, ''))
+    return read === undefined ? before : words.value.value({ ...field, value: String(read) })
   }
   const read = computed(() => facts.value.map((fact): Fact & Description => {
     const { document } = data()
-    const stored = document.fields.find(({ key }) => key === fact.key)!.value
+    const field = document.fields.find(({ key }) => key === fact.key)!
+    const stored = field.value
     if (companies.includes(fact.key) && stored === document.partner) return { ...fact, edit: { value: stored, options: companyOptions, required: true } }
     const kind = fieldKind(fact.key)
     if (kind === 'document') return { ...fact, to: documentAt(stored) }
-    return { ...fact, value: then(fact) ?? '', edit: { value: stored, required: fact.key === 'amount' } }
+    return { ...fact, value: then(fact, field) ?? '', edit: { value: stored, required: fact.key === 'amount' } }
   }).filter(({ value }) => value !== ''))
 
   const kept = computed(() => {

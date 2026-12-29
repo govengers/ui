@@ -29,7 +29,8 @@ export interface DocumentAddress {
   version: ComputedRef<number | undefined>
   note: ComputedRef<Id | undefined>
   find: WritableComputedRef<string>
-  page: ComputedRef<number>
+  /** The one that is read: a reload and the way back stand there again. */
+  page: WritableComputedRef<number>
   write(place: Omit<DocumentPlace, 'tab'>): void
 }
 /** `first`: the tab of the plain address. */
@@ -40,7 +41,7 @@ export function useDocumentAddress(first: () => DocumentTab): DocumentAddress {
     version: computed(() => Number(textIn(query.value, 'version')) || undefined),
     note: computed(() => textIn(query.value, 'note')),
     find: computed({ get: () => textIn(query.value, 'find') ?? '', set: (find) => write({ find: find || undefined }) }),
-    page: computed(() => Number(textIn(query.value, 'page')) || 1),
+    page: computed({ get: () => Number(textIn(query.value, 'page')) || 1, set: (page) => write({ page: page > 1 ? String(page) : undefined }) }),
     write: (place) => write(Object.fromEntries(Object.entries(place).map(([key, value]) => [key, value === undefined ? undefined : String(value)]))),
   }
 }

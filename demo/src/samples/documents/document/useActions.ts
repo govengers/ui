@@ -15,6 +15,8 @@ export interface DocumentActions {
   open: Ref<DocumentDialog | undefined>
   /** Says which version it is about while another one is on the screen. */
   approveLabel: ComputedRef<string>
+  /** The number of the version on the screen, when it is not the current one: that one is shared, not another. */
+  older: ComputedRef<number | undefined>
   restore(): Promise<boolean>
 }
 
@@ -27,6 +29,8 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
   const text = (key: string, named: Record<string, unknown> = {}): string => t(`documents.document.${key}`, named)
   const dialog = (name: DocumentDialog) => (): void => { open.value = name }
 
+  /** The number of the version on the screen, when it is not the current one. */
+  const older = computed(() => { const shown = version()?.number; return shown === data()?.document.version ? undefined : shown })
   /** Why it cannot go to the trash. */
   const stays = computed(() => {
     const why = data()?.document.kept ?? null
@@ -37,10 +41,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
     const { file } = version()!
     Object.assign(document.createElement('a'), { href: file!.url, download: file!.name }).click()
   }
-  const approveLabel = computed(() => {
-    const current = data()?.document.version
-    return version()?.number === current ? t('documents.desk.approveAction') : t('documents.desk.approveVersion', { n: current })
-  })
+  const approveLabel = computed(() => (older.value === undefined ? t('documents.desk.approveAction') : t('documents.desk.approveVersion', { n: data()?.document.version })))
   const list = computed((): PageAction[] => {
     const known = data()
     if (known === undefined || known.document.trashedAt !== null) return []
@@ -59,7 +60,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
       ...(onDesk ? [{ label: text('actions.file'), primary: true, to: { name: 'desk', query: { doc: id } } }] : []),
       // Whoever is asked has two answers, and nothing stands between them: the rest can wait in the menu.
       { label: text('actions.newVersion'), icon: 'upload', action: 'uploadVersion', folded: known.task !== null, run: dialog('newVersion') },
-      ...(onDesk ? [] : [{ label: text('actions.share'), icon: 'link' as const, action: 'createShareLink', folded: known.task !== null, run: dialog('share') }]),
+      ...(onDesk ? [] : [{ label: older.value === undefined ? text('actions.share') : text('actions.shareVersion', { n: older.value }), icon: 'link' as const, action: 'createShareLink', folded: known.task !== null, run: dialog('share') }]),
       version()?.file ? { label: text('actions.download'), icon: 'download', folded: true, run: download } : { label: text('actions.print'), icon: 'printer', folded: true, run: () => window.print() },
       ...(known.task === null ? [] : [{ label: t('documents.approvals.handOver'), icon: 'send' as const, folded: true, action: 'handOverStep', run: dialog('handOver') }]),
       ...(ownDraft || onDesk || state === 'inApproval' ? [] : [{ ...ask, primary: false, icon: 'list-checks' as const, folded: true }]),
@@ -71,7 +72,7 @@ export function useActions(data: () => DocumentData | undefined, version: () => 
     ]
   })
   return {
-    list, open, approveLabel,
+    list, open, approveLabel, older,
     restore() {
       const { id, title, path } = data()!.document
       return run({ text: text('restored', { title, path: path || text('desk') }), call: calls.restoreDocuments, params: {}, body: { documents: [id] } })

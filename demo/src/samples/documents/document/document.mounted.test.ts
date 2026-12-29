@@ -108,10 +108,31 @@ describe('the versions', () => {
     // The list goes on below the chosen one, so what is said about it carries its name.
     expect(text(panel(root).querySelector('h3'))).toBe('Version 3')
     await press(tab(root, 'Details'))
-    expect(text(value(root, 'Rent a month'))).toContain('18,400.00 EUR')
-    expect(text(value(root, 'Runs until'))).toContain('31 March 2030')
+    expect(text(value(root, 'Rent a month'))).toContain('€18,400.00')
+    expect(text(value(root, 'Runs until'))).toContain('31 Mar 2030')
     await press(button('Show version 4', root))
     expect(router.currentRoute.value.query['version']).toBeUndefined()
+  })
+  test('of the signed one stands the day it ends, not the one it began on', async () => {
+    const { root } = await openView('/documents/DOC-0412?version=1&tab=details')
+    expect(text(value(root, 'Runs until'))).toContain('31 Mar 2027')
+    expect(text(value(root, 'Rent a month'))).toContain('€17,650.00')
+    expect(text(value(root, 'Notice'))).toContain('twelve months')
+  })
+  test('the one on the screen is the one that is shared, and the button says so', async () => {
+    const { root, engine } = await openView('/documents/DOC-0412?version=1')
+    expect(button('Share', root)).toBeUndefined()
+    await press(button('Share version 1', root) ?? button('More', root))
+    if (dialog() === undefined) await press(button('Share version 1'))
+    expect(text(dialog())).toContain('Share version 1 of Lease Ostertor cold hall')
+    await write('forWhom', 'Kanzlei Osterkamp', dialog())
+    await submit('dialog[open] form')
+    expect(engine.context.tables.shares.at(-1)!.documents).toEqual([{ id: 'DOC-0412', version: 1 }])
+  })
+  test('what was taken out has no place on the page: its line leads to the comparison, at that change', async () => {
+    const { root, router } = await openView('/documents/DOC-0412?tab=versions')
+    await press(all('a', panel(root)).find((each) => text(each).startsWith('Option to extend')))
+    expect(router.currentRoute.value.fullPath).toBe('/documents/DOC-0412/compare?from=3&to=4&change=5')
   })
   test('V opens them, C compares with the one before', async () => {
     const { root, router } = await openView('/documents/DOC-0412')
@@ -181,10 +202,13 @@ describe('notes', () => {
     sheet.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 400, clientY: 500 }))
     await settle(8)
     expect(document.activeElement?.getAttribute('name')).toBe('text')
-    // With something written Escape does not take it away.
+    // With something written Escape does not take it away, nor does a look at another tab.
     await write('text', 'Four of the docks have no leveller.')
     await key('Escape')
     expect(document.querySelector('[name="text"]')).toBeTruthy()
+    await press(tab(root, 'Details'))
+    await press(tab(root, 'Activity'))
+    expect(document.querySelector<HTMLTextAreaElement>('[name="text"]')!.value).toBe('Four of the docks have no leveller.')
     await submit('.note form')
     expect(engine.context.tables.notes.at(-1)).toMatchObject({ document: 'DOC-0412', version: 4, page: 1, x: 0.5, y: 0.5, text: 'Four of the docks have no leveller.' })
     expect(document.querySelector('[name="text"]')).toBeNull()

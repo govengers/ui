@@ -56,8 +56,7 @@ const narrow = computed(() => room.value === 'narrow')
 const panel = ref(false)
 
 const of = useDocument(() => props.id)
-const { tab, find, note: asked } = of.address
-const page = ref(of.address.page.value)
+const { tab, find, page, note: asked } = of.address
 const { read, data, version, since, draft, marks } = of
 const link = useMarkLink()
 const place = providePlace(link)
@@ -84,7 +83,7 @@ const placing = ref(false)
 /** A note stands on a page; of some files there is none to see. */
 const canNote = computed(() => version.value !== undefined && hasPage(version.value) && data.value?.document.trashedAt === null)
 function put(at: Pick<Note, 'page' | 'x' | 'y' | 'block'>): void {
-  draft.value = { ...at, version: version.value!.number, number: draft.value?.number ?? Math.max(0, ...data.value!.notes.map(({ number }) => number)) + 1 }
+  draft.value = { ...at, text: draft.value?.text ?? '', version: version.value!.number, number: draft.value?.number ?? Math.max(0, ...data.value!.notes.map(({ number }) => number)) + 1 }
   open('activity')
 }
 function open(which: DocumentTab): void {
@@ -103,8 +102,7 @@ async function toNote(id: string): Promise<void> {
 watch(() => [asked.value, version.value?.number] as const, ([note, number]) => {
   if (note !== undefined && number !== undefined) void nextTick(() => link.show(note))
 }, { immediate: true })
-// Another document, another version: what was begun on the last one is over.
-watch(() => version.value?.id, () => { draft.value = undefined; placing.value = false })
+watch(() => version.value?.id, () => { placing.value = false })
 
 // A note that was put away: on to the pages, where its pin stood.
 watch(draft, (now, was) => {
@@ -175,7 +173,7 @@ onBeforeUnmount(() => { covered.value = false })
         <template v-if="data">
           <AskDialog v-model="asking" :document="data.document" @asked="open('approval')" />
           <NewVersionDialog v-model="adding" :data="data" @added="of.show(data.document.version)" />
-          <ShareDialog v-model="sharing" :documents="[data.document]" />
+          <ShareDialog v-model="sharing" :documents="[{ id: data.document.id, title: data.document.title, version: actions.older.value }]" />
           <RenameDialog v-model="renaming" :document="data.document" />
           <template v-if="data.task?.route">
             <SendBackDialog v-model="sendingBack" :item="data.task" :send-back="decisions.sendBack" />
@@ -200,7 +198,7 @@ onBeforeUnmount(() => { covered.value = false })
 .ui-page-header + .document { margin-block-start: calc(-1 * var(--ui-header-lift)); }
 .beside { display: flex; flex-direction: column; block-size: 100%; }
 /* As high as the tools of the pages beside them. */
-.tabs { flex: none; padding: var(--ui-space-4) var(--ui-space-5) 0; }
+.tabs { flex: none; padding: calc(var(--ui-space-4) + var(--ui-border-width)) var(--ui-space-5) 0; }
 .body { --_edge: var(--ui-space-5); --_top: var(--ui-space-4); flex: 1; min-block-size: 0; overflow: auto; padding: var(--_top) var(--_edge) var(--ui-space-6); }
 .foot { border-block-start: 1px solid var(--ui-divider); background: var(--ui-surface); padding-inline: var(--ui-page-p); }
 .four { display: flex; justify-content: space-between; margin-inline: calc(-1 * var(--ui-space-3)); padding-block: var(--ui-space-2); }

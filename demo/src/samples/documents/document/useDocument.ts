@@ -5,13 +5,15 @@ import { useI18n } from 'vue-i18n'
 import { useLive, type LiveRead } from '@/api/vue'
 import type { PageMark } from '../../../../../ui/blocks/PageViewer/pages'
 import type { Id, Note } from '../model/types'
+import { beginOrGoOn } from '../parts/begun'
 import { marksOf } from '../parts/found'
 import { noteOpened } from '../search/last'
 import { live, type Changes, type DocumentData, type ShownVersion } from '../world'
 import { useDocumentAddress, type DocumentAddress, type DocumentTab } from './address'
 
-/** A note that is being written: where it will stand. */
-export type DraftNote = Pick<Note, 'page' | 'x' | 'y' | 'block' | 'version'> & { number: number }
+/** A note that is being written: where it will stand, and what it says so far. */
+export type DraftNote = Pick<Note, 'page' | 'x' | 'y' | 'block' | 'version' | 'text'> & { number: number }
+const drafts = (): Ref<Record<Id, DraftNote | undefined>> => beginOrGoOn('notes', () => ref({}))
 /** The id of its pin. */
 export const draftPin = 'draft'
 
@@ -43,7 +45,11 @@ export function useDocument(id: () => Id): OpenDocument {
   const current = computed(() => data.value?.document.version ?? 0)
   const between = useLive(live.changes, () => ({ id: id(), from: String(version.value?.number ?? 0), to: String(current.value) }))
   const since = computed(() => (version.value === undefined || version.value.number === current.value ? null : between.data.value?.changes ?? null))
-  const draft = ref<DraftNote>()
+  /** It waits while somebody looks at another tab, at the comparison or at another document. */
+  const draft = computed({
+    get: () => drafts().value[id()],
+    set(now) { drafts().value = { ...drafts().value, [id()]: now } },
+  })
 
   const marks = computed((): PageMark[] => {
     const [open, shown] = [data.value, version.value]

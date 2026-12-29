@@ -16,9 +16,10 @@ import type { DraftNote } from './useDocument'
 
 const props = defineProps<{ document: Id; paper: string | null | undefined; draft: DraftNote }>()
 const emit = defineEmits<{ close: []; added: [note: Id] }>()
+/** What it says so far: kept by whoever keeps the pin, so that a look at another tab does not cost it. */
+const written = defineModel<string>({ required: true })
 const { t } = useI18n()
 const { run } = useCommand()
-const written = ref('')
 const place = computed(() => headingOf(props.paper, props.draft.block))
 
 const { form, busy, error, errors } = useSubmit(async () => {
@@ -26,7 +27,7 @@ const { form, busy, error, errors } = useSubmit(async () => {
   let id: Id | undefined
   const done = await run({
     text: t('documents.document.note.done', { n: number }), onFailure: 'throw',
-    call: calls.addNote, params: { id: props.document }, body: { ...at, text: written.value }, answered: (answer) => { id = String(answer['id']) },
+    call: calls.addNote, params: { id: props.document }, body: at, answered: (answer) => { id = String(answer['id']) },
   })
   if (done && id !== undefined) emit('added', id)
 })
@@ -34,7 +35,7 @@ const box = ref<HTMLElement>()
 const focus = (): void => void nextTick(() => box.value?.querySelector('textarea')?.focus())
 onMounted(focus)
 // The pin was put somewhere else: what is written goes with it.
-watch(() => [props.draft.x, props.draft.y, props.draft.page], focus)
+watch([() => props.draft.x, () => props.draft.y, () => props.draft.page], focus)
 </script>
 
 <template>
