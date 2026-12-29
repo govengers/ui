@@ -13,7 +13,7 @@ const en = {
   huddle: huddle.en,
   search: { open: 'Search', placeholder: 'Search people, channels, files, messages', conversations: 'Conversations', people: 'People', files: 'Files', messages: 'Messages', valid: 'valid', notJoined: 'Not joined. {purpose}', replaced: 'replaced by rev {revision}' },
   day: { today: 'Today', yesterday: 'Yesterday', todayAt: 'today at {time}', yesterdayAt: 'yesterday at {time}', tomorrowAt: 'tomorrow at {time}', dayAt: '{day} at {time}' },
-  person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message', now: 'Now', time: 'Their time', hours: 'Works', fromTo: '{from} to {to}', guest: 'Guest', together: 'Channels you share', about: 'About {name}', wrote: 'Messages from {name}', posted: 'Files from {name}', filesHere: 'Files in this conversation', first: 'Say what you need in the first message; it is what they see.', starts: '{name} starts at {time}.', startsThere: 'It is {now} for {name}, work starts at {time} there.', sendThen: 'Send then' },
+  person: { you: 'You', youBy: 'you', localTime: '{time} for {name}', says: '{name}: {text}', theirTime: 'It is {time} there', write: 'Message', now: 'Now', time: 'Their time', hours: 'Works', fromTo: '{from} to {to}', guest: 'Guest', together: 'Channels you share', shared: 'Threads with {name}', about: 'About {name}', wrote: 'Messages from {name}', posted: 'Files from {name}', filesHere: 'Files in this conversation', first: 'Say what you need in the first message; it is what they see.', starts: '{name} starts at {time}.', startsThere: 'It is {now} for {name}, work starts at {time} there.', sendThen: 'Send then' },
   list: { draft: 'Draft', muted: 'Muted', talking: 'Huddle' },
   catchUp: {
     list: 'Conversations that wait',
@@ -49,12 +49,12 @@ const en = {
   },
   item: {
     done: 'Done', later: 'Later', unread: 'Mark unread', unreadFrom: 'Mark unread from here',
-    hour: 'In 1 hour', in1h: 'In 1 hour, {time}', today: 'Today, {time}', tomorrow: 'Tomorrow, {time}', monday: 'Monday, {time}', open: 'Without a time', pick: 'Pick a time',
+    hour: 'In 1 hour', in1h: 'In 1 hour, {time}', today: 'Today, {time}', tomorrow: 'Tomorrow, {time}', monday: 'Monday, {time}', before: 'Before it is due, {time}', open: 'Without a time', pick: 'Pick a time',
     pickTitle: 'Bring it back', pickLabel: 'When', pickAction: 'Bring it back then',
     finished: 'Done with {title}', putAside: '{title} comes back {when}', putAsideOpen: '{title} put aside', reopened: '{title} waits again', markedUnread: '{title} marked unread', markedRead: '{n} channel read | {n} channels read',
   },
   talk: {
-    log: 'Messages in {name}', thread: 'Thread in {place}, {n} person | Thread in {place}, {n} people', threadIn: 'Thread in {place}', channel: '{n} person | {n} people', reply: 'Reply in this thread', write: 'Message {name}', replyTo: 'Reply to {name}', notIn: 'not in this channel',
+    log: 'Messages in {name}', thread: 'Thread in {place}, {n} person | Thread in {place}, {n} people', threadIn: 'Thread in {place}', threadBeside: 'Thread, {n} person | Thread, {n} people', channel: '{n} person | {n} people', reply: 'Reply in this thread', write: 'Message {name}', replyTo: 'Reply to {name}', notIn: 'not in this channel',
     sendDone: 'Send and done', news: '{n} new | {n} new', replies: '{n} reply | {n} replies', last: 'last {time}', openIn: 'Open in {place}', back: 'Back', deleted: 'Message deleted',
     offline: 'No connection. Messages wait here and go out when it is back.', loadFailed: 'The messages could not be loaded.', empty: 'Nobody has written here yet',
     answer: 'Reply in a thread', answered: 'Have answered', closeThread: 'Close the thread', unknown: 'There is no such conversation', unknownText: 'It may have been removed, or the link is not complete.', more: 'More', edit: 'Edit', changed: 'Message changed', remove: 'Delete', removed: 'Message deleted', pin: 'Pin to the channel', pinnedNow: 'Pinned to the channel', unpin: 'Unpin', unpinned: 'Not pinned any more', pinnedBy: 'Pinned by {name}', copyLink: 'Copy link', copied: 'Link copied', notCopied: 'The link could not be copied', follow: 'Follow this thread', followIt: 'Follow', following: 'Following', unfollow: 'Stop following', followed: 'You follow this thread', unfollowed: 'You no longer follow this thread',
@@ -79,6 +79,7 @@ const en = {
   closed: { archived: 'This channel is archived. It can be read, not written to.', postOnly: '{name} posts here. You can react and reply in a thread.', notMember: 'Join this channel to write in it.' },
   notifications: notifications.en,
   decision: { amount: 'Amount', left: 'Contingency left', approve: 'Approve', approveAmount: 'Approve {amount}', decline: 'Decline' },
+  asked: { you: '{name} asks you to decide by {time}', youMoney: '{name} asks you to approve {amount} by {time}', somebody: '{name} asks {who} to decide by {time}' },
   outcome: { label: 'Outcome', approved: 'Approved: {text}', declined: 'Declined: {text}', by: '{name}, {time}', set: 'Set as outcome', wasSet: 'Outcome: {text}', remove: 'Not the outcome', removed: 'Outcome removed' },
   keys: { everywhere: 'Everywhere', filters: 'Search with filters', list: 'Catch up', next: 'Next conversation', previous: 'Previous conversation', reply: 'Reply', sendDone: 'Send and done', firstNew: 'First new message', nextNew: 'Next conversation with news', read: 'Close the thread, then mark as read', messages: 'On a message', react: 'React', thread: 'Open its thread', out: 'Back to the channel', edit: 'Edit your message', later: 'Later', regions: 'Around the screen', nextRegion: 'Next part of the screen', previousRegion: 'Previous part of the screen' },
   refused: {
@@ -114,7 +115,7 @@ const de: typeof en = {
   huddle: huddle.de,
   search: { open: 'Suchen', placeholder: 'Personen, Kanäle, Dateien, Nachrichten suchen', conversations: 'Unterhaltungen', people: 'Personen', files: 'Dateien', messages: 'Nachrichten', notJoined: 'Nicht beigetreten. {purpose}', valid: 'gültig', replaced: 'ersetzt durch Rev {revision}' },
   day: { today: 'Heute', yesterday: 'Gestern', todayAt: 'heute um {time}', yesterdayAt: 'gestern um {time}', tomorrowAt: 'morgen um {time}', dayAt: '{day} um {time}' },
-  person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht', now: 'Jetzt', time: 'Dort ist es', hours: 'Arbeitet', fromTo: '{from} bis {to}', guest: 'Gast', together: 'Gemeinsame Kanäle', about: 'Über {name}', wrote: 'Nachrichten von {name}', posted: 'Dateien von {name}', filesHere: 'Dateien in dieser Unterhaltung', first: 'Sag in der ersten Nachricht, was du brauchst; sie ist das, was man sieht.', starts: '{name} beginnt um {time}.', startsThere: 'Bei {name} ist es {now}, dort beginnt die Arbeit um {time}.', sendThen: 'Dann senden' },
+  person: { you: 'Du', youBy: 'dir', localTime: '{time} bei {name}', says: '{name}: {text}', theirTime: 'Dort ist es {time}', write: 'Nachricht', now: 'Jetzt', time: 'Dort ist es', hours: 'Arbeitet', fromTo: '{from} bis {to}', guest: 'Gast', together: 'Gemeinsame Kanäle', shared: 'Threads mit {name}', about: 'Über {name}', wrote: 'Nachrichten von {name}', posted: 'Dateien von {name}', filesHere: 'Dateien in dieser Unterhaltung', first: 'Sag in der ersten Nachricht, was du brauchst; sie ist das, was man sieht.', starts: '{name} beginnt um {time}.', startsThere: 'Bei {name} ist es {now}, dort beginnt die Arbeit um {time}.', sendThen: 'Dann senden' },
   list: { draft: 'Entwurf', muted: 'Stumm', talking: 'Huddle' },
   catchUp: {
     list: 'Unterhaltungen, die warten',
@@ -150,12 +151,12 @@ const de: typeof en = {
   },
   item: {
     done: 'Erledigt', later: 'Später', unread: 'Als ungelesen markieren', unreadFrom: 'Ab hier als ungelesen markieren',
-    hour: 'In 1 Std.', in1h: 'In 1 Stunde, {time}', today: 'Heute, {time}', tomorrow: 'Morgen, {time}', monday: 'Montag, {time}', open: 'Ohne Zeit', pick: 'Zeit wählen',
+    hour: 'In 1 Std.', in1h: 'In 1 Stunde, {time}', today: 'Heute, {time}', tomorrow: 'Morgen, {time}', monday: 'Montag, {time}', before: 'Vor der Frist, {time}', open: 'Ohne Zeit', pick: 'Zeit wählen',
     pickTitle: 'Wieder vorlegen', pickLabel: 'Wann', pickAction: 'Dann wieder vorlegen',
     finished: 'Fertig mit {title}', putAside: '{title} kommt {when} zurück', putAsideOpen: '{title} zur Seite gelegt', reopened: '{title} wartet wieder', markedUnread: '{title} als ungelesen markiert', markedRead: '{n} Kanal gelesen | {n} Kanäle gelesen',
   },
   talk: {
-    log: 'Nachrichten in {name}', thread: 'Thread in {place}, {n} Person | Thread in {place}, {n} Personen', threadIn: 'Thread in {place}', channel: '{n} Person | {n} Personen', reply: 'In diesem Thread antworten', write: 'Nachricht an {name}', replyTo: '{name} antworten', notIn: 'nicht in diesem Kanal',
+    log: 'Nachrichten in {name}', thread: 'Thread in {place}, {n} Person | Thread in {place}, {n} Personen', threadIn: 'Thread in {place}', threadBeside: 'Thread, {n} Person | Thread, {n} Personen', channel: '{n} Person | {n} Personen', reply: 'In diesem Thread antworten', write: 'Nachricht an {name}', replyTo: '{name} antworten', notIn: 'nicht in diesem Kanal',
     sendDone: 'Senden und erledigt', news: '{n} neu | {n} neu', replies: '{n} Antwort | {n} Antworten', last: 'zuletzt {time}', openIn: 'In {place} öffnen', back: 'Zurück', deleted: 'Nachricht gelöscht',
     offline: 'Keine Verbindung. Nachrichten warten hier und werden gesendet, sobald sie wieder da ist.', loadFailed: 'Die Nachrichten ließen sich nicht laden.', empty: 'Hier hat noch niemand geschrieben',
     answer: 'In einem Thread antworten', answered: 'Haben geantwortet', closeThread: 'Thread schließen', unknown: 'Diese Unterhaltung gibt es nicht', unknownText: 'Vielleicht wurde sie entfernt, oder der Link ist nicht vollständig.', more: 'Mehr', edit: 'Bearbeiten', changed: 'Nachricht geändert', remove: 'Löschen', removed: 'Nachricht gelöscht', pin: 'An den Kanal heften', pinnedNow: 'An den Kanal geheftet', unpin: 'Lösen', unpinned: 'Nicht mehr angeheftet', pinnedBy: 'Angeheftet von {name}', copyLink: 'Link kopieren', copied: 'Link kopiert', notCopied: 'Der Link ließ sich nicht kopieren', follow: 'Diesem Thread folgen', followIt: 'Folgen', following: 'Folge ich', unfollow: 'Nicht mehr folgen', followed: 'Du folgst diesem Thread', unfollowed: 'Du folgst diesem Thread nicht mehr',
@@ -180,6 +181,7 @@ const de: typeof en = {
   closed: { archived: 'Dieser Kanal ist archiviert. Er lässt sich lesen, nicht beschreiben.', postOnly: 'Hier schreibt {name}. Du kannst reagieren und in einem Thread antworten.', notMember: 'Tritt dem Kanal bei, um darin zu schreiben.' },
   notifications: notifications.de,
   decision: { amount: 'Betrag', left: 'Reserve danach', approve: 'Freigeben', approveAmount: '{amount} freigeben', decline: 'Ablehnen' },
+  asked: { you: '{name} bittet dich um eine Entscheidung bis {time}', youMoney: '{name} bittet dich um Freigabe von {amount} bis {time}', somebody: '{name} bittet {who} um eine Entscheidung bis {time}' },
   outcome: { label: 'Ergebnis', approved: 'Freigegeben: {text}', declined: 'Abgelehnt: {text}', by: '{name}, {time}', set: 'Als Ergebnis festhalten', wasSet: 'Ergebnis: {text}', remove: 'Doch nicht das Ergebnis', removed: 'Ergebnis entfernt' },
   keys: { everywhere: 'Überall', filters: 'Suchen mit Filtern', list: 'Aufholen', next: 'Nächste Unterhaltung', previous: 'Vorige Unterhaltung', reply: 'Antworten', sendDone: 'Senden und erledigt', firstNew: 'Erste neue Nachricht', nextNew: 'Nächste Unterhaltung mit Neuem', read: 'Thread schließen, dann als gelesen markieren', messages: 'Auf einer Nachricht', react: 'Reagieren', thread: 'Ihren Thread öffnen', out: 'Zurück in den Kanal', edit: 'Eigene Nachricht bearbeiten', later: 'Später', regions: 'Auf dem Bildschirm', nextRegion: 'Nächster Bereich', previousRegion: 'Voriger Bereich' },
   refused: {

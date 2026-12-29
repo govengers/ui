@@ -38,7 +38,7 @@ export function useArrival({ talk, list, loading, goTo }: Shown & { list: Readon
   return found
 }
 
-/** How many are new from the line on, your own left out, and whether that line is above the screen: only then the head leads back to it. */
+/** How many are new from the line on, your own left out, and whether that line is above the screen and nobody has been there yet: only then the head leads to it. */
 export function useNews({ talk, page, loading, newFrom }: Shown & { page: Readonly<Ref<HTMLElement | null>>; newFrom: () => Id | undefined }) {
   const news = computed(() => {
     const from = talk.messages.value.findIndex(({ id }) => id === newFrom())
@@ -48,11 +48,17 @@ export function useNews({ talk, page, loading, newFrom }: Shown & { page: Readon
   watch(() => [newFrom(), loading(), talk.id.value], async (_, __, onCleanup) => {
     passed.value = false
     let observer: IntersectionObserver | undefined
-    onCleanup(() => observer?.disconnect())
+    let seen: ReturnType<typeof setTimeout> | undefined
+    onCleanup(() => { observer?.disconnect(); clearTimeout(seen) })
     await nextTick()
     const row = newFrom() === undefined ? null : page.value?.querySelector(`[data-message="${newFrom()}"]`)
     if (!row || typeof IntersectionObserver === 'undefined') return
-    observer = new IntersectionObserver(([entry]) => { passed.value = !entry!.isIntersecting && entry!.boundingClientRect.top < entry!.rootBounds!.top }, { root: row.closest('[role="log"]') })
+    observer = new IntersectionObserver(([entry]) => {
+      passed.value = !entry!.isIntersecting && entry!.boundingClientRect.top < entry!.rootBounds!.top
+      // Whoever has had it before them knows where they begin.
+      clearTimeout(seen)
+      if (entry!.isIntersecting) seen = setTimeout(() => observer!.disconnect(), 1000)
+    }, { root: row.closest('[role="log"]') })
     observer.observe(row)
   }, { immediate: true, flush: 'post' })
   return { news, passed }

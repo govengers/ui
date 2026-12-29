@@ -10,7 +10,7 @@ import { personOf, threadTitle } from './derive/places'
 import type { Entry, Reason } from './derive/catchup'
 import { state } from './state'
 import { dateOf, daysBefore, momentOf } from './time'
-import type { Conversation, FileItem, Id, Message, Moment, Place } from './types'
+import type { Conversation, Decision, FileItem, Id, Message, Moment, Outcome, Place } from './types'
 
 export function useWords() {
   const { t, locale } = useI18n()
@@ -68,6 +68,15 @@ export function useWords() {
   const heading = (section: string): string => (section === sections.rest ? t('chat.channels.title') : section)
   const who = (id: Id): string => (id === state.me ? t('chat.person.you') : personOf(state, id).name)
   const short = (id: Id): string => (id === state.me ? t('chat.person.you') : firstName(personOf(state, id)))
+  /** What a thread led to: "Approved: Order the pane", or what was said. */
+  const settled = ({ text, status }: Pick<Outcome, 'text' | 'status'>): string => (status === undefined ? text : t(`chat.outcome.${status}`, { text }))
+  /** Who waits for whose answer until when: "Petra asks you to approve 1,840.00 EUR by 10:00". */
+  function asked({ from, decision }: Message & { decision: Decision }): string {
+    const { of, amount, until } = decision
+    const names = { name: short(from), who: short(of), time: by(until) }
+    if (of !== state.me) return t('chat.asked.somebody', names)
+    return amount === undefined ? t('chat.asked.you', names) : t('chat.asked.youMoney', { ...names, amount: money(amount) })
+  }
   /** What a place is called: the thread's title, the person, "#drawings". */
   const titleOf = (place: Place): string => (place.thread === undefined ? where(place.conversation) : threadTitle(state, place.thread) || t('chat.talk.deleted'))
 
@@ -100,7 +109,7 @@ export function useWords() {
   /** What the entry is about, for a toast: "Showcase 7: side panel cracked in transit". */
   const aboutOf = (entry: Pick<Entry, 'place' | 'item' | 'person'>): string => (entry.item.message !== undefined ? entry.person.name : titleOf(entry.place))
 
-  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, standing, where, named, heading, who, short, titleOf, readers, line, why, aboutOf }
+  return { now, clock, day, date, when, after, at, begin, by, money, size, fromWhen, standing, where, named, heading, who, short, settled, asked, titleOf, readers, line, why, aboutOf }
 }
 export type Words = ReturnType<typeof useWords>
 

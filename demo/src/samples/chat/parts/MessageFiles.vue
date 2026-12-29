@@ -25,7 +25,7 @@ function facts(file: FileItem): string {
 </script>
 
 <template>
-  <ul v-if="pictures.length > 0" class="pictures">
+  <ul v-if="pictures.length > 0" class="pictures" :style="{ '--_beside': Math.min(pictures.length, 3) }">
     <li v-for="file in pictures" :key="file.id"><button type="button" :data-lightbox="file.id" @click="emit('open', file.id)"><img :src="pictureOf(file.id)" :alt="file.shows ?? file.name" width="1200" height="900"></button></li>
   </ul>
   <ul v-if="others.length > 0" class="others">
@@ -38,7 +38,8 @@ function facts(file: FileItem): string {
 
 <style scoped>
 ul { display: grid; gap: var(--ui-space-2); margin: var(--ui-space-2) 0 0; padding: 0; list-style: none; }
-.pictures { grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 15rem)); }
+/* As large as 15rem, and side by side as long as one still sees something on them. */
+.pictures { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); max-width: calc(var(--_beside) * (15rem + var(--ui-space-2)) - var(--ui-space-2)); }
 button { display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: var(--ui-radius-control); background: none; cursor: zoom-in; }
 img { display: block; width: 100%; height: auto; }
 .others { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 20rem)); }

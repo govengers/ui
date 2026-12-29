@@ -4,6 +4,7 @@ import { describe, expect, test } from 'bun:test'
 import { settle } from '../../../../../scripts/test/mount'
 import { shortcuts } from '../../../../../ui/shortcuts'
 import { openSample } from '../../testing'
+import { decideRequest } from '../commands/decide'
 import { state } from '../state'
 
 const open = (path: string, options: Parameters<typeof openSample>[2] = {}) => openSample('chat', path, options)
@@ -21,6 +22,55 @@ describe('a channel', () => {
     expect(document.title).toStartWith('#harbour-museum')
     expect(talks(root)).toHaveLength(1)
     expect(root.querySelector('a[aria-current="page"][href$="/c/harbour-museum"]')).toBeTruthy()
+  })
+
+  test('says under the message what its thread still asks and until when, and what it led to as soon as that is there', async () => {
+    const { root } = await open('/c/harbour-museum')
+    const about = (): string[] => [...root.querySelectorAll(`[data-message="${question().thread!}"] .outcome`)].map(said)
+    expect(about()).toEqual(['Petra asks you to approve 1,840.00 EUR by 10:00'])
+    expect(root.querySelector(`[data-message="${question().thread!}"] .outcome a`)?.getAttribute('href')).toContain(question().id)
+    await decideRequest({ id: question().id, status: 'approved' })
+    await settle(12)
+    expect(about()).toHaveLength(1)
+    expect(about()[0]).toContain('Approved: ')
+  })
+
+  test('leads from its head to the first new message until one has been there', async () => {
+    const watched: { target: Element; tell: (visible: boolean) => void; over: boolean }[] = []
+    const usual = globalThis.IntersectionObserver
+    globalThis.IntersectionObserver = class {
+      private mine: (typeof watched)[number] | undefined
+      constructor(private readonly told: IntersectionObserverCallback) {}
+      observe(target: Element): void {
+        const seen = (visible: boolean): void => this.told([{ isIntersecting: visible, target, boundingClientRect: { top: visible ? 100 : -100 }, rootBounds: { top: 0 } } as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver)
+        watched.push(this.mine = { target, tell: seen, over: false })
+      }
+      disconnect(): void { if (this.mine) this.mine.over = true }
+      unobserve(): void {}
+      takeRecords(): IntersectionObserverEntry[] { return [] }
+    } as unknown as typeof IntersectionObserver
+    try {
+      const { root } = await open('/c/harbour-museum')
+      const news = (): string => said(root.querySelector('.ui-pane-head .news'))
+      const line = watched.findLast(({ target, over }) => target.matches('[data-message]') && !over)!
+      line.tell(false)
+      await settle(4)
+      expect(news()).toBe('6 new')
+      line.tell(true)
+      await settle(4)
+      expect(news()).toBe('')
+      await new Promise((resolve) => setTimeout(resolve, 1050))
+      expect(line.over).toBe(true)
+    } finally { globalThis.IntersectionObserver = usual }
+  })
+
+  test('beside its thread is not named again there, and what it led to stands at the head of both', async () => {
+    const { root } = await open(`/c/harbour-museum/t/${question().thread!}`)
+    const under = (): string => said(talks(root)[1]!.querySelector('.ui-pane-head__subtitle'))
+    expect(under()).toMatch(/^Thread, \d+ people/)
+    await decideRequest({ id: question().id, status: 'approved' })
+    await settle(12)
+    expect(under()).toMatch(/^Approved: /)
   })
 
   test('opens a thread beside it, and Escape closes it again', async () => {

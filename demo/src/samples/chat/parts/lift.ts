@@ -1,6 +1,8 @@
 // Toasts stand above the field one writes in, however high it has grown (`--ui-toast-lift` on <html>), and
 // not over a thread that stands next to its channel (`--ui-toast-dock`): what one answers there is at its end.
-import { watch, type Ref } from 'vue'
+import { onScopeDispose, watch, type Ref } from 'vue'
+import { dismiss, toasts } from '../../../../../ui/Toast/toast'
+import type { Message } from '../types'
 
 /** The feet of the conversations on the screen; the one that came last lies over the others. */
 const feet = new Map<HTMLElement, boolean>()
@@ -22,4 +24,23 @@ export function useLift(foot: Readonly<Ref<HTMLElement | null>>, beside: () => b
     sizes.observe(element)
     onCleanup(() => { sizes.disconnect(); feet.delete(element); settle() })
   }, { flush: 'post', immediate: true })
+}
+
+/** Long enough to have read what was done, in ms. */
+const read = 4000
+/**
+ * A message that comes in, or goes out, stands where the toast lies. The offer to take back what one did before
+ * that goes then; the keys still reach it.
+ */
+export function useRoomForNews(last: () => Message | undefined): void {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(() => clearTimeout(timer))
+  watch(last, (now, before) => {
+    // Another conversation, or one that lost its last message: nothing came in.
+    if (now === undefined || before === undefined || now.id === before.id || now.at < before.at || (now.thread ?? now.in) !== (before.thread ?? before.in)) return
+    const offer = toasts.find(({ key }) => key === 'undo')
+    if (offer === undefined) return
+    clearTimeout(timer)
+    timer = setTimeout(() => { if (toasts.includes(offer)) dismiss(offer.id) }, Math.max(0, read - (performance.now() - offer.since)))
+  })
 }

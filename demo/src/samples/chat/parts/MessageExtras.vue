@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// What hangs on a message: its pictures and files, a question that wants an answer, what its thread led
-// to, the marks of others, and the way into its thread.
+// What hangs on a message: its pictures and files, a question that wants an answer, the marks of others, the
+// way into its thread, and where that stands: what is still asked in it, and what it led to.
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -11,7 +11,7 @@ import { personOf } from '../derive/places'
 import { addressOf } from '../places'
 import { state } from '../state'
 import { places } from '../store'
-import type { Id, Message } from '../types'
+import type { Decision, Id, Message } from '../types'
 import { useWords } from '../words'
 import CallNote from './CallNote.vue'
 import MessageFiles from './MessageFiles.vue'
@@ -30,10 +30,8 @@ const replies = computed(() => (props.thread === undefined ? (places.value.get(p
 /** Who answered, the first to do so first. */
 const answering = computed(() => [...new Set(replies.value.map(({ from }) => from))].map((id) => ({ id, name: personOf(state, id).name })))
 const outcome = computed(() => state.threads[props.message.id]?.outcome)
-const said = computed(() => {
-  const { text, status } = outcome.value ?? { text: '' }
-  return status === undefined ? text : t(`chat.outcome.${status}`, { text })
-})
+/** Until there is one: the question in the thread that still waits for its answer. */
+const open = computed(() => replies.value.filter((each): each is Message & { decision: Decision } => each.decision?.status === 'open').at(-1))
 /** Put aside by itself, and when it comes back. */
 const kept = computed(() => {
   const item = state.items[props.message.id]
@@ -62,9 +60,13 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
     <RouterLink :to="addressOf({ conversation: message.in, thread: message.id })">{{ t('chat.talk.replies', replies.length) }}</RouterLink>
     <span>{{ t('chat.talk.last', { time: words.by(replies.at(-1)!.at) }) }}</span>
   </p>
+  <p v-if="open" class="outcome">
+    <Icon name="clock" size="sm" />
+    <RouterLink :to="addressOf({ conversation: message.in, thread: message.id }, open.id)">{{ words.asked(open) }}</RouterLink>
+  </p>
   <p v-if="outcome" class="outcome">
     <Icon name="flag" size="sm" />
-    <span><span class="label">{{ t('chat.outcome.label') }}</span> <strong>{{ said }}</strong> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.after(outcome.at) }) }}</span></span>
+    <span><span class="label">{{ t('chat.outcome.label') }}</span> <strong>{{ words.settled(outcome) }}</strong> <span class="by">{{ t('chat.outcome.by', { name: words.who(outcome.by), time: words.after(outcome.at) }) }}</span></span>
   </p>
   <p v-if="answers > 0 && !beforeNew" class="answers">{{ t('chat.talk.replies', answers) }}</p>
 </template>
@@ -77,11 +79,14 @@ const answers = computed(() => (isRoot.value ? (places.value.get(props.message.i
 .marks { margin-block-start: var(--ui-space-1); }
 .thread, .outcome { margin: var(--ui-space-1) 0 0; font-size: var(--ui-text-sm); }
 .thread { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-1) var(--ui-space-2); margin-block-start: var(--ui-space-2); color: var(--ui-muted); }
-.thread a { color: var(--ui-link); font-weight: var(--ui-weight-medium); }
+.thread a, .outcome a { color: var(--ui-link); font-weight: var(--ui-weight-medium); }
 .outcome { display: flex; gap: var(--ui-space-2); max-width: var(--ui-measure); }
 .outcome :deep(.ui-icon) { flex: none; margin-block-start: calc((1lh - var(--ui-icon-sm)) / 2); color: var(--ui-muted); }
 .outcome strong { font-weight: var(--ui-weight-semibold); }
 .label, .by { color: var(--ui-muted); }
 .by { white-space: nowrap; }
-@media (pointer: coarse) { .thread a { padding-block: var(--ui-space-3); } }
+@media (pointer: coarse) {
+  .thread a, .outcome a { padding-block: var(--ui-space-3); }
+  .outcome:has(> a) :deep(.ui-icon) { margin-block-start: calc(var(--ui-space-3) + (1lh - var(--ui-icon-sm)) / 2); }
+}
 </style>

@@ -25,7 +25,7 @@ function under({ status, by, at, amount }: Standing): string {
   if (status === 'open') return [amount === undefined ? undefined : words.money(amount), t(by === state.me ? 'chat.about.yours' : 'chat.about.theirs', { name: words.who(by), time: words.by(at) })].filter(Boolean).join(', ')
   return t('chat.outcome.by', { name: words.who(by), time: words.after(at) })
 }
-const textOf = ({ status, text }: Standing): string => (status === 'approved' || status === 'declined' ? t(`chat.outcome.${status}`, { text }) : text)
+const textOf = ({ status, text }: Standing): string => words.settled({ text, status: status === 'approved' || status === 'declined' ? status : undefined })
 </script>
 
 <template>

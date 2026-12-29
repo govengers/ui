@@ -26,7 +26,7 @@ import FirstWords from './FirstWords.vue'
 import HuddleBar from './HuddleBar.vue'
 import { useArrival, useNews } from './arrival'
 import { useLetters } from './letters'
-import { useLift } from './lift'
+import { useLift, useRoomForNews } from './lift'
 import FilesLarge from './FilesLarge.vue'
 import MessageActions from './MessageActions.vue'
 import MessageExtras from './MessageExtras.vue'
@@ -51,7 +51,7 @@ const props = defineProps<{
   level?: 1 | 2 | undefined
   /** A narrow place: the head says how many are in a channel instead of what it is for. */
   brief?: boolean | undefined
-  /** It stands next to another conversation: toasts leave it free. */
+  /** It stands next to its channel: its head does not name that again, and toasts leave it free. */
   beside?: boolean
   /** Letters act on the message that has the focus. Without it they are left to the page; `again` where they stand in the overview for the conversation beside it. */
   letters?: boolean | 'again' | undefined
@@ -68,6 +68,7 @@ const signs = useSigns(() => talk.conversation.value)
 const list = useTemplateRef('list')
 const field = useTemplateRef<InstanceType<typeof Write>>('field')
 useLift(useTemplateRef<HTMLElement>('foot'), () => props.beside)
+useRoomForNews(() => (props.loading.state.value === 'ready' ? talk.messages.value.at(-1) : undefined))
 
 const authorOf = (from: Id): { name: string } => ({ name: personOf(state, from).name })
 const channel = computed(() => { const at = talk.conversation.value; return at?.kind === 'channel' && props.place.thread === undefined ? at : undefined })
@@ -150,7 +151,7 @@ defineExpose({
 
 <template>
   <section ref="page" class="talk" :aria-label="words.titleOf(place)">
-    <TalkHead :talk="talk" :place="place" :level="level" :brief="brief" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
+    <TalkHead :talk="talk" :place="place" :level="level" :brief="brief" :beside="beside" :news="passed ? news : 0" @news="toNew"><template v-if="$slots.actions" #default><slot name="actions" /></template></TalkHead>
     <!-- The conversation lies over the frame and its banner: the line that is cut is said here. -->
     <Banner v-if="covers && show === 'offline'" variant="warning" wide>{{ t('chat.talk.offline') }}</Banner>
     <MessageList
