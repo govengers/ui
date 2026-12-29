@@ -99,9 +99,9 @@
 .ui-chart__instead.ui-skeleton[data-type="bar"] { clip-path: polygon(2% 100%, 2% 55%, 10% 55%, 10% 100%, 14.5% 100%, 14.5% 38%, 22.5% 38%, 22.5% 100%, 27% 100%, 27% 48%, 35% 48%, 35% 100%, 39.5% 100%, 39.5% 24%, 47.5% 24%, 47.5% 100%, 52% 100%, 52% 42%, 60% 42%, 60% 100%, 64.5% 100%, 64.5% 30%, 72.5% 30%, 72.5% 100%, 77% 100%, 77% 60%, 85% 60%, 85% 100%, 89.5% 100%, 89.5% 34%, 97.5% 34%, 97.5% 100%); }
 
 .ui-chart__foot { display: flex; flex-wrap: wrap; align-items: start; gap: 0 var(--ui-space-4); min-height: var(--ui-control-h-sm); margin-top: var(--ui-space-1); }
-/* Closed, the table is one line, and what failed goes under it where both do not fit. */
+/* Closed, the table is one line, and what failed goes under it where both do not fit. Open, it has the whole width. */
 .ui-chart__foot > :first-child { flex: 1; min-width: max-content; }
-.ui-chart__foot > [open] { min-width: 0; }
+.ui-chart__foot > [open] { flex-basis: 100%; min-width: 0; }
 .ui-chart__failed { color: var(--ui-danger); }
 
 @media (forced-colors: active) {
