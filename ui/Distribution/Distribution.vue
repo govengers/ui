@@ -127,7 +127,7 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div ref="root" class="ui-distribution" :data-lies="lies || undefined" :data-state="loading && bins.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined" :style="{ '--bins': bins.length, '--rows': bins.length * 2 + 1, '--high': height, '--lines': lines.length, '--widest': widest }">
+  <div ref="root" class="ui-distribution" :data-lies="lies || undefined" :data-counts="openAs === 'count' || undefined" :data-state="loading && bins.length > 0 ? 'refreshing' : undefined" :aria-busy="loading || undefined" :style="{ '--bins': bins.length, '--rows': bins.length * 2 + 1, '--high': height, '--lines': lines.length, '--widest': widest }">
     <div v-if="error && bins.length === 0" class="ui-distribution__instead" role="alert">{{ error }} <Button size="sm" data-action="retry" :loading="loading" @click="emit('retry')">{{ t('ui.retry') }}</Button></div>
     <div v-else-if="loading && bins.length === 0" class="ui-distribution__waiting"><span v-for="long in [35, 100, 72, 60, 30, 14, 8]" :key="long" :style="{ '--up': `${long}%` }"><Skeleton shape="rect" height="100%" /></span></div>
     <p v-else-if="bins.length === 0" class="ui-distribution__instead"><slot name="empty">{{ t('ui.chartEmpty') }}</slot></p>
