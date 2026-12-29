@@ -15,6 +15,7 @@ import NumberField from '../../ui/NumberField/NumberField.vue'
 import type { OptionSearch } from '../../ui/OptionList/options'
 import Sheet from '../../ui/Sheet/Sheet.vue'
 import Skeleton from '../../ui/Skeleton/Skeleton.vue'
+import { toast } from '../../ui/Toast/toast'
 import { formatCurrency, formatDate } from '../../ui/format'
 import { errorText, useSubmit } from '../../ui/submit'
 
@@ -49,9 +50,11 @@ async function read(): Promise<void> {
     // A list leaves out the lines of an order.
     now = { of, state: 'read', order: newest && await connection.value.query(live['orders.item'], { id: newest.id }) }
   } catch {
-    now = { of, state: 'failed' }
+    // The one that was there already is as good a beginning as before.
+    now = { of, state: mine.order ? 'read' : 'failed', order: mine.order }
   }
-  if (last.value === mine) last.value = now
+  // Whoever writes already goes on with what stands there.
+  if (last.value === mine) last.value = mine.order && typed.size > 0 ? { ...mine, state: 'read' } : now
 }
 watch(customerId, read, { immediate: true })
 
@@ -63,12 +66,21 @@ function fill(): void {
   for (const { article, quantity } of last.value.order?.lines ?? []) if (!typed.has(article)) quantities[article] = quantity
 }
 watch(last, fill)
+/** So many of them were given while another customer was picked: they stay, but not without a word. */
+const kept = ref(0)
+watch(picked, (_, before) => { kept.value = before === null ? 0 : [...typed].filter((article) => (quantities[article] ?? 0) > 0).length })
+function takeOut(): void {
+  typed.clear()
+  kept.value = 0
+  fill()
+}
 let made: Order | undefined
 watch(open, (now) => {
   if (!now) return
   made = undefined
   picked.value = null
   typed.clear()
+  kept.value = 0
   clear()
   fill()
   void read()
@@ -93,11 +105,19 @@ const description = computed(() => {
 
 const lines = computed(() => Object.entries(quantities).filter(([, quantity]) => (quantity ?? 0) > 0).map(([article, quantity]) => ({ article, quantity: quantity! })))
 const total = computed(() => lines.value.reduce((sum, { article, quantity }) => sum + quantity * Math.round((articles.data.value?.find(each => each.article === article)?.price ?? 0) * 100), 0) / 100)
-const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
+const pieces = computed(() => lines.value.reduce((sum, { quantity }) => sum + quantity, 0))
+const { form, busy, error, errors, clear } = useSubmit(async (signal, once) => {
   if (lines.value.length === 0) throw Object.assign(new Error(t('customers.detail.order.nothing')), { status: 422 })
   // Pressed again after no answer it is the same order, not a second one.
   const { body, idempotencyKey } = once({ customerId: customerId.value, lines: lines.value }, order => prepareCall(calls.createOrder, order))
-  made = await connection.value.call(calls.createOrder, {}, body, { idempotencyKey })
+  try {
+    made = await connection.value.call(calls.createOrder, {}, body, { idempotencyKey })
+  } catch (failure) {
+    // Whoever has left the page meanwhile does not see the Sheet that says it.
+    if (signal.aborted) toast({ message: t('customers.detail.order.lost'), detail: errorText(failure, t), variant: 'danger' })
+    throw failure
+  }
+  if (signal.aborted) toast({ message: t('customers.detail.order.created', { number: made.number }), variant: 'success' })
   open.value = false
 })
 </script>
@@ -105,20 +125,21 @@ const { form, busy, error, errors, clear } = useSubmit(async (_, once) => {
 <template>
   <Sheet v-model="open" :title="customer ? t('customers.detail.order.title', { name: customer.name }) : t('customers.detail.order.new')" :description="description" :form="form" :busy="busy" :error="error" @close="made && emit('created', made)">
     <Field v-if="!customer" :label="t('customers.detail.title')" :error="errors['customerId']" required class="whose"><Combobox v-model="picked" name="customerId" :search="customers" :placeholder="t('customers.detail.order.find')" /></Field>
+    <p v-if="kept > 0" class="failed" role="status">{{ t('customers.detail.order.kept', { n: kept }, kept) }} <Button size="sm" @click="takeOut">{{ t('customers.detail.order.takeOut') }}</Button></p>
     <p v-if="last.state === 'failed'" class="failed" role="status">{{ t('customers.detail.order.lastFailed') }} <Button size="sm" @click="read">{{ t('ui.retry') }}</Button></p>
     <!-- Without the prices there is no order: neither its articles nor what it comes to. -->
     <p v-if="articles.error.value && !articles.data.value" class="failed" role="alert">{{ errorText(articles.error.value, t) }} <Button size="sm" @click="articles.retry">{{ t('ui.retry') }}</Button></p>
     <Skeleton v-else :loading="!ready" shape="row" lead="none" :lines="1" :count="8">
       <ul class="articles">
         <li v-for="{ article, name, price } in priced" :key="article" :data-chosen="(quantities[article] ?? 0) > 0 || undefined">
-          <p>{{ name }}<small>{{ money(price) }}</small></p>
+          <p>{{ name }}<small>{{ (quantities[article] ?? 0) > 1 ? `${quantities[article]} × ${money(price)} = ${money((quantities[article]! * Math.round(price * 100)) / 100)}` : money(price) }}</small></p>
           <Field :label="name" hide-label><NumberField :model-value="quantities[article] ?? null" :name="article" :min="0" :max="999" placeholder="0" size="sm" @update:model-value="value => set(article, value)" /></Field>
         </li>
       </ul>
     </Skeleton>
     <template #actions="{ close }">
-      <p v-if="ready" class="total">{{ t('customers.detail.order.total', { n: lines.length }, lines.length) }}<output>{{ money(total) }}</output></p>
-      <Button @click="close">{{ t('ui.cancel') }}</Button>
+      <p v-if="ready" class="total">{{ t('customers.detail.order.total', { n: lines.length, pieces }, lines.length) }}<output>{{ money(total) }}</output></p>
+      <Button :disabled="busy" @click="close">{{ t('ui.cancel') }}</Button>
       <Button type="submit" variant="primary" data-action="createOrder" :disabled="!ready" :loading="busy">{{ t('customers.detail.order.create') }}</Button>
     </template>
   </Sheet>

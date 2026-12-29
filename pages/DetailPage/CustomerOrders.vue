@@ -8,11 +8,13 @@ import { useLive, useLiveList } from '@/api/vue'
 // In a project: import { live, type Order, type OrdersFilter, type OrderStatus } from '@/api/api'
 import { live, type Order, type OrdersFilter, type OrderStatus } from '@/fake/api'
 import Badge from '../../ui/Badge/Badge.vue'
+import Button from '../../ui/Button/Button.vue'
 import Card from '../../ui/Card/Card.vue'
 import EmptyState from '../../ui/EmptyState/EmptyState.vue'
 import Table, { type TableColumn } from '../../ui/Table/Table.vue'
 import { formatCurrency, formatDate, formatNumber } from '../../ui/format'
 import { errorText } from '../../ui/submit'
+import { useOwn } from './own'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n({ useScope: 'global' })
@@ -20,18 +22,22 @@ const filter = computed((): OrdersFilter => ({ where: { field: 'customerId', op:
 const shown = 5
 const { items, error, loading, stale, retry, filter: asked } = useLiveList(live.orders, { filter: filter.value, sort: ['-createdAt'], limit: shown, mode: 'cursor' })
 watch(filter, value => { asked.value = value })
-const { data: all, error: unknown, stale: old } = useLive(live.ordersSum, () => ({ filter: filter.value }))
+const sum = useLive(live.ordersSum, () => ({ filter: filter.value }))
+const all = useOwn(sum, () => props.id)
+const { error: unknown, stale: old } = sum
 const counted = (key: string, n: number): string => t(`customers.detail.orders.${key}`, { n: formatNumber(n, locale.value) }, n)
 
 /** A line of the account: an order, or all that came before the ones that are listed. */
 type Line = Pick<Order, 'id' | 'number' | 'total' | 'currency'> & Partial<Order>
-interface Account { lines: Line[]; sum?: { orders: number; total: number; currency: string } | undefined }
+interface Account { lines: Line[]; /** What they come to was refused. */ uncounted?: boolean; sum?: { orders: number; total: number; currency: string } | undefined }
 /** The orders and their sum are two reads. On the way to the next customer both stay until both are there: a sum under the orders of somebody else is wrong. */
 const account = computed((was?: Account): Account => {
-  if (was && was.lines.length > 0 && (stale.value || (old.value && !unknown.value))) return was
+  if (was && was.lines.length > 0 && !error.value && (stale.value || (old.value && !unknown.value))) return was
   const listed: Line[] = items.value.slice(0, shown)
-  if (listed.length === 0 || (!all.value && !unknown.value)) return { lines: [] }
-  if (!all.value || all.value.orders < 2) return { lines: listed }
+  // Refused, what is left are the orders of the one before.
+  if (listed.length === 0 || listed.some(({ customerId }) => customerId !== props.id) || (!all.value && !unknown.value)) return { lines: [] }
+  if (!all.value) return { lines: listed, uncounted: true }
+  if (all.value.orders < 2) return { lines: listed }
   const { orders, total } = all.value
   const { currency } = listed[0]!
   // In cents. A push may reach one of the two a moment earlier: where nothing is left, nothing is said.
@@ -62,6 +68,8 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
       <template v-if="account.sum" #total-number><RouterLink class="all" :to="{ name: 'orders.list', query: { customerId: id } }">{{ counted('all', account.sum.orders) }}</RouterLink></template>
       <template v-if="account.sum" #total-total>{{ formatCurrency(account.sum.total, locale, account.sum.currency) }}</template>
     </Table>
+    <!-- These are not all of them, also when nobody can say how many there are. -->
+    <p v-if="account.uncounted" class="uncounted" role="status">{{ t('customers.detail.orders.uncounted') }} <Button size="sm" @click="sum.retry">{{ t('ui.retry') }}</Button> <Button size="sm" variant="ghost" :to="{ name: 'orders.list', query: { customerId: id } }">{{ t('customers.detail.orders.every') }}</Button></p>
   </Card>
 </template>
 
@@ -73,6 +81,7 @@ const statusOf = (status: OrderStatus) => t(`customers.detail.orders.status.${st
 .orders :deep(.ui-table__foot) { position: static; }
 /* All of it is the link, as a row is. */
 .orders :deep(.ui-table__foot > tr) { position: relative; }
+.uncounted { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-space-2); padding: var(--ui-space-3) calc(var(--ui-table-inset) - var(--ui-table-out)); color: var(--ui-muted); font-size: var(--ui-text-sm); }
 .all { color: var(--ui-link-name); text-decoration-color: var(--ui-border-strong); }
 .all::after { content: ""; position: absolute; inset: 0 calc(-1 * var(--ui-table-bleed)); }
 @media (hover: hover) { .all:hover { text-decoration-color: currentColor; } }

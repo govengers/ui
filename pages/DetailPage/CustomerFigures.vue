@@ -13,10 +13,13 @@ import Figure from '../../ui/Figure/Figure.vue'
 import Sparkline from '../../ui/Sparkline/Sparkline.vue'
 import { formatCurrency, formatDateTime, formatNumber } from '../../ui/format'
 import { errorText } from '../../ui/submit'
+import { useOwn } from './own'
 
 const props = defineProps<{ id: string }>()
 const { t, locale } = useI18n({ useScope: 'global' })
-const { data, error, loading, retry } = useLive(live.customerFigures, () => ({ id: props.id }))
+const read = useLive(live.customerFigures, () => ({ id: props.id }))
+const data = useOwn(read, () => props.id)
+const { error, loading, retry } = read
 
 const money = (value: number) => formatCurrency(value, locale.value, 'EUR', { maximumFractionDigits: 0 })
 /** To the cent, where there are any: this one is compared with the orders under it. */

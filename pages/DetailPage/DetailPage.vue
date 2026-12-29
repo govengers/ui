@@ -33,6 +33,7 @@ import CustomerHistory from './CustomerHistory.vue'
 import CustomerOrders from './CustomerOrders.vue'
 import { messages } from './messages'
 import NewOrder from './NewOrder.vue'
+import { useOwn } from './own'
 import StatusDialog from './StatusDialog.vue'
 
 /** The route passes its params as props (`props: true`). `pictures`: their place over the details, for a product whose people know it by sight. */
@@ -44,7 +45,9 @@ const router = useRouter()
 const connection = useLiveConnection()
 
 // On the way to the next customer the one before stays until the other is there: nothing flashes.
-const { data: customer, error, retry } = useLive(live['customers.item'], () => ({ id: props.id }))
+const record = useLive(live['customers.item'], () => ({ id: props.id }))
+const customer = useOwn(record, () => props.id)
+const { error, retry } = record
 const users = useLiveList(live.users)
 const { data: orders, stale: counting, error: uncounted } = useLive(live.ordersSum, () => ({ filter: { where: { field: 'customerId', op: 'eq' as const, value: props.id } } }))
 const missing = computed(() => (error.value === undefined ? undefined : error.value instanceof ApiError && error.value.code === 'not_found' ? 'not-found' : error.value instanceof ApiError && error.value.code === 'forbidden' ? 'no-access' : customer.value === undefined ? 'failed' : undefined))

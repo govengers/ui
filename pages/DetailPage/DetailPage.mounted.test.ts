@@ -136,6 +136,69 @@ test('a note that was begun waits at its customer, and one that is on its way ta
   await type(note(), '')
 })
 
+/** A world that refuses what is read about one customer, while it is `down`. */
+function refusing(id: string, down: { now: boolean }, about = 'customers.item'): StarterEngine {
+  const reads = starter.handlers.reads as Record<string, (context: typeof engine.context, parameters: Record<string, string>) => unknown>
+  const read = reads[about] ?? ((context, parameters) => context.shown('customers', parameters['id']!))
+  const engine: StarterEngine = createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...reads, [about]: (context: typeof engine.context, parameters: Record<string, string>) => {
+    if (down.now && JSON.stringify(parameters).includes(id)) throw new Error('down')
+    return read(context, parameters)
+  } } } } as unknown as typeof starter, { latency: 0 })
+  return engine
+}
+
+test('a next customer who does not come leaves nobody else there: no name, no number and no field for a note', async () => {
+  const down = { now: true }
+  const view = await open('/customers/cus-006', {}, refusing('cus-007', down))
+  const { name, phone } = view.customer('cus-006')!
+  expect(view.title()).toBe(name)
+  await view.router.push('/customers/cus-007')
+  await until(() => view.button('Retry'))
+  expect([view.title(), view.root.textContent!.includes(name), view.root.textContent!.includes(phone), view.root.querySelector('textarea[name="text"]'), view.root.querySelector('.ui-page-header [data-variant="primary"]')]).toEqual(['Customer', false, false, null, null])
+  await press(view.button('Retry'))
+  expect(view.root.textContent).not.toContain(name)
+  down.now = false
+  await until(() => view.button('Retry'))
+  await press(view.button('Retry'))
+  await until(() => view.title() === view.customer('cus-007')!.name)
+  expect(view.root.querySelector('textarea[name="text"]')).not.toBeNull()
+})
+
+test('figures, notes or a sum that do not come are never those of the customer before', async () => {
+  for (const about of ['customerFigures', 'customerHistory', 'ordersSum'] as const) {
+    const view = await open('/customers/cus-006', {}, refusing('cus-007', { now: true }, about))
+    const part = () => view.root.querySelector({ customerFigures: '.figures', customerHistory: '.ui-activity', ordersSum: '.orders' }[about])!
+    const before = { customerFigures: () => part().querySelector('.ui-figure__value')!.textContent!, customerHistory: () => part().querySelector('time')!.dateTime, ordersSum: () => part().querySelector('tfoot')!.textContent! }[about]()
+    await view.router.push('/customers/cus-007')
+    await until(() => view.title() === view.customer('cus-007')!.name && view.button('Retry', view.root))
+    expect([about, part().outerHTML.includes(before)]).toEqual([about, false])
+  }
+})
+
+test('without their sum the orders on the page are not all of them: the way to all is there, and another try', async () => {
+  const down = { now: true }
+  const view = await open('/customers/cus-006', {}, refusing('cus-006', down, 'ordersSum'))
+  await until(() => view.button('Retry'))
+  const orders = view.root.querySelector('.orders')!
+  expect([orders.querySelectorAll('tbody tr').length, orders.querySelector('tfoot a'), view.button('All orders')!.getAttribute('href')]).toEqual([5, null, '/orders?customerId=cus-006'])
+  down.now = false
+  await press(view.button('Retry', orders))
+  await until(() => orders.querySelector('tfoot a'))
+  expect([view.button('All orders'), orders.querySelector('tfoot a')!.textContent]).toEqual([undefined, expect.stringMatching(/^All \d+ orders$/)])
+})
+
+test('whoever is on hold keeps a reason: the form does not save an empty one', async () => {
+  const view = await open('/customers/cus-006')
+  await view.connection.call(calls.updateCustomer, { id: 'cus-006' }, { status: 'onHold', reason: 'Disputes an invoice.' })
+  await until(() => view.root.textContent!.includes('Disputes an invoice.'))
+  await press(view.button('Edit'))
+  await type(view.field('reason'), '')
+  view.root.querySelector('.details form')!.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }))
+  await settle(6)
+  expect([view.field('reason') !== null, view.customer('cus-006')!.reason]).toEqual([true, 'Disputes an invoice.'])
+  await expect(view.connection.call(calls.updateCustomer, { id: 'cus-006' }, { reason: ' ' })).rejects.toThrow()
+})
+
 test('while the next customer is on the way, a note belongs to the one whose name still stands there', async () => {
   const slow = createFakeEngine(starter, { latency: 250 })
   const view = await open('/customers/cus-006', {}, slow)

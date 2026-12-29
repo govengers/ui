@@ -8,9 +8,10 @@ import type { Order } from '../../demo/src/fake/api'
 import { starter } from '../../demo/src/fake/starter'
 import { mount, settle, until, type StarterEngine } from '../../scripts/test/mount'
 import { messages } from './messages'
+import { toasts } from '../../ui/Toast/toast'
 import NewOrder from './NewOrder.vue'
 
-interface Given { customer: { id: string; name: string } | undefined; open: boolean }
+interface Given { customer: { id: string; name: string } | undefined; open: boolean; left?: boolean }
 async function show(id: string | undefined, engine: StarterEngine = createFakeEngine(starter, { latency: 0 })) {
   const nameOf = (one: string) => engine.store.tables.customers.find((customer) => customer.id === one)!.name
   const of = (one: string | undefined) => (one === undefined ? undefined : { id: one, name: nameOf(one) })
@@ -18,13 +19,15 @@ async function show(id: string | undefined, engine: StarterEngine = createFakeEn
   mount(defineComponent({
     setup() {
       useI18n({ useScope: 'global', messages })
-      return () => h(NewOrder, { customer: given.customer, modelValue: given.open, 'onUpdate:modelValue': (now: boolean) => { given.open = now } })
+      return () => given.left ? null : h(NewOrder, { customer: given.customer, modelValue: given.open, 'onUpdate:modelValue': (now: boolean) => { given.open = now } })
     },
   }), undefined, undefined, engine)
   await settle(10)
   const sheet = () => document.querySelector<HTMLDialogElement>('dialog[open]')!
   return {
     engine, sheet,
+    leave: () => { given.left = true },
+    again: async () => { given.open = false; await settle(4); given.open = true; await settle(10) },
     to: async (one: string) => { given.customer = of(one); await settle(10) },
     basket: () => Object.fromEntries([...sheet().querySelectorAll<HTMLInputElement>('li input')].filter(({ value }) => value !== '').map(({ name, value }) => [name, Number(value)])),
     submit: () => sheet().querySelector<HTMLButtonElement>('[data-action="createOrder"]')!,
@@ -75,7 +78,55 @@ test('without the price list there is no order to send, and another try brings i
 
 test('a last order that did not come is no first order: it says so, and the list can be used all the same', async () => {
   const view = await show('cus-006', createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...starter.tables.orders, show: () => () => { throw new Error('down') } } } } as typeof starter, { latency: 0 }))
-  expect(view.sheet().textContent).toContain('What they ordered last did not come.')
+  expect(view.sheet().textContent).toContain('Their last order could not be read.')
   expect(view.sheet().textContent).not.toContain('What do they need?')
   expect([view.basket(), view.submit().disabled]).toEqual([{}, false])
+})
+
+test('a last order that is read once more changes nothing under the hand, neither when it fails nor when there is a newer one', async () => {
+  let down = false
+  const shown: typeof starter.tables.orders.show = context => { if (down) throw new Error('down'); return starter.tables.orders.show!(context) }
+  const view = await show('cus-006', createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...starter.tables.orders, show: shown } } }, { latency: 0 }))
+  const basket = basketOf(view.lastOf('cus-006'))
+  const [article] = Object.keys(basket)
+  down = true
+  await view.again()
+  expect(view.basket()).toEqual(basket)
+  await type(view.sheet().querySelector<HTMLInputElement>(`input[name="${article}"]`)!, '99')
+  await settle(10)
+  expect(view.basket()).toEqual({ ...basket, [article!]: 99 })
+})
+
+test('what was entered for one customer is not taken to the next without a word', async () => {
+  const view = await show(undefined)
+  const pick = async (name: string) => {
+    const field = view.sheet().querySelector<HTMLInputElement>('.whose input[role="combobox"]')!
+    field.focus()
+    field.value = name
+    field.dispatchEvent(new Event('input', { bubbles: true }))
+    await until(() => [...document.querySelectorAll('[role="option"]')].some(({ textContent }) => textContent!.includes(name)))
+    ;[...document.querySelectorAll<HTMLElement>('[role="option"]')].find(({ textContent }) => textContent!.includes(name))!.click()
+    await settle(10)
+  }
+  const [one, other] = ['cus-006', 'cus-007'].map((id) => view.engine.store.tables.customers.find((customer) => customer.id === id)!)
+  await pick(one!.name)
+  const [article] = Object.keys(basketOf(view.lastOf('cus-006')))
+  await type(view.sheet().querySelector<HTMLInputElement>(`input[name="${article}"]`)!, '99')
+  expect(view.sheet().textContent).not.toContain('you entered before')
+  await pick(other!.name)
+  expect([view.basket()[article!], view.sheet().textContent!.includes('One quantity you entered before is still in.')]).toEqual([99, true])
+  ;[...view.sheet().querySelectorAll('button')].find(({ textContent }) => textContent!.trim() === 'Take out')!.click()
+  await settle(4)
+  expect([view.basket(), view.sheet().textContent!.includes('you entered before')]).toEqual([basketOf(view.lastOf('cus-007')), false])
+})
+
+test('an order that is refused after somebody has left the page says so in a toast', async () => {
+  const view = await show('cus-006', createFakeEngine({ ...starter, handlers: { ...starter.handlers, calls: { ...starter.handlers.calls, createOrder: { ...starter.handlers.calls.createOrder, run: () => { throw new Error('down') } } } } } as typeof starter, { latency: 30 }))
+  await until(() => !view.submit().disabled)
+  view.submit().click()
+  await settle(2)
+  view.leave()
+  await until(() => toasts.length > 0)
+  expect(toasts.map(({ message }) => message)).toEqual(['The new order was not created.'])
+  toasts.splice(0)
 })

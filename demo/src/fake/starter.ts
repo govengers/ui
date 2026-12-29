@@ -175,6 +175,8 @@ const calls = {
     body: partial(customerRules),
     run(context, { id }: { id: string }, body) {
       const before = context.get('customers', id)
+      // Whoever is on hold or gone is so for a reason, and everybody reads it.
+      if (body.reason !== undefined && body.reason.trim() === '' && (body.status ?? before.status) !== 'active') throw new Refusal('invalid_request', { reason: 'must not be empty' })
       // Another person has another face.
       // The reason belongs to the status it was given for.
       const updated = context.update('customers', id, { ...body as Partial<CustomerRow>, ...(body.status === 'active' && { reason: '' }), ...(body.contact !== undefined && body.contact !== before.contact && { contactPicture: null }) })!

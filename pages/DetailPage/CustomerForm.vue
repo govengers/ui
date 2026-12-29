@@ -78,7 +78,7 @@ watch(element, (form) => {
     <Field :label="t('customers.detail.details.country')" :error="errors['country']" required><Select v-model="fields.country" name="country" :options="countryOptions(countries, locale, fields.country)" /></Field>
     <Field :label="t('customers.detail.details.owner')" :error="errors['owner']" required><Select v-model="fields.owner" name="owner" :options="owners" /></Field>
     <Field :label="t('customers.detail.details.tags')" :error="errors['tags']"><TokenField :model-value="fields.tags ?? []" name="tags" :options="tags" @update:model-value="value => { fields.tags = value.map(String) }" /></Field>
-    <Field v-if="item.status !== 'active'" :label="t('customers.detail.details.reason')" :hint="t('customers.detail.details.reasonHint')" :error="errors['reason']"><Textarea v-model="fields.reason" name="reason" :rows="2" /></Field>
+    <Field v-if="item.status !== 'active'" :label="t('customers.detail.details.reason')" :hint="t('customers.detail.details.reasonHint')" :error="errors['reason']" required><Textarea v-model="fields.reason" name="reason" :rows="2" /></Field>
     <Field :label="t('customers.detail.details.note')" :hint="t('customers.detail.details.noteHint')" :error="errors['note']"><Textarea v-model="fields.note" name="note" :rows="2" /></Field>
     <LiveChanges :form="state" :show="{ tags: (value: string[]) => value.join(', '), owner: (id: string) => users.find(user => user.id === id)?.name ?? id }" />
     <p v-if="state.saveError.value" class="failed" role="alert">{{ errorText(state.saveError.value, t) }}</p>
