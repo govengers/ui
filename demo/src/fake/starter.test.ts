@@ -152,7 +152,7 @@ describe.each(['2027-01-14T09:40', '2026-11-01T18:20', '2027-02-28T07:55'])('the
     for (const customer of await customers()) {
       const own = everyOrder.filter((order) => order.customerId === customer.id)
       const open = own.filter((order) => order.status === 'open')
-      expect([customer.name, customer.waiting, customer.late]).toEqual([customer.name, sum(open, (order) => order.total), open.some((order) => order.late)])
+      expect([customer.name, customer.waiting, customer.overdue, customer.late]).toEqual([customer.name, sum(open, (order) => order.total), sum(open.filter((order) => order.late), (order) => order.total), open.some((order) => order.late)])
       expect(customer.activeAt).toBe(customer.lastOrderAt ?? customer.createdAt)
       const figures = await client.read(live.customerFigures, { id: customer.id })
       expect(figures).toMatchObject({ revenue: customer.revenue, waiting: customer.waiting, waitingOrders: open.length })

@@ -55,6 +55,8 @@ export interface Customer extends CustomerRow {
   activeAt: string
   /** What the open orders add up to, net of VAT. */
   waiting: number
+  /** What of it is past its due date. */
+  overdue: number
   /** One of them is past its due date. */
   late: boolean
   /** By how many days of the calendar, of the one that waits longest; 0 while none is late. */

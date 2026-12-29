@@ -55,7 +55,7 @@ function showCustomer(context: Context): (row: CustomerRow) => Customer {
   const changed = new Map(context.tables.customerNotes.filter(({ kind }) => kind === 'changed').map(({ customerId, by }) => [customerId, names.get(by) ?? null]))
   return (row) => {
     const { cents: revenue, waiting, overdue, due, last } = sums.get(row.id) ?? none
-    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, late: due !== null, overdue: overdue / 100, lateDays: due === null ? 0 : daysPast(due, Date.parse(now)), lastOrderAt: last, activeAt: last ?? row.createdAt }
+    return { ...row, changedBy: changed.get(row.id) ?? null, revenue: revenue / 100, waiting: waiting / 100, overdue: overdue / 100, late: due !== null, lateDays: due === null ? 0 : daysPast(due, Date.parse(now)), lastOrderAt: last, activeAt: last ?? row.createdAt }
   }
 }
 
@@ -390,7 +390,7 @@ export const starter = define({
     customers: {
       fields: {
         name: { type: 'string', search: true }, email: { type: 'string', search: true }, contact: { type: 'string', search: true }, city: { type: 'string', search: true }, country: 'string',
-        status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', waiting: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time', owner: 'string',
+        status: { type: 'enum', enum: customerStatuses }, tags: 'stringArray', revenue: 'float', waiting: 'float', overdue: 'float', late: 'bool', lastOrderAt: 'time', activeAt: 'time', createdAt: 'time', owner: 'string',
         // Only to be taken along in a file: nobody filters by a street.
         phone: { type: 'text', filter: false }, street: { type: 'text', filter: false }, postalCode: { type: 'text', filter: false }, note: { type: 'text', filter: false }, reason: { type: 'text', filter: false },
       },
