@@ -5,15 +5,17 @@ import { minute, startOfMonth } from './time'
 export const limits = ['perRun', 'minutes', 'sameStep'] as const
 export type Limit = (typeof limits)[number]
 
+/** The same step: what sets out to do the same, whatever came of it. A thought is what it came to. The rows of the trace and the limit both go by it. */
+export const sameStep = ({ kind, doing, done }: Step): string => (kind === 'thought' ? done : doing)
 /**
- * How often a run has begun each step so far, step by step: the same is what sets out to do the same, whatever
- * came of it. The limit, what it would have done and how far a run came all count by this.
+ * How often a run has begun each step so far, step by step. The limit, what it would have done and how far a run
+ * came all count by this; words to the run and its thoughts about them are no work it could do too often.
  */
 export function timesOf(steps: readonly Step[]): { step: Step; nth: number }[] {
   const counts = new Map<string, number>()
-  return steps.filter(({ kind }) => kind !== 'message').map((step) => {
-    const nth = (counts.get(step.doing) ?? 0) + 1
-    counts.set(step.doing, nth)
+  return steps.filter(({ kind }) => kind !== 'message' && kind !== 'thought').map((step) => {
+    const nth = (counts.get(sameStep(step)) ?? 0) + 1
+    counts.set(sameStep(step), nth)
     return { step, nth }
   })
 }

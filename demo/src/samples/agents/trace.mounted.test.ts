@@ -32,13 +32,15 @@ describe('the trace of a run', () => {
     expect(text(root.querySelector('.finding strong'))).toBe('It ran the checkout tests 38 times. That is €27.36 of €31.40.')
     expect(lanes(root)).toEqual(['R-2334.1', 'kind:R-2334.2', 'kind:R-2334.5', 'R-2334.51'])
     expect(text(root.querySelector('[data-lane-row="kind:R-2334.2"]'))).toContain('×38')
+    // What the run itself found out in the end is the reason, and stands with it.
+    expect(text(root.querySelector('.finding'))).toContain('"The wait time is not the cause.')
     // Next to it no second loud button: what this side is about is the limit.
     expect(all(root, '.ui-button[data-variant="primary"]').filter((each) => each.closest('dialog') === null).map(text)).toEqual(['Limit repeated steps'])
   })
 
   test('what failed comes before what took long, with what came back; a run that somebody took up again leads there', async () => {
     const { root, go } = await open('/runs/R-2417/trace')
-    expect(text(root.querySelector('.finding strong'))).toBe('It failed at 08:43, reading the scan of TN 4471 again.')
+    expect(text(root.querySelector('.finding strong'))).toBe('It failed at 08:45, reading the scan of TN 4471 again.')
     expect(text(root.querySelector('.finding'))).toContain('The lower third is missing in the file itself')
     await go('/runs/R-2334')
     expect(text(root.querySelector('.ui-page-header'))).toContain('Checkout test fails at random')
@@ -69,6 +71,11 @@ describe('the trace of a run', () => {
     await settle(8)
     expect(text(root.querySelector('.steps'))).toContain('Changed the wait time')
     expect(text(root.querySelector('.steps'))).not.toContain('Wrote a note')
+    // What was found stands open, and can be closed.
+    const group = (): HTMLElement => root.querySelector<HTMLElement>('.steps [aria-expanded]')!
+    expect(group().getAttribute('aria-expanded')).toBe('true')
+    await press(group().matches('button') ? group() : group().querySelector('.ui-lanes__fold'))
+    expect(group().getAttribute('aria-expanded')).toBe('false')
     globalThis.matchMedia = before
   })
 
@@ -76,7 +83,7 @@ describe('the trace of a run', () => {
     const { root } = await open('/runs/R-2334/trace')
     await press(named(root, 'Limit repeated steps'))
     const dialog = document.querySelector('dialog[open]')!
-    expect(text(dialog.querySelector('form > p'))).toBe('This month it would have stopped R-2334 at €10.57 instead of €31.40.')
+    expect(all(dialog, 'form > p').map(text)).toEqual(['This month it would have stopped R-2334 at €10.57 instead of €31.40.', 'It counts at once, for what is at work now too: R-2419.'])
     await press(dialog.querySelector('[data-action="setLimit"]'))
     expect(text(root.querySelector('.finding'))).toContain('From now on it stops when it does the same step more than 12 times.')
     await press(all(document, '.ui-toast button').find((each) => text(each) === 'Undo'))
@@ -123,6 +130,30 @@ describe('the trace of a run', () => {
     await go('/runs/R-2334/trace?q=1500&order=longest&step=R-2334.24')
     await press(all(side(root)!, 'a').find((each) => text(each) === 'Show in the activity'))
     expect(router.currentRoute.value.query).toEqual({ q: '1500', order: 'longest', step: 'R-2334.24' })
+  })
+
+  test('while somebody searches the keys, the arrows and the count of what failed go through what was found', async () => {
+    const { root, router, go } = await open('/runs/R-2334/trace?q=passed.')
+    expect(text(root.querySelector('.found'))).toBe('6 steps')
+    expect(named(root, '32 failed')).toBeUndefined()
+    await key('j')
+    expect(router.currentRoute.value.query['step']).toBe('R-2334.6')
+    expect(all(side(root)!, '.ui-pane-head button')[0]!.getAttribute('aria-disabled')).toBe('true')
+    await key('j')
+    expect(router.currentRoute.value.query['step']).toBe('R-2334.12')
+    // From one that was not found to the next that was.
+    await go('/runs/R-2334/trace?q=passed.&step=R-2334.8')
+    await key('k')
+    expect(router.currentRoute.value.query['step']).toBe('R-2334.6')
+  })
+
+  test('only a step that failed is tried again', async () => {
+    const { root, go } = await open('/runs/R-2334/trace?step=R-2334.2')
+    expect(side(root)!.querySelector('[data-action="retryFrom"]')).toBeTruthy()
+    for (const step of ['R-2334.6', 'R-2334.51']) {
+      await go(`/runs/R-2334/trace?step=${step}`)
+      expect(side(root)!.querySelector('[data-action="retryFrom"]')).toBeNull()
+    }
   })
 
   test('the step that runs is named by what it is doing; stopped, nothing runs any more', async () => {

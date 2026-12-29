@@ -1,7 +1,7 @@
 // The measured side of a run: its steps as rows on a time axis, repeated ones under one, and what stands out.
 import type { Cents, Id, Moment, Run, State, Step } from '../model'
 import { stepsFor } from '../data/steps'
-import { timesOf } from './limits'
+import { sameStep, timesOf } from './limits'
 import { isOver, isWorking } from './runs'
 import { get } from './tables'
 import { costOf } from './tokens'
@@ -45,9 +45,10 @@ export const secondsOf = (step: Step, now: Moment): number => step.seconds ?? Ma
 /** One row per kind of step: what was done several times stands together. */
 export function traceOf(steps: readonly Step[], now: Moment): TraceRow[] {
   const rows = new Map<string, Step[]>()
-  for (const step of steps) rows.set(step.done, [...(rows.get(step.done) ?? []), step])
-  return [...rows].map(([name, own]) => ({
-    id: own[0]!.id, name, steps: own, at: own[0]!.at, seconds: own.reduce((sum, step) => sum + secondsOf(step, now), 0),
+  for (const step of steps) rows.set(sameStep(step), [...(rows.get(sameStep(step)) ?? []), step])
+  return [...rows.values()].map((own) => ({
+    // Named by one that came to its end: another says that it was interrupted.
+    id: own[0]!.id, name: (own.find((step) => step.state === 'done') ?? own.find((step) => step.state !== 'stopped') ?? own[0]!).done, steps: own, at: own[0]!.at, seconds: own.reduce((sum, step) => sum + secondsOf(step, now), 0),
     cents: own.reduce((sum, step) => sum + costOf(step) * 100, 0), failed: own.some((step) => step.state === 'failed'),
   }))
 }

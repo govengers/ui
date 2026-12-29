@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Where the time and the money of a run went: what stands out in one sentence, every step on one axis,
 // and the one that is chosen beside it with what it was asked and what came back.
-import { computed, nextTick, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { textIn, useAddress } from '../../../../../ui/address'
 import Button from '../../../../../ui/Button/Button.vue'
@@ -13,7 +13,7 @@ import Panes from '../../../../../ui/Panes/Panes.vue'
 import SegmentedControl from '../../../../../ui/SegmentedControl/SegmentedControl.vue'
 import { useShortcuts } from '../../../../../ui/shortcuts'
 import Lanes from '../../../../../ui/blocks/Lanes/Lanes.vue'
-import type { Run } from '../model'
+import type { Run, Step } from '../model'
 import { useWide } from '../parts/media'
 import { useWords } from '../parts/words'
 import { isWorking } from '../rules/runs'
@@ -76,9 +76,11 @@ const columns = computed(() => [...(view.value === 'lanes' ? [{ key: 'time', lab
 /** Repeated steps begin closed: the row over them has all of their bars. */
 const opened = ref<readonly string[]>([])
 const folded = computed({
-  get: () => kinds.value.filter((kind) => kind.steps.length > 1).map((kind) => kindOf(kind.id)).filter((id) => !opened.value.includes(id) && (wide.value || found.value === undefined)),
+  get: () => kinds.value.filter((kind) => kind.steps.length > 1).map((kind) => kindOf(kind.id)).filter((id) => !opened.value.includes(id)),
   set: (next) => { opened.value = kinds.value.map((kind) => kindOf(kind.id)).filter((id) => !next.includes(id)) },
 })
+/** On a phone only what was found is there: it stands open when the search begins, and can be closed again. */
+watch(searches, (now) => { if (!wide.value) opened.value = now ? kinds.value.map((kind) => kindOf(kind.id)) : [] }, { immediate: true })
 
 /** `step` is one step, `all` every step of a kind; both are the same on the other side of the run. */
 const chosen = computed(() => steps.value.find((step) => step.id === textIn(query.value, 'step')))
@@ -95,23 +97,24 @@ const selected = computed(() => {
 })
 const pane = computed<'main' | 'side'>({ get: () => (isOpen.value ? 'side' : 'main'), set: (next) => { if (next === 'main') close() } })
 
-/** To the step before or after, in the order of time, over all kinds. */
-function go(by: 1 | -1, where: (step: (typeof steps.value)[number]) => boolean = () => true): void {
+/** What the keys go through, in the order of time over all kinds; while somebody searches, what was found. */
+const path = computed(() => (found.value === undefined ? steps.value : steps.value.filter(({ id }) => found.value!.has(id))))
+/** The next one before or after the open step, which need not be among them itself. */
+function beside(by: 1 | -1, among: readonly Step[]): Step | undefined {
   const from = chosen.value ? steps.value.indexOf(chosen.value) : by > 0 ? -1 : steps.value.length
-  for (let at = from + by; at >= 0 && at < steps.value.length; at += by) if (where(steps.value[at]!)) return choose(steps.value[at]!.id)
+  return by > 0 ? among.find((step) => steps.value.indexOf(step) > from) : among.findLast((step) => steps.value.indexOf(step) < from)
 }
-const isFailed = ({ state: how }: { state: string }): boolean => how === 'failed'
-const failures = computed(() => steps.value.filter(isFailed).length)
+function go(by: 1 | -1): void {
+  const next = beside(by, path.value)
+  if (next !== undefined) choose(next.id)
+}
+const failed = computed(() => path.value.filter((step) => step.state === 'failed'))
 /** After the last one the first comes again. */
-function nextFailure(): void {
-  const before = chosen.value
-  go(1, isFailed)
-  if (chosen.value === before && failures.value > 0) choose(steps.value.find(isFailed)!.id)
-}
+const nextFailure = (): void => choose((beside(1, failed.value) ?? failed.value[0])?.id)
 useShortcuts(() => t('agents.run.trace'), () => [
   { keys: 'j', label: t('agents.run.keys.next'), run: () => go(1), repeat: true },
   { keys: 'k', label: t('agents.run.keys.previous'), run: () => go(-1), repeat: true },
-  ...(failures.value > 0 ? [{ keys: 'n' as const, label: t('agents.trace.nextFailure'), run: nextFailure }] : []),
+  ...(failed.value.length > 0 ? [{ keys: 'n' as const, label: t('agents.trace.nextFailure'), run: nextFailure }] : []),
   ...(isOpen.value ? [{ keys: 'escape' as const, label: t('agents.trace.close'), run: close }] : []),
 ])
 </script>
@@ -125,7 +128,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
         <Button v-if="many && !wide && !searching && find === ''" size="sm" :label="t('agents.trace.find')" @click="search"><template #icon><Icon name="search" /></template></Button>
         <Input v-else-if="many" ref="field" v-model="find" type="search" name="q" size="sm" class="find" :aria-label="t('agents.trace.find')" :placeholder="t('agents.trace.find')"><template #prefix><Icon name="search" size="sm" /></template></Input>
         <span v-if="found && found.size > 0" class="found" role="status">{{ t('agents.trace.found', { n: found.size }, found.size) }}</span>
-        <Button v-if="failures > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failures }, failures) }}</Button>
+        <Button v-if="failed.length > 0 && !loading" size="sm" variant="ghost" keys="n" @click="nextFailure">{{ t('agents.trace.failures', { n: failed.length }, failed.length) }}</Button>
       </div>
       <EmptyState v-if="found?.size === 0 && !loading" :query="find"><template #action><Button size="sm" @click="clear">{{ t('agents.trace.clear') }}</Button></template></EmptyState>
       <Lanes
@@ -135,7 +138,7 @@ useShortcuts(() => t('agents.run.trace'), () => [
       />
     </template>
     <template v-if="isOpen && !loading" #side>
-      <StepSide v-if="chosen && kind" :run="run" :step="chosen" :kind="kind" :place="steps.indexOf(chosen)" :all="steps.length" :until="end" @go="go" />
+      <StepSide v-if="chosen && kind" :run="run" :step="chosen" :kind="kind" :place="steps.indexOf(chosen)" :all="steps.length" :before="beside(-1, path) !== undefined" :after="beside(1, path) !== undefined" :searched="searches" :until="end" @go="go" />
       <KindSide v-else-if="kind" :run="run" :kind="kind" :until="end" @choose="choose" />
     </template>
   </Panes>

@@ -10,6 +10,7 @@ import NumberField from '../../../../../ui/NumberField/NumberField.vue'
 import { useAct } from '../act'
 import type { Agent } from '../model'
 import { useWords } from '../parts/words'
+import { isWorking } from '../rules/runs'
 import { endedBy } from '../rules/trace'
 import { useStore } from '../store'
 
@@ -31,6 +32,8 @@ const effect = computed(() => {
   return ended.value.length === 1 ? t('agents.trace.effectOne', { run: first.run.id, cents: euro(first.cents), of: euro(first.run.cost) })
     : t('agents.trace.effectMany', { n: ended.value.length, cents: euro(ended.value.reduce((sum, each) => sum + each.run.cost - each.cents, 0)) })
 })
+/** Whom it meets at once. */
+const now = computed(() => state.value.runs.filter((run) => run.agent === props.agent.id && isWorking(run)).map(({ id }) => id).join(', '))
 async function save(): Promise<void> {
   const refused = await act('setLimit', { agent: props.agent.id, sameStep: times.value ?? 0 })
   error.value = refused?.text
@@ -43,6 +46,7 @@ async function save(): Promise<void> {
     <form id="limit" @submit.prevent="save">
       <Field :label="t('agents.trace.sameStep')" :hint="t('agents.trace.sameStepHint')"><NumberField v-model="times" name="sameStep" :min="1" :max="99" /></Field>
       <p role="status">{{ effect }}</p>
+      <p>{{ now === '' ? t('agents.trace.limitNext') : t('agents.trace.limitNow', { runs: now }) }}</p>
     </form>
     <template #actions="{ close }">
       <Button @click="close">{{ t('agents.desk.act.cancel') }}</Button>
