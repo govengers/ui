@@ -33,9 +33,10 @@
   --ui-nav-line: light-dark(#1f4e6e, #1f4e6e);
   --ui-nav-scheme: dark;
   --ui-nav-focus: light-dark(#ffffff, #ffffff);
-  /* The berth: the current area lies on the ground of the page and is open to it. */
-  --ui-nav-current: var(--ui-bg);
-  --ui-on-nav-current: var(--ui-ink);
+  /* The berth: the current area lies on the ground of the page and is open to it. By night that ground is as dark as the
+     column and nobody would find it, so there the berth is lit, as far as eyes that are used to the dark bear it. */
+  --ui-nav-current: light-dark(#dde5ea, #36718f);
+  --ui-on-nav-current: light-dark(#0b2434, #ffffff);
   --ui-nav-weight: var(--ui-weight-semibold);
   --ui-nav-drop: var(--ui-nav-inset);
   --ui-nav-edge: 0px;
@@ -91,7 +92,6 @@
   --ui-chart-5: light-dark(#5f7d1f, #a9c96a);
   --ui-chart-6: light-dark(#5a60bd, #8389e2);
 
-  --ui-weight-display: 600;
   --ui-text-2xl: 2rem;
   --ui-text-3xl: 3.75rem;
 
