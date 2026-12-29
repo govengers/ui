@@ -227,8 +227,8 @@ export interface Schedule {
   watch?: boolean
 }
 
-/** What a message is about besides its words: a run, a source or a document, or one passage of that. */
-export interface About { kind: 'run' | 'source' | 'document'; id: Id; passage?: string }
+/** What a message is about besides its words: a run, a source or a document, or one passage of that. The same words can stand in several of its parts: `part` counts from 0. */
+export interface About { kind: 'run' | 'source' | 'document'; id: Id; passage?: string; part?: number }
 export interface Thread {
   id: Id
   title: string

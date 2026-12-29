@@ -10,7 +10,6 @@ import Input from '../../../../../ui/Input/Input.vue'
 import ItemList from '../../../../../ui/ItemList/ItemList.vue'
 import type { ItemGroup } from '../../../../../ui/ItemList/items'
 import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
-import { useShortcuts } from '../../../../../ui/shortcuts'
 import type { Id } from '../model'
 import AgentMark from '../parts/AgentMark.vue'
 import { useWords } from '../parts/words'
@@ -42,7 +41,9 @@ const groups = computed<ItemGroup[]>(() => threadRows(state.value, now.value.get
 const wayTo = (id: Id): RouteLocationRaw => groups.value.flatMap(({ items }) => items).find((each) => each.id === id)?.to ?? props.chat.toThread(id, true)
 const some = computed(() => state.value.threads.length > 0)
 const find = useTemplateRef<InstanceType<typeof Input>>('find')
-useShortcuts(() => t('agents.nav.chat'), () => [{ keys: '/', label: t('agents.chat.list.find'), run: () => find.value?.focus() }])
+/** That nothing could be read stands beside it, once; a conversation that begins says nothing of it. */
+const tells = computed(() => props.alone || props.chat.beginning.value)
+defineExpose({ find: () => find.value?.focus() })
 </script>
 
 <template>
@@ -50,8 +51,7 @@ useShortcuts(() => t('agents.nav.chat'), () => [{ keys: '/', label: t('agents.ch
     <template #actions><Button size="sm" :to="linkTo('chat.thread', { id: 'new' })!"><template #icon><Icon name="plus" /></template>{{ t('agents.chat.list.new') }}</Button></template>
   </PaneHead>
   <div v-if="some && !reading.failed.value" class="find"><Input ref="find" v-model="search" type="search" name="find" size="sm" :aria-label="t('agents.chat.list.find')" :placeholder="t('agents.chat.list.find')"><template #prefix><Icon name="search" size="sm" /></template></Input></div>
-  <!-- That nothing could be read stands beside it, once. -->
-  <ItemList v-if="!reading.failed.value || alone" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(wayTo(id)) }" @retry="reading.retry">
+  <ItemList v-if="!reading.failed.value || tells" :model-value="current" :label="t('agents.nav.chat')" :groups="reading.loading.value || reading.failed.value ? [] : groups" :of="search" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.list.failed') : undefined" :follow="!alone" @update:model-value="(id) => { if (id && !alone) void router.push(wayTo(id)) }" @retry="reading.retry">
     <template #lead="{ item }"><AgentMark :agent="agentOf(item.id)" /></template>
     <template #empty>
       <EmptyState v-if="search" :query="search"><template #action><Button size="sm" @click="search = ''">{{ t('agents.desk.empty.clear') }}</Button></template></EmptyState>

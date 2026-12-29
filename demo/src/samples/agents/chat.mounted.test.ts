@@ -3,7 +3,11 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { settle } from '../../../../scripts/test/mount'
 import { openSample, type OpenSample } from '../testing'
+import type { Ref } from 'vue'
 import type { Showing } from '../sample'
+import type { State } from './model'
+import { find } from './rules/tables'
+import { useStore } from './store'
 
 const text = (element: Element | null | undefined): string => (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
 const all = (root: ParentNode, selector: string): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(selector)]
@@ -25,6 +29,7 @@ const send = async (field: HTMLElement | null): Promise<void> => {
   field!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
   await settle(8)
 }
+const state = (): State => useStore().state.value
 const open = (path = '/chat', show: Showing = 'normal') => openSample('agents', path, { show })
 type Opened = Pick<OpenSample<unknown, unknown>, 'root' | 'context'>
 /** Lets so many seconds pass on the clock of the sample. */
@@ -169,7 +174,7 @@ describe('the chat', () => {
     await router.push('/chat/T-1?open=D-1&compare=1')
     await settle(8)
     const side = pane(root, 'side')
-    expect(all(side, 'thead th').map(text)).toEqual(['Sailing', 'Wind', 'Bookings', 'Cars'])
+    expect(all(side, 'thead th').map(text)).toEqual(['Sailing', 'Mean wind', 'Bookings', 'Cars'])
     expect(all(side, 'ins').map(text)).toEqual(['Cars', 'Added: 14', 'Added: 29', 'Added: 26', 'Added: 33', 'Added: 12', 'Added: 88'])
     expect(side.querySelector('del')).toBeNull()
   })
@@ -237,6 +242,58 @@ describe('the chat', () => {
     await pass(here, 10)
     expect(text(pane(root, 'side'))).toContain('One passage shorter')
     sessionStorage.clear()
+  })
+
+  test('what was typed to a conversation that a reload has taken along does not come back in the next one', async () => {
+    sessionStorage.setItem('ui-draft:tillerway.T-4', JSON.stringify('Only for Priya'))
+    sessionStorage.setItem('ui-draft:tillerway.T-1', JSON.stringify('And the ship?'))
+    const { root } = await open('/chat/new?agent=handbook')
+    expect([sessionStorage.getItem('ui-draft:tillerway.T-4'), sessionStorage.getItem('ui-draft:tillerway.T-1') === null]).toEqual([null, false])
+    await press(pane(root, 'main').querySelector('.ui-agent-replies button'))
+    expect(field(root)!.value).toBe('')
+    sessionStorage.clear()
+  })
+
+  test('a question that waits for the connection goes to the agent it was written to', async () => {
+    const { root, context, router } = await open('/chat/new?agent=timetable', 'offline')
+    await write(field(root), 'What about the crew?')
+    await send(field(root))
+    await press(pane(root, 'main').querySelector('.whom button'))
+    await press(all(document, '[role="option"], [role="menuitemradio"], [role="radio"]').find((each) => text(each).startsWith('Handbook')))
+    expect(text(pane(root, 'main'))).toContain('It reads: Operations manual')
+    ;(context.show as Ref<Showing>).value = 'normal'
+    await settle(12)
+    expect(router.currentRoute.value.params['id']).toBe('T-4')
+    expect(text(pane(root, 'main').querySelector('.ui-pane-head'))).toContain('Timetable planner')
+    sessionStorage.clear()
+  })
+
+  test('once a second agent has answered, every message has its name', async () => {
+    const here = await open('/chat/T-1')
+    expect(pane(here.root, 'main').querySelector('.messages')!.getAttribute('data-variant')).toBe('turns')
+    await write(field(here.root), '@Handbook Who may board without a ticket?')
+    await send(field(here.root))
+    await pass(here, 20)
+    expect(pane(here.root, 'main').querySelector('.messages')!.getAttribute('data-variant')).toBe('rows')
+    expect(text(said(here.root).at(-1))).toContain('Handbook')
+  })
+
+  test('what somebody marks as read is read at once', async () => {
+    const { root } = await open('/chat/T-3')
+    const unread = (): boolean => find(state(), 'threads', 'T-3')!.seen < find(state(), 'messages', 'M-3')!.at
+    expect(unread()).toBeTrue()
+    await press(named(pane(root, 'main'), 'Mark read'))
+    expect(unread()).toBeFalse()
+  })
+
+  test('the key that looks for a conversation brings the list back that was put away', async () => {
+    localStorage.clear()
+    const { root } = await open('/chat/T-1')
+    await press(pane(root, 'list').querySelector('[aria-label^="Hide"]'))
+    root.querySelector('main')!.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }))
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(document.activeElement?.getAttribute('name')).toBe('find')
+    expect(document.activeElement!.closest('[inert]')).toBeNull()
   })
 
   test('an answer says when it has read what changes all day', async () => {
@@ -385,6 +442,24 @@ test('on a phone a wish that changes nothing is answered where it was typed', ()
   expect(root.querySelector('.answered')).toBeNull()
 }))
 
+test('on a phone a document says what the agent does to another one, and leads there when it is ready', () => onPhone(async () => {
+  const here = await open('/chat/T-1')
+  const { root, router } = here
+  await write(field(root), 'Write to the guests')
+  await send(field(root))
+  await pass(here, 20)
+  expect(text(said(root).at(-1))).toContain('not submitted yet')
+  await router.push('/chat/T-1?open=D-3')
+  await settle(8)
+  await write(field(root, 'wish'), 'Make it shorter')
+  await send(field(root, 'wish'))
+  await router.push('/chat/T-1?open=D-1')
+  await settle(8)
+  expect(text(root.querySelector('.answered[role="status"]'))).toBe('It is working on "Notice to guests" now.')
+  await pass(here, 20)
+  expect(text(root.querySelector('.answered[role="status"]'))).toBe('Version 2 of "Notice to guests" is ready. Open it')
+}))
+
 test('on a phone one of the three stands there at a time, and it heads the page', () => onPhone(async () => {
   for (const [path, title] of [['/chat', 'Chat'], ['/chat/T-1', 'Storm on Saturday'], ['/chat/T-1?open=D-1', 'Saturday, 21 Nov: sailings at risk'], ['/chat/T-1?open=manual&at=M-5.2', 'Operations manual']]) {
     const { root } = await open(path)
@@ -404,6 +479,8 @@ describe('the states of the chat', () => {
     expect(field(root)).toBeNull()
     // Nothing says that there are no conversations.
     expect(text(pane(root, 'list'))).toBe('ChatNew')
+    // Beside a new one nothing else says so.
+    expect(text(pane((await open('/chat/new', 'error')).root, 'list'))).toContain('The conversations could not be read')
   })
   test('nobody works here yet; a conversation that is not there', async () => {
     expect(text((await open('/chat', 'empty')).root.querySelector('main'))).toContain('Nobody to ask yet')

@@ -27,6 +27,8 @@ export interface Answer {
   next?: string[]
   /** It needs the booking system, which is busy until 09:46: how far it gets without it. */
   without?: string
+  /** Or what it answers out of what it has counted before. */
+  meanwhile?: Pick<Answer, 'steps' | 'text' | 'cites'>
 }
 export const saidOf = <T extends string>(said: Said<T>, state: State): T => (typeof said === 'function' ? said(state) : said)
 
@@ -35,6 +37,7 @@ const manual = (n: number, quote: string): Cite => ({ n, source: 'manual', quote
 const sailings = atRisk.map(({ sailing }) => sailing)
 const spoken = (all: readonly string[]): string => all.join(', ').replace(/, ([^,]*)$/, ' and $1')
 const paidThisMonth = (state: State): number => state.runs.filter((run) => run.agent === 'refunds').reduce((sum, run) => sum + run.results, 0)
+const ofSaturday = `The ${spoken(sailings)}. The wind reaches ${windLimit} to ${Math.max(...atRisk.map(({ wind }) => wind))} m/s from the north-west [1], and ships do not berth at Tarnholm from ${windLimit} m/s [2].`
 const costOfSunday = extraSailing.reduce((sum, { cents }) => sum + cents, 0)
 const carAndDriver: Cents = fareOf({ adults: 1, cars: 1 })
 const lastWeek = (state: State): Run[] => state.runs.filter((run) => run.agent === 'site' && run.results > 0 && new Date(run.startedAt).getDate() >= 9 && new Date(run.startedAt).getDate() <= 15)
@@ -43,7 +46,7 @@ export const answers: Answer[] = [
   // ---- Timetable planner ----
   {
     by: ['timetable'], words: ['write|notice|tell', 'guest'], steps: ['Read the table of the sailings at risk', 'Wrote the notice in English and German'],
-    text: `The notice is ready, ${wordsIn(notice)} words in English and German. The two other sailings have ${free('cars')} places for ${riskSum('cars')} cars, so it asks guests with a car to be quick. I cannot send it: a message to ${riskSum('bookings')} bookings needs your yes.`,
+    text: `The notice about Saturday is ready, ${wordsIn(notice)} words in English and German. The two other sailings have ${free('cars')} places for ${riskSum('cars')} cars, so it asks guests with a car to be quick. I cannot send it: a message to ${riskSum('bookings')} bookings needs your yes.`,
     writes: { document: null, title: noticeTitle, kind: 'notice', markdown: notice, what: 'The first one' }, next: ['Make it shorter', 'Add a phone number'],
   },
   {
@@ -59,12 +62,13 @@ export const answers: Answer[] = [
   },
   {
     by: ['timetable'], words: ['risk|storm|cancel', 'saturday'], steps: ['Read the wind forecast', 'Read the operations manual, 4.2', 'Counted the bookings'], opens: 'D-1',
-    text: `The ${spoken(sailings)}. The wind reaches ${windLimit} to ${Math.max(...atRisk.map(({ wind }) => wind))} m/s from the north-west [1], and ships do not berth at Tarnholm from ${windLimit} m/s [2]. That concerns ${riskSum('bookings')} bookings with ${riskSum('guests')} guests [3].`,
+    text: `${ofSaturday} That concerns ${riskSum('bookings')} bookings with ${riskSum('guests')} guests [3].`,
+    meanwhile: { steps: ['Read the wind forecast', 'Read the operations manual, 4.2', 'Read my table of 09:10'], text: `${ofSaturday} That concerns ${riskSum('bookings')} bookings with ${riskSum('guests')} guests, as I counted them at 09:10. The booking system does not answer now.`, cites: stormCites.slice(0, 2) },
     cites: stormCites, next: ['Write to the guests', 'Do they fit on the 07:05 and the 19:40?'],
   },
   {
     by: ['timetable', 'refunds'], words: ['18 nov|18.11|yesterday|wednesday'], steps: ['Read the storm notice, R-2412'],
-    text: `We cancelled ${cancelled.length} sailings at 14:38, with ${cancelled.reduce((sum, { bookings }) => sum + bookings, 0)} bookings. All guests were told by 14:44 and had until this morning, 09:00, to choose another sailing or their money.`, next: ['Write to the guests'],
+    text: `We cancelled ${cancelled.length} sailings at 14:38, with ${cancelled.reduce((sum, { bookings }) => sum + bookings, 0)} bookings. All guests were told by 14:44 and had until this morning, 09:00, to choose another sailing or their money.`,
   },
   {
     by: ['timetable'], words: ['full|07:05', 'october|full'], steps: ['Counted the bookings of October'],

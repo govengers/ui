@@ -15,6 +15,7 @@ import { useShortcuts } from '../../../../../ui/shortcuts'
 import { linkTo } from '../routes'
 import { docsOf } from '../rules/chat'
 import { useReading, useStore } from '../store'
+import { dropStrays } from './along'
 import DocumentPane from './DocumentPane.vue'
 import NewTalk from './NewTalk.vue'
 import SourcePane from './SourcePane.vue'
@@ -25,6 +26,7 @@ import { useChat } from './useChat'
 const { t } = useI18n()
 const router = useRouter()
 const { state } = useStore()
+dropStrays(state.value)
 const reading = useReading()
 const chat = useChat()
 const { thread, beginning, named, unknown } = chat
@@ -32,6 +34,7 @@ const { thread, beginning, named, unknown } = chat
 const opened = computed(() => (reading.failed.value ? undefined : chat.opened.value))
 const panes = useTemplateRef<InstanceType<typeof Panes>>('panes')
 const talk = useTemplateRef<InstanceType<typeof Talk>>('talk')
+const list = useTemplateRef<InstanceType<typeof ThreadList>>('list')
 const single = computed(() => panes.value?.room === 'narrow')
 const nobody = computed(() => state.value.agents.length === 0)
 
@@ -57,7 +60,13 @@ watch(() => ({ of: thread.value?.id, all: written.value }), (now, was) => {
   void router.replace(chat.toDocument(doc))
 })
 
+/** Also while the list is put away. The pane that comes takes the focus to its head, then its field has it. */
+function seek(): void {
+  panes.value?.open('list')
+  setTimeout(() => list.value?.find())
+}
 useShortcuts(() => t('agents.nav.chat'), () => [
+  { keys: '/', label: t('agents.chat.list.find'), run: seek },
   { keys: 'n', label: t('agents.chat.list.new'), run: () => void router.push(linkTo('chat.thread', { id: 'new' })!) },
   { keys: 'r', label: t('agents.chat.keys.write'), run: () => talk.value?.focus(), when: thread.value !== undefined },
 ])
@@ -74,7 +83,7 @@ watch(() => thread.value?.id, async (now, was) => { if (was === undefined && now
       :list="{ label: t('agents.chat.list.label'), size: 17, min: 14, max: 26, folds: true }" :main="{ label: thread?.title ?? t('agents.chat.new.title'), min: 26, bare: true, of: thread?.id ?? 'new' }"
       :side="opened ? { label: sideLabel, of: opened.id, size: 30, min: 21, max: 48, closes: true } : undefined" @close="chat.close('opened')"
     >
-      <template #list><ThreadList :chat="chat" :reading="reading" :alone="single && !named" /></template>
+      <template #list><ThreadList ref="list" :chat="chat" :reading="reading" :alone="single && !named" /></template>
       <template #main><NewTalk v-if="beginning" :chat="chat" /><Talk v-else-if="thread" ref="talk" :key="thread.id" :thread="thread" :chat="chat" :reading="reading" /></template>
       <template v-if="opened && thread" #side>
         <template v-if="reading.loading.value"><PaneHead :level="single ? 1 : 2" :title="sideLabel" /><Skeleton :lines="6" /></template>

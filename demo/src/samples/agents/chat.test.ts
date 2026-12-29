@@ -3,17 +3,19 @@ import { describe, expect, test } from 'bun:test'
 import { commands, perform, type CommandName, type InputOf } from './commands'
 import { answers, saidOf } from './data/answers'
 import { sectionAt, sections } from './data/questionCases'
+import { notice } from './data/notice'
 import { startState } from './data/start'
+import { chat } from './messages/chat'
 import type { Message, State } from './model'
 import { advance } from './play/advance'
-import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, shownOf, stateOf, threadRows } from './rules/chat'
+import { claimOf, doingOf, headingOf, isAnswering, isUnread, passageOf, pathOf, sentBeside, shownOf, stateOf, threadRows } from './rules/chat'
 import { liveSetup, resultOf, workingOf } from './rules/tests'
 import { sourcesOf } from './chat/lines'
 import { deskOf } from './rules/desk'
 import { compareTables } from './rules/compareTables'
 import { blocksOf } from './rules/documents'
 import { answerTo } from './rules/reply'
-import { exampleFor, revise, soundsLikeAWish } from './rules/revise'
+import { exampleFor, partOf, revise, soundsLikeAWish } from './rules/revise'
 import { find, get } from './rules/tables'
 import { nov, opening, second } from './rules/time'
 
@@ -74,6 +76,25 @@ describe('what the agents know', () => {
     expect(said('What does an extra sailing on Sunday cost?')).toContain('€1,654.64')
     expect(said('How full was the 07:05 in October?')).toStartWith('58%')
   })
+  test('what it says of the bookings while their system is busy it has counted before, and says so', () => {
+    const [busy, back] = [answerTo(start, 'T-1', { text: 'Which sailings are at risk on Saturday?', about: [] }), answerTo(wait(start, 300), 'T-1', { text: 'Which sailings are at risk on Saturday?', about: [] })]
+    expect([busy.text.includes('as I counted them at 09:10'), busy.cites!.map(({ source }) => source), busy.breaks]).toEqual([true, ['forecast', 'manual'], undefined])
+    expect([back.text.includes('09:10'), back.cites!.map(({ source }) => source)]).toEqual([false, ['forecast', 'manual', 'bookings']])
+  })
+  test('a source beside the question is where it looks', () => {
+    const from = (source: string, text: string, state = start) => answerTo(state, 'T-1', { text, about: [{ kind: 'source', id: source }] })
+    expect(from('forecast', 'What is the mean wind at 13:00?')).toMatchObject({ text: '13:00, mean wind 19 m/s, gusts 26 m/s, from NW [1].', cites: [{ source: 'forecast', quote: '| 13:00 | 19 m/s | 26 m/s | NW |' }] })
+    expect(from('manual', 'Which wind limit holds at Skerrin?').cites!.map(({ source }) => source)).toContain('manual')
+    expect(from('timetable', 'How many guests and cars does the Alma carry?').cites![0]!.quote).toStartWith('The Alma and the Birka carry 220 guests')
+    expect(from('forecast', 'Who won the match?')).toMatchObject({ text: 'The wind forecast says nothing about that.' })
+    expect(from('bookings', 'How many go at 10:10?').breaks).toContain('09:46')
+    expect(from('bookings', 'How many go at 10:10?', wait(start, 300)).text).toStartWith('10:10, bookings 41')
+  })
+  test('yesterday leads to no notice about Saturday', () => {
+    expect(answerTo(start, 'T-1', { text: 'What did we do on 18 Nov?', about: [] }).next).toBeUndefined()
+    expect(answerTo(start, 'T-1', { text: 'Write to the guests', about: [] }).text).toStartWith('The notice about Saturday is ready')
+    expect(get(start, 'sources', 'forecast').text).toContain('| 19 m/s | 26 m/s |')
+  })
   test('what another agent knows is handed to it, and what nobody knows is said', () => {
     const { text, next } = answerTo(start, 'T-1', { text: 'What is with booking 58213?', about: [] })
     expect([text, next]).toEqual(['That is not in what I read. Refund clerk knows it.', ['@Refund clerk What is with booking 58213?']])
@@ -91,7 +112,7 @@ describe('an answer', () => {
     expect(last(state, 'T-1')).toMatchObject({ from: 'timetable', state: 'thinking', step: 0, words: 0 })
     expect(refused(state, 'sendMessage', { thread: 'T-1', text: 'And?' })).toBe('answering')
     expect(last(wait(state, 1), 'T-1')).toMatchObject({ state: 'thinking', step: 1 })
-    expect(shownOf(last(wait(state, 2), 'T-1'))).toStartWith('The notice is')
+    expect(shownOf(last(wait(state, 2), 'T-1'))).toStartWith('The notice about')
     expect(last(wait(state, 6), 'T-1')).toMatchObject({ state: 'done', opens: 'D-3', version: 1, writes: null })
   })
   test('stops with what is there, is tried again, and both tries stay', () => {
@@ -100,6 +121,19 @@ describe('an answer', () => {
     expect(wait(cut, 60).messages).toEqual(wait(cut, 3.2).messages.map((each) => find(wait(cut, 60), 'messages', each.id)!))
     const again = wait(run(cut, 'retryAnswer', { message: last(cut, 'T-1').id }, 4), 20)
     expect(pathOf(again, 'T-1').at(-1)!.tries.map(({ state }) => state)).toEqual(['stopped', 'done'])
+  })
+  test('stops as often as somebody stops it', () => {
+    const asked = run(start, 'startThread', { agent: 'handbook', text: 'Who may board without a ticket?' }, 1)
+    const cut = run(asked, 'cancelAnswer', { thread: 'T-4' }, 1.2)
+    const again = run(cut, 'retryAnswer', { message: last(cut, 'T-4').id }, 2)
+    expect(isAnswering(again, 'T-4')).toBeTrue()
+    const twice = run(again, 'cancelAnswer', { thread: 'T-4' }, 2.2)
+    expect([isAnswering(twice, 'T-4'), stateOf(twice, last(twice, 'T-4'))]).toEqual([false, 'stopped'])
+  })
+  test('to a wish is tried again from the version it was asked of', () => {
+    const again = wait(run(start, 'retryAnswer', { message: 'M-7' }, 1), 12)
+    expect(last(again, 'T-1')).toMatchObject({ text: 'Version 2 has the cars: 88 cars on the 3 sailings at risk.', opens: 'D-1', version: 2 })
+    expect(get(again, 'docs', 'D-1').versions).toHaveLength(2)
   })
   test('breaks off while the booking system is busy, and goes through once it is back', () => {
     const broken = wait(ask('T-1', 'Do they fit on the 07:05 and the 19:40?'), 10)
@@ -162,6 +196,34 @@ describe('documents', () => {
     expect(last(revise(written, 'D-3', 'Paint it blue', 13), 'T-1')).toMatchObject({ opens: null, text: 'I left it as it is. I can make all of it or one passage shorter, take a passage out, or add the number of the counter.' })
     // Said in the conversation, without naming it, a wish is about the last document.
     expect(last(wait(ask('T-1', 'Make it shorter', 13, written), 30), 'T-1')).toMatchObject({ opens: 'D-3', version: 2 })
+  })
+  test('a passage is the one that was marked, also where its words stand twice', () => {
+    const parts = (state: State): string[] => get(state, 'docs', 'D-3').versions.at(-1)!.markdown.split('\n\n')
+    const before = parts(written)
+    const marked = wait(run(written, 'reviseDocument', { document: 'D-3', wish: 'Take this out', passage: '16:00', part: 1 }, 13), 25)
+    expect(parts(marked).map((part, at) => part === before[at])).toEqual([true, false, true, true, true, true, true])
+    expect(partOf(before.join('\n\n'), 'Saturday, 21 Nov 2026: strong wind, sailings at risk')).toBe(0)
+  })
+  test('a notice keeps something to say: the last of it is not taken out', () => {
+    let state = revise(written, 'D-3', 'Only in English', 13)
+    for (const at of [20, 40]) state = wait(run(state, 'reviseDocument', { document: 'D-3', wish: 'Remove this', passage: get(state, 'docs', 'D-3').versions.at(-1)!.markdown.split('\n\n')[1]!, part: 1 }, at), at + 10)
+    expect(get(state, 'docs', 'D-3').versions.at(-1)!.markdown.split('\n\n')).toHaveLength(2)
+    expect(last(state, 'T-1')).toMatchObject({ opens: null, text: 'Nothing would be left of it, so I left it as it is.' })
+  })
+  test('a number that is to go goes, and one that is not there is said to be missing', () => {
+    expect(last(revise(written, 'D-3', 'Remove the phone number', 13), 'T-1')).toMatchObject({ opens: null, text: 'There is no phone number in it, so I left it as it is.' })
+    const without = revise(revise(written, 'D-3', 'Add a phone number', 13), 'D-3', 'Remove the phone number', 30)
+    expect(get(without, 'docs', 'D-3').versions.map(({ markdown }) => markdown.includes('0800'))).toEqual([false, true, false])
+  })
+  test('the same guests are asked about once: a notice of another conversation waits for the first', () => {
+    const asked = run(written, 'requestSend', { document: 'D-3' }, 12)
+    const other = wait(run(asked, 'startThread', { agent: 'timetable', text: 'Write to the guests' }, 13), 30)
+    const { opens } = last(other, 'T-4')
+    expect(refused(other, 'requestSend', { document: opens! })).toBe('sendElsewhere')
+    const declined = run(other, 'decideRequest', { request: asked.requests.at(-1)!.id, answer: 'decline', reason: 'Not yet' }, 31)
+    expect([sentBeside(declined, opens!), refused(declined, 'requestSend', { document: opens! })]).toEqual([undefined, undefined])
+    const sent = run(other, 'decideRequest', { request: asked.requests.at(-1)!.id, answer: 'approve' }, 31)
+    expect(sentBeside(sent, opens!)?.state).toBe('approved')
   })
   test('sending it is a request on the Desk, said in the conversation, once', () => {
     const asked = run(written, 'requestSend', { document: 'D-3' }, 12)
@@ -239,7 +301,7 @@ describe('documents', () => {
   })
   test('of two versions a table says row by row what changed', () => {
     const [one, two] = get(start, 'docs', 'D-1').versions.map(({ markdown }) => blocksOf(markdown))
-    expect([one![1]!.text, two![1]!.text]).toEqual(['10:10, Wind 17 m/s, Bookings 41', '10:10, Wind 17 m/s, Bookings 41, Cars 29'])
+    expect([one![1]!.text, two![1]!.text]).toEqual(['10:10, Mean wind 17 m/s, Bookings 41', '10:10, Mean wind 17 m/s, Bookings 41, Cars 29'])
   })
 })
 
@@ -309,10 +371,19 @@ test('the example in the field for a change is one that has not been done yet, a
   expect(seen).toEqual(['guests', 'only', 'ship'])
 })
 
+test('whatever the field gives as an example works in the words of both languages', () => {
+  const kinds = { risk: get(start, 'docs', 'D-1'), fuel: get(start, 'docs', 'D-2'), notice: { kind: 'notice' as const, versions: [{ ...get(start, 'docs', 'D-1').versions[0]!, markdown: notice }] } }
+  const of = { guests: 'risk', only: 'risk', ship: 'risk', percent: 'fuel', cost: 'fuel', german: 'notice', phone: 'notice', short: 'notice' } as const
+  for (const { document } of [chat.en, chat.de]) for (const [example, kind] of Object.entries(of)) {
+    const words = document.wish[example as keyof typeof of].replace(/^.*: /, '')
+    expect([words, 'cannot' in revise(kinds[kind], words)]).toEqual([words, false])
+  }
+})
+
 test('two tables are compared by their columns and rows; what is no table alone is compared as a text', () => {
   const [first, second] = get(start, 'docs', 'D-1').versions
   const cars = compareTables(first!.markdown, second!.markdown)!
-  expect(cars.heads.map(({ name, fate }) => [name, fate])).toEqual([['Sailing', 'same'], ['Wind', 'same'], ['Bookings', 'same'], ['Cars', 'new']])
+  expect(cars.heads.map(({ name, fate }) => [name, fate])).toEqual([['Sailing', 'same'], ['Mean wind', 'same'], ['Bookings', 'same'], ['Cars', 'new']])
   expect(cars.rows.map(({ cells }) => cells.at(-1)!.fate)).toEqual(Array(6).fill('new'))
   // What is gone stands where it was.
   const fewer = compareTables(second!.markdown, revisedBy(second!.markdown, 'only the ones at risk, without the bookings'))!

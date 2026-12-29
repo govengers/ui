@@ -3,7 +3,7 @@
 // for what is to be different. A notice is sent from here, which is a request on the Desk.
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRouter, type RouteLocationRaw } from 'vue-router'
 import Button from '../../../../../ui/Button/Button.vue'
 import Chart from '../../../../../ui/Chart/Chart.vue'
 import CopyButton from '../../../../../ui/CopyButton/CopyButton.vue'
@@ -17,13 +17,13 @@ import Diff from '../../../../../ui/blocks/Diff/Diff.vue'
 import { accepted, useAct } from '../act'
 import type { Thread } from '../model'
 import { useWords } from '../parts/words'
-import { hasBroken, isAnswering, isMine, pathOf, sendOf, toSend } from '../rules/chat'
+import { answerUnderWay, hasBroken, isAnswering, isMine, pathOf, sendOf, sentBeside, toSend } from '../rules/chat'
 import { compareTables } from '../rules/compareTables'
 import { blocksOf, plainOf, pointsOf } from '../rules/documents'
 import { authorOf } from '../rules/reply'
 import { exampleFor, touches } from '../rules/revise'
 import { riskSum } from '../data/saturday'
-import { get } from '../rules/tables'
+import { find, get } from '../rules/tables'
 import { useStore } from '../store'
 import DocumentTabs from './DocumentTabs.vue'
 import DocumentText from './DocumentText.vue'
@@ -77,27 +77,35 @@ const menu = computed<MenuEntry[]>(() => [
 
 // ---- what is to be different ----
 const draft = `tillerway.${doc.value.id}`
+/** A chip is the passage and the part it was marked in: `3:You can move`, or `:` before one that goes over several. */
+const passageIn = (id: string): { passage: string; part?: number } => { const [, part, passage] = /^(\d*):([^]*)$/.exec(id) ?? ['', '', id]; return { passage: passage!, ...(part === '' ? {} : { part: Number(part) }) } }
 /** A passage that is not in the newest version any more has to be marked again. */
-const chips = useAlong(draft, ({ id }) => doc.value.versions.at(-1)!.markdown.split(/\n{2,}/).some((part) => touches(part, id)))
+const chips = useAlong(draft, ({ id }) => doc.value.versions.at(-1)!.markdown.split(/\n{2,}/).some((each) => touches(each, passageIn(id).passage)))
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')
-function pick(passage: string): void {
-  chips.value = [{ id: passage, label: passage.replace(/\s+/g, ' '), icon: 'quote' }]
+function pick(passage: string, part?: number): void {
+  chips.value = [{ id: `${part ?? ''}:${passage}`, label: passage.replace(/\s+/g, ' '), icon: 'quote' }]
   field.value?.focus()
 }
 /** Without a pointer a passage is taken from this list. */
-const passages = computed<ComposerTrigger[]>(() => [{ sign: '@', label: t('agents.chat.document.passage'), icon: 'quote', options: version.value.markdown.split(/\n{2,}/).map(plainOf).filter((part) => part !== '' && !part.startsWith('|') && part !== '---').map((part) => ({ value: part, label: part, run: () => pick(part) })) }])
-const wish = ({ text, chips: [passage] }: { text: string; chips: readonly ComposerChip[] }): Promise<void> => accepted(act('reviseDocument', { document: doc.value.id, wish: text, ...(passage ? { passage: passage.id } : {}) }))
+const passages = computed<ComposerTrigger[]>(() => [{ sign: '@', label: t('agents.chat.document.passage'), icon: 'quote', options: version.value.markdown.split(/\n{2,}/).map(plainOf).flatMap((part, at) => (part === '' || part.startsWith('|') || part === '---' ? [] : [{ value: `${at}`, label: part, run: () => pick(part, at) }])) }])
+const wish = ({ text, chips: [passage] }: { text: string; chips: readonly ComposerChip[] }): Promise<void> => accepted(act('reviseDocument', { document: doc.value.id, wish: text, ...(passage ? passageIn(passage.id) : {}) }))
 const placeholder = computed(() => t(`agents.chat.document.wish.${exampleFor(doc.value) ?? 'any'}`))
 
-/** On a phone the conversation is another screen: why a wish brought no new version is said here. */
-const answered = computed(() => {
+/** On a phone the conversation is another screen: what it works on, that another document is ready, and why a wish brought no new version are said here. */
+const answered = computed((): { text: string; to?: RouteLocationRaw } | undefined => {
   const [asked, last] = pathOf(state.value, props.thread.id).slice(-2).map(({ message }) => message)
-  return props.alone && last?.state === 'done' && last.opens === null && last.request === null && asked?.about.some(({ id }) => id === doc.value.id) ? last.text : undefined
+  if (!props.alone || !asked || !last) return undefined
+  if (answerUnderWay(state.value, props.thread.id)) return asked.about.some(({ id }) => id === doc.value.id) ? undefined : { text: t('agents.chat.document.works', { title: find(state.value, 'docs', asked.about[0]?.id)?.title ?? asked.text }) }
+  if (last.state !== 'done' || last.request !== null) return undefined
+  const other = last.opens === doc.value.id ? undefined : find(state.value, 'docs', last.opens)
+  if (other) return { text: t('agents.chat.document.ready', { n: last.version, title: other.title }), to: props.chat.toDocument(other.id) }
+  return last.opens === null && asked.about.some(({ id }) => id === doc.value.id) ? { text: last.text } : undefined
 })
 
 // ---- sending ----
 const request = computed(() => sendOf(state.value, doc.value.id))
-const canSend = computed(() => mine.value && isNewest.value && toSend(state.value, doc.value) !== undefined)
+const canSend = computed(() => mine.value && isNewest.value && toSend(state.value, doc.value) !== undefined && beside.value?.state !== 'pending')
+const beside = computed(() => (request.value || doc.value.kind !== 'notice' ? undefined : sentBeside(state.value, doc.value.id)))
 /** One version waits already: the newest takes its place in the request. */
 const instead = computed(() => request.value?.state === 'pending')
 const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.value.markdown) : []))
@@ -122,8 +130,9 @@ const points = computed(() => (doc.value.kind === 'fuel' ? pointsOf(version.valu
   <PaneFoot v-if="mine" class="foot">
     <!-- In the place of the button that asked for it. -->
     <SentNote v-if="request" ref="sent" class="sent" :request="request" />
-    <template v-if="canSend"><Button :variant="instead ? 'secondary' : 'primary'" data-action="requestSend" :disabled="answering" @click="ask">{{ t(instead ? 'agents.chat.document.sendInstead' : 'agents.chat.document.send', { n: version.n }) }}</Button><span v-if="!instead">{{ t('agents.chat.document.sendFirst', { n: riskSum('bookings') }) }}</span></template>
-    <p v-if="answered && isNewest" class="answered" role="status">{{ answered }}</p>
+    <SentNote v-else-if="beside" class="sent" :request="beside" beside />
+    <template v-if="canSend"><Button :variant="instead || beside ? 'secondary' : 'primary'" data-action="requestSend" :disabled="answering" @click="ask">{{ t(instead ? 'agents.chat.document.sendInstead' : 'agents.chat.document.send', { n: version.n }) }}</Button><span v-if="!instead">{{ t('agents.chat.document.sendFirst', { n: riskSum('bookings') }) }}</span></template>
+    <p v-if="answered && isNewest" class="answered" role="status">{{ answered.text }} <RouterLink v-if="answered.to" :to="answered.to">{{ t('agents.chat.document.toReady') }}</RouterLink></p>
     <Composer
       v-if="isNewest" ref="field" v-model:chips="chips" class="wish" name="wish" :label="placeholder" :send="wish" action="reviseDocument" :answering="answering" :hold="hasBroken(state, thread.id)" :stop="() => act('cancelAnswer', { thread: thread.id })" stop-action="cancelAnswer" :offline="lostSince !== null"
       :triggers="doc.kind === 'notice' || doc.kind === 'text' ? passages : []" :draft-key="draft" :closed="agent.paused === null ? undefined : t('agents.chat.document.paused', { name: agent.name })"

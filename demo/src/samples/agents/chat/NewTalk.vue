@@ -7,6 +7,7 @@ import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import ValuePicker from '../../../../../ui/ValuePicker/ValuePicker.vue'
 import AgentReplies from '../../../../../ui/blocks/AgentDock/AgentReplies.vue'
 import Composer from '../../../../../ui/blocks/Composer/Composer.vue'
+import type { ComposerMessage } from '../../../../../ui/blocks/Composer/composer'
 import { accepted, useAct } from '../act'
 import { useWords } from '../parts/words'
 import { isMine } from '../rules/chat'
@@ -38,8 +39,9 @@ const reads = computed(() => agent.value.reads.map((each) => find(state.value, '
 const field = useTemplateRef<InstanceType<typeof Composer>>('field')
 const refused = ref<{ of: string; why: string }>()
 const open = (): Promise<unknown> => router.push(props.chat.toThread(state.value.threads.at(-1)!.id))
-async function send({ text }: { text: string }): Promise<void> {
-  await accepted(act('startThread', { agent: agent.value.id, text }))
+/** A question that had to wait for the connection goes to the agent it was written to; after a reload that is the one who stands there again. */
+async function send({ text, stamp }: ComposerMessage): Promise<void> {
+  await accepted(act('startThread', { agent: typeof stamp === 'string' ? stamp : agent.value.id, text }))
   await open()
 }
 async function say(text: string): Promise<void> {
@@ -57,7 +59,7 @@ async function say(text: string): Promise<void> {
       <p>{{ jobOf(agent.job) }} {{ reads.length > 0 ? t('agents.chat.new.reads', { sources: reads.join(', ') }) : t('agents.chat.new.runs') }}</p>
       <section v-if="agent.questions.length > 0"><h2>{{ t('agents.chat.new.asked') }}</h2><AgentReplies :texts="agent.questions" :refused="refused" @say="say" /></section>
     </div>
-    <div class="field"><Composer ref="field" :label="t('agents.chat.field.ask', { agent: agent.name })" :send="send" action="startThread" autofocus draft-key="tillerway.new" :offline="lostSince !== null" /></div>
+    <div class="field"><Composer ref="field" :label="t('agents.chat.field.ask', { agent: agent.name })" :send="send" :stamp="agent.id" action="startThread" autofocus draft-key="tillerway.new" :offline="lostSince !== null" /></div>
   </section>
 </template>
 

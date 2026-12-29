@@ -23,7 +23,7 @@ export function riskTable({ columns, sailings }: RiskTable = { columns: ['bookin
   const risky = rows.filter(isAtRisk)
   const total = (column: Column): string => (column === 'ship' ? '' : bold(risky.reduce((sum, row) => sum + row[column], 0), true))
   return [
-    rowOf('Sailing', 'Wind', ...shown.map((column) => heads[column])),
+    rowOf('Sailing', 'Mean wind', ...shown.map((column) => heads[column])),
     rowOf('---', '---:', ...shown.map((column) => (column === 'ship' ? '---' : '---:'))),
     ...rows.map((row) => rowOf(bold(row.sailing, isAtRisk(row)), bold(`${row.wind} m/s`, isAtRisk(row)), ...shown.map((column) => row[column]))),
     rowOf(`**${risky.length} at risk**`, '', ...shown.map(total)),

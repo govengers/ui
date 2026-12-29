@@ -1,10 +1,10 @@
 // How an answer comes about: the agent looks at one thing after the other, then its words come in, and
 // what it writes along with them stands there. Everything is in line on the clock, so it can be stopped at
 // any moment. The work of some agents is answering (Handbook): each answer of theirs is a run.
-import type { Answer } from '../data/answers'
 import { message } from '../data/threads'
-import type { About, Agent, Doc, Id, Message, Moment, PlanStep, State, Writing } from '../model'
-import { doingOf, isAnswering } from '../rules/chat'
+import type { Agent, Doc, Id, Message, Moment, PlanStep, State, Writing } from '../model'
+import { answerUnderWay, doingOf } from '../rules/chat'
+import type { Told } from '../rules/reply'
 import { nameOf, nextStep, planTo, turn, you } from '../rules/runs'
 import { add, find, get, nextId, set } from '../rules/tables'
 import { second } from '../rules/time'
@@ -20,7 +20,7 @@ const ticks = (text: string): number => Math.ceil(text.split(' ').length / atOnc
 /** How long an answer takes from its first look to its last word. */
 export const takes = ({ steps, text }: Pick<Message, 'steps' | 'text'>): Moment => steps.length * look + (ticks(text) - 1) * tick
 
-export interface Reply { thread: Id; after: Id; /** The agent that answers. */ by: Id; answer: Omit<Answer, 'by' | 'words' | 'text' | 'without'> & { text: string; breaks?: string }; about?: About[] }
+export interface Reply { thread: Id; after: Id; /** The agent that answers. */ by: Id; answer: Told }
 /** Puts an answer in line behind a message. */
 export function reply(state: State, { thread, after, by, answer }: Reply, at: Moment): State {
   const agent = get(state, 'agents', by)
@@ -28,7 +28,7 @@ export function reply(state: State, { thread, after, by, answer }: Reply, at: Mo
   const { text, steps, cites = [], opens = null, writes = null, next = [], breaks = null } = answer
   const question = get(state, 'messages', after).text
   const begun = agent.makes[0] === 'answer' ? answeringRun(state, agent, question, steps, at) : { state, run: null }
-  const version = opens === null ? null : get(state, 'docs', opens).versions.at(-1)!.n
+  const version = opens === null ? null : answer.version ?? get(state, 'docs', opens).versions.at(-1)!.n
   const added = add(begun.state, 'messages', message({ id, thread, after, from: agent.id, at, text, steps, step: 0, cites, next, opens, version, writes, breaks, run: begun.run, state: 'thinking', words: 0, ended: null }))
   return plan(added, at + look, 'look', begun.run, { message: id })
 }
@@ -91,7 +91,7 @@ function put(state: State, id: Id, { document, title, kind, markdown, what }: Wr
 
 /** Stops the answer that is under way: what has come in stays. */
 export function hush(state: State, thread: Id, at: Moment): State {
-  const found = state.messages.find((each) => each.thread === thread && ['thinking', 'writing'].includes(each.state) && isAnswering(state, thread))
+  const found = answerUnderWay(state, thread)
   if (found === undefined) return state
   // Its run rests with everything it has in line, and can be told to go on.
   if (found.run !== null) return turn(state, found.run, 'stopped', 'Stopped before the answer was there', at)

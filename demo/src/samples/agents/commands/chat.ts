@@ -5,7 +5,7 @@ import { free, riskSum } from '../data/saturday'
 import { message } from '../data/threads'
 import type { About, Doc, Id, Message, Moment, State } from '../model'
 import { hush, reply } from '../play/talk'
-import { answerUnderWay, docsOf, isAnswering, isUnread, pathOf, sendOf, toSend } from '../rules/chat'
+import { answerUnderWay, docsOf, isAnswering, isUnread, pathOf, sendOf, sentBeside, toSend } from '../rules/chat'
 import { answerTo, answerToWish, authorOf, documentFor } from '../rules/reply'
 import { nextStep, turn, you } from '../rules/runs'
 import { add, drop, get, nextId, set } from '../rules/tables'
@@ -39,11 +39,12 @@ function say(state: State, thread: Id, after: Id | null, { text, about = [] }: S
   const asked = add(state, 'messages', message({ id, thread, after, from: you(state), at, text: text.trim(), about }))
   return done(answer(set(asked, 'threads', thread, { at, seen: at, agent, chosen: { ...chosen, [after ?? '']: id } }), id, at))
 }
-/** The answer to a message, or one more try at it. */
-function answer(state: State, id: Id, at: Moment): State {
+/** The answer to a message, or one more try at it after `before`. */
+function answer(state: State, id: Id, at: Moment, before?: Message): State {
   const { thread, text, about } = get(state, 'messages', id)
   const wish = wished(state, thread, { text, about })
-  return reply(state, wish === undefined ? { thread, after: id, by: get(state, 'threads', thread).agent, answer: answerTo(state, thread, { text, about }) } : { thread, after: id, by: authorOf(wish), answer: answerToWish(wish, text, about) }, at)
+  const asked = wish !== undefined && before?.opens === wish.id && before.version! > 1 ? before.version! - 1 : undefined
+  return reply(state, wish === undefined ? { thread, after: id, by: get(state, 'threads', thread).agent, answer: answerTo(state, thread, { text, about }) } : { thread, after: id, by: authorOf(wish), answer: answerToWish(wish, text, about, asked) }, at)
 }
 const lastOf = (state: State, thread: Id): Message | undefined => pathOf(state, thread).at(-1)?.message
 
@@ -66,13 +67,14 @@ export const cancelAnswer: Command<{ thread: Id }> = (state, { thread }, at) => 
 
 /** Another answer to the same words; the one before stays, one switch away. */
 export const retryAnswer: Command<{ message: Id }> = (state, { message: id }, at) => {
-  const { thread, after, from } = get(state, 'messages', id)
+  const before = get(state, 'messages', id)
+  const { thread, after, from } = before
   if (after === null) return refuse('gone')
   if (isAnswering(state, thread)) return refuse('answering')
   const rests = resting(state, from)
   if (rests !== undefined) return rests
   const { chosen } = get(state, 'threads', thread)
-  return done(answer(set(state, 'threads', thread, { chosen: Object.fromEntries(Object.entries(chosen).filter(([from]) => from !== after)) }), after, at))
+  return done(answer(set(state, 'threads', thread, { chosen: Object.fromEntries(Object.entries(chosen).filter(([each]) => each !== after)) }), after, at, before))
 }
 /** A message in other words: the conversation goes on from there, and what was said before is one switch away. */
 export const editMessage: Command<{ message: Id; text: string }> = (state, { message: id, text }, at) => {
@@ -108,9 +110,9 @@ export const deleteThread: Command<{ thread: Id }> = (state, { thread: id }) => 
 
 // ---- documents ----
 /** A change to a document, all of it or one passage, in the words of a person: the answer is the next version. */
-export const reviseDocument: Command<{ document: Id; wish: string; passage?: string }> = (state, { document, wish, passage }, at) => {
+export const reviseDocument: Command<{ document: Id; wish: string; passage?: string; part?: number }> = (state, { document, wish, passage, part }, at) => {
   if (wish.trim() === '') return refuse('empty', undefined, 'wish')
-  return sendMessage(state, { thread: get(state, 'docs', document).thread, text: wish, about: [{ kind: 'document', id: document, ...(passage === undefined ? {} : { passage }) }] }, at)
+  return sendMessage(state, { thread: get(state, 'docs', document).thread, text: wish, about: [{ kind: 'document', id: document, ...(passage === undefined ? {} : { passage }), ...(part === undefined ? {} : { part }) }] }, at)
 }
 /** An older version is the newest again; the ones between stay in the list. */
 export const takeVersion: Command<{ document: Id; version: number }> = (state, { document: id, version }, at) => {
@@ -139,6 +141,7 @@ export const requestSend: Command<{ document: Id }> = (state, { document: id }, 
   const before = sendOf(state, id)
   if (version === undefined) return refuse(before!.state === 'pending' ? 'asked' : 'sentAlready')
   if (answerUnderWay(state, thread) !== undefined) return refuse('answering')
+  if (sentBeside(state, id)?.state === 'pending') return refuse('sendElsewhere')
   const content = { version: version.n, text: version.markdown }
   // Nobody has decided yet: the same request asks about the newer words.
   if (before?.state === 'pending' && before.body.kind === 'send') return done(log(set(state, 'requests', before.id, { body: { ...before.body, ...content } }), at, `Version ${version.n} of the notice takes the place of version ${before.body.version}`, { run: before.run }), 'sendReplaced', { n: version.n })

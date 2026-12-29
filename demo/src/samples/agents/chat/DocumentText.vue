@@ -8,10 +8,11 @@ import Icon from '../../../../../ui/Icon/Icon.vue'
 import { follow } from '../../../../../ui/place'
 import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import type { DocVersion } from '../model'
+import { partOf } from '../rules/revise'
 import { markNew } from './marks'
 
 const props = defineProps<{ version: DocVersion; /** The one before, to mark what is new in this one when it comes in. */ before: DocVersion | undefined; /** Passages can be picked. */ picks: boolean; /** Of the headings in it. */ level: 2 | 3 }>()
-const emit = defineEmits<{ pick: [passage: string] }>()
+const emit = defineEmits<{ /** `part`: in which part of the document it was marked, unless it goes over several. */ pick: [passage: string, part: number | undefined] }>()
 const { t } = useI18n()
 const root = useTemplateRef<HTMLElement>('root')
 const panel = useTemplateRef<HTMLElement>('panel')
@@ -24,6 +25,8 @@ watch(() => props.version, async (now, was) => {
 })
 
 const passage = ref('')
+let part: number | undefined
+const blockOf = (node: Node): Element | null | undefined => (node instanceof Element ? node : node.parentElement)?.closest('p, h1, h2, h3, h4, h5, h6')
 let leave = (): void => {}
 function close(): void {
   leave()
@@ -36,12 +39,14 @@ function look(): void {
   const text = selection?.toString().trim() ?? ''
   if (!props.picks || range === undefined || text === '' || !root.value?.contains(range.commonAncestorContainer)) return close()
   passage.value = text
+  const block = blockOf(range.startContainer)
+  part = block && block === blockOf(range.endContainer) ? partOf(props.version.markdown, block.textContent ?? '') : undefined
   if (!panel.value || panel.value.matches(':popover-open')) return
   panel.value.showPopover()
   leave = follow(() => { const box = range.getBoundingClientRect(); return { left: box.left, top: box.top, width: box.width, height: box.height } }, panel.value, () => ({ align: 'end', gap: 8 }), close)
 }
 function pick(): void {
-  emit('pick', passage.value)
+  emit('pick', passage.value, part)
   document.getSelection()?.removeAllRanges()
   close()
 }

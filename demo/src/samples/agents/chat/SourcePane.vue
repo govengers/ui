@@ -7,6 +7,7 @@ import PaneHead from '../../../../../ui/Panes/PaneHead.vue'
 import MarkdownView from '../../../../../ui/blocks/Markdown/MarkdownView.vue'
 import type { Thread } from '../model'
 import { useWords } from '../parts/words'
+import { passageOf } from '../rules/chat'
 import DocumentTabs from './DocumentTabs.vue'
 import { markPassage } from './marks'
 import type { Chat, Opened } from './useChat'
@@ -27,7 +28,7 @@ watch(() => [props.opened.id, props.opened.cite], show)
 <template>
   <PaneHead :level="alone ? 1 : 2" :title="opened.source.name" :subtitle="`${place}. ${opened.source.valid}`" />
   <DocumentTabs :chat="chat" :thread="thread" />
-  <figure v-if="opened.claim" class="claim"><figcaption>{{ t('agents.chat.source.claim') }}</figcaption><blockquote>{{ opened.claim }}</blockquote></figure>
+  <figure v-if="opened.claim" class="claim"><figcaption>{{ t('agents.chat.source.claim') }}</figcaption><blockquote>{{ opened.claim }}</blockquote><p v-if="opened.cite" class="ui-visually-hidden">{{ t('agents.chat.source.quoted', { text: passageOf(opened.source, opened.cite.quote) }) }}</p></figure>
   <div ref="text" class="text"><MarkdownView :source="opened.source.text" :heading-level="alone ? 2 : 3" /></div>
 </template>
 

@@ -110,6 +110,8 @@ export function threadRows(state: State, now: Moment, find_: string): { key: 'to
 export const docsOf = (state: State, thread: Id): Doc[] => state.docs.filter((doc) => doc.thread === thread)
 /** The last request to send a document, whatever has become of it. */
 export const sendOf = (state: State, document: Id): Request | undefined => state.requests.filter(({ body }) => body.kind === 'send' && body.document === document).at(-1)
+/** Another notice to the same guests, written in another conversation, that waits for a yes or has got one. */
+export const sentBeside = (state: State, document: Id): Request | undefined => state.requests.filter(({ body, state: now }) => body.kind === 'send' && body.document !== document && (now === 'pending' || now === 'approved')).at(-1)
 /** The version somebody would be asked about now: the newest of a notice, unless that is what waits or what was sent. */
 export function toSend(state: State, { id, kind, versions }: Doc): DocVersion | undefined {
   const last = sendOf(state, id)

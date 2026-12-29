@@ -14,6 +14,7 @@ import { useAct } from '../act'
 import type { Thread } from '../model'
 import { useWords } from '../parts/words'
 import { linkTo } from '../routes'
+import { sendOf } from '../rules/chat'
 import { plainOf } from '../rules/documents'
 import { find } from '../rules/tables'
 import { questionsOf } from '../rules/tests'
@@ -41,6 +42,12 @@ const document = computed(() => (isUnderWay(props.line) && message.value.version
 /** Another version has taken its place: what counts is the last one, this one is only a way back to it. */
 const replaced = computed(() => (document.value ? message.value.version! < document.value.versions.at(-1)!.n : false))
 const isOpen = computed(() => props.opened?.kind === 'document' && props.opened.id === document.value?.id && props.opened.version.n === message.value.version)
+/** That a yes is asked for in there is said on the card: on a phone it is another screen. */
+const detail = computed(() => {
+  if (!document.value) return undefined
+  const card = t('agents.chat.document.card', { n: message.value.version, time: time(document.value.versions[(message.value.version ?? 1) - 1]!.at) })
+  return document.value.kind === 'notice' && !props.reading && sendOf(state.value, document.value.id) === undefined ? t('agents.chat.document.open', { card }) : card
+})
 const request = computed(() => find(state.value, 'requests', message.value.request))
 /** What has become of it stands where it was asked for: under the document, while that is open beside. */
 const isToldBeside = computed(() => request.value?.body.kind === 'send' && props.opened?.id === request.value.body.document)
@@ -74,7 +81,7 @@ async function again(): Promise<void> { problem.value = (await act('retryAnswer'
       <RouterLink v-if="document && replaced" class="former" :to="toDocument(document.id, message.version!)" :aria-current="isOpen || undefined"><Icon name="file-text" size="sm" />{{ t('agents.chat.document.version', { n: message.version }) }}</RouterLink>
       <FileTile
         v-else-if="document" class="document" :name="document.title" type="text/markdown" :to="toDocument(document.id, message.version ?? undefined)" :current="isOpen"
-        :detail="t('agents.chat.document.card', { n: message.version, time: time(document.versions[(message.version ?? 1) - 1]!.at) })"
+        :detail="detail"
       />
       <SentNote v-if="request && !isToldBeside" :request="request" />
       <template v-if="!request" #foot><Verdict :message="message" /></template>

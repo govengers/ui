@@ -43,12 +43,17 @@ const isPerson = (id: string): boolean => find(state.value, 'people', id) !== un
 
 const lines = useLines(() => props.chat.path.value, () => state.value)
 const authorOf = (id: string): MessageAuthor => { const by = find(state.value, 'agents', id); return { name: name(id), ...(by ? { kind: 'agent' as const, icon: by.icon } : {}) } }
-const opposite = computed(() => lines.value.every(({ from }) => from === me.value || !isPerson(from)))
+const opposite = computed(() => lines.value.every(({ from }) => from === me.value || !isPerson(from)) && new Set(lines.value.map(({ from }) => from)).size < 3)
 const others = computed(() => props.thread.people.filter((id) => id !== me.value).map((id) => name(id)))
 
 /** The first one that is new, as it was when the conversation was opened. */
 const newFrom = ref<string>()
 watch(() => props.thread.id, () => { newFrom.value = lines.value.find(({ from, message }) => from !== me.value && (message.ended ?? message.at) > props.thread.seen && !isUnderWay({ now: message.state }))?.id }, { immediate: true })
+
+function read(): void {
+  newFrom.value = undefined
+  void act('readThread', { thread: props.thread.id })
+}
 
 /** Where a search led to: the focus stays in the list, where the next one is one key away. */
 const list = useTemplateRef<{ show(id: string, focus?: boolean): boolean }>('list')
@@ -96,7 +101,7 @@ defineExpose({ focus: () => field.value?.focus(), toField })
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <MessageList ref="list" class="messages" :marked="chat.at.value"
       :messages="reading.loading.value || reading.failed.value ? [] : lines" :author-of="authorOf" :label="thread.title" :me="me" :variant="opposite ? 'turns' : 'rows'" :place-key="`tillerway.${thread.id}`" :new-from="newFrom" :loading="reading.loading.value" :error="reading.failed.value ? t('agents.chat.failed') : undefined"
-      @reload="reading.retry" @read="newFrom = undefined" @seen="act('readThread', { thread: thread.id })" @leave="field?.focus()"
+      @reload="reading.retry" @read="read" @seen="act('readThread', { thread: thread.id })" @leave="field?.focus()"
     >
       <template #text="{ message: line }">
         <TalkWords v-if="isAsked(line)" :message="line.message" :editing="editing === line.id" @update:editing="edited" />

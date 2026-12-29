@@ -2,14 +2,15 @@
 // known of a run somebody asks about, or that it does not know and who does.
 import { answers, questionsAbout, saidOf, type Answer } from '../data/answers'
 import { docs } from '../data/threads'
-import type { About, Agent, Doc, Id, Run, State, Writing } from '../model'
-import { docsOf, pathOf } from './chat'
+import type { About, Agent, Doc, Id, Run, Source, State, Writing } from '../model'
+import { docsOf, passageOf, pathOf } from './chat'
+import { cellsOf, isRow, isRule } from './documents'
 import { isWorking } from './runs'
 import { find, get } from './tables'
 import { clock } from './words'
 import { revise, soundsLikeAWish } from './revise'
 
-export type Told = Omit<Answer, 'by' | 'words' | 'text' | 'without'> & { text: string; breaks?: string }
+export type Told = Omit<Answer, 'by' | 'words' | 'text' | 'without' | 'meanwhile'> & { text: string; breaks?: string; /** Of the document it opens, when it is not the newest. */ version?: number }
 interface Asked { text: string; about: About[] }
 
 const matches = (question: string) => ({ words }: Answer): boolean => words.every((each) => each.split('|').some((word) => question.includes(word)))
@@ -26,11 +27,13 @@ export function documentFor(state: State, thread: Id, { text, about }: Asked): D
 }
 /** Who has written it: its first version came from an agent. */
 export const authorOf = ({ versions }: Doc): Id => versions[0]!.by
-export function answerToWish(document: Doc, wish: string, about: readonly About[]): Told {
-  const { n } = document.versions.at(-1)!
-  const revised = revise(document, wish, about.find(({ id }) => id === document.id)?.passage)
+/** `n`: the version it was asked of. One more try at a wish begins where the first one began, not with what came of it. */
+export function answerToWish(document: Doc, wish: string, about: readonly About[], n = document.versions.length): Told {
+  const { passage, part } = about.find(({ id }) => id === document.id) ?? {}
+  const revised = revise({ kind: document.kind, versions: document.versions.slice(0, n) }, wish, passage, part)
   const read = `Read version ${n} of "${document.title}"`
   if ('cannot' in revised) return { steps: [read], text: revised.cannot }
+  if (document.versions[n]?.markdown === revised.markdown) return { steps: [read], text: revised.text, opens: document.id, version: n + 1 }
   return { steps: [read, `Wrote version ${n + 1}`], text: revised.text, writes: { document: document.id, title: document.title, kind: document.kind, markdown: revised.markdown, what: revised.what } }
 }
 
@@ -39,8 +42,10 @@ export function answerTo(state: State, thread: Id, { text: asked, about }: Asked
   const agent = get(state, 'agents', id)
   const question = asked.toLowerCase()
   const known = answers.filter(matches(question))
-  const mine = known.find(({ by }) => by.includes(id))
+  const beside = about.find(({ kind }) => kind === 'source')?.id
+  const mine = known.find(({ by, cites = [] }) => by.includes(id) && (beside === undefined || cites.some(({ source }) => source === beside)))
   if (mine !== undefined) return told(state, thread, mine)
+  if (beside !== undefined) return lookedUp(state, get(state, 'sources', beside), question)
   const run = about.find(({ kind }) => kind === 'run')?.id ?? own
   if (run !== null) return aboutRun(state, run, question)
   const other = known.flatMap(({ by }) => by.map((each) => get(state, 'agents', each))).find((each) => each.paused === null)
@@ -56,10 +61,25 @@ export function answerToTask(state: State, agent: Agent, task: string): { looked
   const beside = known.opens !== undefined || known.writes !== undefined ? '\n\nAsk me in a conversation, there I write the document along with it.' : ''
   return { looked: `${looked.join('. ')}.`, text: text.replace(/\s*\[\d+\]/g, '') + beside, isFound: true }
 }
-function told(state: State, thread: Id, { steps, text, cites, opens, writes, next, without }: Answer): Told {
-  if (without !== undefined && isBusy(state)) return { steps: steps.slice(0, 1), text: without, cites: cites?.slice(0, 1) ?? [], breaks: 'The booking system does not answer. It is back at 09:46.' }
+const noBookings = 'The booking system does not answer. It is back at 09:46.'
+function told(state: State, thread: Id, { meanwhile, ...answer }: Answer): Told {
+  const { steps, text, cites, opens, writes, next, without } = meanwhile !== undefined && isBusy(state) ? { ...answer, ...meanwhile } : answer
+  if (without !== undefined && isBusy(state)) return { steps: steps.slice(0, 1), text: without, cites: cites?.slice(0, 1) ?? [], breaks: noBookings }
   const document = opens === undefined ? undefined : find(state, 'docs', opens)?.thread === thread ? { opens } : { writes: anew(opens) }
   return { steps: document?.writes === undefined ? steps : [...steps, 'Wrote the table'], text: saidOf(text, state), ...(cites ? { cites } : {}), ...document, ...(writes === undefined ? {} : { writes }), ...(next === undefined ? {} : { next }) }
+}
+/** What a source says that somebody has put beside the question: the rows it names, else the sentence that has most of its words. */
+function lookedUp(state: State, source: Source, question: string): Told {
+  const steps = [`Read ${sourceName(state, source.id)}`]
+  if (source.live && isBusy(state)) return { steps, text: `I cannot read ${sourceName(state, source.id)} now.`, breaks: noBookings }
+  const lines = source.text.split('\n')
+  const rows = lines.filter((line, at) => isRow(line) && !isRule(line) && !isRule(lines[at + 1] ?? '') && question.includes(cellsOf(line)[0]!.toLowerCase()))
+  const words = new Set(question.match(/[\p{L}\d:]{4,}/gu))
+  const shared = (sentence: string): number => [...words].filter((word) => sentence.toLowerCase().includes(word)).length
+  const [best = ''] = lines.filter((line) => !isRow(line) && !line.startsWith('#')).flatMap((line) => line.split(/(?<=[.!?])\s+/)).sort((left, right) => shared(right) - shared(left))
+  const quote = rows.length > 0 ? rows.join('\n') : shared(best) > 1 ? best : undefined
+  if (quote === undefined) return { steps, text: `${sourceName(state, source.id).replace(/^t/, 'T')} says nothing about that.` }
+  return { steps, text: `${passageOf(source, quote).replace(/\.$/, '')} [1].`, cites: [{ n: 1, source: source.id, quote }] }
 }
 /** A document belongs to one conversation, and may be deleted with it: in every other one the agent writes it again. */
 function anew(id: Id): Writing {

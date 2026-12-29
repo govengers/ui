@@ -6,7 +6,7 @@ import type { Doc, DocKind } from '../model'
 import { fuelTable, plainOf, readFuelTable, readRiskTable, riskTable, wordsIn, type Column } from './documents'
 
 export type Revised = { markdown: string; what: string; text: string } | { cannot: string }
-interface Wish { text: string; passage: string | undefined; markdown: string }
+interface Wish { text: string; passage: string | undefined; /** In which part of the document it was marked. */ part: number | undefined; markdown: string }
 
 const has = (text: string, words: string): boolean => new RegExp(words, 'i').test(text)
 const wantsShort = 'short|brief|half|kürz|knapp'
@@ -15,13 +15,17 @@ const wantsOut = 'take (it |this |that )?out|leave (it |this |that )?out|remove|
 export const soundsLikeAWish = (text: string): boolean => has(text, `^(make|add|take|leave|remove|delete|drop|only|show|put|mach|füge|nimm|nur)\\b|^(and )?without|${wantsShort}`)
 
 /** Another version has it, or says that nothing changed. */
-export function revise({ kind, versions }: Pick<Doc, 'kind' | 'versions'>, wish: string, passage?: string): Revised {
+export function revise({ kind, versions }: Pick<Doc, 'kind' | 'versions'>, wish: string, passage?: string, part?: number): Revised {
   const { markdown, n } = versions.at(-1)!
-  const revised = byKind[kind]({ text: wish, passage: passage?.trim() || undefined, markdown })
+  const revised = byKind[kind]({ text: wish, passage: passage?.trim() || undefined, part, markdown })
   if ('cannot' in revised) return revised
   if (revised.markdown === markdown) return { cannot: 'It says that already, so there is no new version.' }
+  if (!saysSomething(revised.markdown)) return { cannot: 'Nothing would be left of it, so I left it as it is.' }
   return { ...revised, text: `Version ${n + 1} ${revised.text}` }
 }
+
+/** More than a heading and a line across. */
+const saysSomething = (markdown: string): boolean => markdown.split('\n\n').some((part) => part !== rule && !/^(#.*|\*\*[^*]+\*\*)$/.test(part) && plainOf(part) !== '')
 
 /** What one may wish for of each kind, in the order it is of use; the words are what somebody would type. */
 const examples: Record<DocKind, Record<string, string>> = {
@@ -37,7 +41,7 @@ const byKind: Record<DocKind, (wish: Wish) => Revised> = {
   risk({ text, markdown }) {
     const table = readRiskTable(markdown)
     const out = has(text, wantsOut)
-    if (has(text, 'only|just|\\bnur\\b') && has(text, 'risk')) return { markdown: riskTable({ ...table, sailings: atRisk.map(({ sailing }) => sailing) }), what: 'Only the sailings at risk', text: `shows the ${atRisk.length} sailings at risk alone.` }
+    if (has(text, 'only|just|\\bnur\\b') && has(text, 'risk|unsicher|gefähr')) return { markdown: riskTable({ ...table, sailings: atRisk.map(({ sailing }) => sailing) }), what: 'Only the sailings at risk', text: `shows the ${atRisk.length} sailings at risk alone.` }
     if (has(text, '\\ball\\b') && has(text, 'sailing')) return { markdown: riskTable({ ...table, sailings: saturday.map(({ sailing }) => sailing) }), what: 'All sailings again', text: `shows all ${saturday.length} sailings of the day.` }
     const asked = ([['guests', 'guest|people|passenger|gäste'], ['cars', 'cars?\\b|vehicle|autos?\\b'], ['ship', 'ships?\\b|vessel|schiff'], ['bookings', 'booking|buchung']] as const).filter(([, words]) => has(text, words)).map(([column]) => column)
     if (asked.length === 0) return { cannot: 'I left the table as it is. I can add the guests, the cars or the ship, take a column out, or show the sailings at risk alone.' }
@@ -54,12 +58,17 @@ const byKind: Record<DocKind, (wish: Wish) => Revised> = {
   },
   notice(wish) {
     const { text, markdown, passage } = wish
+    const marked = withoutPassage(wish)
+    if (marked !== undefined) return marked
     const parts = markdown.split('\n\n')
     if (has(text, 'phone|number|call|telefon|nummer')) {
+      const numberless = (some: string[]): string[] => some.filter((part) => !Object.values(phone).includes(part))
+      const without = numberless(parts)
+      if (has(text, wantsOut)) return without.length === parts.length ? { cannot: 'There is no phone number in it, so I left it as it is.' } : { markdown: without.join('\n\n'), what: 'Without the number of the counter', text: 'does without the number of the counter.' }
       const cut = parts.indexOf(rule)
       const [one, two] = cut < 0 ? [parts, []] : [parts.slice(0, cut), parts.slice(cut)]
       const isGerman = german.some(({ long, short }) => one.includes(long) || one.includes(short))
-      const withPhone = [...one.filter((part) => !Object.values(phone).includes(part)), isGerman ? phone.german : phone.english, ...two.filter((part) => !Object.values(phone).includes(part)), ...(two.length > 0 ? [phone.german] : [])]
+      const withPhone = [...numberless(one), isGerman ? phone.german : phone.english, ...numberless(two), ...(two.length > 0 ? [phone.german] : [])]
       return { markdown: withPhone.join('\n\n'), what: 'With the number of the counter', text: 'names the counter at Ormsund with its number and its hours.' }
     }
     if (has(text, `${wantsOut}|only|just|\\bnur\\b`) && has(text, 'german|english|deutsch|englisch')) {
@@ -70,10 +79,10 @@ const byKind: Record<DocKind, (wish: Wish) => Revised> = {
     }
     if (has(text, wantsShort)) {
       const all = [...english, ...german]
-      const shorter = parts.map((part) => (passage === undefined || touches(part, passage) ? all.find(({ long }) => long === part)?.short ?? part : part)).join('\n\n')
+      const shorter = parts.map((part, at) => (isMeant(wish, at) ? all.find(({ long }) => long === part)?.short ?? part : part)).join('\n\n')
       return { markdown: shorter, what: passage === undefined ? 'Shorter' : 'One passage shorter', text: `has ${wordsIn(shorter)} words instead of ${wordsIn(markdown)}.${markdown.includes(`${strongest} m/s`) && !shorter.includes(`${strongest} m/s`) ? ' It no longer says how strong the wind gets.' : ''}` }
     }
-    return withoutPassage(wish) ?? { cannot: 'I left it as it is. I can make all of it or one passage shorter, take a passage out, or add the number of the counter.' }
+    return { cannot: 'I left it as it is. I can make all of it or one passage shorter, take a passage out, or add the number of the counter.' }
   },
   text(wish) {
     const { text, markdown } = wish
@@ -86,17 +95,31 @@ const byKind: Record<DocKind, (wish: Wish) => Revised> = {
 }
 
 const flat = (text: string): string => text.replace(/\s+/g, ' ').trim()
+/** Which part of a document it is that reads like this on the page. */
+export function partOf(markdown: string, words: string): number | undefined {
+  const at = markdown.split('\n\n').findIndex((part) => flat(plainOf(part)) === flat(words))
+  return at < 0 ? undefined : at
+}
 /** Whether what somebody marked on the page lies in this part, or this part in it. */
 export function touches(part: string, passage: string): boolean {
   const [plain, marked] = [flat(plainOf(part)), flat(passage)]
   return plain !== '' && (plain.includes(marked) || marked.includes(plain) || passage.split('\n').some((line) => flat(line).length > 3 && plain.includes(flat(line))))
 }
-function withoutPassage({ text, passage, markdown }: Wish): Revised | undefined {
+/** The part it was marked in, as long as the words stand there; else wherever they stand. */
+function isMeant({ passage, part, markdown }: Wish, at: number): boolean {
+  if (passage === undefined) return true
+  const parts = markdown.split('\n\n')
+  return part !== undefined && touches(parts[part] ?? '', passage) ? at === part : touches(parts[at]!, passage)
+}
+function withoutPassage(wish: Wish): Revised | undefined {
+  const { text, passage, markdown } = wish
   if (passage === undefined || !has(text, wantsOut)) return undefined
-  const kept = markdown.split('\n\n').flatMap((part) => {
-    if (!touches(part, passage)) return [part]
+  const kept = markdown.split('\n\n').flatMap((part, at) => {
+    if (!isMeant(wish, at)) return [part]
     const left = flat(part.replace(flat(passage), ''))
     return left === flat(part) || plainOf(left) === '' ? [] : [left]
   })
-  return { markdown: kept.join('\n\n'), what: 'Without one passage', text: `does without "${flat(passage).slice(0, 60)}${flat(passage).length > 60 ? '…' : ''}".` }
+  // A line across has something on both of its sides.
+  const inner = kept.filter((part, at) => part !== rule || (at > 0 && at < kept.length - 1))
+  return { markdown: inner.join('\n\n'), what: 'Without one passage', text: `does without "${flat(passage).slice(0, 60)}${flat(passage).length > 60 ? '…' : ''}".` }
 }

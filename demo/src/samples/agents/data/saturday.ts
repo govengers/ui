@@ -10,6 +10,8 @@ export const saturday: readonly Crossing[] = [
   { sailing: '16:30', ship: 'Alma', wind: 18, bookings: 47, guests: 117, cars: 33 },
   { sailing: '19:40', ship: 'Birka', wind: 14, bookings: 19, guests: 41, cars: 12 },
 ]
+/** The strongest gust of that day, which the forecast has beside the mean wind. */
+export const strongestGust = 26
 /** Operations manual, 4.2. */
 export const windLimit = 17
 /** Winter timetable: what the Alma and the Birka carry, each. */
