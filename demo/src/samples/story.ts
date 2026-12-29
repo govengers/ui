@@ -64,7 +64,15 @@ export function createStory(story: Story, { router, clock, patience = 6000 }: { 
     lost.value = resolveTarget(step.target) === null
     if (step.wait && !lost.value) return enter(index + 1)
     show()
+    if (lost.value) void arrive(step, mine, index)
     if (step.until) void follow(step.until, mine, index)
+  }
+  /** It comes after all, on a slow machine or line: the step says what it was meant to say. */
+  async function arrive({ target, wait }: StoryStep, mine: number, index: number): Promise<void> {
+    while (mine === turn && resolveTarget(target) === null) await pause(200)
+    if (mine !== turn) return
+    lost.value = false
+    if (wait) await enter(index + 1)
   }
   /** Done by hand, by keys or by Go: the story comes after it. */
   async function follow(until: DriveTarget, mine: number, index: number): Promise<void> {

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from 'bun:test'
+import { until } from '../../../scripts/test/mount'
 import { createClock } from '../fake/clock'
 import type { Story } from './sample'
 import { createStory, planOf } from './story'
@@ -75,6 +76,21 @@ test('a step whose target never comes says so and can be passed; stopping ends i
   await next
   expect(story.current.value).toBeUndefined()
   expect(story.done.value).toBe(false)
+})
+
+test('a target that comes later than one waits for it is found all the same', async () => {
+  const { story } = stage('', [{ target: { action: 'pay' }, say: 'Pay it' }, { target: { page: 'paid' }, say: 'Mara pays', wait: true }, { target: { action: 'pay' }, say: 'Done', look: true }])
+  await story.start()
+  expect(story.lost.value).toBe(true)
+  document.body.innerHTML = '<button data-action="pay">Pay</button>'
+  await until(() => !story.lost.value)
+  expect(story.current.value).toMatchObject({ text: 'Pay it', number: 1 })
+  // Something that comes by itself: the story goes on behind it.
+  await story.next()
+  expect([story.lost.value, story.current.value!.number]).toEqual([true, 2])
+  document.body.insertAdjacentHTML('beforeend', '<main data-page="paid"></main>')
+  await until(() => story.current.value?.number === 3)
+  expect(story.lost.value).toBe(false)
 })
 
 test('the plan for the Tour block has the same steps', () => {
