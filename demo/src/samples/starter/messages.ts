@@ -176,7 +176,7 @@ export const messages = {
         toPay: 'Zu zahlen',
         stillToPay: 'zu zahlen',
         picked: '{words}, {total} zu zahlen',
-        staysHeld: 'Eine bleibt: Ihr Kunde ist pausiert | {n} bleiben: Ihre Kunden sind pausiert',
+        staysHeld: 'Eine bleibt, weil der Kunde pausiert ist | {n} bleiben, weil die Kunden pausiert sind',
         number: 'Bestellung',
         customer: 'Kunde',
         country: 'Land',
