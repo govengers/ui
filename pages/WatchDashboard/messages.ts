@@ -14,7 +14,7 @@ export const messages = {
     column: { name: 'What', note: 'Why', owner: 'Owner', age: 'For', amount: 'With VAT' },
     you: 'You', nobody: 'Nobody',
     due: 'Payment was due on {date}', paid: 'Paid {when}, ready to leave', draft: 'Draft of {date}, not confirmed', broke: 'Stopped at {time}, {error}', lasting: 'As long as that is so, it stops there again.',
-    job: { import: 'Address import', export: 'Customer export', report: 'Monthly report' },
+    job: { import: 'Address import', export: 'Customer export', report: 'Report for the year' },
     pay: 'Mark as paid', ship: 'Mark as shipped', confirm: 'Confirm', retry: 'Run again', answer: 'Answer',
     done: { pay: 'Order {number} is paid', ship: 'Order {number} has left', confirm: 'Order {number} is confirmed', retry: '{name} runs again' },
     day: {
@@ -38,7 +38,7 @@ export const messages = {
     column: { name: 'Was', note: 'Warum', owner: 'Zuständig', age: 'Dauer', amount: 'Mit USt.' },
     you: 'Du', nobody: 'Niemand',
     due: 'Zahlung war am {date} fällig', paid: 'Bezahlt {when}, versandbereit', draft: 'Entwurf vom {date}, nicht bestätigt', broke: 'Um {time} abgebrochen, {error}', lasting: 'Solange das so ist, bricht er dort wieder ab.',
-    job: { import: 'Adressimport', export: 'Kundenexport', report: 'Monatsbericht' },
+    job: { import: 'Adressimport', export: 'Kundenexport', report: 'Bericht für das Jahr' },
     pay: 'Als bezahlt markieren', ship: 'Als versandt markieren', confirm: 'Bestätigen', retry: 'Neu starten', answer: 'Antworten',
     done: { pay: 'Bestellung {number} ist bezahlt', ship: 'Bestellung {number} ist unterwegs', confirm: 'Bestellung {number} ist bestätigt', retry: '{name} läuft wieder' },
     day: {
