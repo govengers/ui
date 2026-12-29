@@ -112,7 +112,7 @@ Field names equal the names the server knows (`companyName`, `supportEmail`, `ti
   What is refused after somebody has gone on says so in a toast.
 - A Switch that is refused after its part was left says so in a toast.
 - The preview speaks the language and the time zone of the emails, not those of the page: that is what is
-  being chosen. It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.
+  being chosen. Where the page speaks the same language, its country counts, too (`en-GB`: the day before the month). It wears the colours of the page: a white sheet in a dark theme would be the brightest thing on it.
 - `useTheme()` is one state for the whole application, whoever calls it. A choice made here is worn by the
   shell in the same moment.
 - `Intl.supportedValuesOf('timeZone')` lacks `UTC` in Chrome; `choices.ts` adds it, and puts the zone of

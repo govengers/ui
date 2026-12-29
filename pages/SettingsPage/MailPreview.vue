@@ -21,11 +21,13 @@ const props = defineProps<{
   about?: string | undefined
 }>()
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 /** In the language of the mails, whatever the reader of this page speaks. */
 const language = computed(() => props.fields.language ?? 'en')
 const say = (key: string, values: Record<string, unknown> = {}): string => t(`settings.mail.${key}`, values, { locale: language.value })
-const placed = computed(() => new Intl.DateTimeFormat(language.value, { dateStyle: 'long', ...(props.fields.timezone && { timeStyle: 'short', timeZone: props.fields.timezone }) }).format(new Date(props.order.createdAt)))
+/** The page may know the country, too (`en-GB`): in its own language a day stands there as everywhere on it. */
+const region = computed(() => (locale.value.split('-')[0] === language.value ? locale.value : language.value))
+const placed = computed(() => new Intl.DateTimeFormat(region.value, { dateStyle: 'long', ...(props.fields.timezone && { timeStyle: 'short', timeZone: props.fields.timezone }) }).format(new Date(props.order.createdAt)))
 </script>
 
 <template>
@@ -41,7 +43,7 @@ const placed = computed(() => new Intl.DateTimeFormat(language.value, { dateStyl
       <i18n-t keypath="settings.mail.body" tag="p" scope="global" :locale="language">
         <template #time><span :data-about="about === 'timezone' || undefined">{{ placed }}</span></template>
       </i18n-t>
-      <p>{{ say('total', { total: formatCurrency(order.total, language, order.currency) }) }}</p>
+      <p>{{ say('total', { total: formatCurrency(order.total, region, order.currency) }) }}</p>
       <p>{{ say('regards') }}<br><span :data-about="about === 'companyName' || undefined">{{ fields.companyName }}</span></p>
     </div>
   </figure>

@@ -1,7 +1,8 @@
 // SettingsPage mounted (D69): what is typed is seen in the email before it is saved, edits outlive a look
 // at another part, a choice of appearance is worn at once, and only the right name deletes the workspace.
 import { afterEach, expect, test } from 'bun:test'
-import { nextTick, reactive, type Component } from 'vue'
+import { h, nextTick, reactive, type Ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { company } from '../../demo/src/fake/people'
 import { createFakeEngine } from '../../demo/src/fake/engine'
 import { starter } from '../../demo/src/fake/starter'
@@ -11,6 +12,7 @@ import { useTheme } from '../../ui/theme'
 import SettingsPage from './SettingsPage.vue'
 
 let view: Mounted | undefined
+let locale: Ref<string> | undefined
 afterEach(() => {
   view?.unmount()
   view = undefined
@@ -20,7 +22,7 @@ async function open(props: Record<string, unknown> = {}, prepare?: (engine: Star
   const own = reactive<Record<string, unknown>>({ tab: 'company', ...props })
   const engine = createFakeEngine(starter, { latency: 0 })
   prepare?.(engine)
-  view = mount(SettingsPage as Component, () => ({ ...own }), {}, engine)
+  view = mount({ setup() { locale = useI18n({ useScope: 'global' }).locale as Ref<string>; return () => h(SettingsPage, { ...own }) } }, () => ({}), {}, engine)
   await settle()
   return { root: view.root, props: own }
 }
@@ -147,6 +149,16 @@ test('while the workspace is being deleted Back waits: the application leaves it
   await until(() => gone === 1)
   await router.push('/?tab=profile')
   expect(router.currentRoute.value.fullPath).toBe('/?tab=profile')
+})
+
+test('a page that knows the country writes the day in the email as everywhere on it', async () => {
+  const { root } = await open()
+  const day = /January \d+, \d{4}|December \d+, \d{4}/
+  expect(text(root, '.mail')).toMatch(day)
+  locale!.value = 'en-GB'
+  await nextTick()
+  expect(text(root, '.mail')).toMatch(/\d+ (?:January|December) \d{4}/)
+  expect(text(root, '.mail')).toContain('We have your order')
 })
 
 test('on the first day there is a preview, too, and the way out speaks of what is there', async () => {
