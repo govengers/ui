@@ -85,8 +85,8 @@ test('a last order that did not come is no first order: it says so, and the list
 
 test('a last order that is read once more changes nothing under the hand, neither when it fails nor when there is a newer one', async () => {
   let down = false
-  const shown: typeof starter.tables.orders.show = context => { if (down) throw new Error('down'); return starter.tables.orders.show!(context) }
-  const view = await show('cus-006', createFakeEngine({ ...starter, tables: { ...starter.tables, orders: { ...starter.tables.orders, show: shown } } }, { latency: 0 }))
+  const item = (context: { shown(table: 'orders', id: string): Order }, { id }: { id: string }): Order => { if (down) throw new Error('down'); return context.shown('orders', id) }
+  const view = await show('cus-006', createFakeEngine({ ...starter, handlers: { ...starter.handlers, reads: { ...starter.handlers.reads, 'orders.item': item } } } as unknown as typeof starter, { latency: 0 }))
   const basket = basketOf(view.lastOf('cus-006'))
   const [article] = Object.keys(basket)
   down = true

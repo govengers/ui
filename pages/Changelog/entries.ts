@@ -46,7 +46,7 @@ export function noted(lines: readonly ReleaseLine[], running?: string | undefine
 export const changesOf = (lines: readonly NotedLine[]): Change[] => lines.flatMap(({ releases }) => releases.flatMap(({ groups }) => groups.flatMap(({ changes }) => changes)))
 
 /** What stands for these people in an address: the oldest change that is for them. It has one number in every language and in every later build; their name has not. */
-export const audienceKey = (lines: readonly NotedLine[], name: string): string | undefined => changesOf(lines).findLast(({ audience }) => audience === name)?.id
+export const audienceKey = (lines: readonly NotedLine[], name: string): string | undefined => changesOf(lines).filter(({ audience }) => audience === name).at(-1)?.id
 /** Whom an address means, by such a change or by their name. */
 export const audienceOf = (lines: readonly NotedLine[], key: string | undefined): string | undefined => changesOf(lines).find(({ id, audience }) => audience !== undefined && (id === key || audience === key))?.audience
 

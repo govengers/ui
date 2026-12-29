@@ -378,7 +378,7 @@ describe('the order record', () => {
 
   test('says where the parcel went, also after the customer has moved; until then where they are', async () => {
     const { root, engine, go } = await open('/')
-    const [shipped, paid] = (['shipped', 'paid'] as const).map((status) => engine.context.rows('orders').findLast((each) => each.status === status && !each.held)!) as [Order, Order]
+    const [shipped, paid] = (['shipped', 'paid'] as const).map((status) => engine.context.rows('orders').filter((each) => each.status === status && !each.held).at(-1)!) as [Order, Order]
     for (const { customerId } of [shipped, paid]) engine.store.update('customers', customerId, { street: 'Neue Gasse 1' })
     await go(`/orders/${shipped.id}`)
     expect([text(root, '.columns').includes('Shipped to'), text(root, '.columns').includes('Neue Gasse 1'), text(root, '.columns').includes(shipped.shippedTo!.street)]).toEqual([true, false, true])
@@ -393,7 +393,7 @@ describe('the order record', () => {
     expect(text(root, 'h1')).toBe('Order SO-10614')
     engine.show('error')
     await go('/orders/ord-0613')
-    await until(() => button(root, 'Retry'))
+    await until(() => Boolean(button(root, 'Retry')))
     expect([text(root, 'h1'), text(root, '.ui-page-header').includes('€'), root.querySelector('[data-action="payOrders"]')]).toEqual(['Order', false, null])
     engine.show('normal')
   })
